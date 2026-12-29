@@ -25,6 +25,7 @@ import { placeSaid } from './which.ts';
 import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
+import { SHOWS_SUM } from './better.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
 import { AT_HOME_COST, giftRange, giftText, orderText, STILL } from './facts.ts';
 import { PART_OF_WEEK } from './tools/whatIf.ts';
@@ -71,6 +72,13 @@ const TO_FIND = /\bsav(?:e|ing)\b|\bneed\w*|\btakes?\b|\bcosts?\b|\bset aside\b|
 const HOW_TO = /\bhow\b|\bcan i\b|\bpossible\b|\bkais[ea]\b|\bkas[ae]\b|\bho (?:paa?y\w*|sak\w*)\b|कैसे|कस[ंेा]|हो पा|हो सक|जमेल|शक्य/i;
 /** Money somebody wants from them. It is no purchase, and no loan of their own. */
 const LENDS = /\b(?:should|can|could) i (?:lend|loan)\b|\b(?:friend|cousin|brother|sister|uncle|colleague|relative|neighbour|dost|bhai)\b.*\b(?:borrow|udha+r|lend)\b|(?:दोस्त|भाई|मित्र|भाऊ|रिश्तेदार|नातेवाईक).*(?:उधार|उसन)/i;
+const lends = (price: number, { l, now }: ToolCtx) => {
+  const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free;
+  return `It is money to lend. Say this first: ${free === undefined ? 'it depends on what is in the bank, which isn\'t known' : free >= price ? 'yes, the bank has it to spare' : free > 0 ? `not all of it, ${rupees(free)} at the most, because that is what is free now` : 'no, because nothing is free now'}.`;
+};
+/** What comes in next month, asked by somebody whose pay isn't the same every month. */
+const WILL_COME = /\b(?:what|how much) (?:will|am) i (?:going to )?(?:earn|get paid|make|bring in)\b|\b(?:kitn[aei]|kya) (?:kama\w*|aa?y?eg[aei])\b|कितन[ाेी] (?:आएग|आयेग|कमाऊ|मिलेग)|किती (?:येईल|येतील|मिळेल|मिळतील|कमावेन)/i;
+const SENDS_HOME = /(?=.*(?:\bghar\b|\bhome\b|\bparents?\b|\bfamily\b|\bmummy\b|\bpapa\b|\bmaa\b|घर|माँ|मां|पापा|परिवार|आई-?बाबा|कुटुंब))(?=.*(?:\bbhej\w*|\bsend\w*|भेज|पाठव))(?=.*(?:\bkam\b|\bless\b|\breduce\b|\bstop\b|\bcut\b|\bband\b|कम|कमी|बंद))/i;
 export const pricedThing = (heard: string): number | undefined => { const said = saidPrices(heard).filter((n) => n >= 100); return said.length === 1 && (LENDS.test(heard) || (ONE_THING.test(heard) && (NEXT.test(heard) || HELPS.test(heard) || (TO_FIND.test(heard) && HOW_TO.test(heard))))) ? said[0] : undefined; };
 /** "Save first or cut first?" asks him to choose. A plan of the month would only add to it. */
 const CHOOSES = /(?:\bsav\w*|\bbach\w*|बच|वाचव).*(?:\bor\b|\bya\b|\bki\b|(?<![\p{L}\p{M}])(?:या|की|किंवा)(?![\p{L}\p{M}])).*(?:\bcut|\bspend|\bkharch|खर्च)|(?:\bcut|\bspend|\bkharch|खर्च).*(?:\bor\b|\bya\b|(?<![\p{L}\p{M}])(?:या|की|किंवा)(?![\p{L}\p{M}])).*(?:\bsav|\bbach|बच|वाचव)/iu;
@@ -354,8 +362,15 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   // "Goa and the wedding, are both possible?" goes on about a cost they told of just before.
   const on = !priced && talk && goesOnAbout(talk, heard) ? talk.coming?.price : undefined;
   const toward = on ?? pricedThing(heard);
+  if (SHOWS_SUM.test(heard) && !priced && talk) {
+    const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free;
+    if (free !== undefined && talk.turns.at(-1)?.say.includes(rupees(Math.abs(free)))) return [noted(readStatus('free'), () => 'They want to see how that figure is made. Write out the sum after "How:", every part with its amount and what it is, up to the figure. Then say in one sentence why their own count can differ, and nothing about habits.')];
+  }
+  if (WILL_COME.test(heard) && !priced) return [noted(readStatus('next_month'), () => 'They ask what will come in. Nobody can see that, so say first that you can\'t know it yet. Then what a usual month takes, as the least a good month has to cover, and that they plan on their leanest month.')];
+  // Money for home is no leak. It is only looked at when the rest doesn't reach.
+  if (SENDS_HOME.test(heard) && !priced) return [noted(readStatus('free'), () => { const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free; return `They ask whether to send less home. ${free === undefined ? 'What is free isn\'t known, so say that it depends on that.' : free >= 0 ? 'Nothing is short now, so say first that there is no need to, with what is free. Then the one change of their own that keeps the most, if they want more room.' : 'The month is short, so say first that something they choose themselves goes before it, and only then a little less for home, agreed with them.'}`; }), { ...readStatus('ways'), guess: true }];
   const goal = hasGoal(l.goal) && l.goal.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && !/^(?:trip|the|for|new)$/.test(w) && heard.toLowerCase().includes(w));
-  if (toward && (!goal || on)) return [noted(readStatus('free'), (ctx) => `${towardsText(toward, ctx)}${LENDS.test(heard) ? ' It is money to lend and may not come back: choose yes, a smaller sum or no, by what is free. Then one tip: lend only what they can do without, and agree on a day in a message.' : ''}`, true, (ctx) => towardsFacts(toward, ctx))];
+  if (toward && (!goal || on)) return [noted(readStatus('free'), (ctx) => `${towardsText(toward, ctx)}${LENDS.test(heard) ? ` ${lends(toward, ctx)} It may not come back, so one tip: lend only what they can do without, and agree on a day in a message.` : ''}`, true, (ctx) => towardsFacts(toward, ctx))];
   if (CHOOSES.test(heard)) return [noted(readStatus('free'), () => CHOOSE_NOTE), { ...readStatus('ways'), guess: true }];
   // Cooking has no price in their payments, so what the orders take is theirs, and the plate is a public figure.
   const orders = [...new Set(bookOf(l.spends).rows.flatMap((e) => (e.kind === 'food_app' && e.paid ? [e.name] : [])))].slice(0, 4);

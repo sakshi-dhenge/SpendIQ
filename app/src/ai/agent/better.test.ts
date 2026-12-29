@@ -18,3 +18,21 @@ test('a warning of fraud has the number to call', () => {
   assert.equal(couldBeBetter('This is a fraud. If a code was given, call 1930 at once.', 'somebody wants my OTP for KYC').length, 0);
   assert.equal(couldBeBetter('₹840 is left in Food.', 'Food left?').length, 0);
 });
+
+test('asked for the sum he writes it out, and asked what to do he gives something to do', () => {
+  const bare = 'The **₹13,731** stands. It is what is in the bank, less what is owed and what the budgets still need.';
+  assert.equal(couldBeBetter(bare, "That can't be right. Show me the sum.").length, 1);
+  assert.equal(couldBeBetter('₹32,730 in the bank, less ₹8,460 on cards, ₹299 of bills and ₹4,190 for the budgets.', 'Show me the sum').length, 0);
+  assert.equal(couldBeBetter('No sum was made here.', 'Show me the sum').length, 0);
+  const facts = 'You have **₹840 left** in Food this month, after **₹5,160** spent so far. That is 7 extra orders, not higher prices.';
+  assert.equal(couldBeBetter(facts, 'And what do I do about it?').length, 1);
+  assert.equal(couldBeBetter('One fewer order a week. Start this Friday.', 'And what do I do about it?').length, 0);
+  assert.equal(couldBeBetter('खाने में ₹840 बचे हैं, इसलिए यह महीने में सबसे कम है।', 'तो क्या करूँ?').length, 1);
+  assert.equal(couldBeBetter('हफ़्ते में एक ऑर्डर कम कीजिए।', 'तो क्या करूँ?').length, 0);
+  assert.equal(couldBeBetter('आठवड्यात एक ऑर्डर कमी करा.', 'मग मी काय करू?').length, 0);
+});
+
+test('what is still being read may be said twice, because nothing new is known', () => {
+  const say = 'Bank ka balance abhi padha ja raha hai, isliye exact amount nahi pata. Kuch der baad phir se check kijiye.';
+  assert.deepEqual(couldBeBetter(say, 'toh card ka bill bhar sakta hoon ya nahi?', { heard: 'bank mein kitna hai?', say }), []);
+});

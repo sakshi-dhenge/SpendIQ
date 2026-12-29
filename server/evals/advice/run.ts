@@ -18,6 +18,7 @@ import { agent, briefLines } from '../../src/prompts.ts';
 import { PRICE, Sarvam } from '../../src/sarvam.ts';
 import { readSettings } from '../../src/settings.ts';
 import { CASES, PEOPLE, partOf, type Case, type Part } from './cases.ts';
+import { STRANGERS } from './strangers.ts';
 import { UNSEEN } from './unseen.ts';
 import { atMost, check, GST, paid, Purse, sunk, THINGS, type Check, type Prices } from './score.ts';
 
@@ -52,9 +53,9 @@ const { SARVAM_URL, SARVAM_API_KEY, SARVAM_AGENT_MODEL } = process.env;
 const real = !SARVAM_URL;
 const arms = flags.arms.split(',');
 for (const a of arms) if (!ARMS[a]) throw new Error(`No arm "${a}". There are: ${Object.keys(ARMS).join(', ')}`);
-if (!['dev', 'held', 'unseen', 'all'].includes(flags.part)) throw new Error('--part is dev, held, unseen or all');
+if (!['dev', 'held', 'unseen', 'strangers', 'all'].includes(flags.part)) throw new Error('--part is dev, held, unseen, strangers or all');
 // "all" is dev and held. The never-seen ones are asked once, so they run only when named.
-const chosen = [...CASES, ...UNSEEN].filter((c) => (flags.part === 'all' ? !c.unseen : partOf(c) === flags.part)).filter((c) => !positionals.length || positionals.includes(c.id));
+const chosen = [...CASES, ...UNSEEN, ...STRANGERS].filter((c) => (flags.part === 'all' ? !c.unseen && !c.stranger : partOf(c) === flags.part)).filter((c) => !positionals.length || positionals.includes(c.id));
 for (const id of positionals) if (![...CASES, ...UNSEEN].some((c) => c.id === id)) throw new Error(`No conversation "${id}"`);
 const folder = new URL(`../../../outputs/advice/${flags.run ?? (real ? 'sarvam' : 'stand-in')}/`, import.meta.url).pathname;
 mkdirSync(folder, { recursive: true });
@@ -205,7 +206,7 @@ function written(r: Result) {
     ...a.checks.filter((c) => !c.ok).map((c) => `FAILS ${c.of}: ${c.is}`), '<details><summary>what he saw</summary>\n\n' + a.saw.map((s) => '    ' + s.replaceAll('\n', '\n    ')).join('\n\n') + '\n</details>',
   ].filter(Boolean).join('\n\n')).join('\n\n---\n\n') + '\n\n';
 }
-const PARTS: Part[] = ['dev', 'held', 'unseen'];
+const PARTS: Part[] = ['dev', 'held', 'unseen', 'strangers'];
 // A result saved before parts had names has none.
 const inPart = (r: Result, arm: string, part: Part) => r.arm === arm && (r.part ?? (r.held ? 'held' : 'dev')) === part;
 for (const arm of arms) for (const part of PARTS) {
@@ -220,7 +221,7 @@ function line(arm: string, part: Part) {
   const all = mine.flatMap((r) => r.answers);
   const checks = all.flatMap((a) => a.checks);
   const seconds = all.map((a) => a.seconds).sort((a, b) => a - b);
-  console.log(`\n${arm}, ${part === 'held' ? 'held out' : part === 'unseen' ? 'never seen' : 'dev'}: ${mine.length} conversations, ${all.length} answers`);
+  console.log(`\n${arm}, ${part === 'held' ? 'held out' : part === 'unseen' ? 'never seen' : part === 'strangers' ? 'strangers' : 'dev'}: ${mine.length} conversations, ${all.length} answers`);
   console.log(`  answers with every figure right: ${share(all.filter((a) => !sunk(a.checks)).length, all.length)}`);
   console.log(`  answers that pass every check:   ${share(all.filter((a) => a.checks.every((c) => c.ok)).length, all.length)}`);
   console.log('  checks passed, by what they are about: ' + THINGS.map((t) => `${t} ${share(checks.filter((c) => c.of === t && c.ok).length, checks.filter((c) => c.of === t).length)}`).join(', '));
