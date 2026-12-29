@@ -65,3 +65,13 @@ test('the last four digits can follow a short mask, and changing cards does not 
   assert.deepEqual(r.proved.map(s => s.account), ['ICICI 49', 'ICICI 92']);
   assert.ok(r.partial);
 });
+
+test('a card summary above the table stays covered and a split purchase total is checked', () => {
+  const page = [...examples.Card[0], ...line(67, [20, 'Opening Balance'], [520, '3,724.34']),
+    ...line(160, [20, 'Total Purchases']), ...line(175, [520, '420.25'])];
+  const copy = prepare([page]);
+  assert.doesNotMatch(statementPdf(copy.file), /3,724/);
+  assert.equal(restore(copy, [purchases[0]]).proved.length, 1);
+  const bad = page.map(w => w.y === 175 ? { ...w, text: '421.25' } : w);
+  assert.equal(restore(prepare([bad]), [purchases[0]]).proved.length, 0);
+});

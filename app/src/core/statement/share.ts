@@ -74,6 +74,11 @@ export function preview(pages: Word[][], sizes: [number, number][]) {
   const rows = new Set<Entry>();
   const marks = new Map<Word, Mark[]>();
   for (const entry of fields.entries) {
+    if (entry.date && entry.date.length > 1) {
+      const first = entry.date[0], last = entry.date.at(-1)!;
+      marks.set(first, [mark({ ...first, w: last.x + last.w - first.x }, entry.day)]);
+      for (const rest of entry.date.slice(1)) marks.set(rest, []);
+    }
     const candidate = payment(entry, fields.account);
     const who = candidate?.spend.merchant;
     if (who && !shops.has(who) && !names.has(who)) names.set(who, 'person_' + (names.size + 1));

@@ -9,7 +9,7 @@ import type { Spend } from '../types.ts';
 /** Coordinates in PDF points from the top left. Nothing from a page is persisted. */
 export type Word = { text: string; x: number; y: number; w: number };
 type Entry = {
-  day: string; card?: boolean; account?: string; uncertain?: boolean; note: string; words: Word[]; ref?: string; out?: number; in?: number; unsigned?: number; balance?: number;
+  day: string; date?: Word[]; card?: boolean; account?: string; uncertain?: boolean; note: string; words: Word[]; ref?: string; out?: number; in?: number; unsigned?: number; balance?: number;
 };
 type Candidate = { spend: Spend; paise: number };
 export type Check = { debit: number; balance: number | null; dated: boolean };
@@ -51,12 +51,17 @@ function amounts(cols: Cells) {
   return { out, in: incoming, unsigned, uncertain };
 }
 
-function openingAt(line: Word[]) {
-  if (!/^(?:opening bal(?:ance)?|op\.? bal|bal(?:ance)? (?:b\/?f(?:wd)?|brought forward|as (?:on|of))|brought forward|b\/f)\b/i.test(joined(line))) return;
+const openingLabel = /^(?:opening bal(?:ance)?|op\.? bal|bal(?:ance)? (?:b\/?f(?:wd)?|brought forward|as (?:on|of))|brought forward|b\/f)\b/i;
+function openingAt(line: Word[], layout?: Layout) {
+  if (!openingLabel.test(joined(line))) {
+    if (layout?.balance === undefined) return;
+    const row = cells(line, layout);
+    if (!openingLabel.test(joined(row.note)) || row.out || row.in || row.amount) return;
+  }
   for (let i = Math.max(1, line.length - 3); i < line.length; i++) {
     const printed = joined(line.slice(i));
     const n = money(printed);
-    if (n !== undefined && /[.,]|dr|cr|₹|inr|rs/i.test(printed)) return { n, words: line.slice(i) };
+    if (n !== undefined && /[.,]|dr|cr|₹|inr|rs/i.test(printed)) return { n, words: line.slice(i), line };
   }
 }
 
@@ -71,7 +76,7 @@ const purchaseTotal = /^(?:total (?:of )?(?:retail )?purchases?|(?:retail )?purc
 
 function readTables(pages: Word[][][], visible: Map<Word, string>) {
   let layout: Layout | undefined;
-  let opening: number | undefined;
+  let opening: ReturnType<typeof openingAt>;
   let account: string | undefined;
   let card = false;
   let section = 0;
@@ -90,17 +95,16 @@ function readTables(pages: Word[][][], visible: Map<Word, string>) {
         continue;
       }
       if (purchaseTotal.test(full)) {
-        totals.push({ account: cardAccount, amount: money(full.replace(purchaseTotal, '')) });
+        const printed = full.replace(purchaseTotal, '');
+        const amount = money(printed || joined(lines[i + 1]));
+        if (!printed && amount !== undefined) i++;
+        totals.push({ account: cardAccount, amount });
         continue;
       }
       if (/^(?:(?:available |total )?(?:credit limit|cash limit|(?:reward )?points)|(?:domestic|international) transactions|(?:minimum |total )?amount due|payment due date|statement date|customer (?:no|id)|cardholder|credit available)\b/i.test(full)) continue;
-      const start = openingAt(line);
+      const start = /\b(?:bal(?:ance)?|brought|b\/f)\b/i.test(full) && openingAt(line, layout);
       if (start) {
-        if (opening === undefined && !card) {
-          opening = start.n;
-          showMoney(start.words, visible);
-          for (const w of line) if (/^(?:opening|balance|brought|forward)$/i.test(w.text)) visible.set(w, w.text);
-        }
+        if (!card) opening ??= start;
         continue;
       }
       const head = heading(lines, i, visible);
@@ -121,7 +125,11 @@ function readTables(pages: Word[][][], visible: Map<Word, string>) {
     }
     return data;
   });
-  return { tables, opening, account, totals };
+  if (opening && layout?.balance !== undefined) {
+    showMoney(opening.words, visible);
+    for (const w of opening.line) if (/^(?:opening|balance|brought|forward)$/i.test(w.text)) visible.set(w, w.text);
+  }
+  return { tables, opening: opening?.n, account, totals };
 }
 
 function combine(a: Cells, b: Cells): Cells {
@@ -129,7 +137,7 @@ function combine(a: Cells, b: Cells): Cells {
 }
 
 /** Locate fields on the page. A recognised column alone never makes its contents safe to publish. */
-export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000).toISOString().slice(0, 10)) {
+export function locate(pages: Word[][], today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10)) {
   const visible = new Map<Word, string>();
   const lines = pages.map(linesOf);
   const period = periodOf(lines[0]?.slice(0, 25).map(joined) ?? [], today);
@@ -198,8 +206,8 @@ export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000
         entries.push({ day, balance, note: '', words: [] });
         continue;
       }
-      if (cols.card && !printed) {
-        entries.push({ day, card: true, account: cols.account, uncertain: true, note, words: [], out, in: incoming });
+      if (!printed && (cols.card || balance === undefined)) {
+        entries.push({ day, card: cols.card, account: cols.account, uncertain: true, note, words: [], out, in: incoming, unsigned });
         continue;
       }
       if (cols.date) visible.set(cols.date[0], day);
@@ -207,16 +215,26 @@ export function locate(pages: Word[][], today = new Date(Date.now() + 19_800_000
       if (value) visible.set(cols.value![0], value);
       for (const k of ['balance', 'out', 'in', 'amount'] as const) showMoney(cols[k], visible);
       if (cols.side && /^(?:dr|cr)\.?$/i.test(joined(cols.side))) visible.set(cols.side[0], joined(cols.side));
-      entries.push({ day, card: cols.card, account: cols.account, uncertain, note, words: cols.note ?? [], ref: joined(cols.ref), out, in: incoming, unsigned, balance });
+      entries.push({ day, date: cols.date, card: cols.card, account: cols.account, uncertain, note, words: cols.note ?? [], ref: joined(cols.ref), out, in: incoming, unsigned, balance });
     }
   }
   if (fragment) partial = true;
-  if (entries.length > 1 && entries[0].day > entries.at(-1)!.day) entries.reverse();
+  if (entries.length > 1 && (entries[0].day > entries.at(-1)!.day || reversedDay(entries, opening))) entries.reverse();
   const totalsMatch = totals.every(total => {
     const purchases = entries.filter(e => e.card && (totals.length === 1 || e.account === total.account));
     return total.amount === purchases.reduce((sum, e) => sum + (e.out ?? 0), 0);
   });
   return { entries, opening, account, missed, partial, visible, totalsMatch };
+}
+
+function reconciles(before: number | undefined, row: Entry, debit = row.out) {
+  return before !== undefined && row.balance !== undefined && !!(debit || row.in)
+    && before - (debit ?? 0) + (row.in ?? 0) === row.balance;
+}
+
+function reversedDay(entries: Entry[], opening?: number) {
+  return opening !== undefined && !reconciles(opening, entries[0]) && entries.every((row, i) =>
+    row.day === entries[0].day && reconciles(i + 1 === entries.length ? opening : entries[i + 1].balance, row));
 }
 
 export function payment(row: Entry, account?: string): Candidate | undefined {
@@ -272,10 +290,8 @@ export function checkRows(fields: Fields, picture: boolean, answer?: Map<Entry, 
     const candidate = candidates[i];
     const incoming = row.unsigned && before !== undefined && before + row.unsigned === row.balance;
     const debit = row.out ?? (read && !incoming ? row.unsigned : undefined);
-    const balanced = before !== undefined && row.balance !== undefined && !!(debit || row.in)
-      && before - (debit ?? 0) + (row.in ?? 0) === row.balance;
     // Cards have no balance. Require a second reading of this day and paise, plus every printed purchase total.
-    const valid = !row.uncertain && (row.card ? !!read && fields.totalsMatch : incoming || balanced);
+    const valid = !row.uncertain && (row.card ? !!read && fields.totalsMatch : incoming || reconciles(before, row, debit));
     before = row.balance;
     if (valid) result.checked++;
     else missed.add(row.day);

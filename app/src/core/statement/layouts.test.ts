@@ -95,3 +95,29 @@ test('a debit without a provable direction or with conflicting columns is offere
     assert.equal(r.unchecked.length, 1);
   }
 });
+
+test('a narration made of heading words on a new page is still covered', () => {
+  const page1 = [...opening, ...heading, ...row(80, '01-Dec-26', '80.25')];
+  const page2 = [...heading, ...line(80, [215, 'Branch Code']), ...row(95, '02-Dec-26', '60.00')];
+  const p = preview([page1, page2], [[640, 240], [640, 240]])!;
+  assert.equal(p.sheets[1].marks.filter(m => m.y === 80 && m.text).length, 0);
+  assert.equal(readStatement([page1, page2]).checked, 2);
+});
+
+test('a dated opening balance and a short month in the period still prove a debit', () => {
+  const page = [...line(20, [20, 'Statement period December 2024']), ...heading,
+    ...line(70, [20, '01-Dec-24'], [130, 'Opening Balance'], [530, '100.50']), ...row(85, '2 Dec', '80.25')];
+  const result = readStatement([page]);
+  assert.deepEqual([result.unchecked, result.proved.map(s => s.at)], [[], ['2024-12-02']]);
+});
+
+test('a year inferred for a short day uses the whole date cell in the preview', () => {
+  const page = [...line(20, [20, 'Statement period Dec 2024']), ...opening, ...heading, ...row(80, '1 Dec', '80.25')];
+  const marks = preview([page], [[640, 240]])!.sheets[0].marks.filter(m => m.y === 80 && m.x < 130);
+  assert.deepEqual(marks.map(m => [m.text, m.w]), [['2024-12-01', 19]]);
+});
+
+test('newest first within a single printed day needs an exact reverse balance chain', () => {
+  const rows = readStatement([[...opening, ...heading, ...row(80, '01-Dec-26', '60.00'), ...row(95, '', '80.25')]]);
+  assert.deepEqual([rows.checked, rows.proved.length, rows.unchecked], [2, 2, []]);
+});

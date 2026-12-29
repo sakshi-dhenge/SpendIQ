@@ -31,7 +31,10 @@ export function linesOf(page: Word[]) {
 }
 
 const key = (words: Word[]) => joined(words).toLowerCase().replace(/[^a-z]/g, '');
-const label = (words: Word[]) => labels.find(([, re]) => re.test(key(words)))?.[0];
+function label(words: Word[]) {
+  const text = key(words);
+  return labels.find(([, re]) => re.test(text))?.[0];
+}
 
 export function heading(lines: Word[][], at: number, visible: Map<Word, string>) {
   if (!/\b(?:date|dt|txn|tran|trans|transaction|post|value|narration|particulars|description|remarks|details)\b/i.test(joined(lines[at]))) return;
@@ -47,8 +50,14 @@ export function heading(lines: Word[][], at: number, visible: Map<Word, string>)
       else runs.push([w]);
     }
     if (runs.every(r => !label(r) && !/^(?:transaction|descriptionof|txn|tran|post|money|paid|closing|running|inr|no|of)$/.test(key(r)))) break;
+    const aligned = (run: Word[]) => groups.find(g => g[0].y < run[0].y && Math.abs(g[0].x - run[0].x) < 20);
+    // A continuation must extend a heading. A payment just below the table title can itself say "Branch Code".
+    if (end > at && !runs.some(run => {
+      const above = aligned(run);
+      return above && (label([...above, ...run]) || key([...above, ...run]) === 'descriptionof');
+    })) break;
     for (const run of runs) {
-      const above = groups.find(g => g[0].y < run[0].y && Math.abs(g[0].x - run[0].x) < 20);
+      const above = aligned(run);
       if (above) above.push(...run);
       else groups.push(run);
     }
