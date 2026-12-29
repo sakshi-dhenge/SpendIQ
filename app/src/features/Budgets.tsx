@@ -32,23 +32,23 @@ export function Budgets({ categories, spends, now, width, unsure, left, note, to
           {above ? <Hair /> : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
             <T w="m">{left < 0 ? top.over : unsure ? top.first(monthName(now, lang)) : top.spend}</T>
-            <Amount value={Math.abs(left)} size="big" w="s" color={left < 0 ? c.low : c.ink} />
+            <Amount value={Math.abs(left)} size="big" w="s" color={left < 0 ? c.over : c.ink} />
           </View>
           {note ? <T size="small" color={c.sub}>{note}</T> : low.length ? <T size="small" color={c.low}>{say.low(low)}</T> : null}
         </View>
       </View>
       <BudgetTiles
         categories={categories} width={width} amounts={states.map((b) => Math.abs(b.left))} onPick={(k) => router.push({ pathname: '/category/[id]', params: { id: k.id } })}
-        low={(i) => states[i].left < 0 || (states[i].tone !== 'ok' && !unsure)} under={mixed || left < 0 ? (i) => (states[i].left < 0 ? copy.over : copy.left) : undefined}
+        colour={(i) => (states[i].left < 0 ? c.over : states[i].tone !== 'ok' && !unsure ? c.low : c.ink)} under={mixed || left < 0 ? (i) => (states[i].left < 0 ? copy.over : copy.left) : undefined}
         says={(i) => (states[i].left < 0 ? say.budgetOver(-states[i].left) : say.budgetLeft(states[i].left))} />
     </Panel>
   );
 }
 
 /** The budgets beside each other: picture, name and one amount. A tap opens one. */
-export function BudgetTiles({ categories, width, amounts, onPick, low, under, says }: {
+export function BudgetTiles({ categories, width, amounts, onPick, colour: colourOf, under, says }: {
   categories: Category[]; width: number; amounts: number[]; onPick: (k: Category) => void;
-  low?: (i: number) => boolean; /** One word below the amount. */ under?: (i: number) => string; /** For a screen reader. */ says: (i: number) => string;
+  colour?: (i: number) => string; /** One word below the amount. */ under?: (i: number) => string; /** For a screen reader. */ says: (i: number) => string;
 }) {
   const { lang } = useCopy();
   const room = width - SIDE * 2;
@@ -58,14 +58,14 @@ export function BudgetTiles({ categories, width, amounts, onPick, low, under, sa
     <ScrollView horizontal scrollEnabled={categories.length > 4} showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: SIDE }}>
       {categories.map((k, i) => {
         const w = categoryWords(lang, k);
-        const colour = low?.(i) ? c.low : c.ink;
+        const colour = colourOf?.(i) ?? c.ink;
         return (
           <View key={k.id} style={{ width: each }}>
             <Tap accessibilityLabel={`${w.name}, ${says(i)}`} onPress={() => onPick(k)} style={{ alignItems: 'center', paddingVertical: 16 }}>
               <CategoryBadge icon={k.icon} size={48} />
               <T size="small" numberOfLines={1} color={c.sub} style={{ marginTop: 8, maxWidth: each - 4 }}>{w.name}</T>
               <Amount value={amounts[i]} size={long ? 'small' : 'body'} w="s" numberOfLines={1} color={colour} />
-              {under ? <T size="tiny" color={colour === c.low ? c.low : c.sub}>{under(i)}</T> : null}
+              {under ? <T size="tiny" color={colour === c.ink ? c.sub : colour}>{under(i)}</T> : null}
             </Tap>
           </View>
         );

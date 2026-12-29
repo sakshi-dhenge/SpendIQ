@@ -78,7 +78,7 @@ function Free() {
   };
   return (
     <>
-      <Head amount={Math.abs(f.free)} under={f.free < 0 ? say.short : say.free} color={f.free < 0 ? c.low : c.saved} />
+      <Head amount={Math.abs(f.free)} under={f.free < 0 ? say.short : say.free} color={f.free < 0 ? c.over : c.saved} />
       <Line first title={bank} amount={f.bank} />
       {a.onCards ? <Line title={say.kept.card} amount={f.card} /> : null}
       {f.coming ? <Line title={say.kept.coming} amount={f.coming} /> : null}

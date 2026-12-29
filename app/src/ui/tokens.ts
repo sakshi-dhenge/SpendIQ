@@ -27,6 +27,8 @@ const light = {
   low: '#8f4d00',
   /** Amber for bars, which are lighter than words. */
   fast: '#a85d00',
+  /** More has gone than there was: a budget that is over, or a month that is short. The same red as the alert's. */
+  over: '#c0281f',
   /** The part of the savings the plan brings by itself, beside the green of what they skipped. */
   plan: '#9bcfb6',
   /** The page behind a sheet. */
@@ -35,8 +37,9 @@ const light = {
   shade: 'rgba(18,24,44,0.16)',
   /** From a light day to a heavy one. All of them carry black words. */
   heat: ['#daf5e5', '#c8efd8', '#aee5c3', '#8fd9ac', '#68c78f'],
-  /** The bar of a month whose budget is low or over: beside others, and as the one on show. */
+  /** The bar of a month whose budget is low: beside others, and as the one on show. Then of one that is over. */
   lowBar: ['#f8e2bd', '#e9b057'],
+  overBar: ['#f9d3cf', '#e0675d'],
 };
 type Colours = typeof light;
 
@@ -59,11 +62,13 @@ const dark: Colours = {
   savedSoft: '#17322a',
   low: '#f2b35c',
   fast: '#f2a33c',
+  over: '#ff7b70',
   plan: '#2f6b52',
   dim: 'rgba(0,0,0,0.55)',
   shade: 'rgba(0,0,0,0.5)',
   heat: ['#17302a', '#1c4035', '#225041', '#28624f', '#2f755d'],
   lowBar: ['#4a3617', '#e9a544'],
+  overBar: ['#4a2420', '#e8695f'],
 };
 
 export type Look = 'light' | 'dark';

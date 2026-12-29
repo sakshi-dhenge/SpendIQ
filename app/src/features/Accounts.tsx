@@ -65,7 +65,7 @@ export function FreeRow({ now }: { now: Date }) {
   const { free } = useAccounts(s, now);
   return (
     <Row first onPress={sheet(free ? 'free' : 'bank')} title={free ? (free.free < 0 ? say.short : say.free) : say.needs}
-      right={free ? <Amount value={Math.abs(free.free)} size="big" w="s" color={free.free < 0 ? c.low : c.saved} /> : undefined} />
+      right={free ? <Amount value={Math.abs(free.free)} size="big" w="s" color={free.free < 0 ? c.over : c.saved} /> : undefined} />
   );
 }
 

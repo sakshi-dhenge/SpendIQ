@@ -28,7 +28,7 @@ export function MonthCard({ month: m, still, lang }: { month: MonthPlan; still: 
         {m.stays === undefined ? null : (
           <View style={{ paddingVertical: 12 }}>
             <Whole still={still} parts={m.stays < 0
-              ? [{ text: say.bar.pay(m.pay!), size: m.pay!, is: 'gone' }, { text: say.bar.missing(-m.stays), size: -m.stays, is: 'low' }]
+              ? [{ text: say.bar.pay(m.pay!), size: m.pay!, is: 'gone' }, { text: say.bar.missing(-m.stays), size: -m.stays, is: 'over' }]
               : [{ text: say.bar.anyway(m.anyway), size: m.anyway, is: 'kept' }, { text: say.bar.budgets(all), size: all, is: 'gone' }, { text: say.bar.stays(m.stays), size: m.stays, is: 'saved' }]} />
           </View>
         )}

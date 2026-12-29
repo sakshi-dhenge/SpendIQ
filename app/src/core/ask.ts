@@ -81,7 +81,7 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   sum?: { name: string; amount: number }[];
 };
 /** `gone` is spent, `kept` already has a job, `left` is what stays, and `saved` is theirs to keep. */
-export type BarPart = { text: string; size: number; is: 'gone' | 'kept' | 'left' | 'low' | 'saved' };
+export type BarPart = { text: string; size: number; is: 'gone' | 'kept' | 'left' | 'low' | 'over' | 'saved' };
 
 export type Ledger = { categories: Category[]; spends: Spend[]; skips: Skip[]; goal: Goal; joinedOn?: string; choices?: Choices; watches?: Watch[]; log?: Did[]; profile?: Pick<Profile, 'monthlyPay'>; demo?: boolean; told?: Told[]; goalElsewhere?: boolean };
 
@@ -283,7 +283,7 @@ function moneyAnswer(of: 'bank' | 'card' | 'free', l: Ledger, now: Date, lang: L
 /** A budget, or the month: what is spent and what stays, or how far over it is. */
 function spentBar(spent: number, left: number, low: boolean, lang: Lang): BarPart[] {
   const say = planCopy[lang].bar;
-  return left < 0 ? [{ text: say.budget(spent + left), size: spent + left, is: 'gone' }, { text: say.over(-left), size: -left, is: 'low' }]
+  return left < 0 ? [{ text: say.budget(spent + left), size: spent + left, is: 'gone' }, { text: say.over(-left), size: -left, is: 'over' }]
     : [{ text: say.spent(spent), size: spent, is: 'gone' }, { text: say.stays(left), size: left, is: low ? 'low' : 'left' }];
 }
 

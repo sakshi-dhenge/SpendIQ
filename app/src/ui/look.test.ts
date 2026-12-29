@@ -10,7 +10,7 @@ afterEach(() => wear('light'));
 
 for (const look of ['light', 'dark'] satisfies Look[]) test(`words can be read on a ${look} page`, () => {
   wear(look);
-  for (const name of ['ink', 'sub', 'saved', 'low'] as const) assert.ok(contrast(c[name], c.page) >= 4.5, `${name} ${contrast(c[name], c.page).toFixed(2)}`);
+  for (const name of ['ink', 'sub', 'saved', 'low', 'over'] as const) assert.ok(contrast(c[name], c.page) >= 4.5, `${name} ${contrast(c[name], c.page).toFixed(2)}`);
   // Titles, quiet words and amounts also stand straight on the sky, at any height of the page.
   for (const colour of [...c.sky, c.chat]) for (const name of ['ink', 'onSky'] as const) assert.ok(contrast(c[name], colour) >= 4.5, `${name} on ${colour} ${contrast(c[name], colour).toFixed(2)}`);
   assert.equal(c.sky.at(-1), c.page);

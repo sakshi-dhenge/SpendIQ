@@ -31,11 +31,11 @@ function Now({ k, spends, now }: { k: Category; spends: Spend[]; now: Date }) {
   const b = categoryState(k, spends, now);
   const say = copy.category;
   const parts = b.left < 0
-    ? [{ size: b.limit, colour: c.ink }, { size: -b.left, colour: c.fast }]
+    ? [{ size: b.limit, colour: c.ink }, { size: -b.left, colour: c.over }]
     : [{ size: b.spent, colour: c.ink }, { size: b.left, colour: b.tone === 'low' ? c.fast : c.panel }];
   return (
     <OnPage>
-      <Total value={Math.abs(b.left)} label={b.left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
+      <Total value={Math.abs(b.left)} color={b.left < 0 ? c.over : undefined} label={b.left < 0 ? say.overOf(k.limit) : say.leftOf(k.limit)} />
       <View style={{ paddingTop: 24, paddingBottom: 24, gap: 8 }}>
         <Grow i={0} still={still}><Parts parts={parts} /></Grow>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>

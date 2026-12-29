@@ -66,8 +66,9 @@ phone or what they chose in More, `wear` puts the colours on, and `look.test.ts`
 the page or on the sky. A change of look is done when every page has been opened in both.
 
 - **Words:** `c.ink`, `c.sub` for the quiet line on a card, `c.onSky` for one straight on the sky, `c.faint` for arrows only.
-- **Green is saved** (`c.saved`). **Amber is low or over, or money that leaves within two days** (`c.low` for words, `c.fast` for a
-  bar). **Red is only for speaking over other apps,** where one colour has to say it all: green fine, amber under 20% left, red over.
+- **Green is saved** (`c.saved`). **Amber is little left, under 20%, or money that leaves within two days** (`c.low` for
+  words, `c.fast` for a bar). **Red is over a budget, or a month that is short** (`c.over`, in words and bars). Over other apps the
+  same three hold, and green there means fine.
 - **A budget has one colour** (`partColour`), for its part of a bar and its tile (`Badge`). A bank's colour (`bankColour`) is
   for its card in `Deck`. On the calendar a costlier day is a bigger, deeper mint bubble (`c.heat`), and its amount waits for a tap.
 - **Black is for speaking over other apps** (`night`). The dark theme is a dark page, not that black. `useTone()` serves both.

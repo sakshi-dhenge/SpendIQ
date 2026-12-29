@@ -111,8 +111,8 @@ function Pair({ sides, still }: { sides: { name: string; size: number; right: st
   );
 }
 
-const fillOf = (is: BarPart['is']) => ({ gone: c.ink, kept: c.step, left: c.track, low: c.fast, saved: c.saved })[is];
-const wordOf = (is: BarPart['is']) => ({ gone: c.ink, kept: c.sub, left: c.sub, low: c.low, saved: c.saved })[is];
+const fillOf = (is: BarPart['is']) => ({ gone: c.ink, kept: c.step, left: c.track, low: c.fast, over: c.over, saved: c.saved })[is];
+const wordOf = (is: BarPart['is']) => ({ gone: c.ink, kept: c.sub, left: c.sub, low: c.low, over: c.over, saved: c.saved })[is];
 /** One whole. Each part is named under its own end of the bar. */
 export function Whole({ parts, still }: { parts: BarPart[]; still: boolean }) {
   const shown = parts.filter((x) => x.size > 0);

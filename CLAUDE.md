@@ -91,8 +91,8 @@ red. There is one light theme and one dark, as the phone is set or as they choos
 - **Money is always the month's.** Say what is left this month, or what a purchase leaves. Never an amount for a day or a
   week, and never "days of money". `lang.test.ts` and `words.test.ts` fail if one comes back.
 - **No minus or plus before an amount.** The words beside it say it was spent, left, over or skipped.
-- **Colour carries meaning:** green is saved, amber is low or over, red is only for speaking over other apps, and each budget
-  has its own colour. Everything else is ink.
+- **Colour carries meaning,** the same in the app and over other apps: green is saved or fine, amber is little left, red is over
+  or short, and each budget has its own colour. Everything else is ink.
 - **Alerts ask for nothing.** Each leads with a number that isn't already on the screen, in English in every language of the
   app, and only when a budget is low or over. `moment/nudge.ts` has every line. The pause at a shop's door is theirs to switch on.
 - Look at every screen you change with the check at the end of [docs/DESIGN.md](docs/DESIGN.md).

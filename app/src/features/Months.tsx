@@ -49,7 +49,7 @@ export function MonthBars({ months, back, tone, onPick }: { months: MonthSum[]; 
       {shown.map((m) => {
         const on = m.back === back;
         const from = seenFrom(m);
-        const fill = isShort(m, tone) ? c.lowBar[on ? 1 : 0] : on ? c.heat[4] : c.heat[1];
+        const fill = isShort(m, tone) ? (tone === 'over' ? c.overBar : c.lowBar)[on ? 1 : 0] : on ? c.heat[4] : c.heat[1];
         const name = from ? say.since(shortDate(from, lang)) : monthShort(m.at, lang);
         return (
           <Tap
