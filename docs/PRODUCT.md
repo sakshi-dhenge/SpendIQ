@@ -111,5 +111,5 @@ there and make sense as a still.
 | How deeply it uses Sarvam | Each Sarvam product has a job only it does: hearing mixed speech, the agent with tools, reading a sentence into amounts, sorting, the voice, documents. "How Sarvam does this" under an answer shows it. The README table has each call |
 | Useful | The answer comes before the money goes, and the fix is one tap. "How can I save more?" is answered from their own habits |
 | Original | It speaks over the shop itself. Pictures are made of their own payments and regroup with the question. The phone does every sum and checks every number she says |
-| Polished | One language, Horizon, on all four surfaces, in light and in dark, with motion that explains |
+| Polished | One language on all four surfaces, in light and in dark, with motion that explains |
 | Clear in 60 seconds | One story: a shop opens, the capsule shows the month, "Biryani, paanch sau", the answer, a skip, and the goal moves |

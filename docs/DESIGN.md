@@ -1,47 +1,27 @@
-# Horizon, the design language
+# The design language
 
-> 29 December: the look is still being chosen from several different designs, and Horizon is one of them. The app today has none
-> of them yet. The questions, spacing, colour meanings and checks below hold for whichever wins.
+The owner chose this look on 29 December, after seeing twenty others beside it. Improve it, and don't start another.
 
 For whoever draws or builds a screen on any of the four surfaces. [PRODUCT.md](PRODUCT.md) says what each screen is for. Values
 live in `app/src/ui/tokens.ts`, the pieces in `app/src/ui/`, and `design.test.ts` fails when a page makes up a gap, a corner, a
-text size or a colour. `TODO(values)` marks a value the new look hasn't fixed yet. Ask for it, and don't guess.
+text size or a colour.
 
-## The idea, and why
+## The idea
 
-**Every page has one line. Above it is light, and one large number. Below it is the detail, on plain ground.** The line is the
-money, and the light is time.
-
-The app is about two things, money left and time passing, and the look is drawn from those two alone. So it can't be mistaken
-for another app, and the number is still understood in a second. Every surface is the same page: what is learned on Home is read
-again in Chanakya's answer, on the black card and in the phone's own alert.
-
-## The page
+**A calm evening sky, the answer in large type on it, and soft cards that hold the detail.** Each page answers one question. The
+answer is read in a second, straight on the sky, and everything under it is there for whoever wants to know more.
 
 | Part | What it is | What holds |
 |---|---|---|
-| Light | The top of the page, with one brightest spot | The spot stands as far across as today is through the month, and on Goals at the day they get there. Words on it are ink (`c.onSky`), because a colour can't be read there in both themes. `TODO(values)`: its colours and height |
-| Number | The one answer of the page (`Total`) | One a page, with a few words under it that say what it is. No amount stands twice on a screen |
-| Line | One solid bar from edge to edge (`Parts`) | The same height on every page, so moving between pages changes only what is on it. `TODO(values)`: height and thickness |
-| Ground | The plain page (`c.page`) | The detail, in rows. Space and one hairline do the grouping. `TODO(values)`: whether `Panel` keeps a fill |
+| Sky | One painted picture behind every page (`Backdrop`): evening in light, the same sky at night in dark | It ends in the page's own colour. It doesn't change with the hour. Its clouds glide in once and come to rest |
+| Answer | The one number of the page (`Total`), or on Home the bank and the card side by side | A few words under it say what it is. No amount stands twice on a screen |
+| Cards | `Panel`, a little see-through, 12 from the sides and from each other | One card holds one group. A name for it stands on the sky or as its first quiet line, never both |
+| Bar | One solid bar in parts (`Parts`) | Dark is what is spent, and colour is the part that matters to the question. A length is always an amount |
 
-## The line
-
-Dark is what is spent. Colour is the part that matters to the question on this page. A length is always an amount.
-
-| Where | The whole line | Dark | Colour |
-|---|---|---|---|
-| Home | The month's budgets | Spent | What each budget has left, in its own colour. A tapped part becomes that budget's line |
-| A budget | Its limit, or what is spent once that is more | Spent within the limit | Amber is what is left when it is little. Red is what is past the limit, after the dark part stops at it. A budget that is fine has none |
-| Calendar | The day that is picked | `TODO(values)` | That day's payments, each in its budget's colour |
-| Goals | The target | None | Green is saved, lighter green (`c.plan`) what the plan brings by itself. The handle stands at the day they get there and slides |
-| Chanakya's answer | The budget the question is about | Spent | The amount they asked about, then what is left |
-| Over other apps | The budget of the shop that is open | Grey, within the limit | Green, amber or red, as the number beside it |
-
-- **One solid bar, everywhere.** Fine sticks are used in one place: while someone speaks, the line is their voice. Then it
-  becomes the payments she reads, and then the answer. It is one object the whole time.
+- **One solid bar, everywhere.** Never a row of sticks or ticks. Fine sticks are used in one place: the voice, while someone speaks.
 - **A mark is a payment.** In Chanakya and in the month's story each piece is a real payment, and the same pieces regroup when the
   question changes. One sentence above a picture says what it means. If it needs a legend, keep the sentence and drop the picture.
+- **Take away before adding.** The owner turns down anything heavy, busy or clever: glass, folded paper, engraving, ribbons.
 
 ## Two questions every screen must answer without help
 
@@ -71,7 +51,7 @@ Figtree, with Anek Devanagari for Hindi and Marathi. Seven sizes, all from `T`, 
 | `body` | 16 / 24 | Everything else |
 | `big` | 18 / 24 | The title of a group, and Chanakya's first sentence |
 | `h1`, `title` | 24 / 32, 32 / 40 | The name of a page with a back arrow, and of a main page |
-| `hero` | 48 / 56 | The one number of a page. `TODO(values)`: the new look sets it larger |
+| `hero` | 48 / 56 | The one number of a page |
 
 - Regular is for reading, medium for names, semibold for amounts and titles. Devanagari gets more height inside `T`, so a bare
   `Text` is cut at the top. In a column, amounts use digits of one width (`COLUMN`), and two side by side share one size (`fitted`).
@@ -82,12 +62,13 @@ Figtree, with Anek Devanagari for Hindi and Marathi. Seven sizes, all from `T`, 
 ## Colour, in light and in dark
 
 One light theme and one dark, the same at every hour, both chosen and neither the other turned round. `useLook` follows the
-phone or what they chose in More, `wear` puts the colours on, and `look.test.ts` fails when a word can't be read in either.
+phone or what they chose in More, `wear` puts the colours on, and `look.test.ts` fails when a word can't be read in either, on
+the page or on the sky. A change of look is done when every page has been opened in both.
 
-- **Ink on the ground:** `c.ink` for words, `c.sub` for the quiet line, `c.faint` for arrows only.
-- **Green is saved** (`c.saved`). **Amber is low, or money that leaves within two days** (`c.low` for words, `c.fast` for a
-  bar). **Red is over, on every surface** (`c.over`). Over other apps one colour says it all: green fine, amber under 20% left, red over.
-- **A budget has one colour** (`partColour`), for its part of a line and its tile (`Badge`). A bank's colour (`bankColour`) is
+- **Words:** `c.ink`, `c.sub` for the quiet line on a card, `c.onSky` for one straight on the sky, `c.faint` for arrows only.
+- **Green is saved** (`c.saved`). **Amber is low or over, or money that leaves within two days** (`c.low` for words, `c.fast` for a
+  bar). **Red is only for speaking over other apps,** where one colour has to say it all: green fine, amber under 20% left, red over.
+- **A budget has one colour** (`partColour`), for its part of a bar and its tile (`Badge`). A bank's colour (`bankColour`) is
   for its card in `Deck`. On the calendar a costlier day is a bigger, deeper mint bubble (`c.heat`), and its amount waits for a tap.
 - **Black is for speaking over other apps** (`night`). The dark theme is a dark page, not that black. `useTone()` serves both.
 
@@ -98,15 +79,15 @@ Eight steps: **2, 4, 8, 12, 16, 24, 32, 48.** If a gap looks wrong, move one ste
 | Distance | Where |
 |---|---|
 | 12 `EDGE`, 16 `PAD`, 24 | Screen to a group, a group to what it holds, and between two groups |
-| 28 `TEXT` | Where every word starts, on the light or on the ground, and the back arrow too |
+| 28 `TEXT` | Where every word starts, on the sky or on a card, and the back arrow too |
 | 8, then 4 and 2 | A label to its group or an icon to its word, then two parts of one thing |
 
-- **Use the whole screen, from 360 to 430 wide.** The light, the number and the line keep their place and the ground takes the
-  rest. A half-empty ground is missing its next step, and a crowded one has a row that belongs on another page.
+- **Use the whole screen, from 360 to 430 wide.** The answer keeps its place and a taller phone gets more air. A half-empty page
+  is missing its next step, and a crowded one has a row that belongs on another page.
 - **Corners** (`radius`): `card` holds things, `inner` sits inside a group, `full` is for what can be pressed, and `night` is
   the black card's alone. A tap takes at least 44, even on something drawn smaller.
 - **One hairline** (`Hair`), from where the words start. A shadow is only for what can be picked up: the undo line, the thumb of
-  a choice, the handle on the Goals line.
+  a choice, the handle on the Goals chart.
 
 ## Numbers
 
@@ -118,7 +99,7 @@ Eight steps: **2, 4, 8, 12, 16, 24, 32, 48.** If a gap looks wrong, move one ste
 
 | Need | Use |
 |---|---|
-| The page, its one number, the line or any bar in parts, how full one thing is | `Screen`, `Total`, `Parts`, `Level` |
+| The page, its one number, any bar in parts, how full one thing is | `Screen`, `Total`, `Parts`, `Level` |
 | Rows, a named group, free content | `Row` inside `Panel`, `Section`, `Card` |
 | One of a few, more or less of something | `Segments` for words, `Choices` for pictures, `Stepper` |
 | The thing to do, a small one inside a row, an icon to press | `Button` (52 high, filled once per page), `Chip` (40 high), `Round` |
@@ -130,33 +111,32 @@ Eight steps: **2, 4, 8, 12, 16, 24, 32, 48.** If a gap looks wrong, move one ste
 
 Motion says where something came from and what changed. A page that is swapped for another feels like a website.
 
-- **What was tapped becomes what opens.** A part of Home's line becomes the budget's line: the same thing, moved, never a copy.
-- **Between pages the light and the line stay.** Only the number, what is on the line and the ground change.
-- **The light arrives at today once,** as the app opens. `TODO(values)`: how long, and the one curve.
+- **What was tapped becomes what opens.** A row opens in place, and the page follows it.
+- **Between the four main pages the sky and the bar stay still.** Only what is different moves.
 - **Each piece has its move:** `Rolling` turns an amount over and never counts through sums that aren't true, `Unfold` opens a row
   and the page follows, `Glide` brings a list from the side moved to, and a change waits until it can be seen (`useWhenSeen`).
 - **How:** transforms and opacity on the UI thread, 150 to 500 ms to answer a tap, and longer only for the one or two moments
   worth filming. A finger can interrupt anything, and every movement comes to rest.
-- **What stays still:** the height of the line, the light once it has arrived, words being read, and everything below what was
-  tapped. Nothing loops. With reduced motion on (`useReducedMotion`), show the end and skip the way there.
+- **What stays still:** the sky once its clouds have arrived, words being read, and everything below what was tapped. Nothing
+  loops. With reduced motion on (`useReducedMotion`), show the end and skip the way there.
 
 ## The four surfaces
 
-**The app.** The four main pages share the light and the line, and other pages open over them. Home has three groups: the facts
+**The app.** The four main pages share one sky and one bar, and other pages open over them. Home has three groups: the facts
 never move, "To do" holds two things at most and only the first has a filled button, and "Good to know" has no buttons. A short
 answer from the coach stays under the number. Home and the Calendar share the month, and one that is over asks for nothing:
 Home becomes what went, how it compares and what stood out (`PastMonth`).
 
 **Chanakya** opens out of the microphone, as the first run does. An answer reads from top to bottom (`features/talk/`): their
-question, her first sentence at `big`, which has to stand alone, the line or the picture `figure.ts` chooses, at most two short
+question, her first sentence at `big`, which has to stand alone, the bar or the picture `figure.ts` chooses, at most two short
 paragraphs of reason, what was done with Undo, one quiet line of where it came from, and two things to ask next at most. The
 newest question moves to the top. While she works, one line says what she is doing. She speaks aloud only when they spoke.
 
-**The card and banners over other apps** are the same page in black: one number in green, amber or red, a few words, the line
+**The card and banners over other apps** are the same page in black: one number in green, amber or red, a few words, the bar
 and one button. The banner is ours to draw (`bar` in `LiveBudget.kt`): the amount, what it was for, what is left, one even bar.
 
 **The phone's own alert and widget.** Android lays the live alert out: two lines that never wrap, one colour for the icon and
-every word, and our line in coloured parts (`parts` in `LiveBudget.kt`). Beside the camera it shows what this budget has paid
+every word, and our bar in coloured parts (`parts` in `LiveBudget.kt`). Beside the camera it shows what this budget has paid
 this month in about six characters, never a word like "Over". The phone draws that part (a Live Update on Android 16 and later,
 the Dynamic Island on iPhone), and our own pill is for older phones and the web. The widget is the page made small.
 

@@ -14,7 +14,7 @@ import { c, EDGE, PAD, TEXT } from './tokens.ts';
 /** The colour of the top of the page comes in behind the clock once the page moves under it, so nothing is read through the time. */
 export function Clock({ scroll, room = 0 }: { scroll: SharedValue<number>; /** What else stands up there, under the clock. */ room?: number }) {
   const top = useSafeAreaInsets().top + room;
-  const colour = c.blend[0];
+  const colour = c.sky[0];
   const style = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, (scroll.value - 4) / 28)) }));
   const height = top + 18;
   // On the web a name is looked up in the whole document, and the one on a hidden page draws nothing.

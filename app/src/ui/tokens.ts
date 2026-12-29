@@ -2,10 +2,10 @@ import type { CategoryIcon } from '../core/types.ts';
 
 const light = {
   page: '#ffffff',
-  /** Behind every page, from its top to its bottom, where it is the page's own colour. */
-  blend: ['#c3cdec', '#d6ceea', '#efd7e0', '#fce9df', '#ffffff'],
+  /** The painted sky at its top, middle and bottom. The top one also comes in behind the clock. */
+  sky: ['#98aecf', '#efd0d0', '#ffffff'],
   /** Behind the words of a chat. */
-  chat: '#fbf8fc',
+  chat: '#fff5ee',
   /** Every group of things sits on one of these, over the backdrop. */
   panel: 'rgba(255,255,255,0.8)',
   /** A quiet button or field, on the backdrop and on a card. */
@@ -43,7 +43,7 @@ type Colours = typeof light;
 /** Chosen for a dark page, not turned round from the light one. Each word on it reads at 4.5 or more (`look.test.ts`). */
 const dark: Colours = {
   page: '#111216',
-  blend: ['#1c2444', '#252042', '#2a1d33', '#1d1822', '#111216'],
+  sky: ['#1b254b', '#35253f', '#111216'],
   chat: '#15151b',
   panel: 'rgba(28,29,35,0.84)',
   soft: 'rgba(244,241,236,0.09)',
