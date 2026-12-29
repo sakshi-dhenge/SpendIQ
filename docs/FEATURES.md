@@ -40,7 +40,7 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 
 - Spending added by saying it: "auto ke 60 diye", with one tap to undo.
 - A first run that finds your pay, rent and bills in your bank messages, so there is little to type.
-- Spending added from bank and UPI messages, the bank's emails, bank statements, UPI Lite screenshots and receipts.
+- Spending added from bank and UPI messages, the bank's emails, bank and credit card statements, UPI Lite screenshots and receipts.
   [GMAIL.md](GMAIL.md) has the setup for emails.
 
 ## Understanding your money

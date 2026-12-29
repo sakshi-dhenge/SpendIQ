@@ -14,7 +14,7 @@ export type Row = {
   ref?: string;
   review?: boolean;
   /** Keep exact printed units for the phone's balance check, before the ledger rounds to whole rupees. */
-  check?: { debit: number; balance: number; dated: boolean };
+  check?: { debit: number; balance: number | null; dated: boolean };
   /** What the category question sees. Never returned to the app. */
   hint: string;
 };
@@ -132,9 +132,9 @@ export function rowsFromExtract(kind: DocumentKind, result: unknown, annotations
     // Topping up UPI Lite only moves money. Its own history counts it when it is spent.
     const isTopUp = /upi\s*lite/i.test(merchant);
     const scores = [dateNote.confidence, amountNote.confidence].filter((s) => typeof s === 'number');
-    const check = kind === 'statement' && typeof r.debit === 'number' && typeof r.balance === 'number'
-      && Number.isFinite(r.balance) && !wholeRupees(r.credit)
-      ? { debit: Math.round(r.debit * 100), balance: Math.round(r.balance * 100), dated: !!readDay(r.date, today)?.certain } : undefined;
+    const check = kind === 'statement' && typeof r.debit === 'number' && (r.balance === null || (typeof r.balance === 'number' && Number.isFinite(r.balance)))
+      && (r.credit == null || r.credit === 0)
+      ? { debit: Math.round(r.debit * 100), balance: r.balance === null ? null : Math.round(r.balance * 100), dated: !!readDay(r.date, today)?.certain } : undefined;
     rows.push({
       ...(check && { check }),
       at: time ? `${read.day}T${time}` : read.day,

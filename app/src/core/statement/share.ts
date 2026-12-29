@@ -74,6 +74,11 @@ export function preview(pages: Word[][], sizes: [number, number][]) {
   const rows = new Set<Entry>();
   const marks = new Map<Word, Mark[]>();
   for (const entry of fields.entries) {
+    if (entry.date && entry.date.length > 1) {
+      const first = entry.date[0], last = entry.date.at(-1)!;
+      marks.set(first, [mark({ ...first, w: last.x + last.w - first.x }, entry.day)]);
+      for (const rest of entry.date.slice(1)) marks.set(rest, []);
+    }
     const candidate = payment(entry, fields.account);
     const who = candidate?.spend.merchant;
     if (who && !shops.has(who) && !names.has(who)) names.set(who, 'person_' + (names.size + 1));
@@ -105,18 +110,21 @@ export function statementPdf(file: object): string {
   return body;
 }
 
-/**
- * Restore only from the same printed row. Its day, its amount and the balance after it, all to the paisa, are found together only once,
- * so the name in the answer isn't needed: on a page that begins in the middle of a payment it can be two names.
- */
+/** Match numbers once. The returned payee may include a fragment of the previous page. */
 export function restore(prepared: Preview, answer: Extracted[]) {
   const matched = new Map<Entry, Extracted>();
+  const rows = [...prepared.rows];
   for (const row of answer) {
     const check = row.check;
-    if (!check?.dated) continue;
-    const entry = [...prepared.rows].find((e) => !matched.has(e) && e.day === row.at && e.balance === check.balance
-      && check.debit === (e.out ?? e.unsigned) && row.amount === Math.round(check.debit / 100));
+    if (!check?.dated || row.amount !== Math.round(check.debit / 100)) continue;
+    const entry = rows.find(e => !matched.has(e) && e.day === row.at && (e.card ? null : e.balance) === check.balance
+      && check.debit === (e.out ?? e.unsigned));
     if (entry) matched.set(entry, row);
+  }
+  // Equal card purchases have no balance to tell them apart. A partial answer identifies neither.
+  for (const e of rows) {
+    if (!e.card || matched.has(e)) continue;
+    for (const other of rows) if (other.card && other.day === e.day && other.out === e.out) matched.delete(other);
   }
   const result = checkRows(prepared.fields, false, matched);
   result.partial ||= matched.size !== answer.length;

@@ -1,178 +1,244 @@
 import { refIn } from '../bankMessages.ts';
-import { accountIn, isCard } from '../banks.ts';
+import { isCard, statementBank, statementCard } from '../banks.ts';
 import { detailsIn } from '../details.ts';
 import { isFinance, NO_BUDGET, placeOf } from '../merchants.ts';
+import { pageDates, periodOf } from './dates.ts';
+import { cells, heading, joined, linesOf, type Layout } from './table.ts';
 import type { Spend } from '../types.ts';
 
 /** Coordinates in PDF points from the top left. Nothing from a page is persisted. */
 export type Word = { text: string; x: number; y: number; w: number };
-type Column = 'serial' | 'date' | 'note' | 'ref' | 'value' | 'out' | 'in' | 'balance' | 'amount';
-type Layout = Partial<Record<Column, number>>;
 type Entry = {
-  day: string; note: string; words: Word[]; ref?: string; out?: number; in?: number; unsigned?: number; balance?: number;
+  day: string; date?: Word[]; card?: boolean; account?: string; uncertain?: boolean; note: string; words: Word[]; ref?: string; out?: number; in?: number; unsigned?: number; balance?: number;
 };
 type Candidate = { spend: Spend; paise: number };
-export type Check = { debit: number; balance: number; dated: boolean };
+export type Check = { debit: number; balance: number | null; dated: boolean };
 export type Extracted = { at: string; merchant: string; amount: number; check?: Check };
 export type Statement = {
   proved: Spend[]; pending: Candidate[]; unchecked: string[]; checked: number; partial: boolean; picture: boolean;
 };
 
-const labels: [Column, RegExp][] = [
-  ['serial', /^(?:s|sr|sno|serial)$/], ['date', /^(?:txn|tran|transaction|trn)?date$/], ['note', /^(?:narration|description|particulars|remarks|details|transactionremarks|transactiondetails)$/],
-  ['ref', /^(?:chq|cheque|ref|reference|refno|chqno|chqrefno|instrument)$/], ['value', /^(?:value|valuedt|valuedate)$/],
-  ['out', /^(?:withdrawals?|debits?|dr)(?:amt|amount|inr)?$/], ['in', /^(?:deposits?|credits?|cr)(?:amt|amount|inr)?$/],
-  ['balance', /^(?:closing|running|available)?bal(?:ance)?(?:inr)?$/], ['amount', /^(?:amount|amt)(?:inr)?$/],
-];
-
-function heading(words: Word[]): Layout | undefined {
-  const columns: Layout = {};
-  const keys = words.map((word) => word.text.toLowerCase().replace(/[^a-z]/g, ''));
-  for (let i = 0; i < words.length; i++) {
-    const pair = keys[i] + keys[i + 1];
-    const joined = keys[i] && keys[i + 1] && labels.find(([, re]) => re.test(pair))?.[0];
-    const col = joined || labels.find(([, re]) => re.test(keys[i]))?.[0];
-    if (col) columns[col] ??= words[i].x;
-    if (joined) i++;
-  }
-  if (columns.date === undefined || columns.note === undefined) return;
-  if (columns.out !== undefined && columns.in !== undefined) delete columns.amount;
-  else if (columns.amount === undefined) return;
-  return columns;
-}
-
-function linesOf(page: Word[]) {
-  const lines: Word[][] = [];
-  for (const w of [...page].sort((a, b) => a.y - b.y)) {
-    const line = lines.at(-1);
-    if (!line || w.y - line[0].y > 3) lines.push([w]);
-    else line.push(w);
-  }
-  return lines.map((line) => line.sort((a, b) => a.x - b.x));
-}
-
-const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
-function date(text: string) {
-  const m = /^(\d{1,2})[-/. ](\d{1,2}|[a-z]{3,9})[-/. ,]+(\d{4}|\d{2})$/i.exec(text.trim());
-  if (!m) return;
-  if (!/^(?:\d{1,2}|jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)$/i.test(m[2])) return;
-  const month = Number(m[2]) || months.indexOf(m[2].slice(0, 3).toLowerCase()) + 1;
-  const year = Number(m[3]) + (m[3].length === 2 ? 2000 : 0);
-  const d = new Date(Date.UTC(year, month - 1, Number(m[1])));
-  if (year >= 2000 && month && d.getUTCMonth() === month - 1 && d.getUTCDate() === Number(m[1])) return d.toISOString().slice(0, 10);
-}
-
-/** Exact paise. A reference, phone number or other long run of digits cannot be an amount. */
 function money(text: string) {
-  const m = /^(?:₹|rs\.?|inr)?\s*(-?)(\d{1,8}|\d{1,3}(?:,\d{2,3})*,\d{3})(?:\.(\d{1,2}))?\s*(dr|cr)?\.?$/i.exec(text.trim());
-  if (!m) return;
-  const n = Number(m[2].replaceAll(',', '')) * 100 + Number((m[3] ?? '').padEnd(2, '0'));
-  if (n <= 9_999_999_999) return m[1] || m[4]?.toLowerCase() === 'dr' ? -n : n;
+  const m = /^(?:₹|rs\.?|inr)?\s*(\()?\s*(-?)(\d{1,8}|\d{1,3}(?:,\d{2,3})*,\d{3})(?:\.(\d{1,2}))?(\))?\s*(?:\(?(dr|cr)\.?\)?)?$/i.exec(text.trim());
+  if (!m || !!m[1] !== !!m[5]) return;
+  const n = Number(m[3].replaceAll(',', '')) * 100 + Number((m[4] ?? '').padEnd(2, '0'));
+  const side = m[6]?.toLowerCase();
+  if (n > 9_999_999_999 || (side === 'cr' && (m[1] || m[2]))) return;
+  return m[1] || m[2] || side === 'dr' ? -n : n;
 }
 
-function cells(line: Word[], layout: Layout) {
-  const columns = (Object.entries(layout) as [Column, number][]).sort((a, b) => a[1] - b[1]);
-  const result: Partial<Record<Column, Word[]>> = {};
-  for (const word of line) {
-    // A label can be centred over a wider amount. Leave room on its left, but keep long descriptions in their column.
-    const [col] = columns.findLast(([, x], i) => word.x >= x - (i ? Math.min(18, (x - columns[i - 1][1]) / 3) : 0)) ?? columns[0];
-    (result[col] ??= []).push(word);
-  }
-  return result;
-}
+type Cells = ReturnType<typeof cells> & { card?: boolean; account?: string; section?: number };
+const hasAmount = (c: Cells) => c.in || c.out || c.amount || c.balance;
 
-const joined = (words: Word[] = []) => words.map((w) => w.text).join(' ');
-
-/** Locate fields on the page. A recognised column alone never makes its contents safe to publish. */
-export function locate(pages: Word[][]) {
-  const visible = new Map<Word, string>();
-  let layout: Layout | undefined;
-  let opening: number | undefined;
-  const entries: Entry[] = [];
-  const missed = new Set<string>();
-  let partial = false;
-  let account: string | undefined;
-  for (const page of pages) {
-    const lines = linesOf(page);
-    if (!lines.length) partial = true;
-    if (!account && !entries.length) {
-      const title = lines.slice(0, 20).map((l) => l.map((w) => w.text).join(' ')).join('\n').split(/\b(?:narration|particulars|remarks|description)\b/i)[0];
-      const bank = title.match(/\b(HDFC|ICICI|SBI|State Bank of India|Axis|IDFC FIRST)\b/i)?.[1].toUpperCase();
-      const sender = bank === 'HDFC' ? 'HDFCBK' : bank === 'STATE BANK OF INDIA' ? 'SBI' : bank;
-      if (sender) account = accountIn(sender, title);
+function amounts(cols: Cells) {
+  let out = money(joined(cols.out)) || undefined, incoming = money(joined(cols.in)) || undefined;
+  let unsigned: number | undefined;
+  const printed = joined(cols.amount);
+  const side = joined(cols.side);
+  const n = money(printed);
+  if (n) {
+    const dr = n < 0 || /^dr\.?$/i.test(side), cr = /cr\.?\)?$/i.test(printed) || /^cr\.?$/i.test(side);
+    if (dr) out = Math.abs(n);
+    if (cr) incoming = Math.abs(n);
+    if (!dr && !cr) {
+      if (cols.card) out = n;
+      else unsigned = n;
     }
+  }
+  if (out && /(?:dr\.?\)?|\))$/i.test(joined(cols.out))) out = Math.abs(out);
+  const uncertain = !!(out && incoming) || (out ?? 0) < 0 || (incoming ?? 0) < 0 || /cr\.?\)?$/i.test(joined(cols.out))
+    || (!!side && !/^(dr|cr)\.?$/i.test(side));
+  return { out, in: incoming, unsigned, uncertain };
+}
+
+const openingLabel = /^(?:opening bal(?:ance)?|op\.? bal|bal(?:ance)? (?:b\/?f(?:wd)?|brought forward|as (?:on|of))|brought forward|b\/f)\b/i;
+function openingAt(line: Word[], layout?: Layout) {
+  if (!openingLabel.test(joined(line))) {
+    if (layout?.balance === undefined) return;
+    const row = cells(line, layout);
+    if (!openingLabel.test(joined(row.note)) || row.out || row.in || row.amount) return;
+  }
+  for (let i = Math.max(1, line.length - 3); i < line.length; i++) {
+    const printed = joined(line.slice(i));
+    const n = money(printed);
+    if (n !== undefined && /[.,]|dr|cr|₹|inr|rs/i.test(printed)) return { n, words: line.slice(i), line };
+  }
+}
+
+function showMoney(words: Word[] | undefined, visible: Map<Word, string>) {
+  if (!words || money(joined(words)) === undefined) return;
+  for (const w of words) visible.set(w, w.text.replace(/^\((?=\d)/, '-').replace(/[()]/g, ''));
+}
+
+const cardHeading = /^(?:(?:primary|add[ -]?on|supplementary|credit) )?(?:credit )?card\s*(?:no\.?|number|ending|[:#*x\d])/i;
+const cardCredit = /\b(?:payment (?:received|thank you)|(?:credit )?card bill payment|refund|reversal|autopay payment)\b/i;
+const purchaseTotal = /^(?:total (?:of )?(?:retail )?purchases?|(?:retail )?purchases? total)\b\s*(?:\(INR\))?\s*:?\s*/i;
+
+function readTables(pages: Word[][][], visible: Map<Word, string>) {
+  let layout: Layout | undefined;
+  let opening: ReturnType<typeof openingAt>;
+  let account: string | undefined;
+  let card = false;
+  let section = 0;
+  let cardLine = '';
+  let cardAccount: string | undefined;
+  const totals: { account?: string; amount?: number }[] = [];
+  const tables = pages.map(lines => {
+    const data: Cells[] = [];
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
-      const full = line.map((w) => w.text).join(' ');
-      if (/^(?:opening balance|balance b\/?f|brought forward|balance as (?:on|of))\b/i.test(full)) {
-        const printed = line.at(-1)!.text;
-        if (!entries.length && !date(printed) && money(printed) !== undefined && /[.,]/.test(printed)) {
-          opening = money(printed);
-          visible.set(line.at(-1)!, printed);
-          for (const word of line) if (/^(?:opening|balance|brought|forward)$/i.test(word.text)) visible.set(word, word.text);
-        }
+      const full = joined(line);
+      if (cardHeading.test(full)) {
+        cardLine = full;
+        if (account) cardAccount = statementCard(account, full);
+        section++;
         continue;
       }
-      let title = line;
-      let head = heading(title);
-      if (!head && /\b(?:date|narration|particulars|description|remarks)\b/i.test(full) && lines[i + 1] && !/\d/.test(full)) {
-        title = [...line, ...lines[i + 1]];
-        head = heading(title);
-        if (head) i++;
+      if (purchaseTotal.test(full)) {
+        const printed = full.replace(purchaseTotal, '');
+        const amount = money(printed || joined(lines[i + 1]));
+        if (!printed && amount !== undefined) i++;
+        totals.push({ account: cardAccount, amount });
+        continue;
       }
+      if (/^(?:(?:available |total )?(?:credit limit|cash limit|(?:reward )?points)|(?:domestic|international) transactions|(?:minimum |total )?amount due|payment due date|statement date|customer (?:no|id)|cardholder|credit available)\b/i.test(full)) continue;
+      const start = /\b(?:bal(?:ance)?|brought|b\/f)\b/i.test(full) && openingAt(line, layout);
+      if (start) {
+        if (!card) opening ??= start;
+        continue;
+      }
+      const head = heading(lines, i, visible);
       if (head) {
-        layout = head;
-        for (const w of title) {
-          if (/^(?:date|txn|transaction|tran|trn|narration|description|particulars|details|remarks|no|ref|cheque|chq|value|dt|withdrawals?|deposits?|debits?|credits?|dr|cr|closing|running|balance|bal|amount|amt|inr|ref\s?no|chq\.\/ref\.no|ref no\.\/cheque)\.?$/i.test(w.text))
-            visible.set(w, w.text);
-          if (/^\(INR\)$/i.test(w.text)) visible.set(w, 'INR');
-        }
+        const title = layout ? '' : lines.slice(0, i).map(joined).join('\n');
+        if (!layout) account = statementBank(title);
+        layout = head.layout;
+        card = layout.amount !== undefined && layout.balance === undefined
+          && (card || !!cardLine || /\b(?:credit card|card statement|credit limit|reward points)\b/i.test(title));
+        if (card && account) cardAccount = statementCard(account, cardLine || title);
+        i = head.end;
         continue;
       }
-      if (!layout) continue;
-      if (/^(?:statement summary|transaction total|closing balance|page \d|end of statement)/i.test(full)) continue;
-      const cols = cells(line, layout);
-      const day = date(joined(cols.date));
-      const balance = money(joined(cols.balance));
-      let out = money(joined(cols.out)), incoming = money(joined(cols.in)), unsigned: number | undefined;
-      if (cols.amount) {
-        const printed = joined(cols.amount);
-        const n = money(printed);
-        if (n !== undefined && n < 0) out = -n;
-        else if (/cr\.?$/i.test(printed)) incoming = n;
-        else unsigned = n;
+      if (!layout || /^(?:statement summary|transaction totals?|(?:grand |page |sub ?)?totals?|closing balance|page \d|end of statement|carried forward|balance c\/?f)\b/i.test(full)) continue;
+      const row: Cells = cells(line, layout);
+      if (card) Object.assign(row, { card, account: cardAccount, section });
+      data.push(row);
+    }
+    return data;
+  });
+  if (opening && layout?.balance !== undefined) {
+    showMoney(opening.words, visible);
+    for (const w of opening.line) if (/^(?:opening|balance|brought|forward)$/i.test(w.text)) visible.set(w, w.text);
+  }
+  return { tables, opening: opening?.n, account, totals };
+}
+
+function combine(a: Cells, b: Cells): Cells {
+  return { ...a, ...b, date: a.date, note: [...(a.note ?? []), ...(b.note ?? [])] };
+}
+
+/** Locate fields on the page. A recognised column alone never makes its contents safe to publish. */
+export function locate(pages: Word[][], today = new Date(Date.now() + 5.5 * 3_600_000).toISOString().slice(0, 10)) {
+  const visible = new Map<Word, string>();
+  const lines = pages.map(linesOf);
+  const period = periodOf(lines[0]?.slice(0, 25).map(joined) ?? [], today);
+  const { tables, opening, account, totals } = readTables(lines, visible);
+  const entries: Entry[] = [];
+  const missed = new Set<string>();
+  let partial = pages.some(p => !p.length);
+  let previous: string | undefined;
+  let fragment: Cells | undefined;
+  let lastSection: number | undefined;
+  for (const data of tables) {
+    const date = pageDates(data.map(c => joined(c.date)), period);
+    for (let i = 0; i < data.length; i++) {
+      let cols = data[i];
+      if (cols.section !== lastSection) {
+        if (fragment) partial = true;
+        fragment = undefined;
+        previous = undefined;
+        lastSection = cols.section;
+      }
+      const next = data[i + 1];
+      let printed = joined(cols.date);
+      if (printed && next?.date && next.section === cols.section && (!hasAmount(cols) || !hasAmount(next))) {
+        const combined = printed + (/[./-]$/.test(printed) ? '' : ' ') + joined(next.date);
+        if (date(combined)) {
+          printed = combined;
+          cols = combine(cols, next);
+          i++;
+        }
+      }
+      if (fragment) {
+        if (printed) partial = true;
+        else {
+          cols = combine(fragment, cols);
+          printed = joined(cols.date);
+        }
+        fragment = undefined;
+      }
+      if (printed && date(printed) && !hasAmount(cols)) {
+        fragment = cols;
+        continue;
       }
       const note = joined(cols.note);
-      if (!day) {
-        const last = entries.at(-1);
-        if (!cols.date && note && !cols.out && !cols.in && !cols.balance && !cols.amount && last && last.note.length < 512) {
+      const last = entries.at(-1);
+      if (!printed && !hasAmount(cols)) {
+        if (note && last && last.note.length < 512) {
           last.note += (/[/-]$/.test(last.note) ? '' : ' ') + note;
           last.words.push(...cols.note!);
-        } else if ((out || incoming || unsigned) && balance !== undefined) {
+        }
+        continue;
+      }
+      if (printed) previous = date(printed);
+      const day = previous;
+      const balance = money(joined(cols.balance));
+      const { out, in: incoming, unsigned, uncertain } = amounts(cols);
+      if (cols.card && cardCredit.test(note)) continue;
+      if (!day || (!printed && !note)) {
+        if (hasAmount(cols)) {
           partial = true;
           if (last) last.balance = undefined;
         }
         continue;
       }
-      for (const k of ['date', 'value'] as const) {
-        if (date(joined(cols[k]))) for (const w of cols[k]!) visible.set(w, w.text);
-      }
-      for (const k of ['balance', 'out', 'in', 'amount'] as const) {
-        if (money(joined(cols[k])) !== undefined) for (const w of cols[k]!) visible.set(w, w.text);
-      }
-      if ((!out && !incoming && !unsigned) || (out && incoming) || (out ?? 0) < 0 || (incoming ?? 0) < 0) {
+      if (!out && !incoming && !unsigned) {
         missed.add(day);
         entries.push({ day, balance, note: '', words: [] });
         continue;
       }
-      entries.push({ day, note, words: cols.note ?? [], ref: joined(cols.ref), out, in: incoming, unsigned, balance });
+      if (!printed && (cols.card || balance === undefined)) {
+        entries.push({ day, card: cols.card, account: cols.account, uncertain: true, note, words: [], out, in: incoming, unsigned });
+        continue;
+      }
+      if (cols.date) visible.set(cols.date[0], day);
+      const value = date(joined(cols.value));
+      if (value) visible.set(cols.value![0], value);
+      for (const k of ['balance', 'out', 'in', 'amount'] as const) showMoney(cols[k], visible);
+      if (cols.side && /^(?:dr|cr)\.?$/i.test(joined(cols.side))) visible.set(cols.side[0], joined(cols.side));
+      entries.push({ day, date: cols.date, card: cols.card, account: cols.account, uncertain, note, words: cols.note ?? [], ref: joined(cols.ref), out, in: incoming, unsigned, balance });
     }
   }
-  if (entries.length > 1 && entries[0].day > entries.at(-1)!.day) entries.reverse();
-  return { entries, opening, account, missed, partial, visible };
+  if (fragment) partial = true;
+  if (entries.length > 1 && (entries[0].day > entries.at(-1)!.day || reversedDay(entries, opening))) entries.reverse();
+  const totalsMatch = totals.every(total => {
+    const purchases = entries.filter(e => e.card && (totals.length === 1 || e.account === total.account));
+    return total.amount === purchases.reduce((sum, e) => sum + (e.out ?? 0), 0);
+  });
+  return { entries, opening, account, missed, partial, visible, totalsMatch };
+}
+
+function reconciles(before: number | undefined, row: Entry, debit = row.out) {
+  return before !== undefined && row.balance !== undefined && !!(debit || row.in)
+    && before - (debit ?? 0) + (row.in ?? 0) === row.balance;
+}
+
+function reversedDay(entries: Entry[], opening?: number) {
+  return opening !== undefined && !reconciles(opening, entries[0]) && entries.every((row, i) =>
+    row.day === entries[0].day && reconciles(i + 1 === entries.length ? opening : entries[i + 1].balance, row));
 }
 
 export function payment(row: Entry, account?: string): Candidate | undefined {
+  account = row.account ?? account;
   const debit = row.out ?? row.unsigned;
   if (!debit || debit < 50) return;
   const note = row.note.trim();
@@ -185,7 +251,7 @@ export function payment(row: Entry, account?: string): Candidate | undefined {
     .find((part) => /\p{L}/u.test(part) && !/^(?:dr|cr|p2[amp]m?|p2p|inb|to|transfer|payment|upi|txn|debit|purchase)$/i.test(part))?.slice(0, 60);
   const place = raw ? placeOf(raw) : undefined;
   const cash = method === 'ATM';
-  const card = method === 'POS' || (!!account && isCard(account));
+  const card = row.card || method === 'POS' || (!!account && isCard(account));
   const merchant = cash ? 'ATM cash' : place && place.sure ? place.name : raw || 'Unknown payee';
   const spend: Spend = {
     id: '', source: 'statement', at: row.day, merchant, amount: Math.round(debit / 100),
@@ -219,13 +285,13 @@ export function checkRows(fields: Fields, picture: boolean, answer?: Map<Entry, 
   }
   let before = opening;
   for (const [i, row] of entries.entries()) {
+    if (row.card && row.in && !row.out) continue;
     const read = answer?.get(row);
     const candidate = candidates[i];
     const incoming = row.unsigned && before !== undefined && before + row.unsigned === row.balance;
-    const outgoing = row.unsigned && before !== undefined && before - row.unsigned === row.balance;
     const debit = row.out ?? (read && !incoming ? row.unsigned : undefined);
-    const valid = !!incoming || (before !== undefined && row.balance !== undefined && !!(debit || row.in)
-      && before - (debit ?? 0) + (row.in ?? 0) === row.balance);
+    // Cards have no balance. Require a second reading of this day and paise, plus every printed purchase total.
+    const valid = !row.uncertain && (row.card ? !!read && fields.totalsMatch : incoming || reconciles(before, row, debit));
     before = row.balance;
     if (valid) result.checked++;
     else missed.add(row.day);
@@ -233,12 +299,12 @@ export function checkRows(fields: Fields, picture: boolean, answer?: Map<Entry, 
     const spend = candidate.spend;
     if (spend.ref && uses.get(spend.ref)! > 1) delete spend.ref;
     // The balance distinguishes equal purchases even when a shorter statement starts mid-day.
-    const key = ['bank', account, row.day, candidate.paise, row.balance ?? spend.ref ?? spend.merchant].join('-');
+    const key = ['bank', spend.account, row.day, candidate.paise, row.balance ?? spend.ref ?? spend.merchant].join('-');
     const n = (seen.get(key) ?? 0) + 1;
     seen.set(key, n);
     spend.id = key + '-' + n;
     if (valid && (!answer || read)) result.proved.push(spend);
-    else if (row.out || read || outgoing) {
+    else {
       if (answer && !read) result.partial = true;
       result.pending.push(candidate);
     }
