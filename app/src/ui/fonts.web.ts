@@ -8,8 +8,10 @@ import { useFonts } from 'expo-font';
 import { useStore } from '../state/store.ts';
 import { useOwnLetters } from './ownLetters.ts';
 
-const LATIN = { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold };
-const DEVANAGARI = { AnekDevanagari_400Regular, AnekDevanagari_500Medium, AnekDevanagari_600SemiBold };
+// Cloudflare Assets redirects `@` to `%40`; matching the preloaded URL avoids a 307 round trip and double fetch.
+const web = (src: unknown) => (typeof src === 'string' ? src.replaceAll('@', '%40') : src) as number;
+const LATIN = { Figtree_400Regular: web(Figtree_400Regular), Figtree_500Medium: web(Figtree_500Medium), Figtree_600SemiBold: web(Figtree_600SemiBold) };
+const DEVANAGARI = { AnekDevanagari_400Regular: web(AnekDevanagari_400Regular), AnekDevanagari_500Medium: web(AnekDevanagari_500Medium), AnekDevanagari_600SemiBold: web(AnekDevanagari_600SemiBold) };
 
 /** On the web the Hindi letters are 500 KB to fetch. Only a page in Hindi or Marathi waits for them, and on the others the browser puts them in when they come. */
 export function useAppFonts() {
