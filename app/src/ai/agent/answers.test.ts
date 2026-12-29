@@ -125,6 +125,7 @@ test('a figure keeps to what it is for', () => {
     'Goa trip साठी ₹22,500 हवे आहेत आणि ₹9,250 आधीच साठवले आहेत.',
     'Card ke bill ke liye ₹320 alag rakh lijiye, 5 January tak minimum due ke liye.',
     'Swiggy took ₹1,831 in 6 orders, up from last month.',
+    'आम महीने में ₹13,604 रोज़मर्रा का खर्च है।',
   ]) assert.deepEqual(bad(say), [], say);
 });
 test('how long the bank lasts is worked out here, and never for a bank that is empty or unknown', () => {

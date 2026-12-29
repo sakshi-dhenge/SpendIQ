@@ -16,7 +16,7 @@ import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
 /** Holds what he wants to say against what is known, before anybody sees or hears it. */
 
 const UNKIND = /\b(?:irresponsible|reckless|wasteful|careless|lazy|stupid|foolish|shame(?:ful)?|ashamed|your fault|you (?:wasted|blew))\b|लापरवाह|फ़?िज़?ूलखर्च|फ़ुज़ूल|बेवकूफ|बेवकूफ़|आलसी|बेजबाबदार|उधळपट्टी|मूर्ख|आळशी/iu;
-const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:(?:per|a|each|every)\s+|\/\s*)day|daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
+const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:(?:per|a|each|every)\s+|\/\s*)day|daily|roz(?!marra)|रोज़?(?!़?मर्रा)|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
 const ADDRESS = /https?:\/\/[^\s)]+|\bwww\.[^\s)]+/giu;
 /** Says that he did something, or will. Only a call can do that, so without one it is a promise nobody keeps. */
 const CLAIMS = new RegExp([
