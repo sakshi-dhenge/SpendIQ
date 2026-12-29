@@ -114,7 +114,7 @@ function Upright({ chart: f, ledger, lang, still, width }: Of & { width: number 
     <View>
       <View style={{ paddingBottom: 12, gap: 8 }}>
         {usual ? <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dashes width={24} /><T size="small" color={c.sub}>{usual.text}</T></View> : null}
-        {paired && f.sides ? <Key items={[{ name: f.sides[1], colour: c.step }, { name: f.sides[0], colour: colour ?? c.ink }]} /> : null}
+        {paired && f.sides ? <Key items={[{ name: f.sides[1], colour: c.step }, { name: f.sides[0], colour: colour ?? c.faint }]} /> : null}
         {scrolls ? <ScrollView ref={view} horizontal showsHorizontalScrollIndicator={false} onContentSizeChange={() => view.current?.scrollTo({ x: Math.max(0, left + slot * (first + 1) - width), animated: false })}>{field_}</ScrollView> : field_}
       </View>
       {on.pieces?.length ? <Kinds key={on.key} name={on.name} note={note} rows={inOrder(on, f.kinds)} ledger={ledger} lang={lang} />

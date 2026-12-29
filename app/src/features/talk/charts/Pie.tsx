@@ -44,7 +44,7 @@ export function Pie({ chart: f, ledger, lang, still }: { chart: Extract<Chart, {
         </Said>
         <View style={{ flex: 1 }}>
           {slices.map((x) => (
-            <Tap key={x.key} accessibilityLabel={`${x.name}, ${x.share}%, ${x.right}`} accessibilityState={{ selected: on === x }} onPress={() => pick(x.key)} hitSlop={{ top: 2, bottom: 2 }} style={{ minHeight: slices.length > 4 ? 32 : 40, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: !on || on === x ? 1 : 0.55 }}>
+            <Tap key={x.key} accessibilityLabel={`${x.name}, ${x.share}%, ${x.right}`} accessibilityState={{ selected: on === x }} onPress={() => pick(x.key)} hitSlop={{ top: 2, bottom: 2 }} style={{ minHeight: slices.length > 4 ? 32 : 40, flexDirection: 'row', alignItems: 'center', gap: 8, opacity: !on || on === x ? 1 : 0.7 }}>
               <Swatch colour={x.colour} />
               <T size="small" w={on === x ? 's' : 'm'} numberOfLines={1} style={{ flex: 1 }}>{x.name}</T>
               <T size="small" w="s" style={COLUMN}>{`${x.share}%`}</T>

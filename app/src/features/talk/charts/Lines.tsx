@@ -31,9 +31,12 @@ export function Lines({ chart: f, ledger, lang, still }: { chart: Extract<Chart,
   const y = (size: number) => LABEL + HIGH * (1 - Math.min(1, size / Math.max(1, f.most)));
   /** A step nobody saw breaks the line instead of falling to nothing. */
   const path = (points: ({ size: number } | undefined)[]) => points.map((p, j) => (p ? `${points[j - 1] ? 'L' : 'M'}${x(j).toFixed(1)} ${y(p.size).toFixed(1)}` : '')).join('');
+  /** Up to the last whole step, and the way from there to the one that isn't over. */
+  const ends = (points: ({ size: number } | undefined)[]) => { const [a, b] = points.slice(-2); return f.open && a && b ? [path(points.slice(0, -1)), `M${x(n - 2).toFixed(1)} ${y(a.size).toFixed(1)}L${x(n - 1).toFixed(1)} ${y(b.size).toFixed(1)}`] : [path(points)]; };
   const step = f.steps[i];
   const here = f.lines.flatMap((l) => { const p = l.points[i]; return p ? [{ ...l, p }] : []; });
   const one = f.lines.length === 1;
+  const counted = (count: number) => { const text = talkCopy[lang].payments(count); return f.open && i === n - 1 ? talkCopy[lang].soFar(text) : text; };
   const lead = here[0];
   const top = Math.min(...here.map((l) => y(l.p.size)));
   const words = lead ? wide(lead.p.right, 'small') : 0;
@@ -56,7 +59,7 @@ export function Lines({ chart: f, ledger, lang, still }: { chart: Extract<Chart,
                   {here.length ? <View style={{ position: 'absolute', left: x(i) - RING / 2, top: one ? top : LABEL, bottom: 0, width: RING, backgroundColor: c.edge }} /> : null}
                   <Reveal at={at} width={width + HERE} height={LABEL + HIGH + 2}>
                     <Svg width={width} height={LABEL + HIGH + 2}>
-                      {drawn.map((l) => <Path key={l.key} d={path(l.points)} stroke={l.colour} strokeWidth={LINE} strokeLinejoin="round" strokeLinecap="round" fill="none" />)}
+                      {drawn.flatMap((l) => ends(l.points).map((d, k) => <Path key={`${l.key}${k}`} d={d} stroke={l.colour} strokeWidth={LINE} strokeLinejoin="round" strokeLinecap={k ? 'butt' : 'round'} strokeDasharray={k ? '6 4' : undefined} fill="none" />))}
                     </Svg>
                     {[...here].reverse().map((l) => <View key={l.key} style={{ position: 'absolute', left: x(i) - HERE / 2, top: y(l.p.size) - HERE / 2, width: HERE, height: HERE, borderRadius: HERE / 3, backgroundColor: l.colour, borderWidth: 2, borderColor: c.page }} />)}
                   </Reveal>
@@ -74,7 +77,7 @@ export function Lines({ chart: f, ledger, lang, still }: { chart: Extract<Chart,
           }) : null}
         </View>
       </View>
-      {one && lead ? <Picked key={step.key} name={step.name} note={lead.p.ids.length ? talkCopy[lang].payments(lead.p.ids.length) : undefined} ids={lead.p.ids} ledger={ledger} lang={lang} />
+      {one && lead ? <Picked key={step.key} name={step.name} note={lead.p.ids.length ? counted(lead.p.ids.length) : undefined} ids={lead.p.ids} ledger={ledger} lang={lang} />
         : <Kinds key={step.key} name={step.name} rows={here.map((l) => ({ key: l.key, name: l.name, right: l.p.right, ids: l.p.ids, colour: l.colour }))} ledger={ledger} lang={lang} />}
     </View>
   );

@@ -77,7 +77,7 @@ function cases(ids: string[]): Record<string, Case[]> {
       { say: 'Large amounts, long names', charts: [table('The most: Rent, December', ['Rent to Ramesh Kumar', 'Sri Venkateshwara Vegetables', 'Uber', 'BESCOM', 'Netflix', 'Myntra', 'everything else'], ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], (i, j) => (i ? 640 * i + j * 210 : 145000))] },
     ],
     line: [
-      { say: 'Food by month', charts: [lines('November cost the most', long, [['Food', hue('food'), [3620, 4310, 2980, 4120, 5160, 3854]]], 4)] },
+      { say: 'Food by month', charts: [lines('November cost the most', long, [['Food', hue('food'), [3620, 4310, 2980, 4120, 5160, 3854]]], 4)].map((x) => ({ ...x, open: true }) as Chart) },
       { say: 'Four budgets', charts: [lines('Food took the most', long, [['Food', hue('food'), [3620, 4310, 2980, 4120, 5160, 3854]], ['Groceries', hue('groceries'), [2900, 3100, 3300, 2100, 3000, 3400]], ['Shopping', hue('shopping'), [0, 1200, 400, 5100, 900, 1500]], ['Travel', hue('travel'), [800, 760, 900, 640, 1100, 420]]], 5)] },
       { say: 'December over November, day by day', charts: [lines('Above November since 2 December', Array.from({ length: 30 }, (_, i) => String(i + 1)), [['December', c.ink, Array.from({ length: 30 }, (_, i) => (i > 25 ? undefined : Math.round(i * 148 + (i % 4) * 90)))], ['November', c.faint, Array.from({ length: 30 }, (_, i) => Math.round(i * 96 + (i % 5) * 60))]], 25)] },
     ],
