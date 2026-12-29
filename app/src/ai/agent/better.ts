@@ -33,10 +33,10 @@ export const OWN = /\b(?:my|mine|mera|meri|mere|majh\w*)\b|मेर[ाेी]|
 const OF_THE_MONTH = /₹[^.!?।]{0,40}\b(?:left|remaining|bach\w*|saved)\b|\b(?:left|saved) (?:in|for)\b|₹[^.!?।]{0,40}(?:बच|बाकी|उरल|शिल्लक)/i;
 /** The result has the yes or the no, and it is what they asked. */
 const VERDICT = /\bSay (?:this )?first: (?:yes|no|not)\b/;
-const SAYS_SO = /(?<![\p{L}\p{M}])(?:yes|no|not|\w+n['’]?t|cannot|on time|haa?n|ji|nahi\w*|mat|time (?:pe|par)|हाँ|हां|जी|नहीं|मत|समय पर|टाइम पर|हो|होय|नाही|नको|वेळेत|वेळेवर)(?![\p{L}\p{M}])/iu;
+const SAYS_SO = /(?<![\p{L}\p{M}])(?:yes|no|not|\w+n['’]?t|cannot|on time|depends on (?:the|its) price|haa?n|ji|nahi\w*|mat|time (?:pe|par)|हाँ|हां|जी|नहीं|मत|समय पर|टाइम पर|हो|होय|नाही|नको|वेळेत|वेळेवर)(?![\p{L}\p{M}])/iu;
 const READ_HERE = /^[\p{Script=Latin}\p{Script=Devanagari}\P{L}]*$/u;
 /** "One thing keeps ₹1,040": what that thing is was left out. */
-const UNNAMED = /(?:एक|दूसरे|एक और|एका|दुसऱ्या|आणखी एका) (?:काम|बदलाव|तरीक|बदल|गोष्ट)\S* (?:से |ने )?[^।.]{0,12}₹|\b(?:ek|dusre|ek aur) (?:kaam|badla?a?v|change|tareek\w*) se\b|\b(?:one|another|a single) (?:change|thing|step) (?:keeps|saves|can (?:keep|save))\b/i;
+const UNNAMED = /(?:एक|दूसरे|एक और|एका|दुसऱ्या|आणखी एका|इस|या) (?:\S+ )?(?:काम|बदलाव|तरीक|बदल|गोष्ट|कदम|आदत|सवयी)\S* (?:से |ने |मुळे )?[^।.]{0,16}₹|\b(?:ek|dusre|ek aur|is) (?:\w+ )?(?:kaam|badla?a?v|change|tareek\w*|kadam|step|aadat) se\b|\b(?:one|another|a single|this) (?:\w+ )?(?:change|thing|step) (?:keeps|saves|can (?:keep|save))\b/i;
 const amounts = (say: string) => (plainOf(say).match(/₹\s?[\d,]+/g) ?? []).length;
 
 const OPENING = 160;

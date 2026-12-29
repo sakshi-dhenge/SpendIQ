@@ -49,12 +49,12 @@ const IS: Record<RepeatIs, string> = {
   bills: 'a bill, has to be paid', rent: 'rent, has to be paid', person: 'money to a person', other: 'a regular payment, nobody knows what for',
 };
 const EVERY: Record<Every, string> = { week: 'a week', month: 'a month', quarter: 'every three months', year: 'a year' };
-const payee = (u: Upcoming, ctx: ToolCtx) => { const last = chargesOf(u, ctx.l.spends).at(-1); return last ? payeeOf(ctx, last.id) : u.merchant; };
+export const payee = (u: Upcoming, ctx: ToolCtx) => { const last = chargesOf(u, ctx.l.spends).at(-1); return last ? payeeOf(ctx, last.id) : u.merchant; };
 
 /** The one worth thinking about first. */
-function costly(plans: Upcoming[]): string {
+function costly(plans: Upcoming[], ctx: ToolCtx): string {
   const [top] = [...plans].sort((a, b) => monthlyCost([b]) - monthlyCost([a]));
-  return `Stopping ${top.merchant} keeps the most: ${rupees(monthlyCost([top]) * 12)} a year. Decide before it renews on ${day(top.on)}.`;
+  return `Stopping ${payee(top, ctx)} keeps the most: ${rupees(monthlyCost([top]))} a month, so ${rupees(monthlyCost([top]) * 12)} a year. Decide before it renews on ${day(top.on)}.`;
 }
 /** Every regular payment by what it is for. Plans come first, because only those are a choice. */
 export function repeatsText(ctx: ToolCtx): string {
@@ -65,7 +65,7 @@ export function repeatsText(ctx: ToolCtx): string {
   const [plans, rest] = [all.filter((x) => x.is === 'plan'), all.filter((x) => x.is !== 'plan')];
   return joined([
     `${rupees(monthlyTotal(all.map((x) => x.u)))}: what all ${all.length} regular payments take in a usual month.`,
-    plans.length ? `Subscriptions, ${plans.length} of them, ${rupees(monthlyTotal(plans.map((x) => x.u)))} a month together, each can be stopped: ${plans.map(line).join('; ')}. Whether they still use one is not known, only they can say. ${costly(plans.map((x) => x.u))}` : 'None of them is a subscription.',
+    plans.length ? `Subscriptions, ${plans.length} of them, ${rupees(monthlyTotal(plans.map((x) => x.u)))} a month together, each can be stopped: ${plans.map(line).join('; ')}. Whether they still use one is not known, only they can say. ${costly(plans.map((x) => x.u), ctx)}` : 'None of them is a subscription.',
     rest.length > 0 && `Not subscriptions: ${rest.map(line).join('; ')}.`,
   ]);
 }
@@ -317,6 +317,7 @@ export function nextMonthText(ctx: ToolCtx, ...scenario: Pay): string {
   const want = WANTS.test(ctx.heard) ? saidPrices(ctx.heard).find((x) => x >= 100) : undefined;
   return joined([
     !none && plan.stays !== undefined && `${rupees(Math.abs(plan.stays))} ${plan.stays < 0 ? 'is still missing' : 'stays'} in ${name} with the plan drawn under your words. For a plan, say this first.`,
+    !none && plan.stays !== undefined && `How the plan makes that: ${rupees(n.pay!)} of pay, less ${rupees(plan.anyway)} that goes anyway, less ${rupees(sum(plan.budgets.map((b) => b.limit)))} for the budgets.`,
     want !== undefined && plan.stays !== undefined && (plan.stays >= want ? `They want to save ${rupees(want)}, and this plan leaves that.` : `They want to save ${rupees(want)}. This plan is ${rupees(want - plan.stays)} away from it, so say that too.`),
     none ? `They ask about a ${name} with no pay at all. ${rupees(n.usual + n.apart)} goes out in a usual month, so all of it would have to come from what is in the bank. Say this amount first, and never count their usual pay.${a.reading || a.inBank === undefined ? ' What the bank has is not known yet, so say that too.' : ''}`
       : n.over === undefined ? `${rupees(n.usual + n.apart)}: what ${name} takes if it goes like a usual month. Their pay is not known, so nobody can say what stays over. Ask them for it.`

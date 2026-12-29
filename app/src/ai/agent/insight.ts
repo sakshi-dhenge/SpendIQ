@@ -69,7 +69,7 @@ function signFacts(ctx: ToolCtx): Fact[] {
   return [...(bills ? [{ amount: bills, is: 'bill' } as Fact] : []), ...(n?.over !== undefined ? [{ amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' } as Fact] : []), ...(n?.apartOf ?? []).map((x): Fact => ({ amount: x.amount, is: 'bill', of: x.is }))];
 }
 
-export const NORMAL = /\b(?:is|was|isn['’]?t) (?:that|this|it|this much)(?: \w+)? (?:normal|usual|typical|too much|a lot|high|okay|ok)\b|\b(?:normal|usual|typical) for me\b|\b(?:kya )?(?:yeh?|ye|itna) (?:normal|zyada|jyada|theek|sahi) (?:hai|he)\b|(?:यह|ये|इतना) (?:सामान्य|नॉर्मल|ज़्यादा|ज्यादा|ठीक) है|हे (?:नॉर्मल|जास्त|नेहमीचं|ठीक) (?:आहे|का)/i;
+export const NORMAL = /\b(?:is|was|isn['’]?t) (?:that|this|it|this much)(?: \w+)? (?:normal|usual|typical|too much|a lot|high|okay|ok)\b(?! to\b)|\b(?:normal|usual|typical) for me\b|\b(?:kya )?(?:yeh?|ye|itna) (?:normal|zyada|jyada|theek|sahi) (?:hai|he)\b|(?:यह|ये|इतना) (?:सामान्य|नॉर्मल|ज़्यादा|ज्यादा|ठीक) है|हे (?:नॉर्मल|जास्त|नेहमीचं|ठीक) (?:आहे|का)/i;
 /** This month beside their own usual one, budget by budget. A month that isn't over is held against a whole one, and that is said. */
 export function normalText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;

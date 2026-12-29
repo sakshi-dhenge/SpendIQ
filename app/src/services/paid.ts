@@ -75,7 +75,9 @@ export function paidIn(text: string, cats: CategoryHint[], now = new Date()): Ex
 
 /** Whether a sentence says that something was paid, so a day still to come can't be recorded as money gone. */
 export const saysPaid = (text: string) => hasPaid(wordsOf(text));
-export const setsAside = (text: string) => wordsOf(text).some((w) => ASIDE.test(w));
+/** "Plan my weekend under 1,000" asks for help. Nothing was chosen that money could be kept for. */
+const PLANS_TIME = /\bplan(?:ning)? (?:(?:out|me|for|my|our|the|a|this|next|coming) )*(?:week ?end|week|day|evening|month)\b|\bweek ?end (?:ka |ke liye |cha )?plan\b|वीकेंड (?:का |के लिए |चा )?प्लान/i;
+export const setsAside = (text: string) => !PLANS_TIME.test(text) && wordsOf(text).some((w) => ASIDE.test(w));
 export const saysNo = (text: string) => wordsOf(text).some((w) => NO.test(w));
 /** "Yesterday" counts only if they said it. */
 export const saysYesterday = (text: string) => { const ws = wordsOf(text); return ws.some((w) => YESTERDAY.test(w) || /^(kal|कल)$/.test(w)) || ws.join(' ').includes('last night'); };
