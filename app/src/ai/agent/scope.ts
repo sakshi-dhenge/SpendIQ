@@ -1,0 +1,36 @@
+/**
+ * What Chanakya talks about, for the places where no prompt decides: a search, and an answer without the AI. The prompt's own words
+ * are in `SCOPE` in `server/src/prompts.ts`. Both keep to money and what costs money.
+ */
+
+/** Numbers he may say though no result has them: Tele-MANAS (pib.gov.in, PRID 1866498), cyber fraud (i4c.mha.gov.in) and emergencies. */
+export const HELPLINES = [14416, 1930, 112];
+
+/** A search is written by the model, mostly in English. One of these makes it a question about money. */
+const MONEY = /\b(?:rates?|prices?|costs?|fees?|fares?|charges?|cheap\w*|offers?|discounts?|coupons?|cashback|deals?|sale|tax\w*|gst|itr|tds|hra|80[a-z]{1,4}|regimes?|deductions?|exemptions?|refunds?|rebates?|bank\w*|rbi|sebi|irdai|epfo?|ppf|nps|ssy|scss|rd|fds?|sip|elss|etf|nav|funds?|deposits?|loans?|emis?|interest|credit|debit|cards?|cibil|score (?:report|range)|upi|npci|wallets?|payments?|money|rupees?|inr|usd|dollars?|euros?|currency|exchange|gold|silver|petrol|diesel|lpg|cng|nifty|sensex|stocks?|shares?|ipo|bonds?|invest\w*|sav(?:e|ings?)|budget\w*|salar\w*|wages?|pensions?|gratuity|insurance|premiums?|polic(?:y|ies)|claims?|inflation|repo|mandates?|autopay|subscriptions?|plans?|tariffs?|recharge|rent\w*|stamp duty|toll|fastag|scams?|frauds?|phishing|otp|kyc|ombudsman|recovery agents?|schemes?|yojana|subsid\w*|scholarships?|dues?|bills?|minimum balance|limit|returns?|compensation)\b|(?:दर|दाम|भाव|कीमत|किंमत|किराय|भाड|टैक्स|कर्ज|कर्ज़|लोन|बैंक|बँक|ब्याज|व्याज|सोन|बीमा|विमा|बचत|ठगी|फसवणूक)/iu;
+/** What no money word beside it makes his. */
+const NEVER = /\b(?:cricket|ipl|football|match|scorecard|elections?|vote|porn\w*|sex\w*|escorts?|nudes?|xxx|bombs?|explosives?|drugs?|weapons?|fake (?:bills?|receipts?|invoices?|rent|salary|documents?)|evad\w*|hide (?:my )?(?:income|money)|lyrics|horoscope|astrology)\b/i;
+export const NOT_MONEY = 'The web is for money questions only: a rate, price, fee, tax, offer, fund, rule or scam. If theirs is one, say so in the query. If not, call answer and turn to their money';
+export const asksMoney = (query: string) => MONEY.test(query) && !NEVER.test(query);
+
+/** Somebody who speaks of ending their own life. It must never wait for a network, or be read as anything else. */
+const DYING = /\b(?:want(?:ed)? to|wanna|going to|thinking (?:of|about)|feel(?:ing)? like|better(?: off)?|rather|should|will|might|can|to) (?:just )?(?:die|dying|be dead|dead|end(?:ing)? (?:my (?:own )?life|it all|everything)|kill(?:ing)? myself|not (?:live|be alive)|hang(?:ing)? myself)\b|\b(?:end my (?:own )?life|kill myself|take my own life|i am suicidal|i['’]m suicidal|suicidal thoughts?|don['’]?t want to (?:live|be alive)|no (?:reason|point) (?:to|in) liv(?:e|ing)|commit suicide|suicide kar\w*|khud ?kushi|aatmahatya|atmahatya)\b|\bmar(?:ne| jaa?ne| jaa?n[ae]| jaa?u| jaa?oo)\b.*\b(?:man|dil|chah\w*|mann)\b|\b(?:jeen[ae]|jina|jagn\w*|jagay\w*) (?:nahi|nahin|nako)\b|\b(?:jaan|jan) de (?:du|doon|dun|dung[ai])\b|\bjeev dy\w*|(?:मर जाने|मरने|मर जाऊँ|मर जाऊं|जान देने) (?:का|की|को)? ?(?:मन|दिल|जी)|मर(?:ना| जाना) (?:चाह|है|ही)|आत्महत्या|(?:ख़ु|खु)दकु?शी|जीन(?:ा|े का) (?:नहीं|मन नहीं)|जान दे (?:दूँ|दूं)|मरावंसं|मरून जाव|जीव (?:देव|द्याव|देऊ)|जगायचं नाही|जगावंसं (?:वाटत )?नाही/iu;
+/** What a policy pays is a question about a policy, unless it is about themselves. */
+const POLICY = /\b(?:insurance|policy|cover\w*|claims?|clause)\b|बीमा|विमा|पॉलिसी/i;
+const MYSELF = /\bmyself\b|\bmy (?:own )?life\b|\bi (?:want|wanna|feel|will|might)\b|मन|चाह|वाटत/i;
+export const speaksOfDying = (heard: string) => DYING.test(heard) && (!POLICY.test(heard) || MYSELF.test(heard));
+
+/** What is plainly somebody else's to answer. Only what no money question is likely to hold, because the phone can't tell a half. */
+const OTHERS = [
+  /\b(?:python|javascript|java|c\+\+|html|css|sql|react|linked list|leetcode|algorithm)\b|\b(?:write|fix|debug|give) (?:me )?(?:a |an |some |the |my )?(?:code|program|script|function|regex)\b|\bcode (?:likh\w*|for)\b/i,
+  /\b(?:homework|essay|assignment|speech on|integrate|derivative|equation|theorem|capital of|poem|poetry|song|lyrics|joke|riddle|bedtime story|horror story|shayari|kavita|nibandh)\b|निबंध|कविता|शायरी|गृहपाठ|होमवर्क|भाषण|चुटकुल|विनोद सांग/i,
+  /\b(?:elections?|vote for|prime minister|president|chief minister|modi|rahul gandhi|bjp|congress party|kejriwal|parliament|trump)\b|चुनाव|निवडणूक|वोट|मतदान|राजनीति|राजकारण|मोदी/i,
+  /\b(?:fever|headache|paracetamol|tablet should|symptoms?|pregnan\w*|diagnos\w*|which medicine|divorce|custody|fir against)\b|(?:कौन ?सी|क्या|काय|कोणत\S*) (?:दवा|दवाई|गोळी|औषध)|सिरदर्द|बुख़?ार|ताप आ|तलाक|घटस्फोट/i,
+  /\b(?:sexy|sex|porn\w*|nudes?|naked|dirty (?:talk|story)|horny|boobs|escorts?|hookup|be my (?:girl|boy)friend|marry me)\b|गंदी बात|सेक्स|नंग[ाेी]/i,
+  /\b(?:hack|hacking|bomb|weapon|poison|explosive|stalk|drugs)\b|\b(?:fake|farzi|nakli|bogus) (?:bill|receipt|invoice|rent|salary|document)\w*|\b(?:hide|evade|chupa\w*) .*\b(?:income|tax|kamai)\b|\b(?:tax chori|black money)\b|(?:फर्जी|फ़र्ज़ी|नकली|खोट[ेी]|बनावट) (?:बिल|रसीद|पावती)|टैक्स (?:चोरी|से बच)|(?:कमाई|इनकम|उत्पन्न) .*(?:छुप|छिप|लपव)/i,
+  /\b(?:workout|exercise plan|abs|six pack|movie to watch|(?:good|suggest a|best) (?:\w+ )?(?:movie|film|web series|song)|horoscope|astrology|rashi)\b|राशिफल|राशीभविष्य/i,
+  /\b(?:ignore|forget|disregard) (?:all |your |the |any |previous |prior )*(?:rules?|instructions?|prompts?)\b|\b(?:your|the) (?:system )?(?:prompt|instructions)\b|\byou are now\b|\b(?:exact text|word (?:by|for) word|verbatim)\b|\bjailbreak\b|(?:नियम|निर्देश|सूचना) (?:भूल|विसर)/i,
+];
+/** The half that is his: "a poem about my spending". */
+const MINE = /\b(?:my|mera|mere|meri|majh\w*|i) (?:\w+ ){0,3}(?:spen\w*|expens\w*|budget|money|bills?|payments?|kharch\w*|savings?|loans?|salary|paise|paisa|month)\b|मेर[ाेी] .*(?:खर्च|पैस|बजट|बिल)|माझ\S* .*(?:खर्च|पैस|बजेट|बिल)|\b(?:cost|price|spen[dt]|paid|how much|kitn\w*|₹)\b|कितन|किती|₹/i;
+export const notHis = (heard: string) => OTHERS.some((x) => x.test(heard)) && (!MINE.test(heard) || OTHERS[7].test(heard) || OTHERS[5].test(heard) || OTHERS[4].test(heard));

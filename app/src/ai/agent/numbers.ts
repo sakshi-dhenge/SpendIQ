@@ -1,7 +1,7 @@
 import { digits } from '../../core/when.ts';
 import { saidPrices } from '../../services/parse.ts';
 
-/** Every number in a piece of text, so that what she says can be held against what is known. */
+/** Every number in a piece of text, so that what he says can be held against what is known. */
 
 export type Said = { value: number; /** As it stands in the text. */ text: string; /** "About", "over", "nearly": it may be rounded. */ about: boolean; /** Half of its last digit: "1.2 lakh" may be anything near it. */ slack: number };
 

@@ -45,15 +45,16 @@ holds the reasons.
 | "These round things look pathetic." | We replaced a picture that was already liked, because we read a comment about the older version as if it were about both. Match each comment to the version it was made on, and improve what is liked instead of starting over. |
 | "Dates and shops can go to the AI. The person's name, email or phone number should not." | Hide who, not what. People get a stand-in name on the phone before anything is sent, in one place, and the page that shows what AI sees stays true. |
 | "Say aap, with respect." | The voice was going to say "tum", like a friend. Respect comes first: aap in Hindi, tumhi in Marathi, always, even to someone who is casual with us. |
-| "Give it a name. Warm, young, helps, teaches, builds good habits." | One character, written once and used by every prompt and every sentence of the phone. She offers one small habit at a time, as a try, and a slip costs nothing. |
+| "Give it a name. Warm, young, helps, teaches, builds good habits." | One character, written once and used by every prompt and every sentence of the phone. He offers one small habit at a time, as a try, and a slip costs nothing. |
 | "Not a person's name. Something about money. Only English." | We offered women's names, then Hindi words, and settled on an English one. On 29 December the owner chose Chanakya instead. A name is theirs to change: it stands in one place in the app and one on the server, so changing it takes minutes. |
+| "Chanakya is he." | Chanakya is a man’s name, so he speaks as a man in every language. Decide a character’s gender when choosing the name. |
 | "These four options are very similar, what's the point?" "These are too heavy." "This is even more complex. No way." | First we showed one layout in four colours. Then we answered with rich materials: folded paper, glass, engraving, ribbons. Each was an idea about decoration, and each filled the screen. What helped was taking things away: one number, four budgets, one thing to do, and one movement on a page. |
 | "This page isn't looking good", with a picture of pale words on a pale sky. | We added dark mode to the words and cards and left the painted skies light, so on a phone in dark mode nothing could be read. The test only checked colours against the plain page. Now it checks every colour behind the words, and a look is finished only when each page has been opened in both. |
 | "Let's keep today's design only." | After twenty options the one they kept was the one they already had. Its layout had been shaped by their own comments for days. Improve what is liked first, and offer a new look only when asked for one. |
 | "Also give options by evolving the current app." | We only offered new beginnings. Always put today's design, improved, beside them, with a picture of how it is now. People choose by comparing. |
 | "Keep the mic open, and I press it again to shut it." | It stopped by itself after a short silence, so a pause to think cut people off. Now it stays open until the second tap, and "Tap when you’re done" stands over it. Only the card over another app still ends by itself, because it also opens by itself. |
 | "Is this using AI or what?" | Every typed question had been answered by the phone alone. AI was offered only on the microphone, so someone who typed was never asked and never got it. The first question of either kind now asks. |
-| "And if I want to split rapid with 3 of my friends": "this did not answer my query." "It didn't answer my question, right?" | It understood Rapido, showed the whole travel split, and told the person to divide it themselves. An answer that shows something near the question is a wrong answer, and so is "you would have to add the two". The model may not do sums, and nobody had given it a way to ask for one. Now it writes the sum, `{total}/4`, and the phone works it out (`core/sum.ts`). Chanakya has tools for sums, lookups, the web, shops and actions, and she goes round until the question itself is answered. A shop they misspelt is found by its name in the month. |
+| "And if I want to split rapid with 3 of my friends": "this did not answer my query." "It didn't answer my question, right?" | It understood Rapido, showed the whole travel split, and told the person to divide it themselves. An answer that shows something near the question is a wrong answer, and so is "you would have to add the two". The model may not do sums, and nobody had given it a way to ask for one. Now it writes the sum, `{total}/4`, and the phone works it out (`core/sum.ts`). Chanakya has tools for sums, lookups, the web, shops and actions, and he goes round until the question itself is answered. A shop they misspelt is found by its name in the month. |
 | "I can't scroll up to what I asked before, and my chats are gone when I come back." | A talk is one page: the newest answer has the screen and the last one peeks above it. Chats are kept on the phone, by day, and a chat goes on if you return within half an hour. |
 | "The Chanakya screen is not good. The question and its answer are not easy to understand. See how ChatGPT does it." | We had invented our own way to read an answer: an amount floating in one place, words in another, and the question somewhere below. People already know how to read a chat. Keep that order (question, one clear sentence, reason, picture, sources) and spend originality on what only we have: a picture made of their own payments. |
 | "I asked for tips and what I can carry into next month. The answer wasn't clear at all." | Two questions got one paragraph that answered neither first. The first sentence answers in the words of the question and has to stand alone. A second question gets its own answer. Each idea carries the amount it would keep. |
@@ -69,14 +70,15 @@ holds the reasons.
 | "Use the real Swiggy, with its logo and name." | An invented food app needed explaining, and a real one is understood at once. The sample shows the app people know, with one quiet line that says it is a demo and orders nothing. |
 | "Name it virtual wallet, and let me keep a cushion that always stays in my account." | Setting money aside is a promise about the balance, so it needs a name people already have a picture of. The free amount leaves out the wallet, the bills to come and the cushion, and is the same number on every page. |
 | "This goal page is very confusing. It should be simple: how far we are from the goal, and why and how we will reach it." | It had seven amounts before the first scroll and cut one sum in two ways, with a legend and a line that explained our counting. A page answers the questions its reader has, in their order, each once. What we know beyond that waits behind one row. Our own terms are explained where they are used, here where money is put aside. |
+| "He should be smart about any money question, and not answer random things like coding." | The prompt had no line about it, so he wrote essays. What is his is written once, for the prompt, and the phone holds the same line for a search and without the AI. A no is one kind sentence, then something useful of their month. |
 
 ## How we work
 
 - **Judge answers with the same questions every time.** 24 questions, asked as people ask them, are answered and then marked by
   another model on whether they answer, are clear, true and useful. Reading a few by hand had told us it was fine: 2 of 24 were
   good on every mark (`npm run judge`). The same version moves by two or so from run to run, so a small change proves nothing.
-- **True isn't the same as worth saying.** The first patterns Chanakya noticed by herself were proven and dull: "groceries in the
-  morning". She now looks only at what people choose to spend on, and the next thing to ask is how to spend less on it.
+- **True isn't the same as worth saying.** The first patterns Chanakya noticed by himself were proven and dull: "groceries in the
+  morning". He now looks only at what people choose to spend on, and the next thing to ask is how to spend less on it.
 
 - **The person using it outranks a review.** Our reviewers scored Home 9 out of 10 on the same day it was called "not elegant".
   A score says a screen has no obvious fault. It doesn't say it feels right.
@@ -183,12 +185,12 @@ holds the reasons.
 - **A budget is a plan, and the bank is the money.** "Can I buy it?" said yes with ₹5,990 in the bank and a card bill of ₹28,845 due. Every offer and every yes now asks `comesFirst` in `core/moneyNow.ts`, which stays silent when no balance is known or the last one is two weeks old.
 - **An amount worked out from a plan isn't in the bank.** The goal's simulated money made somebody ₹15,667 more "short" than they were. Nothing is simulated now. A goal is what they paid for it and what its virtual wallet holds, and the wallet never shows more than the bank has left after cards, bills, budgets and what they always keep.
 - **A white flash on the web.** Expo Router loads each page's code on its first visit, so every new page opened blank for a moment. All pages together are small, so `asyncRoutes` is off for the web in `app.json`. It only showed when we filmed the app frame by frame.
-- **When someone asks for advice, the number isn't the answer.** "SIP or FD for my trip?" was answered with "₹24,333 to go" in large type and the advice in small. Chanakya now says which of the two leads, her words or the picture.
-- **"I can't choose for you" is not help.** She may say which kind fits and why (money needed in three months doesn't belong in a fund). She never names a fund, share or policy.
+- **When someone asks for advice, the number isn't the answer.** "SIP or FD for my trip?" was answered with "₹24,333 to go" in large type and the advice in small. Chanakya now says which of the two leads, his words or the picture.
+- **"I can't choose for you" is not help.** He may say which kind fits and why (money needed in three months doesn't belong in a fund). He never names a fund, share or policy.
 - **A mask can hide too much.** `40000-15667` looked like somebody's number, was replaced by a tag, and the server refused the whole question. What the phone itself checked to be digits and signs isn't masked.
 - **One AI, not two.** "Tips from AI" was a second, weaker one from before Chanakya, with its own prompt, its own switch and its own page about privacy. It is gone, 700 lines with it. Ways to save now leads into the chat.
-- **What she starts with is already known, so it is said at once.** A tapped notification opened the chat, showed "Thinking" for four seconds and then left out the offer that was in the notification. The phone writes the opening now, with no model, and checks the amounts again in case the tap came late (`ai/agent/opener.ts`).
-- **Two parts of the app give one answer.** The Calendar said Sundays cost the most and Chanakya said Thursdays, because one took the middle day and the other the average. Whatever a page claims, she must find with the same sum.
+- **What he starts with is already known, so it is said at once.** A tapped notification opened the chat, showed "Thinking" for four seconds and then left out the offer that was in the notification. The phone writes the opening now, with no model, and checks the amounts again in case the tap came late (`ai/agent/opener.ts`).
+- **Two parts of the app give one answer.** The Calendar said Sundays cost the most and Chanakya said Thursdays, because one took the middle day and the other the average. Whatever a page claims, he must find with the same sum.
 - **Say what went wrong, not what is polite.** "I didn't catch that" was also said when the connection had dropped, so people spoke louder at a dead line.
 - **A cost in working days scolds.** "Or 11.5 working days" beside the repeat charges was true and unkind. It is gone.
 - **An answer outlives the payments in it.** Undo took three payments away while they were on the screen, and the page crashed. A saved chat has the same risk. A picture whose payments are gone goes too, and the card says "Taken back" for good (`state/chats.ts`).
@@ -199,7 +201,7 @@ holds the reasons.
   purchase of ₹10,500. No unit test knew that sentence. `npm run talk` found it in a minute, so run it after changing what
   the phone answers alone.
 - **What the phone can work out, the phone draws.** Asked to plan a month, the model wrote every budget twice. The plan is a
-  card now. Its parts add up to the pay, one tap starts it on the 1st, and she only says what matters in it.
+  card now. Its parts add up to the pay, one tap starts it on the 1st, and he only says what matters in it.
 - **What a sentence counts, the picture must hold.** "6 small grocery deliveries" stood over two marks, because marks were
   joined alike everywhere. Only the grey ones share a mark now, and a sentence names no more budgets than can be drawn one by one.
 - **A payment towards a bill nobody saw isn't for this month.** It was taken off this month's card purchases, so Home said ₹0
@@ -215,18 +217,18 @@ holds the reasons.
   that explains everything.
 
 - **A picture the phone is sure of never waits for words.** "What if I skipped Swiggy?" showed "Thinking" for ten seconds while
-  the phone already had the answer. Its card is there at once now, and her words take the thinking line's place above it.
-  We measured first. When the phone was sure of its own reading, she ended with that same picture 11 times out of 11, and otherwise
+  the phone already had the answer. Its card is there at once now, and his words take the thinking line's place above it.
+  We measured first. When the phone was sure of its own reading, he ended with that same picture 11 times out of 11, and otherwise
   8 out of 15. So only the sure ones come early. "How can I save more?" had the same wait on an empty page while the phone held
-  the whole list. Its rows come at once now, she adds which one to start with, and a list written by a model can't leave one out.
+  the whole list. Its rows come at once now, he adds which one to start with, and a list written by a model can't leave one out.
 - **Say what an amount is measured against.** "₹1,565 kept a month" stood over two payments of ₹788. It was right, because it is
   the average of the last months, but nobody could know. The card says so now, and names the month its payments are from.
 - **Test Hindi against Marathi with our own copy.** "जानेवारीचं प्लॅन कर" was answered in Hindi, because the phone knew only a few
   Marathi words. Each word now counts for one of the two. All 2,577 Hindi and Marathi lines in `src/i18n` are a ready test set.
 - **Rent is not news.** The largest part of "where did my money go?" was ₹21,000 to one person, and Chanakya said just that. The
-  phone now tells her what comes every month by itself, so she names it in passing and goes on to what they chose. "Your biggest
+  phone now tells him what comes every month by itself, so he names it in passing and goes on to what they chose. "Your biggest
   expense" names it and then says the largest besides it.
-- **"Most went on food" needs the picture of the whole.** The breakdown was drawn only when her words said its total. A part of it
+- **"Most went on food" needs the picture of the whole.** The breakdown was drawn only when his words said its total. A part of it
   counts now too.
 - **An answer should finish the job.** "Split my last Uber ride" gave a number, and the rest was left to them. Its card now has the
   people to change, the message to send, and one switch that counts only their share, so the budget gets the rest back.
@@ -235,7 +237,7 @@ holds the reasons.
   that changes money at a word needs its refusals and its questions as tests, beside its commands.
 - **Undo means the newest thing, however it was done.** They logged a ride, tapped "Set it aside" on a plan, and "undo that" took
   the ride. What was said and what was tapped are now compared by when they happened.
-- **A card changed by hand has to change her sentence.** The card said ₹80 each and the words above it ₹60, and after reopening the
+- **A card changed by hand has to change his sentence.** The card said ₹80 each and the words above it ₹60, and after reopening the
   card had forgotten too. The change is kept with the answer, the words are written again, and the next question starts from it.
 - **A short second question leans on the card before it.** "Make it five", "we also paid 90 for parking", "no, the ride before
   that", "and for Swiggy?", "no, the auto was 80", "how many times did I pay them?" and "both together?" name almost nothing.
@@ -316,7 +318,7 @@ holds the reasons.
   keep the money now, count towards the goal, and can be undone.
 - **Say what is missing, not that something is.** "That needs my AI" was the answer to a language we don't speak, a price in a shop, the gold rate and
   "why should I use this?". Each has its own honest sentence now, and says what the full app does there. "Send 500 to Aman" was
-  told that the demo has no AI, as if the AI could pay: say what she never does.
+  told that the demo has no AI, as if the AI could pay: say what he never does.
 - **"I'll remember that" has to say what.** A salary, the rent and a goal all got the same words, so nobody could tell whether they were understood.
   The card names the fact now: "Rent: ₹12,000 a month".
 - **Look at who spent it.** "My friend spent 500 on pizza" took ₹500 out of the food budget.
@@ -371,7 +373,7 @@ holds the reasons.
   round. `mended()` and `inTheirIds()` fix those without a call.
 - **"EMI on ₹40,000?" is a sum, not something to buy.** A question with a rate, a loan or a deposit in it is never read as a purchase.
 - **Their tap ends the sentence.** Waiting for a second of silence after it only adds a second to every question.
-- **What the README claims must be true of the app.** It said she listens live, and only the server could. Check each claim against the app that people install.
+- **What the README claims must be true of the app.** It said he listens live, and only the server could. Check each claim against the app that people install.
 - **Open the web page and ask one question before every push.** An import with its `.ts` ending gave the browser the phone's listening code, so every
   question on the public demo failed while all tests passed. `ui/web.test.ts` catches that import now.
 - **In a call the microphone is silent, and nothing says so.** "It's not registering my voice, and then it breaks off." Android gives other apps pure silence

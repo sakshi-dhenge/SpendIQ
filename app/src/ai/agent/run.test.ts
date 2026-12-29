@@ -122,7 +122,7 @@ test('three rounds are all there are, and a bad call or the same one twice ends 
   assert.ok(server.asked[1].steps[0].results.every((x) => x.text.length > 5));
 });
 
-test('stopping her stops everything at once, and undoes what nobody saw', async () => {
+test('stopping him stops everything at once, and undoes what nobody saw', async () => {
   const stop = new AbortController();
   server.replies = [() => { stop.abort(); return new Promise(() => {}); }];
   const { turn, shown } = await ask(UNSURE, ctxOf(), stop.signal);
@@ -201,7 +201,7 @@ test('payments picked out by number become a card that adds up', async () => {
   assert.ok(card.is === 'look' && card.drawn.as === 'list' && card.drawn.amount === 487 && card.drawn.title === 'Long rides');
 });
 
-test('what she begins with is decided on the phone, is said with no network, and can be asked about', async () => {
+test('what he begins with is decided on the phone, is said with no network, and can be asked about', async () => {
   const twice = [pay('d1', '25', 'Croma', 2499, { categoryId: 'shopping', ref: 'A1' }), { ...pay('d2', '25', 'Croma', 2499, { categoryId: 'shopping', ref: 'A2' }), at: '2026-12-25T19:02:00' }];
   const ctx = ctxOf({ ledger: () => ({ ...l, spends: [...l.spends, ...twice] }) });
   const noticed = noticedNow(ctx)!;
@@ -217,7 +217,7 @@ test('what she begins with is decided on the phone, is said with no network, and
   assert.match(server.asked.at(-1)!.before![0].saw![0].text, /₹2,499/);
 });
 
-test('she is waited for fourteen seconds in all, and a stand-in for longer', async (t) => {
+test('he is waited for fourteen seconds in all, and a stand-in for longer', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: NOW });
   for (const [standIn, before, after] of [[false, 13_000, 1500], [true, 70_000, 6000]] as const) {
     server.standIn = standIn;
@@ -344,7 +344,7 @@ test('what they say they paid is added at once by the phone, on the day they sai
   }
 });
 
-test('nobody is told that something was done or will be, unless it was: she gets her tools back once to do it', async () => {
+test('nobody is told that something was done or will be, unless it was: he gets his tools back once to do it', async () => {
   const promise = says('I’ll remind you to cancel Netflix on 8 January.');
   server.replies = [promise, calls(['do', { what: 'remind', text: 'Cancel Netflix', on: '2027-01-08' }]), says('A reminder for 8 January is ready. Tap it to save it.')];
   const { turn } = await ask('remind me to cancel netflix a day before it renews');
@@ -354,13 +354,13 @@ test('nobody is told that something was done or will be, unless it was: she gets
   // Ready is not set: only their tap does that.
   Object.assign(server, { asked: [], replies: [calls(['do', { what: 'remind', text: 'Cancel Netflix', on: '2027-01-08' }]), says('I’ve set a reminder for 8 January.'), says('It is ready for 8 January. One tap adds it.')] });
   assert.match((await ask('remind me to cancel netflix a day before it renews')).turn.say, /One tap/);
-  for (const say of ['I’ll remind you on the 8th.', 'Added ₹60 for the auto.', 'मैं आपको याद दिला दूँगी।', 'ठीक है, जोड़ दिया।', 'Theek hai, main yaad dila dungi.', 'मी तुम्हाला आठवण करून देईन.']) {
+  for (const say of ['I’ll remind you on the 8th.', 'Added ₹60 for the auto.', 'मैं आपको याद दिला दूँगा।', 'ठीक है, जोड़ दिया।', 'Theek hai, main yaad dila dunga.', 'मी तुम्हाला आठवण करून देईन.']) {
     Object.assign(server, { asked: [], replies: [says(say), says(say), says(say)] });
     assert.doesNotMatch((await ask(UNSURE)).turn.say, /remind|Added|याद|जोड़|dila|आठवण/, say);
   }
 });
 
-test('a purchase said as a plan is answered at once with its card, and asked as a question the card stays under her words', async () => {
+test('a purchase said as a plan is answered at once with its card, and asked as a question the card stays under his words', async () => {
   for (const heard of ['I want to spend 3000 on a concert on the 31st', 'मुझे कॉन्सर्ट के लिए 3000 खर्च करने हैं 31 को']) {
     const { turn } = await ask(heard);
     assert.deepEqual([server.asked.length, turn.by, turn.cards.some((c) => c.is === 'answer' && !!c.a.plan), !!turn.say], [0, 'phone', true, true], heard);
@@ -394,7 +394,7 @@ test('whether to buy something is answered by the phone at once, and then the pr
   }
   server.replies = [says('Boat has one for less.')];
   await ask('where can I get headphones cheapest?');
-  assert.equal(server.asked.length, 1, 'a search for the best price is for her');
+  assert.equal(server.asked.length, 1, 'a search for the best price is for him');
 });
 
 test('what the app is and can do is said by the phone with AI on too, and never guessed by a model', async () => {
@@ -550,7 +550,7 @@ test('a gateway timeout with no local answer offers exactly one retry', async ()
   assert.equal((await ask(turn.next![0], ctx)).turn.say, 'Here I am.');
 });
 
-test('a bill to share is drawn at once with its own card, whatever she shows, and never beside the same payment', async () => {
+test('a bill to share is drawn at once with its own card, whatever he shows, and never beside the same payment', async () => {
   const early: Turn[] = [];
   server.replies = [says('Each pays a part.', ['c1'])];
   const turn = (await agentFor(ctxOf())('Split my last Uber ride with 3 friends', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal))!;
@@ -573,7 +573,7 @@ test('what to ask next is never what was just asked', async () => {
   assert.deepEqual((await ask('Which day was the most?', ctx)).turn.next, ['And last month?']);
 });
 
-test('a card the phone is sure of is there while her words are on their way, and stays under them', async () => {
+test('a card the phone is sure of is there while his words are on their way, and stays under them', async () => {
   const early: Turn[] = [];
   server.replies = [says('Without Rapido you keep more.', [])];
   const turn = (await agentFor(ctxOf())('What if I stop Rapido?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal))!;
@@ -587,7 +587,7 @@ test('a card the phone is sure of is there while her words are on their way, and
   server.replies = [says('Food took ₹5,160.', ['c1'])];
   const food = (await agentFor(ctxOf())('Where did my money go this month?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal))!;
   assert.deepEqual([early[0]?.cards.map((c) => c.id), food.cards.map((c) => c.id)], [['c1'], ['c1']]);
-  // A look that only might be about it waits, because she may leave it out.
+  // A look that only might be about it waits, because he may leave it out.
   early.length = 0;
   server.replies = [says('Hmm.', [])];
   await agentFor(ctxOf())('hmm zigzag, any surplus thing?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal);
@@ -692,7 +692,7 @@ test('a card changed by hand keeps the change, says it, and is what the next que
   useChats.getState().changed(turn.id, { ...card, a: { ...card.a, whatIf: { ...card.a.whatIf, is: none } } }, 'With none left out, nothing changes.');
   refresh(ctx.talk, useChats.getState().chats.find((c) => c.id === 'hand')!.turns);
   assert.equal(ctx.talk.turns.at(-1)!.say, 'With none left out, nothing changes.');
-  // Changed while her words were still on their way.
+  // Changed while his words were still on their way.
   useChats.getState().changed('t-late', card, 'Mine.');
   useChats.getState().put('late', { ...turn, id: 't-late' });
   assert.equal(useChats.getState().chats.find((c) => c.id === 'late')!.turns[0].say, 'Mine.');
@@ -726,7 +726,7 @@ test('a reminder with its day and its words needs nobody else, and only their ta
   const { turn } = await ask('Remind me to pay rent on 3 January');
   assert.ok(turn.cards[0].is === 'done' && turn.cards[0].tap?.do === 'remind' && !server.asked.length);
 });
-test('what she worked out herself is still the purchase they decide about', async () => {
+test('what he worked out himself is still the purchase they decide about', async () => {
   const ctx = ctxOf();
   server.replies = [calls(['do', { what: 'plan', amount: 1200, budget: 'shopping', item: 'earphones' }]), says('Yes, it fits.')];
   await ask('zigzag, those earphones for 1200, what do you think?', ctx);

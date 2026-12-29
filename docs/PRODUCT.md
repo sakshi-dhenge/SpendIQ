@@ -57,7 +57,7 @@ row before drawing a screen. A screen that can't fill it isn't ready to be drawn
 | Calendar | "What did that day cost?" | The day's amount | Another day by tap or slide, or a payment |
 | Goals | "When do I get there?" | How much is still to go and by when, what to put aside each payday, and that the money is still in the bank | Put money aside now. Where it came from, what is paid and taking it out wait behind one row |
 | Where your money is | "How much can I really use?" | Every rupee of the bank in one place, and what is free | Add to the wallet, or choose what always stays in the bank |
-| Chanakya | Anything, said or typed | Her first sentence, which stands alone | One button, Undo, or the next question |
+| Chanakya | Anything, said or typed | His first sentence, which stands alone | One button, Undo, or the next question |
 | Bank and cards | "What leaves next, and what is left after it?" | The account in front, with what it owes and by when | Swipe to another account |
 | Ways to save | "How can I save more?" | One figure for what they could keep a month | Start one change, or talk it over |
 | The month's recap, once there is enough to tell | "What happened this month?" | One thing at a time, from their own payments | Plan the next month, or ways to save |
@@ -116,6 +116,6 @@ there and make sense as a still.
 | It works | The live link and the APK. Every Sarvam call has a fallback, so nothing blocks buying. A demo beats a promise |
 | How deeply it uses Sarvam | Each Sarvam product has a job only it does: hearing mixed speech, the agent with tools, reading a sentence into amounts, sorting, the voice, documents. "How Sarvam does this" under an answer shows it. The README table has each call |
 | Useful | The answer comes before the money goes, and the fix is one tap. "How can I save more?" is answered from their own habits |
-| Original | It speaks over the shop itself. Pictures are made of their own payments and regroup with the question. The phone does every sum and checks every number she says |
+| Original | It speaks over the shop itself. Pictures are made of their own payments and regroup with the question. The phone does every sum and checks every number he says |
 | Polished | One language on all four surfaces, in light and in dark, with motion that explains |
 | Clear in 60 seconds | One story: a shop opens, the capsule shows the month, "Biryani, paanch sau", the answer, a skip, and the goal moves |

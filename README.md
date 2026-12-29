@@ -8,9 +8,9 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 **[Try it in your browser](https://spendiq.spendiq-server.workers.dev)**, with invented people and nothing to install. The film comes before 30 December.
 
-1. Try the Swiggy demo. The black pill shows ₹5,160 already spent on food. With ₹840 left, the ₹500 cart would leave ₹340. Change the order, pay in the sample month, or tap “Skip it”. Nothing is ordered.
-2. Ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. She answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there. Tap "How I got this" under an answer to see each step.
-3. Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them.
+1. Open the Swiggy demo. As on a real phone, a black pill shows ₹5,160 already spent on food, and an alert says ₹840 is left. Order and pay in the sample month, or tap “Skip it”. Nothing is ordered.
+2. Ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?", typed or by voice. He answers in the language and letters you use. Nothing goes to Sarvam's AI until you turn it on there. Tap "How I got this" under an answer to see each step.
+3. Change whose month it is: a first job, a student, somebody paying EMIs, a family of three. The whole app changes with them. What you do in each month stays in your browser, also after a refresh and while you look at another person, until you tap “Start this month again”.
 
 ![Eight screens of SpendIQ: Home, the budget preview over the Swiggy demo, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and Home in dark mode](docs/look.webp)
 
@@ -23,7 +23,7 @@ Most apps tell you about a small spend after the money is gone. SpendIQ speaks u
 The demo draws its own Swiggy screen with invented restaurants, dishes and prices. It knows the cart total, so it can show the result and record a skip without asking. On a real phone SpendIQ can’t read a cart. Tell Chanakya the price to see what it would leave. The demo has no connection to Swiggy. The [Swiggy logo](https://en.wikipedia.org/wiki/File:Swiggy_Logo.svg) comes from [Swiggy](https://www.swiggy.com/home).
 
 1. **See:** open a food or shopping app, and your phone shows what you have already spent on it this month beside its camera: "₹5,160", in green, amber or red. When the budget is low or over, a banner adds how far over and one fact from your month, with one button: "Skip it". Say about how much it was in one tap, and the month keeps count. It speaks once more as you go to pay, and once the money has left. If you ask for it, a shop waits five seconds while its budget is over.
-2. **Talk:** tap the amount to see where the month went, and ask Chanakya from there. Say "Biryani, paanch sau", and she shows what this leaves for the rest of the month.
+2. **Talk:** tap the amount to see where the month went, and ask Chanakya from there. Say "Biryani, paanch sau", and he shows what this leaves for the rest of the month.
 3. **Decide:** it asks one thing, planned or just felt like it. Then buy it, save it for Friday, or skip it and choose where the money goes.
 4. **Make room:** "31 ko dosto ke saath dinner, 1200" gets a yes, a no, or "Yes, with 2 changes". One tap makes them, and one tap undoes them.
 
@@ -44,20 +44,20 @@ Only our server calls Sarvam, and the key stays there. Each call below is writte
 | Sarvam product | What it does in SpendIQ | Our endpoint | If it fails, or there is no connection |
 |---|---|---|---|
 | Saaras v4, in `codemix` mode | Writes down what you say, in eleven languages or a mix of them. It works on a recording, and live while you speak. The names of your budgets and usual shops go with a recording, so they are spelt right | `/v1/hear`, `/v1/listen` | You type, and the phone's own reader answers |
-| `sarvam-105b-conversations`, with tools | It is Chanakya. It chooses among seven tools, several at once, and writes the one sentence she says | `/v1/agent` | The phone's own reader answers, with the same sums |
+| `sarvam-105b-conversations`, with tools | It is Chanakya. It chooses among seven tools, several at once, and writes the one sentence he says | `/v1/agent` | The phone's own reader answers, with the same sums |
 | `sarvam-105b`, with a JSON schema | Reads "Biryani, paanch sau" into an item, a price and a budget. Reads one sentence about your goal, pay and bills in the first run. Sorts a shop's name that our rules can't place. | `/v1/purchase`, `/v1/answer`, `/v1/places` | The phone's own reader and rules. They know English, Hindi and Marathi best |
 | `sarvam-105b`, with tools | Turns "Where are milk, eggs and bread cheapest?" into a basket to compare | `/v1/shop` | The phone reads the basket itself |
 | `sarvam-prism` | Helps sort receipts, screenshots and purchases when the budget is unclear, and says how sure it is. When it is not sure enough, the app asks you to check | inside `/v1/purchase` and `/v1/documents` | Our own guess, and the app asks you to check |
 | Language ID | Names the language of a question typed in English letters, such as "saapadu evlo", when the phone can't tell | inside `/v1/agent` | The answer comes in the language of the app |
 | Bulbul v4 Flash, streamed | Reads the answer aloud as it is made, with one voice for each language | `/v1/speak` | The phone's own voice |
 | Document AI Extract | Reads a cleaned copy of a statement, a receipt or a UPI Lite screenshot into payments | `/v1/documents` | The phone checks statement balances and can read tables offline. You can also add a payment by hand |
-| Managed Agents, `web_search` | Finds today's public facts, such as the repo rate or a bank's FD rate, with a link to every page | `/v1/search` | Chanakya says she couldn't check, and gives no figure |
+| Managed Agents, `web_search` | Finds today's public facts, such as the repo rate or a bank's FD rate, with a link to every page | `/v1/search` | Chanakya says he couldn't check, and gives no figure |
 
 What is true today:
 
 - **It runs on Sarvam, through our own server on Cloudflare.** On 29 December 2026 we asked 34 invented questions in three languages, in 19 conversations over the sample month. Sarvam's model answered 27 of them and the phone the other 7. Half of the answers took under 0.5 seconds from a laptop, the slowest 1.5, and all of them together cost ₹0.33. We read each answer ourselves, so this is no accuracy score. [`server/evals/app.ts`](server/evals/app.ts) asks them again.
 - **Eleven languages, and no translation while the app runs.** English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia each have every sentence in [`app/src/i18n/`](app/src/i18n). The last eight were written with AI's help on 29 December 2026. No native speaker has read them yet. [DATA.md](docs/DATA.md#6-a-language) says how one is added.
-- **Chanakya searches the web with Sarvam too.** Only the words of the search go, to the `web_search` tool of a Sarvam Managed Agent. She reads up to four pages, official ones first, and shows them under her answer. Our server then deletes the search at Sarvam.
+- **Chanakya searches the web with Sarvam too.** Only the words of the search go, to the `web_search` tool of a Sarvam Managed Agent. He reads up to four pages, official ones first, and shows them under his answer. Our server then deletes the search at Sarvam.
 - **What isn't Sarvam:** shop prices, which are samples today, and two public figures that our server reads for free: a mutual fund's price ([mfapi.in](https://www.mfapi.in), from AMFI) and a currency in rupees ([frankfurter.dev](https://frankfurter.dev), from the European Central Bank).
 - A slow call never blocks buying. Every call has a time limit and the fallback in the last column.
 
@@ -82,18 +82,18 @@ flowchart TD
 |---|---|---|
 | `look` | Anything about payments: total, split, compare, list, months, what repeats, what is odd | the phone |
 | `work_out` | Any sum, and loans, deposits, monthly saving and how long a goal takes | the phone |
-| `status` | What is left, budgets, the goal, bills to come, bank and card, what she knows and has done | the phone |
+| `status` | What is left, budgets, the goal, bills to come, bank and card, what he knows and has done | the phone |
 | `shops` | What something costs in the shops, with fees | our server |
 | `web` | Rates, rules and what a money word means, with the page it came from | our server |
 | `do` | Add a payment, plan, move, set a limit or a goal, remember, remind, share, open | the phone |
 | `answer` | Ends the turn | |
 
 - **The phone does every sum.** The model writes the sum, such as `{c1}/4` for a share among four, and `work_out` does it.
-- **A number is true or it isn't said.** The phone looks for every number of her sentence in the results, the month and your own words. One that is nowhere goes back to the model once. After that the phone's own sentence is used.
+- **A number is true or it isn't said.** The phone looks for every number of his sentence in the results, the month and your own words. One that is nowhere goes back to the model once. After that the phone's own sentence is used.
 - **Names of people you pay stay on the phone,** unless you say one aloud: a recording goes to Sarvam whole. People reach the model as tags such as `person_1`. A balance, a card bill or your pay goes only when the question needs it, as an amount with the bank's name and no account number.
 - **A search holds the question and never the person.** No amounts of yours, no names, no shops you paid.
-- **The last tap is yours.** She may add, plan and move inside the app, always with Undo. She may prepare a message or open a page. She never pays, orders or sends.
-- **You can see how she got there.** One tap under her sentence lists what heard you, what chose the steps and what the phone worked out.
+- **The last tap is yours.** He may add, plan and move inside the app, always with Undo. He may prepare a message or open a page. He never pays, orders or sends.
+- **You can see how he got there.** One tap under his sentence lists what heard you, what chose the steps and what the phone worked out.
 
 The whole design is one page, [`docs/AGENT.md`](docs/AGENT.md). The tools are defined once, in [`tools.ts`](app/src/ai/agent/tools.ts), for the phone and the server.
 

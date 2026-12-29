@@ -46,7 +46,7 @@ export type Figure =
   /** One amount and the parts it is made of, the largest first. */
   | { is: 'whole'; title: string; share: string; parts: Slab[]; lines: Line[]; /** A budget's row wears its picture. */ badges: boolean }
   /** The weeks to come, with the days on which something leaves. */
-  | { is: 'coming'; title: string; from: string; today: string; weeks: number; on: Record<string, { soon: boolean; line: number }>; lines: Line[]; /** Her words list them already, so only one is shown at a time. */ told?: true }
+  | { is: 'coming'; title: string; from: string; today: string; weeks: number; on: Record<string, { soon: boolean; line: number }>; lines: Line[]; /** His words list them already, so only one is shown at a time. */ told?: true }
   /** One budget, the goal or the bank as one bar with named parts. */
   | { is: 'bar'; title: string; parts: BarPart[] }
   | { is: 'rows'; lines: Line[] }
@@ -316,7 +316,7 @@ function bills(a: AskAnswer, say: string, ctx: Ctx): Figure | undefined {
   return f?.is === 'coming' && a.lines.every((line) => say.includes(line)) ? { ...f, told: true } : f;
 }
 
-/** `say` is her sentence, which decides between two pictures of the same result. */
+/** `say` is his sentence, which decides between two pictures of the same result. */
 export function figureOf(card: Card, l: Ledger, now: Date, lang: Lang, say = ''): Figure | undefined {
   const ctx = { l, now, lang };
   if (card.is === 'look') return ofLook(card.drawn, card.inside, say, ctx);

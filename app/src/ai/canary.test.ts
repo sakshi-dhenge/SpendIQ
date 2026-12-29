@@ -100,7 +100,7 @@ test('nobody in an invented ledger can be found in anything that is sent', async
   }
 });
 
-test('a whole conversation with her, with every tool, says nobody’s name and no digits of an account', async () => {
+test('a whole conversation with him, with every tool, says nobody’s name and no digits of an account', async () => {
   const { agentFor, newTalk, noticedNow, openWith } = await import('./agent/run.ts');
   const { useAbout } = await import('../state/about.ts');
   useAbout.setState((s) => ({ book: { ...s.book, facts } }));
@@ -122,7 +122,7 @@ test('a whole conversation with her, with every tool, says nobody’s name and n
   const words = [...SAID, ...Array(Math.max(0, Math.ceil(all.length / 4) - SAID.length)).fill('hmm zigzag then?')];
   for (const [i, heard] of words.entries()) {
     const four = all.slice((i * 4) % all.length, ((i * 4) % all.length) + 4);
-    // She quotes a name back, as a tag or, by mistake, as it is.
+    // He quotes a name back, as a tag or, by mistake, as it is.
     replies.push({ calls: four }, { answer: { say: 'person_1 and Fatima Demowala, Fatima.', show: [] } });
     await agentFor(ctx)(heard, quiet, new AbortController().signal);
     replies.length = 0;

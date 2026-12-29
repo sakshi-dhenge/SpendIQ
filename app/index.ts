@@ -1,3 +1,5 @@
+// First, because everything after it reads what was saved.
+import './src/state/room';
 import 'expo-router/entry';
 import { AppRegistry, AppState, Platform } from 'react-native';
 import { startJobs } from './src/features/jobCheck';

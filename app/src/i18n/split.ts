@@ -5,7 +5,7 @@ import { inEvery } from './every.ts';
 /** One bill between friends: what each pays, and the message that asks them for it. */
 const en = {
   each: 'each', of: (total: number, what?: string, on?: string) => `${exactly(total)}${what ? ` for ${what}` : ' in all'}${on ? `, ${on}` : ''}`,
-  /** Her sentence, once they changed how many they are. */
+  /** His sentence, once they changed how many they are. */
   says: (n: number, total: number, people: number, what?: string, on?: string) => `Each of you pays **${exactly(n)}**: ${en.of(total, what, on)}, split ${people} ways.`,
   yours: 'Yours', others: (n: number, all: number) => `${exactly(all)} from ${n === 1 ? 'your friend' : `the other ${n}`}`,
   count: 'Count only my share', back: (n: number, w: W) => `${rupees(n)} goes back to ${w.inline}`, counted: (n: number, w: W) => `${rupees(n)} is back in ${w.inline}`,

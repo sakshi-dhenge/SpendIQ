@@ -42,7 +42,7 @@ export const talkCopy: (typeof Copy)['en-IN'] = {
     first_large: () => 'પહેલી વાર, અને મોટી રકમ',
   },
   days: { weekdays: 'સોમ-શુક્ર', weekends: 'વીકએન્ડ' },
-  listening: `${VOICE} સાંભળી રહી છે`,
+  listening: `${VOICE} સાંભળી રહ્યો છે`,
   tapWhenDone: 'બોલી લો પછી ટેપ કરો',
   slow: 'સામાન્ય કરતાં થોડો વધુ સમય લાગે છે. હું હજુ જોઉં છું.',
   unheard: {

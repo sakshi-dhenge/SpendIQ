@@ -22,7 +22,7 @@ export type CardsCopy = typeof en;
 const hi: CardsCopy = {
   pay: (card, back) => `${card} से पेमेंट करें। करीब ${rupees(back)} वापस।`,
   which: (bank) => `यह कौन सा ${bank} है?`,
-  whichNote: 'फिर बता पाऊँगी कि इससे कितना वापस मिलता है।',
+  whichNote: 'फिर बता पाऊँगा कि इससे कितना वापस मिलता है।',
   other: 'कोई और', another: (bank) => `कोई और ${bank}`, unknown: 'इससे कितना वापस मिलता है, यह पता नहीं।',
   gives: 'कितना वापस मिलता है',
   where: { online: 'ऑनलाइन', shops: 'दुकानों में', eat: 'खाना और किराना', rest: 'बाकी सब पर' },

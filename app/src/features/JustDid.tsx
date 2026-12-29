@@ -16,13 +16,18 @@ const OVER = 72;
 /** Pages with nothing at the bottom, where it would hang in the air. */
 const OPEN = /^\/(add|helper|repeats|where|category)/;
 
+/** Cards that come up from the bottom, with something to tap just where it hangs. */
+const SHEET = /^\/(skip|wallet|payment|money|mail|how|language)$/;
+
 /** Says what was just done, with Undo beside it, at the bottom of every page. */
 export function JustDid() {
   const { said } = useJustDid();
   const lang = useStore((s) => s.profile.lang);
   const still = useReducedMotion();
   const inset = useSafeAreaInsets();
-  const over = OPEN.test(usePathname()) ? 0 : OVER;
+  const path = usePathname();
+  const over = OPEN.test(path) ? 0 : OVER;
+  useEffect(() => { if (SHEET.test(path)) forgetDid(); }, [path]);
   /** The words stay while the card leaves. */
   const [shown, setShown] = useState(said);
   if (said && said !== shown) setShown(said);

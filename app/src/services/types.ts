@@ -57,7 +57,7 @@ export interface Coach {
   hear(clip: PickedFile, lang: Lang): Promise<string>;
   /** "Biryani, paanch sau" → item, amount, category. amount is 0 when none was said. */
   understand(words: string, lang: Lang, categories: CategoryHint[]): Promise<Intent>;
-  /** What today is made of: the fact that leads Home, her first line, three questions and the banners. Once a day. */
+  /** What today is made of: the fact that leads Home, his first line, three questions and the banners. Once a day. */
   notice?(request: Out<DayAsk>, signal: AbortSignal): Promise<unknown>;
   recap?(request: Out<RecapAsk>, signal: AbortSignal): Promise<unknown>;
   /** A month's own sentences, said more warmly. The phone checks each one before it uses it. */

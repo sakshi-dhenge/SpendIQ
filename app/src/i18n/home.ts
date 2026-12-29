@@ -49,7 +49,7 @@ const hi: HomeCopy = {
   parts: { morning: 'सुबह', day: 'दोपहर', evening: 'शाम', night: 'रात' },
   low: (w) => `${listed(w.map((x) => x.owner), 'और')} में कम बाकी है`,
   todo: 'करने को', know: 'काम की बात',
-  calm: { title: 'आज कुछ नहीं करना', note: 'कुछ होगा तो बता दूँगी।' },
+  calm: { title: 'आज कुछ नहीं करना', note: 'कुछ होगा तो बता दूँगा।' },
   more: (n) => `${n} और दिखाएँ`, less: 'कम दिखाएँ',
   known: {
     renews: (name) => `${name} रिन्यू होगा`, every: { week: 'हर हफ़्ते', month: 'हर महीने', quarter: 'हर तीन महीने में', year: 'साल में एक बार' },

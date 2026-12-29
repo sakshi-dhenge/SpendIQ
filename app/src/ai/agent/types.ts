@@ -22,7 +22,7 @@ export type Call = { id: string; name: ToolName; args: unknown };
 /** What a tool found, as a few short lines with every amount written out. Names in it are masked. */
 export type Result = { id: string; text: string };
 export type Step = { calls: Call[]; results: Result[] };
-/** An earlier question: what they said, what she answered, and the results she had, cut short. */
+/** An earlier question: what they said, what he answered, and the results he had, cut short. */
 export type Before = { heard: string; say: string; saw?: Result[] };
 export type Request = {
   heard: string;
@@ -70,7 +70,7 @@ export type Card = { id: string } & (
 /** The last step is always theirs: a message to send, a page to open, or a date for the calendar. */
 export type Tap = { do: 'share'; text: string } | { do: 'open'; url: string; label: string } | { do: 'remind'; title: string; on: string; /** "18:00", when they said one. */ time?: string };
 
-/** How she got there, for anyone who taps her sentence to see. `did` is one line for each tool, with what it found, in their language. */
+/** How he got there, for anyone who taps his sentence to see. `did` is one line for each tool, with what it found, in their language. */
 export type How = {
   /** What wrote down a spoken question, and how long that took. */
   heard?: { ms: number };
@@ -83,7 +83,7 @@ export type Turn = {
   id: string;
   /** The app's own time when it was asked, which in the sample month isn't today. */
   at: string;
-  /** Empty when she began. */
+  /** Empty when he began. */
   heard: string;
   lang: Lang;
   /** The answer in words, as `words.ts` reads it. Empty when what was done says it all. */
@@ -104,7 +104,7 @@ export type Chat = { id: string; at: string; turns: Turn[] };
 
 /** What a tool gives back: `text` for the model, `card` for the person. */
 export type Ran = { text: string; card?: Card };
-/** While it works, in the person's language: "Looking at Rapido", and under it what she found so far. */
-export type Working = { tool: ToolName; line: string; done: string[]; /** Cards the phone is sure of, on the screen while her words are on their way. The whole answer comes with the same id. */ early?: Turn };
+/** While it works, in the person's language: "Looking at Rapido", and under it what he found so far. */
+export type Working = { tool: ToolName; line: string; done: string[]; /** Cards the phone is sure of, on the screen while his words are on their way. The whole answer comes with the same id. */ early?: Turn };
 export type Ask = (heard: string, on: { working(w: Working): void }, signal: AbortSignal) => Promise<Turn | undefined>;
 export type Sealed = Out<Request>;
