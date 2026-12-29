@@ -124,7 +124,7 @@ const ROWS: [string[], RegExp][] = [
   [['udhar 500 liya tha dost se', 'kitna kharch hua aaj'], /₹0/], [['gym chhod du kya', 'kitna bachega saal me'], /₹14,400/], [['paise kaise bachau', 'food pe specially'], /₹2,080/],
   // What everybody asks an assistant first.
   [['what should I cook tonight'], /can’t see what you have at home/], [['which groceries do I need'], /won’t guess/], [['घर पर दूध बचा है क्या'], /अंदाज़ा नहीं/], [['Agar nau baje ke baad food app kholun, bolna ghar pe dal hai'], /sandesh nahi rakh/],
-  [['are you an ai'], /not a person.*Sarvam/s], [['are you chatgpt'], /^No, I’m/], [['which sarvam model is this'], /sarvam-105b/], [['who made you'], /team of two/], [['will you steal my data'], /stay on this phone/], [['kya kya kar sakti ho'], /Main .* hoon/],
+  [['are you an ai'], /not a person.*Sarvam/s], [['are you chatgpt'], /^No, I’m/], [['which sarvam model is this'], /sarvam-105b/], [['who made you'], /team of two/], [['will you steal my data'], /kept on this phone.*Sarvam’s AI/], [['kya kya kar sakti ho'], /Main .* hoon/],
   [['avg per day kitna spend karti hu'], /₹548.*₹14,260/s], [['avg per day kitna spend karti hu', 'is it going up'], /₹339/], [['maza pagar sampla ka'], /₹4,190/], [['emergency fund kitna hona chahiye mere liye'], /₹64,800 se ₹1,29,600/],
   [['swiggy kitna', 'zomato se zyada hai kya'], /₹931/], [['can i take one more emi of 3k'], /₹5,400/], [['hw much on uber n ola'], /₹979/], [['cc bill kab bharna hai aur kitna'], /5 January.*₹6,320/s],
   // Deciding against it is what keeps the money, however they say so. With nothing on the screen it changes nothing.

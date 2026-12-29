@@ -1,0 +1,188 @@
+import { chosenIn, CHOSEN } from '../../brain/habits.ts';
+import { nextMonth, type NextMonth } from '../../brain/nextMonth.ts';
+import { bookOf, isSpent, monthOf } from '../../core/book.ts';
+import { hasGoal, monthState } from '../../core/money.ts';
+import { goalState } from '../../core/goal.ts';
+import { longDate, rupees } from '../../core/format.ts';
+import { moneyNow } from '../../core/moneyNow.ts';
+import { reachedOn, withMore } from '../../core/whatIf.ts';
+import type { ToolCtx } from './context.ts';
+import { joined, listed, partOf } from './facts.ts';
+import { ALL, type Fact } from './meaning.ts';
+import { monthKey } from './reader.ts';
+
+/**
+ * What a good adviser would look at before answering "how healthy are my finances?", "is that normal for me?" or "my pay goes up,
+ * what now?". Each is worked out here from their own payments with its verdict in words, because a model given only a balance and
+ * a budget talks about whichever of the two it saw first.
+ */
+
+const EN = 'en-IN';
+const sum = (all: number[]) => all.reduce((n, x) => n + x, 0);
+const percent = (n: number, of: number) => Math.round((100 * n) / of);
+const moneyOf = ({ l, now }: ToolCtx) => moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+type Told = { text: string; facts: Fact[] };
+
+const RESERVE_DAYS = 90;
+const EMI_SHARE = 40;
+/** The signs of a healthy month, each good or not, with the weakest first among those that aren't. */
+export function signsOf(ctx: ToolCtx): { good: boolean; weight: number; text: string; step?: string }[] {
+  const { l, now } = ctx;
+  const { accounts: a, free } = moneyOf(ctx);
+  const n = nextMonth(l, now);
+  const m = monthState(l.categories, l.spends, now);
+  const bills = sum(a.cards.flatMap((k) => (k.bill ? [k.bill.left] : [])));
+  const known = a.inBank !== undefined && !a.reading && !a.uncertainCard;
+  const usual = n && n.usual + n.apart;
+  const loan = n?.apartOf.find((x) => x.is === 'loan')?.amount ?? 0;
+  const days = known && free && usual ? Math.max(0, Math.floor(((a.inBank! - free.card - free.coming) / usual) * 30)) : undefined;
+  const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
+  return [
+    free && { good: free.free >= 0, weight: 9, text: free.free >= 0 ? `everything due is covered, and ${rupees(free.free)} is free in the bank after it` : `${rupees(-free.free)} is missing for what is due and the budgets`, step: 'pay the bills first and hold back on what they choose themselves until pay comes' },
+    n?.over !== undefined && n.pay && { good: n.over >= n.pay * 0.2, weight: n.over < 0 ? 8 : 4, text: n.over < 0 ? `a usual month costs ${rupees(-n.over)} more than the pay` : `a usual month leaves ${rupees(n.over)} of ${rupees(n.pay)} pay, ${percent(n.over, n.pay)}%`, step: 'cut the one change that keeps the most' },
+    known && bills > 0 && { good: a.inBank! >= bills, weight: 7, text: a.inBank! >= bills ? `the card bill of ${rupees(bills)} can be paid in full` : `the card bill of ${rupees(bills)} is more than the bank has now`, step: 'pay the whole card bill as soon as pay comes' },
+    days !== undefined && { good: days >= RESERVE_DAYS, weight: 6, text: `without pay the bank would last about ${days >= 60 ? `${Math.floor(days / 30)} months` : `${days} days`}, and three months is a safe reserve`, step: 'put a fixed sum aside on every payday until three months are there, in the bank or an FD' },
+    loan > 0 && n?.pay && { good: percent(loan, n.pay) <= EMI_SHARE, weight: 5, text: `EMIs take ${rupees(loan)} a month, ${percent(loan, n.pay)}% of pay, and under ${EMI_SHARE}% is comfortable`, step: 'take no new EMI until one is over' },
+    m.limit > 0 && { good: m.left >= 0, weight: 3, text: m.left >= 0 ? `the budgets have ${rupees(m.left)} left together` : `the budgets are ${rupees(-m.left)} over together`, step: 'choose the one budget that is over and slow it down' },
+    g && g.checked === 'now' && g.left > 0 && { good: !!g.fits, weight: 2, text: g.fits ? `${l.goal.name} is on time at ${rupees(g.monthly)} a month` : `${l.goal.name} will be late at what a month leaves`, step: 'add a little more to the goal on payday, or move its day' },
+  ].filter((x) => !!x).sort((x, y) => y.weight - x.weight);
+}
+export const HEALTH = /\b(?:health\w*|shape|condition|doing)\b.*\b(?:financ\w*|money)\b|\b(?:financ\w*|money)\b.*\b(?:health\w*|shape|condition|doing|check-?up)\b|\bhow (?:are|is) my (?:finances|money|financial \w+)\b|\b(?:financial(?:ly)?|finance) (?:okay|ok|stable|secure|health\w*|condition|haa?la?t)\b|\b(?:meri|mere|mazi|majhi) (?:financial|paise|paiso?n|arthik)\w* .*(?:haa?lat|kais[aei]|kashi)\b|(?:आर्थिक|पैसों की|पैशांची) (?:हालत|स्थिति|स्थिती|सेहत)/i;
+export const WORRY = /\b(?:worr(?:y|ies|ying|ied)|concerns?|concerned|bother\w*|problem|mistake|risk|red flag|weak\w*)\b.*\b(?:you|most|biggest|about my|in my)\b|\b(?:biggest|main|worst|one) (?:\w+ )?(?:worry|concern|problem|mistake|risk|red flag|weak\w*)\b|\bsabse badi (?:dikkat|problem|galti|chinta)\b|सबसे बड़ी (?:दिक्कत|समस्या|गलती|चिंता)|सर्वात मोठी (?:अडचण|चूक|काळजी)/i;
+export function healthText(ctx: ToolCtx, onlyWorst = false): Told {
+  const signs = signsOf(ctx);
+  const [weak, strong] = [signs.filter((x) => !x.good), signs.filter((x) => x.good)];
+  const facts = signFacts(ctx);
+  if (!signs.length) return { text: 'Too little is known yet to say how healthy their money is: no bank balance and no whole month.', facts };
+  if (onlyWorst) return { facts, text: weak.length ? `Say this one first, and only this one: ${weak[0].text}. The step: ${weak[0].step}. Then one good thing, so it doesn't sound worse than it is: ${strong[0]?.text ?? 'they are looking at it now'}.` : `Nothing worries: ${signs.slice(0, 3).map((x) => x.text).join('; ')}. Say so, then the smallest thing to improve.` };
+  return { facts, text: joined([
+    `Say first: ${!weak.length ? 'in very good shape' : strong.length > weak.length ? 'mostly healthy' : 'under strain right now'}, ${strong.length} of ${signs.length} signs are good.`,
+    strong.length > 0 && `Good: ${strong.map((x) => x.text).join('; ')}.`,
+    weak.length > 0 && `To work on, the most important first: ${weak.map((x) => x.text).join('; ')}. The one step to give: ${weak[0].step}.`,
+    'Say the verdict, two of the good ones, then the first to work on with its step.',
+  ]) };
+}
+function signFacts(ctx: ToolCtx): Fact[] {
+  const { l, now } = ctx;
+  const n = nextMonth(l, now);
+  const bills = sum(moneyOf(ctx).accounts.cards.flatMap((k) => (k.bill ? [k.bill.left] : [])));
+  return [...(bills ? [{ amount: bills, is: 'bill' } as Fact] : []), ...(n?.over !== undefined ? [{ amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' } as Fact] : []), ...(n?.apartOf ?? []).map((x): Fact => ({ amount: x.amount, is: 'bill', of: x.is }))];
+}
+
+export const NORMAL = /\b(?:is|was|isn['’]?t) (?:that|this|it|this much)(?: \w+)? (?:normal|usual|typical|too much|a lot|high|okay|ok)\b|\b(?:normal|usual|typical) for me\b|\b(?:kya )?(?:yeh?|ye|itna) (?:normal|zyada|jyada|theek|sahi) (?:hai|he)\b|(?:यह|ये|इतना) (?:सामान्य|नॉर्मल|ज़्यादा|ज्यादा|ठीक) है|हे (?:नॉर्मल|जास्त|नेहमीचं|ठीक) (?:आहे|का)/i;
+/** This month beside their own usual one, budget by budget. A month that isn't over is held against a whole one, and that is said. */
+export function normalText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const n = nextMonth(l, now);
+  if (!n) return undefined;
+  const month = monthKey(now);
+  const spent = new Map<string, number>();
+  for (const c of l.categories) spent.set(c.id, sum((bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now && e.s.categoryId === c.id).map((e) => e.s.amount)));
+  const rows = l.categories.flatMap((c) => { const usual = n.parts.find((x) => x.id === c.id)?.usual; const now_ = Math.round(spent.get(c.id) ?? 0); return usual && now_ ? [{ id: c.id, now: now_, usual, more: now_ - usual }] : []; }).sort((a, b) => b.more - a.more);
+  if (!rows.length) return undefined;
+  const [above, below] = [rows.filter((x) => x.more > 0), rows.filter((x) => x.more <= 0)];
+  const name = (id: string) => partOf(id, ctx);
+  return {
+    text: joined([
+      'Normal for them means beside their own usual whole month, and never beside other people.',
+      above.length ? `Above their usual already, with the month not over: ${above.map((x) => `${name(x.id)} ${rupees(x.now)}, where a usual whole month takes ${rupees(x.usual)}, so ${rupees(x.more)} more`).join('; ')}.` : 'Nothing is above their usual whole month.',
+      below.length > 0 && `Within their usual: ${below.map((x) => `${name(x.id)} ${rupees(x.now)} of a usual ${rupees(x.usual)}`).join('; ')}.`,
+      `Say first whether it is normal for them, naming ${above.length ? name(above[0].id) : 'the largest'}.`,
+    ]),
+    facts: rows.flatMap((x): Fact[] => [{ amount: x.now, is: 'spent', of: x.id, month }, { amount: x.usual, is: 'usual', of: x.id }, { amount: Math.abs(x.more), is: 'diff', of: x.id }]),
+  };
+}
+
+/** "What if I cook on weekdays and order only at weekends?" is a change to work out, and not this. */
+export const WEEKENDS = /^(?!.*(?:\bif\b|\bagar\b|\bcook\w*|\bonly\b|\bsirf\b|अगर|जर |सिर्फ|फक्त|खाना बना|स्वयंपाक))(?=.*(?:\bweek ?ends?\b|वीकेंड|वीकएंड|शनिवार|रविवार))(?=.*(?:\bmore\b|\bless\b|\bcompar\w*|\bvs\b|\bversus\b|\bweek ?days?\b|\bzyada\b|\bjyada\b|\bjast\b|ज़्यादा|ज्यादा|जास्त))(?=.*(?:\bspen[dt]\w*|\bkharch\w*|\border\w*|खर्च))/i;
+/** A day at the weekend against a day in the week, over all the whole weeks that were seen. */
+export function weekendText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const back = 8 * 7;
+  const from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
+  const rows = bookOf(l.spends).rows.filter((e) => isSpent(e) && e.ts >= +from && e.ts < +new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  if (rows.length < 14) return undefined;
+  const isEnd = (t: number) => new Date(t).getDay() % 6 === 0;
+  const [ends, week] = [rows.filter((e) => isEnd(e.ts)), rows.filter((e) => !isEnd(e.ts))];
+  const each = (all: typeof rows, days: number) => Math.round(sum(all.map((e) => e.s.amount)) / days);
+  const [end, day] = [each(ends, 16), each(week, 40)];
+  const kinds = new Map<string, number>();
+  for (const e of ends) kinds.set(e.name, (kinds.get(e.name) ?? 0) + e.s.amount);
+  const [top] = [...kinds].sort((a, b) => b[1] - a[1]);
+  return {
+    text: joined([
+      `Say first: ${end > day * 1.1 ? 'yes, more at weekends' : end < day * 0.9 ? 'no, less at weekends' : 'about the same'}. A weekend day takes about ${rupees(end)} and a weekday about ${rupees(day)}, over the last 8 weeks.`,
+      top && `The largest place at weekends in those weeks: ${top[0]}.`,
+      'Only these weeks are counted, so say so in a few words.',
+    ]),
+    facts: [{ amount: end, is: 'each', of: 'weekend' }, { amount: day, is: 'each', of: 'weekday' }],
+  };
+}
+
+export const RULE = /\b50\s*[/:, -]+\s*30\s*[/:, -]+\s*20\b/;
+const NEEDS = new Set(['loan', 'insurance', 'bills', 'rent', 'groceries', 'travel', 'health']);
+/** The rule on their own pay: what it gives each part, beside what a usual month really puts there. */
+export function ruleText(ctx: ToolCtx): Told | undefined {
+  const n: NextMonth | undefined = nextMonth(ctx.l, ctx.now);
+  if (!n?.pay || n.over === undefined) return undefined;
+  const parts = [...n.apartOf.map((x) => ({ id: x.is as string, amount: x.amount })), ...n.parts.map((x) => ({ id: x.id, amount: x.usual }))];
+  const invest = sum(parts.filter((x) => x.id === 'invest').map((x) => x.amount));
+  const needs = sum(parts.filter((x) => NEEDS.has(x.id)).map((x) => x.amount));
+  const wants = sum(parts.map((x) => x.amount)) - needs - invest;
+  const kept = n.pay - needs - wants;
+  const want = [0.5, 0.3, 0.2].map((x) => Math.round(n.pay! * x));
+  const line = (what: string, has: number, rule: number) => `${what}: the rule gives ${rupees(rule)}, a usual month of theirs ${rupees(has)}, ${percent(has, n.pay!)}%`;
+  return {
+    text: joined([
+      `Say first whether it works for them: ${kept >= want[2] ? 'yes, and they already keep more than it asks' : 'not yet, because less than 20% stays'}.`,
+      `${[line('Needs, 50%', needs, want[0]), line('Wants, 30%', wants, want[1]), line('Savings, 20%', kept, want[2])].join('. ')}.`,
+      `Needs here are EMIs, insurance, bills, rent, groceries and travel. Savings are what stays, with ${rupees(invest)} of investing in it. It is a rough guide and not a law.`,
+      kept >= want[2] ? 'The step: move that part out on payday, because money that only stays over gets spent.' : 'The step: begin with 10% on payday and go up with the next raise.',
+    ]),
+    facts: [...want.map((amount): Fact => ({ amount, is: 'suggested', of: 'rule' })), { amount: needs, is: 'usual', of: 'needs' }, { amount: wants, is: 'usual', of: 'wants' }, { amount: Math.max(0, kept), is: 'keeps', of: 'rule' }, { amount: invest, is: 'bill', of: 'invest' }],
+  };
+}
+
+const RISE = /(?=.*(?:\bsalary\b|\bpay\b|\bincome\b|\bpagaa?r\b|\btankhwah\b|सैलरी|तनख़?्वाह|पगार))(?=.*(?:\bgo(?:es|ing)? up\b|\bwent up\b|\bincreas\w*|\bhike\b|\braised?\b|\bbadh\w*|\bvadh\w*|\bmore\b|बढ़|बढ|वाढ))/i;
+const WHAT_NOW = /\bwhat (?:should|do|can) i do\b|\bhow (?:should|do|can) i (?:use|split|spend|save)\b|\bwhere should\b|\bkya kar\w*|\bkaise use\b|क्या करूँ|क्या करूं|क्या करना|काय करू|कसे वापर/i;
+export const asksRaise = (heard: string) => RISE.test(heard) && WHAT_NOW.test(heard);
+/** More pay every month: what it does for the goal and for a reserve, before it becomes a habit to spend it. */
+export function raiseText(more: number, ctx: ToolCtx): Told {
+  const { l, now } = ctx;
+  const n = nextMonth(l, now);
+  const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
+  const on = g && g.checked === 'now' && g.left > 0 ? reachedOn(g.left, withMore(g.perDay, more), now) : undefined;
+  const reserve = n && Math.round(((n.usual + n.apart) * 3) / 100) * 100;
+  const months = reserve && Math.ceil(reserve / more);
+  const date = (d: Date) => `${longDate(d, EN)}${d.getFullYear() === now.getFullYear() ? '' : ` ${d.getFullYear()}`}`;
+  return {
+    text: joined([
+      `${rupees(more)} more every month. Say first: decide where it goes before the first one comes, or it is spent without being noticed.`,
+      on && g!.arrivesOn && +on < +g!.arrivesOn && `All of it to ${l.goal.name}: reached on ${date(on)} instead of ${date(g!.arrivesOn)}.`,
+      !!reserve && `All of it to a reserve: three usual months, ${rupees(reserve)}, are there in ${months} months.`,
+      `A simple split: half, ${rupees(more / 2)}, moved away on payday, first for the goal and then for the reserve, and the other half for the month. No new EMI on the strength of it.`,
+    ]),
+    facts: [{ amount: more, is: 'pay', of: 'more' }, { amount: Math.round(more / 2), is: 'suggested', of: 'raise' }, ...(reserve ? [{ amount: reserve, is: 'suggested', of: 'fund' } as Fact] : [])],
+  };
+}
+
+export const ROAST = /\broast\b|\bmake fun of\b|\btease me\b|\bbe (?:brutal\w*|savage|mean|harsh)\b|\bmaz[ae]a?k uda\w*|\bbezzati\b|मज़ाक उड़ा|बेइज़्ज़ती|रोस्ट|टिंगल/i;
+/** The habits that make a good joke: how often, and where. */
+export function roastText(ctx: ToolCtx): Told {
+  const { l, now } = ctx;
+  const month = monthKey(now);
+  const rows = (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now);
+  const places = new Map<string, { name: string; count: number; amount: number }>();
+  for (const e of rows.filter((x) => x.kind && CHOSEN.includes(x.kind))) { const p = places.get(e.key) ?? { name: e.name, count: 0, amount: 0 }; p.count++; p.amount += e.s.amount; places.set(e.key, p); }
+  const top = [...places.values()].sort((a, b) => b.count - a.count || b.amount - a.amount).slice(0, 4);
+  const orders = chosenIn(l, now, 'food_app');
+  return {
+    text: joined([
+      'They ask to be teased. Two or three short, warm, funny lines about what they really did, each with its own count or amount, such as how well the delivery rider must know the door. Laugh with them: nothing about their body, family, job or worth. Then one kind line with one small step.',
+      orders.length > 0 && `Food orders this month: ${orders.length}, ${rupees(sum(orders.map((e) => e.s.amount)))}.`,
+      top.length > 0 && `Where they went most often: ${listed(top.map((p) => `${p.name} ${p.count} times, ${rupees(p.amount)}`))}.`,
+      `${rows.length} payments in ${now.getDate()} days.`,
+    ]),
+    facts: [{ amount: sum(orders.map((e) => e.s.amount)), is: 'spent', of: 'kind food_app', month }, ...top.map((p): Fact => ({ amount: Math.round(p.amount), is: 'spent', of: p.name.toLowerCase(), names: [p.name], month })), { amount: Math.round(sum(rows.map((e) => e.s.amount))), is: 'spent', of: ALL, month }],
+  };
+}

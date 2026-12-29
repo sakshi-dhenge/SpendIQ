@@ -18,6 +18,7 @@ const en = {
   newGoal: 'I keep one goal at a time. On the Goals page you can change its name, amount and date, and I work out what to put by each month.',
   languages: 'Eleven: English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. You can also type yours in English letters, and switch in the middle of a talk.',
   why: 'Other apps show what you spent. I answer before you spend: say what you want to buy and its price, and I show what it leaves for this month and what it does to your goal. In your own words, in eleven languages, and your payments stay on your phone.',
+  whyNotAi: 'Those know about money in general. I know your month: your payments, your bills and your goal. Every sum is worked out on your phone, and I speak up before you spend, not after.',
   web: 'That is on the web, and this demo has no server to look with. In the full app I search, tell you what I found and show the page it came from.',
   webOwn: 'That is on the web. Turn AI on and I can look it up, and show you the page it came from.',
   prices: 'Prices come from the shops, and this demo has no server to ask them. The full app compares them for you and never buys. If you know a price, say it, and I’ll show whether it fits your month.',
@@ -37,10 +38,12 @@ const en = {
   modelOwn: 'SpendIQ is built on Sarvam: Saaras v4 hears you, sarvam-105b understands and chooses what to look up, and Bulbul v4 speaks. This phone does every sum.',
   maker: 'A team of two, for Sarvam’s Year-End Hackathon. One designs, one builds.',
   free: 'Yes, it is a free prototype. I never pay, order or move money, so nothing here can cost you anything.',
-  safe: 'Your payments stay on this phone. AI is off until you turn it on. After that, a question goes without phone numbers, account numbers or the names of people you pay, unless you say one aloud. “What AI sees” in More shows every word that would go.',
+  safe: 'Your payments are kept on this phone. AI is off until you turn it on. After that, your question goes to Sarvam’s AI with the shops, amounts and dates it needs, and without phone numbers, account numbers, emails or the names of people you pay, unless you say one aloud. “What AI sees” in More shows every word that would go.',
 };
-type Copy = typeof en;
+/** The later languages say `why` for it. */
+type Copy = Omit<typeof en, 'whyNotAi'> & { whyNotAi?: string };
 const hi: Copy = {
+  whyNotAi: 'वे पैसों के बारे में आम बातें जानते हैं। मैं आपका महीना जानता हूँ: आपके पेमेंट, बिल और लक्ष्य। हर हिसाब आपके फोन पर होता है, और मैं खर्च होने से पहले बताता हूँ, बाद में नहीं।',
   pays: 'मैं न पैसे भेजता हूँ, न ऑर्डर करता हूँ, इसलिए कुछ नहीं कटा। वह आपके UPI ऐप से होता है। मैं दिखा सकता हूँ कि उसके बाद महीने में कितना बचेगा।',
   owed: 'किससे कितने पैसे लेने हैं, इसका हिसाब मैं अभी नहीं रख सकता, और कुछ जोड़ा नहीं है। माँगने की याद दिला सकता हूँ।',
   askFor: (who, n) => `रविवार को ${who ?? 'उन'}${who ? ' ' : ''}से ${rupees(n)} माँगने की याद दिलाना`,
@@ -74,9 +77,10 @@ const hi: Copy = {
   modelOwn: 'SpendIQ Sarvam पर बना है: Saaras v4 सुनता है, sarvam-105b समझता है और तय करता है कि क्या देखना है, और Bulbul v4 बोलता है। हिसाब यह फोन करता है।',
   maker: 'दो लोगों की टीम ने, Sarvam के Year-End Hackathon के लिए। एक डिज़ाइन करता है, एक बनाता है।',
   free: 'हाँ, यह एक फ़्री प्रोटोटाइप है। मैं न पैसे भेजता हूँ, न ऑर्डर करता हूँ, इसलिए यहाँ आपका कोई पैसा नहीं लगता।',
-  safe: 'आपके पेमेंट इसी फोन पर रहते हैं। AI तब तक बंद है जब तक आप उसे चालू न करें। उसके बाद भी सवाल फोन नंबर, अकाउंट नंबर और उन लोगों के नाम के बिना जाता है जिन्हें आप पैसे देते हैं, जब तक आप खुद कोई नाम न बोलें। “और” में “AI क्या देखता है” पर हर शब्द दिखता है।',
+  safe: 'आपके पेमेंट इसी फोन पर रखे जाते हैं। AI तब तक बंद है जब तक आप उसे चालू न करें। उसके बाद आपका सवाल ज़रूरी दुकानों, रकमों और तारीखों के साथ Sarvam के AI तक जाता है, पर फोन नंबर, अकाउंट नंबर, ईमेल और उन लोगों के नाम के बिना जिन्हें आप पैसे देते हैं, जब तक आप खुद कोई नाम न बोलें। “और” में “AI क्या देखता है” पर हर शब्द दिखता है।',
 };
 const mr: Copy = {
+  whyNotAi: 'त्यांना पैशांबद्दल सर्वसाधारण गोष्टी माहीत आहेत. मला तुमचा महिना माहीत आहे: तुमची पेमेंट्स, बिलं आणि ध्येय. प्रत्येक हिशोब तुमच्या फोनवर होतो, आणि मी खर्च होण्याआधी सांगतो, नंतर नाही.',
   pays: 'मी पैसे पाठवत नाही आणि ऑर्डरही करत नाही, त्यामुळे काहीच कापलं गेलं नाही. ते तुमच्या UPI ॲपमधून होतं. त्यानंतर महिन्यात किती उरेल ते मी दाखवू शकतो.',
   owed: 'कोणाकडून किती पैसे यायचे आहेत याचा हिशोब मी अजून ठेवू शकत नाही, आणि काहीही जोडलेलं नाही. मागायची आठवण करून देऊ शकतो.',
   askFor: (who, n) => `रविवारी ${who ?? 'त्यां'}${who ? ' ' : ''}कडे ${rupees(n)} मागायची आठवण कर`,
@@ -110,6 +114,6 @@ const mr: Copy = {
   modelOwn: 'SpendIQ Sarvam वर बनलं आहे: Saaras v4 ऐकतं, sarvam-105b समजून घेतं आणि काय बघायचं ते ठरवतं, आणि Bulbul v4 बोलतं. हिशोब हा फोन करतो.',
   maker: 'दोघांच्या टीमने, Sarvam च्या Year-End Hackathon साठी. एक जण डिझाइन करतं, एक जण बनवतं.',
   free: 'हो, हा एक फ्री प्रोटोटाइप आहे. मी पैसे पाठवत नाही आणि ऑर्डरही करत नाही, त्यामुळे इथे तुमचे काही पैसे लागत नाहीत.',
-  safe: 'तुमची पेमेंट्स याच फोनवर राहतात. तुम्ही सुरू करेपर्यंत AI बंद असतं. त्यानंतरही प्रश्न फोन नंबर, अकाउंट नंबर आणि तुम्ही ज्यांना पैसे देता त्यांच्या नावांशिवाय जातो, तुम्ही स्वतः नाव बोलला नाहीत तर. “आणखी” मध्ये “AI ला काय दिसतं” इथे प्रत्येक शब्द दिसतो.',
+  safe: 'तुमची पेमेंट्स याच फोनवर ठेवली जातात. तुम्ही सुरू करेपर्यंत AI बंद असतं. त्यानंतर तुमचा प्रश्न लागणारी दुकानं, रकमा आणि तारखांसह Sarvam च्या AI कडे जातो, पण फोन नंबर, अकाउंट नंबर, ईमेल आणि तुम्ही ज्यांना पैसे देता त्यांच्या नावांशिवाय, तुम्ही स्वतः नाव बोलला नाहीत तर. “आणखी” मध्ये “AI ला काय दिसतं” इथे प्रत्येक शब्द दिसतो.',
 };
 export const cantCopy = inEvery<Copy>('cantCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

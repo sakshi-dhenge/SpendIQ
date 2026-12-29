@@ -42,7 +42,7 @@ export const joined = (all: (string | false | undefined)[]) => all.filter(Boolea
 export const listed = (all: string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 /** A bank by its name alone: the digits of an account stay on the phone. */
 const bank = (account: string) => bankOf(account).replace(/[^\p{L}]*\d[\d\s]*$/u, '').trim() || 'The bank';
-const partOf = (id: string, ctx: ToolCtx) => partName({ key: id, name: '', amount: 0, count: 0, ids: [] }, 'budget', ctx.l, namesIn(ctx));
+export const partOf = (id: string, ctx: ToolCtx) => partName({ key: id, name: '', amount: 0, count: 0, ids: [] }, 'budget', ctx.l, namesIn(ctx));
 
 const IS: Record<RepeatIs, string> = {
   plan: 'a plan they can stop', loan: 'a loan, has to be paid', invest: 'investing, their own money growing', insurance: 'insurance, better kept',
@@ -388,6 +388,7 @@ const checkedText = (g: GoalState) => ({
   old: `The last balance is from ${g.told ? longDate(new Date(g.told), EN) : 'some time ago'}, so what is there today is not known.`,
   part: `${rupees(g.away ?? 0)} went to another account of theirs whose balance is not known, so only a part can be checked.`,
 })[g.checked];
+const ON_TIME = /\b(?:on|in) time\b|\bwill i (?:reach|make|get|manage)\b|\bon track\b|\btime (?:pe|par|se)\b|\bpah?unch\w*|\bho (?:paa?yega|jaa?yega)\b|समय पर|वक़्त पर|टाइम पर|पहुँच|पूरा हो|वेळेत|वेळेवर|पोहोच|पूर्ण होईल/i;
 /** The goal: what is really there, what gets them to it, and what putting in more would change. */
 export function goalText({ l, now, heard }: ToolCtx): string {
   if (!hasGoal(l.goal)) return 'They have no goal yet. They can set one with a name, an amount and a date.';
@@ -418,9 +419,10 @@ export function goalText({ l, now, heard }: ToolCtx): string {
     from.length > 0 && `Of the ${rupees(sum(Object.values(g.from)))} originally set aside: ${from.join(', ')}.`,
     short,
     checkedText(g),
+    ON_TIME.test(heard) && (g.fits && !passed ? `Say this first: yes, on time, because it takes ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : ` and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}.` : `Say this first: not on time as things are${on ? `, on ${date(on)}` : ''}.`),
     passed ? `Their target date, ${date(g.by)}, has passed. ${rupees(g.left)} is still to save.` : `${rupees(g.left)} is still to save, by ${date(g.by)}.`,
     passed ? (on ? `At ${rupees(g.each)} a month the new estimate is ${date(on)}.` : 'No new date is known.') : g.fits ? `${rupees(g.monthly)} a month gets them there on time, on ${date(g.by)}. That day is the answer to when.` : `That day needs ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : `, and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}. ${on ? `At what a month leaves it is reached on ${date(on)}.` : 'At what a month leaves it is never reached.'}${g.smaller ? ` By their day ${rupees(g.smaller)} would fit.` : ''}`,
-    can >= g.left ? `They can finish it today: ${rupees(canAdd(l, now))} is free in the bank now, and ${rupees(g.left)} is all that is still to save.` : can > 0 ? `${rupees(can)} is free now and can go in the virtual wallet, with one tap on the goal page.` : g.checked === 'now' && 'Nothing is free to add now.',
+    can >= g.left ? `They can finish it today: ${rupees(Math.max(can, Math.floor(moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? can)))} is free in the bank now, and ${rupees(g.left)} is all that is still to save.` : can > 0 ? `${rupees(can)} is free now and can go in the virtual wallet, with one tap on the goal page.` : g.checked === 'now' && 'Nothing is free to add now.',
     // What isn't free is never offered, only worked out when they named it.
     !!once && (!!said || can >= extra) && extra < g.left && `${rupees(extra)} put in only once, now, with the monthly saving as it is: ${rupees(g.left - extra)} left to save, reached on ${date(once)}, ${sooner(once)}.`,
     monthly && !!said && `${rupees(extra)} more every month: reached on ${date(monthly)}, ${sooner(monthly)}.`,
