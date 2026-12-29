@@ -70,6 +70,7 @@ holds the reasons.
 | "Use the real Swiggy, with its logo and name." | An invented food app needed explaining, and a real one is understood at once. The sample shows the app people know, with one quiet line that says it is a demo and orders nothing. |
 | "Name it virtual wallet, and let me keep a cushion that always stays in my account." | Setting money aside is a promise about the balance, so it needs a name people already have a picture of. The free amount leaves out the wallet, the bills to come and the cushion, and is the same number on every page. |
 | "He should be smart about any money question, and not answer random things like coding." | The prompt had no line about it, so he wrote essays. What is his is written once, for the prompt, and the phone holds the same line for a search and without the AI. A no is one kind sentence, then something useful of their month. |
+| "Crystal clear. Any new user should not feel too much complexity in understanding the page." | Pages had grown by adding: the limit stood three times on a budget's page, a yearly sum beside the monthly one, a second total under the first. A number appears once, history and sources wait behind a tap, and a link that says "See them" opens exactly those. |
 
 ## How we work
 
