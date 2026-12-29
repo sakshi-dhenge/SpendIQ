@@ -29,6 +29,8 @@ export function paydayNear(payday: number | 'last', now: Date): string | undefin
   return near > 1 ? `gets paid in ${near} days` : near === 1 ? 'gets paid tomorrow' : near === 0 ? 'gets paid today' : near === -1 ? 'was paid yesterday' : `was paid ${-near} days ago`;
 }
 
+const HOURS = /\bhabits?\b|\blate\b|\bnights?\b|\bevenings?\b|\bpattern\b|\bwhen do i\b|\braat\b|\baada?t\b|\bratri\b|\bsavay\b|रात|आदत|शाम|सवय|संध्याकाळ/i;
+
 /**
  * What is true about them and changes advice, as short lines: first whatever they just spoke of, then what has to be paid, what
  * they keep and what they could do without, what they share, payday and one habit. Pay and the reason for the goal stay here.
@@ -52,7 +54,8 @@ export function knowsFor(facts: Fact[], l: Pick<Ledger, 'categories' | 'spends'>
     else if (f.key === 'payday') { const near = paydayNear(f.value, now); if (near) add(4, near, false); }
   }
   // A habit is only worth telling when more than half of what we saw agrees with it.
-  const habit = facts.flatMap((f) => (f.key === 'habit' && f.sure > 0.5 ? [f] : [])).sort((a, b) => b.sure - a.sure)[0];
+  // When they order is said only to somebody who asks about it: as advice, an hour of the day is no help.
+  const habit = facts.flatMap((f) => (f.key === 'habit' && f.sure > 0.5 && (f.subject !== 'late_orders' || HOURS.test(heard)) ? [f] : [])).sort((a, b) => b.sure - a.sure)[0];
   const seems = habit && {
     late_orders: 'most of their food money goes after 8 pm', weekend_shopper: 'most of their shopping is at weekends', after_payday: 'most of their money goes in the week after payday',
     small_spends: 'makes many small payments', good_at_skipping: `skips ${budget(habit.value.categoryId) ?? 'things'} most often`,

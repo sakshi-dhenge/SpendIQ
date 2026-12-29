@@ -91,6 +91,7 @@ export function budgetsText(ctx: ToolCtx): string {
   const { l, now } = ctx;
   const all = l.categories.map((c) => ({ c, ...categoryState(c, l.spends, now) })).sort((a, b) => a.left - b.left);
   const over = all.filter((x) => x.left < 0);
+  const near = all.find((x) => x.left >= 0);
   const m = monthState(l.categories, l.spends, now);
   const outside = sum((bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && !l.categories.some((c) => c.id === groupOf(e, l.categories))).map((e) => e.s.amount));
   const extra = STILL.test(ctx.heard) ? moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? 0 : 0;
@@ -98,6 +99,7 @@ export function budgetsText(ctx: ToolCtx): string {
     STILL.test(ctx.heard) && m.left > 0 && `${rupees(m.left)}: what they can still spend this month, after the bills. Say this first.${extra > 0 ? ` The ${rupees(extra)} that is extra in the bank comes on top of it and is there to save. Neither one includes the other.` : ''}`,
     over.length ? `${over.length} of ${all.length} budgets ${over.length === 1 ? 'is' : 'are'} over, by ${rupees(-sum(over.map((x) => x.left)))}${over.length > 1 ? ' together' : ''}.` : `${rupees(0)} over budget: none of the ${all.length} budgets is over. ${rupees(m.left)} is left in all of them together.`,
     `${all.map((x) => `${partOf(x.c.id, ctx)}: ${rupees(x.spent)} spent of ${rupees(x.c.limit)}, ${rupees(Math.abs(x.left))} ${x.left < 0 ? 'over' : 'left'}`).join('; ')}.`,
+    near && all.length > 1 && `Closest to its limit without being over: ${partOf(near.c.id, ctx)}, with ${rupees(near.left)} left.`,
     outside > 0 && `${rupees(outside)} went on things that have no budget at all. That is not over any budget.`,
   ]);
 }
