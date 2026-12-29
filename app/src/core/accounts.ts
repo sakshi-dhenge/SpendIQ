@@ -13,13 +13,38 @@ import type { Spend, Told } from './types.ts';
 const N = String.raw`(-?\d[\d,]*(?:\.\d{1,2})?)(?![\dx*,])`;
 const RS = String.raw`(?:(?:rs|inr|₹)\s*[.:]?\s*)`;
 const LIMIT = new RegExp(String.raw`\b(?:avl|avbl|avail(?:able)?)\.?\s*(?:credit\s*)?(?:limit|lmt)\b\*?\s*(?:on your card\s*)?(?:is\b|of\b)?\s*(?:[:=]|-(?!\d))?\s*${RS}?${N}`);
-const AS_ON = new RegExp(String.raw`\b(?:avl|avbl|avail(?:able)?)\.? bal(?:ance)?(?: in [^;]{1,40}?)? as on (?:yesterday:\s*)?(\d{1,2}[-/](?:[a-z]{3}|\d{1,2})[-/](?:\d{4}|\d{2})) is ${RS}${N}`);
-const BALANCES = [
-  new RegExp(String.raw`(?:\b(?:avl|avb|aval|avbl|avail(?:able)?|new|updated|total|current|clear)\.?\s*)*\bbal(?:ance)?\b\.?\s*(?:is\b|of\b)?\s*(?:[:=]|-(?!\d))?\s*${RS}?${N}(?:\s?(dr)\b)?`),
-  new RegExp(String.raw`\b(?:avl|avail\.?|avlbl)bal\s*(?:is\b)?\s*(?:[:=]|-(?!\d))?\s*${RS}?${N}`),
-  // Punjab National Bank leaves the word out after money arrives by UPI.
-  new RegExp(String.raw`\bavl\s+${RS}${N}`),
-];
+const AS_ON = /\b(?:avl|avbl|avail(?:able)?)\.? bal(?:ance)?(?: in [^;]{1,40}?)? as on (?:yesterday:\s*)?(\d{1,2}[-/](?:[a-z]{3}|\d{1,2})[-/](?:\d{4}|\d{2})) is\s*/;
+const BALANCE = /\b(?:(dr|cr|od)\.?\s+)?(?:avl|aval|avbl|avlbl|avail(?:able)?)?\.?\s*bal(?:ance)?\b\.?\s*(?:is\b|of\b)?\s*[:=]?\s*/;
+// Punjab National Bank leaves out "balance". A bank can also state the overdraft directly.
+const IMPLIED = /\bavl\s+(?=(?:rs|inr|₹))|\b(?=overdrawn by\b)/;
+
+/** Only markers next to this balance count. A debit elsewhere in the SMS says nothing about its sign. */
+function bankBalance(line: string, account: string, at: string, dated: RegExpExecArray | null): Told | undefined {
+  const label = dated ?? BALANCE.exec(line) ?? IMPLIED.exec(line);
+  if (!label) return undefined;
+  const after = line.slice(label.index + label[0].length).trimStart()
+    .replace(/[−–]/g, '-').replace(/([dc])\.r\b/g, '$1r').replace(/\((dr|cr|od)\)/g, '$1');
+  const number = /^([^0-9]{0,35})((?:\d+,)*\d+(?:\.\d{1,2})?)(?![\dx*]|[.,]\d)/.exec(after.slice(0, 80));
+  const unknown: Told = { kind: 'unreadable', account, at, amount: 0 };
+  if (!number) return /^(?:rs|inr|₹|[0-9+-])/.test(after) ? unknown : undefined;
+  const [, before, raw] = number;
+  const prefix = before.replace(/(?:rs|inr|₹)\s*[.:]?/g, '').replace(/\s/g, '');
+  const rest = after.slice(number[0].length).replace(/^\s*\/-/, '');
+  const suffix = /^(?:\s*(?:\)|(?:dr|cr|od)\b\.?|overdrawn\b|[+-](?=\s|$)))*/.exec(rest)![0];
+  const marks = (dated ? '' : label[1] ?? '') + prefix + suffix.replace(/\s/g, '');
+  const directions = marks.replace(/\./g, '').replace(/overdrawn(?:by)?|dr|od/g, '-').replace(/cr/g, '+');
+  if (/[^()+-]/.test(directions)) {
+    // A sentence about a balance isn't a balance report.
+    return /[a-z]/.test(prefix.replace(/overdrawnby|dr|cr|od/g, '')) ? undefined : unknown;
+  }
+  const bracketed = prefix.includes('(');
+  if (bracketed !== suffix.includes(')') || /\(.*\(|\)/.test(prefix) || /\).*\)/.test(suffix)) return unknown;
+  if (/[+-].*[+-]/.test(before + suffix) || /^\s*(?:[/±+?]|-\d)/.test(rest.slice(suffix.length))) return unknown;
+  const negative = bracketed || directions.includes('-');
+  if (negative && directions.includes('+')) return unknown;
+  const amount = whole(negative ? '-' + raw : raw);
+  return Number.isSafeInteger(amount) ? { kind: 'balance', account, at, amount } : unknown;
+}
 /** Money that isn't theirs to spend from the bank, and numbers that aren't money. */
 const NOT_BALANCE = /\bwallet\b|\bfastag\b|\bloan\b|\b(?:fixed|recurring|term) deposit|\b(?:fd|rd)\b|\breward|\bpoints\b|\bfolio\b|\bupi lite\b|\bmin(?:imum)?\.? (?:avg |average )?bal|\bmaintain\b|\botp\b|\bpre-?approved\b|\bapply\b/;
 
@@ -92,10 +117,11 @@ function numbersIn(message: Message, parsed?: ReturnType<typeof paymentFromMessa
       if (!date) return [];
       // A previous day's closing balance includes the whole day. Today's can't include a later purchase.
       const asOf = date === dayKey(new Date(at)) ? paidAt('', at) : date + 'T23:59:59.999';
-      return [{ kind: 'balance', account, at: asOf, amount: whole(dated[2]) }];
+      const balance = bankBalance(rest, account, asOf, dated);
+      return balance ? [balance] : [];
     }
-    const balance = BALANCES.map((p) => p.exec(rest)).find(Boolean);
-    if (balance) return [{ kind: 'balance', account, at: time, amount: balance[2] ? -Math.abs(whole(balance[1])) + 0 : whole(balance[1]) }];
+    const balance = bankBalance(rest, account, time, null);
+    if (balance) return [balance];
   }
   // Without a balance, what moved still changes the last one told. A payment is already in the ledger.
   const out = parsed !== undefined ? (parsed ?? undefined) : paymentFromMessage(message);
@@ -143,7 +169,9 @@ function newestBill(rows: Told[]) {
 
 function previousBalance(rows: Told[], last: Told) {
   const at = Date.parse(last.at);
-  return latest(rows.filter((r) => r !== last && r.account === last.account && at - Date.parse(r.at) <= 10 * 60_000), 'balance');
+  const near = rows.filter((r) => r !== last && r.kind === 'balance' && r.account === last.account && Math.abs(at - Date.parse(r.at)) <= 10 * 60_000);
+  // One identical echo must not hide a conflicting report at the same instant.
+  return near.find((r) => Date.parse(r.at) === at && r.amount !== last.amount) ?? latest(near, 'balance');
 }
 
 /** Adds what new messages told, and lets go of what a newer one replaced. Reading a message twice changes nothing. */
@@ -167,7 +195,8 @@ export function remember(old: Told[], told: Told[]): Told[] {
     const foreign = rows.filter((r) => r.kind === 'foreign' && Date.parse(r.at) > recent);
     // Pay and what went to an account of their own are only remembered, long enough to know the next payday and the usual sum.
     const larger = rows.filter((r) => (r.kind === 'came' || r.kind === 'own') && Date.parse(r.at) > Date.parse(all.at(-1)!.at) - 130 * DAY);
-    return [prior, balance, bill, limit, name, ...paidBills, ...moves, ...foreign, ...larger].filter((r) => r !== undefined);
+    const unclear = latest(rows, 'unreadable');
+    return [prior, balance, unclear && (!balance || unclear.at >= balance.at) ? unclear : undefined, bill, limit, name, ...paidBills, ...moves, ...foreign, ...larger].filter((r) => r !== undefined);
   });
   // What the person typed stands in for a bank that hadn't said anything yet.
   const spoke = kept.some((r) => r.account !== '' && r.kind === 'balance' && !r.early);
@@ -278,7 +307,7 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     for (const r of left) if (r.ts > start && r.ts <= until && (r.s.account ?? main) === b.account) moved -= r.paid;
     return moved;
   }
-  const lost = new Set<string>();
+  const lost = new Set(told.filter((r) => r.kind === 'unreadable' && !balances.some((b) => b.account === r.account && b.at > r.at)).map((r) => r.account));
   let stale: string | undefined;
   const banks = balances.flatMap((b): BankNow[] => {
     const at = Date.parse(b.at);
@@ -288,7 +317,7 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     const older = nowMs - at > FRESH_BALANCE;
     const conflict = prior && prior.amount !== b.amount && prior.amount + movementSince(prior, at) !== b.amount;
     // A bank may report an overdraft. Inferring one from incomplete movements is unsafe.
-    if (older || conflict || !Number.isFinite(amount) || (amount < 0 && b.amount >= 0)) {
+    if (lost.has(b.account) || older || conflict || !Number.isFinite(amount) || (amount < 0 && b.amount >= 0)) {
       if (older) stale = b.at;
       lost.add(b.account);
       return [];

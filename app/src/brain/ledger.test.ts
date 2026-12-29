@@ -532,3 +532,10 @@ test('January cuts come from the limits shown, down to the last rupee, for every
     if (pay !== 8000) assert.doesNotMatch(text, /₹8,000/);
   }
 });
+
+test('a balance from many weeks ago is dated and never repeated as current', () => {
+  const { stale, now } = uncertain(1);
+  const words = moneyText('bank', context(stale, now));
+  assert.match(words, /1 Jan 2025.*too old/);
+  assert.doesNotMatch(words, /₹8,201|in the bank now/);
+});

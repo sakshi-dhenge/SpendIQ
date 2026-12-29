@@ -241,3 +241,39 @@ test('a balance counted below zero is not known, and one the bank says is below 
   const overdrawn = accountsNow(told(-100), [], at);
   assert.deepEqual([overdrawn.inBank, overdrawn.quiet], [-9100 + 700, []]);
 });
+
+test('the sign can stand on either side of the currency, or be told in words', () => {
+  const value = (line: string) => accountsNow(toldBy(sms('VM-HDFCBK-S', line)), [], new Date('2027-01-06T20:00:00')).inBank;
+  for (const text of [
+    'Available balance -Rs.500.00', 'Avl Bal: -₹500', 'Avl Bal Rs.-500.00', 'Bal: − ₹500', 'Bal –INR 500',
+    'Balance (500.00)', 'Balance (Rs. 500.00)', 'AvlBal:INR (500)', 'Bal: ₹500 Dr.', 'Bal: Rs.500.00DR',
+    'Dr balance: ₹500', 'Available balance is Dr. INR 500', 'Bal: INR 500 OD', 'Balance OD ₹500',
+    'Balance overdrawn by ₹500', 'Your account is overdrawn by Rs. 500.', 'Balance -₹500 Dr', 'Avl INR −500', 'Avl Bal Rs.500.00 D.R.', 'Avl Bal ₹500.00/- DR',
+    'Available Bal in A/c XX4321 as on 06-01-2027 is – Rs.500.00',
+  ]) assert.equal(value(text), -500, text);
+  for (const text of ['Bal: ₹500 Cr.', 'AvlBal: +Rs.500.00', 'Avl Bal ₹+500', 'Balance: Cr. INR 500', 'Avl Bal Rs. 500/-', '₹500 Dr. from your account. Avl Bal Rs.500 Cr']) {
+    assert.equal(value(text), 500, text);
+  }
+});
+
+test('unreadable signs invalidate earlier money until a later balance resolves them', () => {
+  const now = new Date('2027-01-06T20:00:00');
+  const good = (when: string) => toldBy(sms('VM-HDFCBK-S', 'Avl Bal ₹900', '2027-01-06T' + when));
+  for (const text of ['Avl Bal -₹500 CR', 'Balance: ₹500 DR/CR', 'Bal +500 OD', 'Bal: --₹500', 'Balance ₹(500', 'Avl Bal ?₹500', 'Bal: ₹500 DR CR', 'Bal ₹500.005', 'Bal ₹500 CR/DR', 'Bal: ((500)', 'Balance -500+', 'Bal: ±₹500']) {
+    const invalid = toldBy(sms('VM-HDFCBK-S', text));
+    const saved = remember(good('17:00:00'), invalid);
+    for (const told of [invalid, saved, remember(invalid, good('17:00:00'))]) assert.equal(accountsNow(told, [], now).inBank, undefined, text);
+    assert.equal(accountsNow(remember(saved, good('19:50:00')), [], now).inBank, 900, text);
+  }
+});
+
+test('contradictory balances in one instant are unknown in either order, even across imports', () => {
+  const bank: Told = { kind: 'balance', at: '2026-12-26T13:00:00', account: 'Axis', amount: -500 };
+  const other = { ...bank, amount: 500 };
+  for (const rows of [[bank, other], [other, bank], [bank, { ...bank }, other]]) {
+    for (const told of [rows, remember([], rows), remember(rows.slice(0, 1), rows.slice(1))]) {
+      assert.deepEqual(accountsNow(told, [], now).quiet, ['Axis']);
+      assert.equal(accountsNow(told, [], now).inBank, undefined);
+    }
+  }
+});
