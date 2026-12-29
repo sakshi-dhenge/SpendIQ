@@ -47,7 +47,9 @@ function Front({ page, recap, lang, now }: PageProps<'cover'>) {
         <Words size={18} line={1.3}>{recap.soFar ? t.on(recap.at) : t.from(recap.at)}</Words>
         <Words size={18} line={1.3}>{t.edition(recap.soFar)}</Words>
       </View>
-      <Line style={{ marginBottom: tight ? 10 : 14 }} />
+      <Line />
+      <Kick size={22} center lines={1} style={{ paddingVertical: tight ? 3 : 6 }}>{t.payments(page.count, page.total)}</Kick>
+      <Line style={{ marginBottom: tight ? 8 : 14 }} />
       <Head size={17.2} short={15.2} line={0.92}>{title}</Head>
       {thing ? (
         <View style={{ flex: 1, flexDirection: 'row', gap: 4, marginVertical: tight ? 8 : 12 }}>

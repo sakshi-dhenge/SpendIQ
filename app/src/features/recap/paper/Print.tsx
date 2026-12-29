@@ -29,7 +29,7 @@ type Say = { children: string; size?: number; line?: number; color?: string; cen
 function Letters({ font, deva, children, size, line, tall, color = INK, center, lines, style, grows }: Say & { font: string; deva: string; size: number; line: number; tall: number; grows?: boolean }) {
   const own = isDeva(children);
   return (
-    <Text numberOfLines={lines} maxFontSizeMultiplier={grows ? 1.2 : 1} style={[{ fontFamily: own ? deva : font, fontSize: size, lineHeight: Math.round(size * (own ? Math.max(line, tall) : line)), color, textAlign: center ? 'center' : 'left' }, style]}>{children}</Text>
+    <Text numberOfLines={lines} maxFontSizeMultiplier={grows ? 1.2 : 1} style={[{ fontFamily: own ? deva : font, fontSize: size, lineHeight: Math.round(size * (own ? Math.max(line, tall) : line)), color, textAlign: center ? 'center' : 'left' }, style]}>{children.replace(/(\d) (?=\p{L})/gu, '$1\u00a0')}</Text>
   );
 }
 export const useBody = () => { const { cq, tight } = useSheet(); return tight ? 18 : Math.max(18, Math.min(21, cq * 5.13)); };
@@ -72,7 +72,7 @@ export function Mast({ children }: { children: string }) {
   const { room } = useSheet();
   const own = isDeva(children);
   const size = Math.min(room * 0.24, (room * (own ? 0.9 : 0.99)) / mastWidth(children));
-  return <Text accessibilityRole="header" maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: FONTS.mast, fontSize: size, lineHeight: Math.round(size * (own ? 1.3 : 1.04)), color: RED, textAlign: 'center', marginHorizontal: -8 }}>{children}</Text>;
+  return <Text accessibilityRole="header" maxFontSizeMultiplier={1} numberOfLines={1} style={{ fontFamily: FONTS.mast, fontSize: size, lineHeight: Math.round(size * (own ? 1.3 : 1.04)), color: RED, textAlign: 'center' }}>{children}</Text>;
 }
 
 type SheetProps = { width: number; height: number; here: boolean; still: boolean; recap: Recap; lang: Lang };

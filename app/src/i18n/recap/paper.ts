@@ -248,7 +248,7 @@ const mr: PaperWords = {
   early: (e) => `${place(e.goal)}, ${mrN(e.days)} दिवस आधी`,
   onTrack: (e) => `${place(e.goal)} मार्गावर आहे`,
   leftFor: (n, x) => `${joined(x.month, 'साठी')} ${rupees(n)} बाकी`,
-  likely: (e, now) => `${e.how === 'early' ? 'आता ' : ''}${far(e.on, now, MR)} पर्यंत शक्य आहे.`,
+  likely: (e, now) => `${e.how === 'early' ? 'आता ' : ''}${joined(far(e.on, now, MR), 'पर्यंत')} शक्य आहे.`,
   was: (e) => `${e.skips === 1 ? 'एक गोष्ट' : `${mrN(e.skips)} गोष्टी`} सोडण्याआधी तारीख ${longDate(e.was, MR)} होती.`,
   fewer: (f) => `महिन्यात ${mrN(f.count)} फूड ऑर्डर्स कमी केल्या, तर सुमारे ${rupees(f.keeps)} वाचतील.`,
   end: (x) => `हा होता ${x.month}${x.soFar ? ', आतापर्यंत' : ''}.`,
@@ -306,4 +306,10 @@ export function figureOf(f: Fact): string {
   }
 }
 
-export const saidOf = (p: Page, r: Recap, lang: Lang, now?: Date) => { const { title, lines } = told(p, r, lang, now); return [title, ...lines].map((s) => (/[.?!।]$/.test(s) ? s : `${s}.`)).join(' '); };
+/** The same words as one text to be read aloud. */
+export function saidOf(p: Page, r: Recap, lang: Lang, now?: Date): string {
+  const t = paperCopy[lang];
+  const { title, lines } = told(p, r, lang, now);
+  const front = p.is === 'cover' ? [t.payments(p.count, p.total), ...(p.budgets ? [t.budgets(p.budgets.count, p.budgets.over.length)] : [])] : [];
+  return [title, ...lines, ...front].map((x) => (/[.?!।]$/.test(x) ? x : `${x}${lang === 'hi-IN' ? '।' : '.'}`)).join(' ');
+}
