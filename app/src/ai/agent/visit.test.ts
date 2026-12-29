@@ -11,6 +11,18 @@ console.warn = () => {};
 
 /** Each row is a talk: what they say and what he answers. The last answer has to reach them as it is, from what was worked out for it. */
 const TALKS: [string, RegExp, ...[string, string][]][] = [
+  ['a phone on EMI', /yes, it fits.*about ₹5,000 a month.*safe up to about ₹9,100/, ['can I afford a 60000 iphone on emi?', 'Yes, it fits. For a year it is about **₹5,000 a month** before any interest, and up to ₹9,100 a month is safe for you. The cheaper way: put ₹9,100 aside on every payday, and ₹60,000 is there in 7 months, by July 2027, with no interest.']],
+  ['what to do instead', /save for it, and buy it paid/, ['can I afford a 60000 iphone on emi?', 'Yes, it fits.'], ['what would you suggest instead?', 'Save for it and buy it paid. **₹9,100** on every payday has ₹60,000 there in 7 months. An older model at about half the price takes 4 months.']],
+  ['broke every month', /they can, and the money is there/, ['why am I always broke by month end?', 'The money is there: a usual month leaves **₹18,398** of your pay. It stays in the same account, so it gets spent. Move ₹6,630 away on payday for the Goa trip.']],
+  ['another surprise', /none of what was said before.*Weekends took ₹12,850/s, ['tell me something I don\'t know about my spending', '22 of your 50 payments were under ₹200, and together they took **₹2,291**.'], ['interesting, anything else?', 'Weekends took **₹12,850** of ₹30,039 in the last 8 weeks. That is 43% of your spending in 29% of the days.']],
+  ['whether it is a lot', /10% of their pay/, ['how much do I spend on food in total?', '₹5,160 so far.'], ['is it a lot for someone who earns 40000?', 'It is more than you usually spend, and still within your budget. Food took **₹5,160** so far, against ₹4,160 in a usual month, which is 10% of your pay.']],
+  ['one good way', /put it away on the day the pay comes/, ['what is a good way to save money?', 'Put it away on the day your pay comes, before you spend anything. For you, **₹9,100** on 1 January and on every payday after it. One fewer food order a week keeps about ₹1,040 a month and makes it easier.']],
+  ['spending more', /₹8,731 of it stays/, ['what if I spend 5000 more?', 'It can be paid. **₹13,731** is free now, and ₹8,731 of it stays. That is from the bank and not from your budgets, which have ₹4,190 left together.']],
+  ['the rule, explained', /explain it first/, ['what is the 50 30 20 rule?', 'Half of your pay for what you need, 30% for what you want, and 20% for saving. You already keep more than it asks: 53% stays, against 20%.']],
+  ['a loan or the goal', /both, from the pay/, ['how can I pay off my loan early?', 'Ask Bajaj Finance for the amount that closes it today.'], ['should I do that or save for goa?', 'Both, from your pay. **₹6,630 a month** keeps Goa on time, and ₹11,768 of a usual month stays after it.']],
+  ['why these budgets', /each one is what a usual month of theirs takes/, ['suggest a budget for me', '**₹11,200** a month for everyday spending.'], ['why these amounts?', 'Each one is what a usual month of yours takes, with one change where there is room.\n- Food ₹3,100: a usual month takes ₹4,160, less one food order a week.\n- Shopping ₹3,100: a usual month takes ₹4,049, less one online order a month.']],
+  ['the step after', /₹6,630 goes to Goa trip before anything is spent/, ['what should I do with my money this month?', 'Move the **₹13,731** that is free into a reserve today.'], ['ok and then?', 'On 1 January, when your pay comes, move **₹6,630** to the Goa trip before you spend anything.']],
+  ['where to cut', /Two places, the first one first/, ['where should I cut down?', 'Delivery apps first: one fewer food order a week keeps about **₹1,040** a month. Then online shopping: one fewer order a month keeps about ₹900.']],
   ['a goal sooner', /it can be finished today\. ₹13,731 is free/, ['how can I reach goa faster?', 'You can finish it today. **₹13,731** is free in the bank, and ₹13,250 is all that is missing. ₹481 stays free then, so your reserve has to wait. Or cut one food order a week: it keeps about ₹1,040 a month, and Goa comes on 18 February, 8 days sooner.']],
   ['a stricter plan', /₹21,642 stays in the month then, instead of ₹20,542/, ['help me plan january', '**₹20,542** stays in January with this plan.'], ['make it stricter', '**₹21,642** stays then, instead of ₹20,542, so ₹1,100 more. Food goes down to ₹2,000 from ₹3,100. A plan this tight often breaks in the second week, so begin with the first one.']],
   ['a real target', /yes, if ₹8,340 leaves on every payday/, ['I want to save 1 lakh by next december', 'Yes. **₹8,340** from each pay is enough.'], ['is that realistic?', 'Yes, if **₹8,340** leaves on every payday, before anything is spent. A usual month leaves ₹18,398, and the Goa trip takes ₹6,630 of it, so both fit with ₹3,428 to spare.']],
@@ -99,4 +111,15 @@ test('one order fewer is one in every week, and says so', async () => {
     ['One fewer order keeps about ₹260.', 'One fewer order keeps about ₹260.'],
   ]) assert.equal(withWeek(say, of), so);
 });
-
+test('a day beside its date is the right one', async () => {
+  const { rightDays } = await import('./likely.ts');
+  const now = new Date(2026, 11, 26, 23, 4);
+  for (const [say, so] of [
+    ['₹299 is due today, 27 December.', '₹299 is due tomorrow, 27 December.'],
+    ['It renews on 27 December, just in three days.', 'It renews on 27 December, just tomorrow.'],
+    ['Your card is due today, 5 January.', 'Your card is due on 5 January.'],
+    ['Pay it by 5 January, in 10 days.', 'Pay it by 5 January, in 10 days.'],
+    ['It is due tomorrow, 27 December.', 'It is due tomorrow, 27 December.'],
+    ['Today you have ₹840 left till 31 December.', 'Today you have ₹840 left till 31 December.'],
+  ]) assert.equal(rightDays(say, now), so);
+});

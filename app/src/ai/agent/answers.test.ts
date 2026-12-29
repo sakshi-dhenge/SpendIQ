@@ -298,7 +298,7 @@ test('what is free is never enough for a phone that costs more, in a whole chat'
 test('a price they named is theirs, a turn later too', async () => {
   const talk = newTalk();
   const next = async (heard: string) => (await watch((on, s) => agentFor({ talk, lang: 'en-IN', ai: true, ledger: () => sample, now: () => SAMPLE_NOW })(heard, on, s))).turn;
-  for (const [heard, say] of [['Should I buy a 60,000 phone on EMI?', 'A year of EMIs is ₹5,000 a month, and a usual month still leaves ₹13,398 over after it.'], ['What would 12 months cost me a month?', 'A year of EMIs for a ₹60,000 phone is ₹5,000 a month before any interest or fees.']]) {
+  for (const [heard, say] of [['Should I buy a 60,000 phone on EMI?', 'Yes, it fits. A year of EMIs is ₹5,000 a month, and a usual month still leaves ₹13,398 over after it.'], ['What would 12 months cost me a month?', 'A year of EMIs for a ₹60,000 phone is ₹5,000 a month before any interest or fees.']]) {
     server.asked = []; server.replies = [says(say), says(FINE), says(FINE)];
     assert.equal((await next(heard)).say, say);
   }

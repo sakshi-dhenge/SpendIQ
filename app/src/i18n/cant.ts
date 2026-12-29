@@ -38,7 +38,7 @@ const en = {
   modelOwn: 'SpendIQ is built on Sarvam: Saaras v4 hears you, sarvam-105b understands and chooses what to look up, and Bulbul v4 speaks. This phone does every sum.',
   maker: 'A team of two, for Sarvam’s Year-End Hackathon. One designs, one builds.',
   free: 'Yes, it is a free prototype. I never pay, order or move money, so nothing here can cost you anything.',
-  safe: 'Your payments are kept on this phone. AI is off until you turn it on. After that, your question goes to Sarvam’s AI with the shops, amounts and dates it needs, and without phone numbers, account numbers, emails or the names of people you pay, unless you say one aloud. “What AI sees” in More shows every word that would go.',
+  safe: 'I never see a password, a PIN or an OTP. Your payments are kept on this phone. AI is off until you turn it on. After that, your question goes to Sarvam’s AI with the shops, amounts and dates it needs, and without phone numbers, account numbers, emails or the names of people you pay, unless you say one aloud. “What AI sees” in More shows every word that would go.',
 };
 /** The later languages say `why` for it. */
 type Copy = Omit<typeof en, 'whyNotAi'> & { whyNotAi?: string };

@@ -42,6 +42,9 @@ function partly(sentence: string, before: string, results: string, p: Proof): st
   // "At most half of the ₹18,398", or of "it", that a result says in so many words.
   const spoken = whole ? [whole] : /^\s*(?:of )?(?:it|that|this|them)(?![\p{L}\p{M}])/iu.test(said.of) ? saidIn(`${bare(before)} ${text.slice(0, said.from)}`).filter((x) => x.money) : [];
   if (spoken.some((x) => new RegExp(`(?:${PART})[^.;:]{0,16}₹?${x.value.toLocaleString('en-IN')}`, 'iu').test(results))) return undefined;
+  // The 50/30/20 rule is told in shares of the pay, and nothing of theirs is said with them.
+  if (!whole && /half of the pay for what is needed/.test(results) && /\b(?:pay|salary|income|earn\w*)\b|सैलरी|कमाई|पगार/iu.test(said.of)) return undefined;
+  if (!whole && /half the price/.test(results) && /^\s*(?:of )?(?:the |its |that )?(?:price|cost)\b|कीमत|दाम|किंमत/iu.test(said.of)) return undefined;
   const share = PARTS.find(([at]) => at.test(said.part))![1];
   const head = `${POINTS.test(text) ? bare(before) : ''} ${text.slice(0, said.from)}`;
   const of = (is: Fact['is'], whose = named(said.of, p)) => p.facts.filter((f) => f.is === is && (whose.length ? whose.includes(f.of ?? '') : true)).map((f) => f.amount);

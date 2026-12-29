@@ -59,6 +59,7 @@ import { inLetters, lineInLetters } from './letters.ts';
 import { keepRead } from './keepBack.ts';
 import { rememberComing } from './coming.ts';
 import { MEMBERSHIP } from './open.ts';
+import { rightDays } from './likely.ts';
 import { weeklyOf, withWeek } from './next.ts';
 import { asksItsCost, inLines, inVerse, sendsMoney } from './visit.ts';
 import { goesOnFrom, suppose, SUPPOSED, supposesNoPay } from './suppose.ts';
@@ -473,7 +474,7 @@ const hasCard = (r: Round) => r.ran.some((x) => !!x.made.card && !x.made.failed)
 const spelledFor = (x: Final, lang: Lang): Final => (/[\u0900-\u097f]/.test([x.say, ...(x.next ?? [])].join(' ')) ? { ...x, say: x.say.split('\n').map((line) => lineInLetters(line, lang)).join('\n'), ...(x.next && { next: x.next.map((s) => lineInLetters(s, lang)) }) } : x);
 type Checked_ = { turn?: Turn; bad: string[]; /** Which amounts, in which sentence. */ wrong?: Wrong[] };
 function withAnswer(r: Round, written: Final): Checked_ {
-  const given = written.say ? { ...written, say: withWeek(inLines(written.say, inVerse(r.heard, r.talk.turns.at(-1))), () => weeklyOf(r.toolCtx('answer'))) } : written;
+  const given = written.say ? { ...written, say: rightDays(withWeek(inLines(written.say, inVerse(r.heard, r.talk.turns.at(-1))), () => weeklyOf(r.toolCtx('answer'))), r.at) } : written;
   // They typed Hindi or Marathi in English letters and the answer came in its own script. The phone spells it, so nobody is asked again.
   let final = r.typedAs === 'hi-IN' || r.typedAs === 'mr-IN' ? spelledFor(given, r.typedAs) : given;
   const { talk } = r;

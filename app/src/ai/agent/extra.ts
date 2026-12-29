@@ -446,7 +446,7 @@ export function tipsText(ctx: ToolCtx): Told | undefined {
   return { text: joined([`They want ways to spend less. Write ${all.length} short rows, one for each of these and in this order: what to change, and what that keeps a month. Nothing else before them than one short sentence, and no other amount:`, ...all.map((x, i) => `${i + 1}. ${x.text}.`)]), facts: [] };
 }
 
-export const SMART_NOW = /\baaj (?:main |mai |hi |phir )?kya kar\w*|\bwhat (?:should|do|can) i do (?:first )?today\b|आज (?:मैं |मी |फिर )?(?:क्या|काय) कर|\b(?:smart|best|wis|right|single|one|useful|important)\w* (?:\w+ )?(?:thing|move|step|use|action)\b.*\b(?:money|today|now|finances?)\b|\bwhat (?:should|do|can) i do with (?:my|the|this) (?:extra |spare |free )?money\b|\baaj (?:kya|sabse)\b.*\bpais\w*/i;
+export const SMART_NOW = /\baaj (?:main |mai |hi |phir )?kya kar\w*|\bwhat (?:should|do|can) i do (?:first )?today\b|आज (?:मैं |मी |फिर )?(?:क्या|काय) कर|\b(?:smart|best|wis|right|single|one|useful|important)\w* (?:\w+ )?(?:thing|move|step|use|action)\b.*\b(?:money|today|now|finances?)\b|\bwhat (?:should|do|can) i do with (?:my|the|this) (?:extra |spare |free )?money\b|\baaj (?:kya|sabse)\b.*\bpais\w*|\bwhat (?:should|do|can) i do with (?:my|the) money(?: this month| now)?\b/i;
 /** One thing to do today: the money that is free, before it is spent, or the bill when nothing is. */
 export function todayText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;

@@ -26,8 +26,9 @@ const TILL_PAY = /\bto (?:my |the )?(?:next )?(?:pay ?day|salary|pay(?:che(?:ck|
 const GONE = /\b(?:money|salary|pay|cash|pais[ae]|pagaa?r|tankhwah)\b.{0,30}\b(?:khatam|khatm|gone|finished|over|ran out|run(?:ning)? out|samp\w*)\b|\b(?:ran|running|run) out of (?:money|cash)\b|(?:पैसे|पैसा|सैलरी|पगार).{0,30}(?:ख़त्म|खत्म|ख़तम|खतम|संप)/i;
 const MANAGE = /\bhow\b|\bmanage\b|\bsurvive\b|\bstretch\b|\bget through\b|\bmake it\b|\bwhat (?:do|should|can) i\b|\bkais[ea]\b|\bkas[ae]\b|\bkya kar\w*|कैसे|कस[ंेा]|क्या कर|काय कर/i;
 const EVERY_MONTH = /\b(?:every|each|har|dar) (?:\w+ )?(?:month|mahin\w*)\b|\bhamesha\b|\balways\b|हर महीने|हमेशा|दर महिन्या|नेहमी/i;
+const BROKE = /(?=.*\b(?:always|every|usually|har|keep|hamesha)\b)(?=.*\b(?:broke|empty|penniless|(?:nothing|no money) left|kangaa?l)\b)|\bbroke\b.*\b(?:month|salary|payday)\b.*\bend\b|\bwhy (?:am|do) i\b.*\b(?:broke|(?:have )?no money|nothing left)\b/i;
 /** "Every month the money is gone" is about their months, and not about the days to payday. */
-export const goneEveryMonth = (heard: string) => EVERY_MONTH.test(heard) && GONE.test(heard) && !TILL_PAY.test(heard);
+export const goneEveryMonth = (heard: string) => (EVERY_MONTH.test(heard) && GONE.test(heard) && !TILL_PAY.test(heard)) || BROKE.test(heard);
 /** "How do I manage till my salary comes?", "my money is gone already, what do I do?" */
 export const asksTillPay = (heard: string) => (TILL_PAY.test(heard) || GONE.test(heard)) && MANAGE.test(heard);
 /** What the bank has to live on until pay, after everything that has to leave before it and no more: of a card that pay covers, the minimum. */

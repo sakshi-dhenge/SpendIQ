@@ -130,6 +130,7 @@ export function weekendText(ctx: ToolCtx): Told | undefined {
 }
 
 export const RULE = /\b50\s*[/:, -]+\s*30\s*[/:, -]+\s*20\b/;
+const EXPLAINS = /\bwhat(?:['’]?s| is| are| does)\b|\bexplain\b|\bmeans?\b|\bkya (?:hai|hota)\b|\bmatlab\b|क्या (?:है|होता)|मतलब|म्हणजे|काय (?:आहे|असत)/i;
 const NEEDS = new Set(['loan', 'insurance', 'bills', 'rent', 'groceries', 'travel', 'health']);
 /** The rule on their own pay: what it gives each part, beside what a usual month really puts there. */
 export function ruleText(ctx: ToolCtx): Told | undefined {
@@ -144,7 +145,8 @@ export function ruleText(ctx: ToolCtx): Told | undefined {
   const line = (what: string, has: number, rule: number) => `${what}: the rule gives ${rupees(rule)}, a usual month of theirs ${rupees(has)}, ${percent(has, n.pay!)}%`;
   return {
     text: joined([
-      `Say first whether it works for them: ${kept >= want[2] ? 'yes, and they already keep more than it asks' : 'not yet, because less than 20% stays'}.`,
+      EXPLAINS.test(ctx.heard) ? 'They ask what the rule is, so explain it first, in one sentence: half of the pay for what is needed, 30% for what is wanted, and 20% for saving and paying back. Then theirs beside it, in one or two sentences.' : '',
+      `Say ${EXPLAINS.test(ctx.heard) ? 'then' : 'first'} whether it works for them: ${kept >= want[2] ? 'yes, and they already keep more than it asks' : 'not yet, because less than 20% stays'}.`,
       `${[line('Needs, 50%', needs, want[0]), line('Wants, 30%', wants, want[1]), line('Savings, 20%', kept, want[2])].join('. ')}.`,
       `Needs here are EMIs, insurance, bills, rent, groceries and travel. Savings are what stays, with ${rupees(invest)} of investing in it. It is a rough guide and not a law.`,
       kept >= want[2] ? 'The step: move that part out on payday, because money that only stays over gets spent.' : 'The step: begin with 10% on payday and go up with the next raise.',
