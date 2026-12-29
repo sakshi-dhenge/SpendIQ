@@ -5,7 +5,7 @@ import * as about from '../core/about.ts';
 import type { Book, Doing, Tell, Want } from '../core/about.ts';
 import { goalForStore, noticedFrom, toldByScreens, type Verdict } from '../core/aboutNotice.ts';
 import { withoutSample, withSample } from '../core/aboutSample.ts';
-import { dayKey, NO_GOAL } from '../core/money.ts';
+import { dayKey, goalId, hasGoal, MOST_GOALS, NO_GOAL } from '../core/money.ts';
 import { now, sampleLeft, sampleRestarted, useStore } from './store.ts';
 
 type About = {
@@ -46,7 +46,14 @@ export const useAbout = create<About>()(
         // The budget screens still read these three from the main store.
         const main = useStore.getState();
         for (const t of told) {
-          if (t.key === 'goal') main.setGoal(goalForStore(t.value, main.goal, main.ready ? now() : new Date()));
+          if (t.key === 'goal') {
+            // Another name is another goal. The one they had stays, and one they have already is only picked.
+            const { name } = t.value;
+            const known = main.otherGoals.find((g) => g.name.toLowerCase() === name.toLowerCase());
+            if (known) main.pickGoal(goalId(known));
+            else if (main.ready && hasGoal(main.goal) && name.toLowerCase() !== main.goal.name.toLowerCase() && main.otherGoals.length < MOST_GOALS - 1) main.startGoal();
+            main.setGoal(goalForStore(t.value, useStore.getState().goal, main.ready ? now() : new Date()));
+          }
           if (t.key === 'pay') main.setProfile({ monthlyPay: t.value });
           if (t.key === 'bill' && t.subject === 'rent') main.setProfile({ rent: t.value.amount });
         }
@@ -54,9 +61,9 @@ export const useAbout = create<About>()(
       remove: (id) => {
         const { book } = get();
         const main = useStore.getState();
-        const { goal, profile: { monthlyPay, rent }, forgotten } = main;
+        const { goal, otherGoals, profile: { monthlyPay, rent }, forgotten } = main;
         set({ book: about.remove(book, id) });
-        if (id === 'goal') main.setGoal(NO_GOAL);
+        if (id === 'goal') { if (otherGoals.length) main.finishGoal(); else main.setGoal(NO_GOAL); }
         if (id === 'pay') main.setProfile({ monthlyPay: 0 });
         if (id === 'bill:rent') main.setProfile({ rent: undefined });
         // The cards on Home check this list, so a removed habit has to be on both.
@@ -65,7 +72,7 @@ export const useAbout = create<About>()(
         get().refresh();
         return () => {
           // The book listens to the main store, so it goes back last.
-          useStore.setState((s) => ({ goal, forgotten, profile: { ...s.profile, monthlyPay, rent } }));
+          useStore.setState((s) => ({ goal, otherGoals, forgotten, profile: { ...s.profile, monthlyPay, rent } }));
           set({ book });
         };
       },

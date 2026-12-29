@@ -6,6 +6,7 @@ import { recapOf } from '../brain/recap/index.ts';
 import type { Ledger } from '../brain/now.ts';
 import { seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
+import { withPicked } from '../core/money.ts';
 import { nthPayday, paydays } from '../core/pay.ts';
 import type { Goal, Lang, Told } from '../core/types.ts';
 import { cushionSaid, goalPage, toGoWords } from './goalPage.ts';
@@ -17,26 +18,36 @@ const pageOf = (l: L, lang: Lang = 'en-IN') => {
   const g = goalState(l, now);
   return goalPage(l.goal, g, { now, lang, can: canAdd(l, now), categories: l.categories, offer: payOffer(l, now, g), next: paydays(l.told, now).length ? nthPayday(1, l, now) : undefined });
 };
-const words = (l: L) => { const p = pageOf(l); return [p.amount, p.label, p.title, p.note, p.press?.do, p.saved, p.safe]; };
-const family = person('family');
+const words = (l: L) => { const p = pageOf(l); return [p.head, p.title, p.note, p.press?.do, p.row, p.safe]; };
+const family = { ...person('family'), otherGoals: [] };
 const goal = (more: Partial<Goal>): L => ({ ...family, goal: { ...family.goal, ...more } });
 const adding = (amount: number, more: Partial<Goal> = {}) => goal({ ...more, wallet: [...family.goal.wallet!, { id: 'more', at: '2026-12-20T10:00:00', amount, by: 'free' }] });
 
-test('each demo person reads how far, how, and that the money is safe', () => {
-  assert.deepEqual(words(family), [13_201, 'to go by 31 March', 'Put aside ₹4,410 each payday', 'The next one is 1 January. I’ll ask you then.', 'aside', '₹10,799 saved so far', 'Part of it is paid. The rest is still in your bank.']);
-  assert.deepEqual(words(person('student')), [4960, 'to go by 2 July', 'Put aside ₹800 each payday', 'You wanted it by 30 May. Money you put aside today brings it closer.', 'aside', '₹1,040 saved so far', 'It’s still in your bank.']);
-  assert.deepEqual(words(person('emis')), [3400, 'to go', 'A usual month leaves nothing to put aside', 'Your card bill needs money you had put aside. It counts again when your bank has room.', 'ways', '₹600 saved so far', 'All of it is already paid.']);
+test('each demo person reads the day, what to do, and that the money is safe', () => {
+  assert.deepEqual(words(family), ['There by 31 March', 'Put aside ₹4,410 each payday', 'The next one is 1 January. I’ll ask you then.', 'aside', 'Where it came from', 'Part of it is paid. The rest is still in your bank.']);
+  assert.deepEqual(words(person('student')), ['There by 2 July', 'Put aside ₹800 each payday', 'You wanted it by 30 May. Money you put aside today brings it closer.', 'aside', 'Where it came from', 'It’s still in your bank.']);
+  assert.deepEqual(words(person('emis')), ['No day for it yet', 'A usual month leaves nothing to put aside', 'Your card bill needs money you had put aside. It counts again when your bank has room.', 'ways', 'Where it came from', 'All of it is already paid.']);
 });
 
 test('just begun, nearly there, reached and past its day keep the same shape', () => {
   const begun = { ...goal({ wallet: [] }), spends: family.spends.map(({ goal: _, ...s }) => s) };
-  assert.deepEqual(words(begun), [24_000, 'to go by 1 October', 'Put aside ₹2,600 each payday', 'You wanted it by 31 March. Money you put aside today brings it closer.', 'aside', 'Nothing saved yet', 'Money you put aside stays in your bank.']);
+  assert.deepEqual(words(begun), ['There by 1 October', 'Put aside ₹2,600 each payday', 'You wanted it by 31 March. Money you put aside today brings it closer.', 'aside', 'Nothing saved yet', 'Money you put aside stays in your bank.']);
   const last = adding(9000, { planDays: 65 });
-  assert.deepEqual(words(last).slice(0, 5), [4201, 'to go by 4 January', 'Put that aside on your next payday, and you’re there', 'The next one is 1 January. I’ll ask you then.', 'aside']);
-  assert.deepEqual(words(adding(13_201)), [24_000, 'saved, all of it', 'It’s ready to use', 'Finishing the goal makes its money free again.', 'finish', 'Where it came from', 'Part of it is paid. The rest is still in your bank.']);
+  assert.deepEqual(words(last).slice(0, 4), ['There by 4 January', 'Put that aside on your next payday, and you’re there', 'The next one is 1 January. I’ll ask you then.', 'aside']);
+  assert.deepEqual(words(adding(13_201)), ['All saved', 'It’s ready to use', 'Finishing the goal makes its money free again.', 'finish', 'Where it came from', 'Part of it is paid. The rest is still in your bank.']);
   const passed = goal({ startedOn: '2026-10-01', planDays: 80 });
   assert.equal(pageOf(passed).note, '20 December has passed, so I counted on from today.');
   assert.equal(pageOf(goal({ paused: true })).press?.do, 'again');
+});
+
+test('another goal says what goes there by itself, and what the sooner one leaves', () => {
+  const both = person('family');
+  const l = withPicked(both, 'safety');
+  assert.deepEqual(words(l).slice(0, 4), ['There by 31 December 2027', 'Put aside ₹250 each payday', 'Another ₹3,000 goes there every month by itself.', 'aside']);
+  const lighter = { ...l, goal: { ...l.goal, target: 40_000 } };
+  assert.deepEqual(words(lighter).slice(1, 4), ['₹3,000 goes there every month by itself', 'That is enough, so there is nothing to add.', undefined]);
+  const alone = { ...l, goal: { ...l.goal, target: 40_000 }, spends: both.spends.map((s) => (s.goal === 'safety' ? { ...s, goal: undefined } : s)), otherGoals: [{ ...both.goal, planDays: 90 }] };
+  assert.equal(pageOf(alone).note, 'The goals you need sooner take all that a month leaves.');
 });
 
 test('without a balance it asks for one, and never says the money is there', () => {
@@ -52,11 +63,13 @@ test('a payday nobody has seen is not named, and nothing is promised for it', ()
   assert.doesNotMatch(p.note ?? '', /ask you/);
 });
 
-test('no state says an amount twice or shows more than three', () => {
+test('no state says an amount twice, and the words add one at most', () => {
   for (const lang of ['en-IN', 'hi-IN', 'mr-IN'] as Lang[]) for (const l of [family, person('student'), person('emis'), adding(9000), adding(9000, { planDays: 65 }), adding(13_201), goal({ startedOn: '2026-10-01', planDays: 80 }), goal({ wallet: [] })]) {
     const p = pageOf(l, lang);
-    const said = [`₹${p.amount.toLocaleString('en-IN')}`, ...[p.label, p.title, p.note, p.saved, p.safe].join(' ').match(/₹[\d,]+/g) ?? []];
-    assert.ok(said.length <= 3, `${lang}: ${said}`);
+    const g = goalState(l, new Date(l.demoClock));
+    // The picture has what is saved and the goal, and the card above it what is still to go.
+    const said = [...new Set([g.left, g.saved, l.goal.target].filter(Boolean))].map((n) => `₹${n.toLocaleString('en-IN')}`).concat([p.head, p.title, p.note, p.row, p.safe].join(' ').match(/₹[\d,]+/g) ?? []);
+    assert.ok(said.length <= 4, `${lang}: ${said}`);
     assert.equal(new Set(said).size, said.length, `${lang}: ${said}`);
     assert.ok(toGoWords(goalState(l, new Date(l.demoClock)), new Date(l.demoClock), lang));
   }

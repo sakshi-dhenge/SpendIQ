@@ -13,6 +13,8 @@ export type Demo = {
   /** What they usually spend in a month, from their October and November. */
   budgets: Record<'food' | 'shopping' | 'groceries' | 'travel', number>;
   goal: Goal;
+  /** Another goal, fed by what they invest every month. */
+  invests?: Goal;
   /** One payment for the goal, with the balances the bank told after it that much lower. */
   paidFor?: Pick<Spend, 'at' | 'merchant' | 'item' | 'amount'>;
   /** What they put in its virtual wallet, and when. */
@@ -222,6 +224,7 @@ function family(): Demo {
     person: l.done({ lang: 'en-IN', pay: 64000, payday: 1, rent: 15500 }),
     budgets: { food: 3000, shopping: 4000, groceries: 10800, travel: 1800 },
     goal: { name: 'School fees', target: 24000, startedOn: '2026-10-31', planDays: 151 },
+    invests: { id: 'safety', name: 'Emergency money', target: 48000, startedOn: '2026-10-01', planDays: 456, wallet: [] },
     paidFor: { at: '2026-11-20T11:15:00', merchant: 'Aamravan Vidyalaya', item: 'First part of the fee', amount: 5000 },
     ...saving([['2026-11-01T20:15:00', 5000, 'pay'], ['2026-12-01T20:40:00', 5000, 'pay']], ['Kitchen scale'],paid,
       [[13, '21:25', 'Amazon', 'Kitchen scale', 799], [23, '20:42', 'Zomato', 'Dinner order', 480]],

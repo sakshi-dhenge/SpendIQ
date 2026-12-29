@@ -7,5 +7,5 @@ export function useAccounts(s: Held, now: Date) {
   const choices = useRepeatChoices((x) => x.choices);
   const did = useDid();
   const { payday } = useMemo(world, [s, did, choices, now.getTime()]);
-  return useMemo(() => moneyNow({ ...s, payday }, now, choices), [payday, s.told, s.spends, s.categories, s.goal, s.profile, choices, now.getTime()]);
+  return useMemo(() => moneyNow({ ...s, payday }, now, choices), [payday, s.told, s.spends, s.categories, s.goal, s.otherGoals, s.profile, choices, now.getTime()]);
 }

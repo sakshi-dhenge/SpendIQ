@@ -56,14 +56,14 @@ const SAMPLE = markOf(JSON.stringify(useStore.getInitialState()));
 
 /** Everything a visitor can change in a month. Not what the app notes by itself, nor the language and the look, which are theirs in every month. */
 function stands(): string {
-  const { categories, goal, spends, skips, wishes, told, pastGoals, forgotten, nudges, pause, profile: { lang: _, look: __, ...profile } } = useStore.getState();
+  const { categories, goal, otherGoals, spends, skips, wishes, told, pastGoals, forgotten, nudges, pause, profile: { lang: _, look: __, ...profile } } = useStore.getState();
   const { book } = useAbout.getState();
   return markOf(JSON.stringify([
     categories, goal, wishes, pastGoals, forgotten, nudges, pause, profile, told.length,
     spends.map((x) => [x.at, x.amount, x.merchant, x.categoryId, x.goal, x.shared]), skips.map((x) => [x.id, x.amount, x.goal]),
     book.facts.filter((f) => f.from !== 'noticed').map((f) => [f.key, f.subject, f.from]), book.removed,
     useChats.getState().chats.length, useDid.getState().log.length, useDid.getState().quiet, useTells.getState().tells,
-    useJobs.getState().watches.map((w) => [w.id, w.limit]), useRepeatChoices.getState().choices, useCards.getState().picked,
+    useJobs.getState().watches.map((w) => [w.id, w.limit]), useRepeatChoices.getState().choices, useCards.getState().picked, ...(otherGoals.length ? [otherGoals] : []),
   ]));
 }
 

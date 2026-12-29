@@ -1,19 +1,21 @@
 import { accountsNow, FRESH_BALANCE, freeToSave, type AccountsNow, type Free } from './accounts.ts';
 import { countsAsSpent } from './merchants.ts';
-import { dayKey, inMonth, walletOf } from './money.ts';
+import { byDay, dayKey, goalId, goalsOf, inMonth, walletOf } from './money.ts';
 import { moneyLasts, nthPayday, paydays } from './pay.ts';
 import { paceOf } from './pace.ts';
 import { running, type Choices, type Upcoming } from './repeats.ts';
 import { paidOf } from './share.ts';
 import type { Category, Goal, Profile, Spend, Told } from './types.ts';
 
-export type Held = { told: Told[]; spends: Spend[]; categories: Category[]; goal: Goal; payday?: number | 'last'; profile?: Pick<Partial<Profile>, 'cushion' | 'rent'> };
+export type Held = { told: Told[]; spends: Spend[]; categories: Category[]; goal: Goal; otherGoals?: Goal[]; payday?: number | 'last'; profile?: Pick<Partial<Profile>, 'cushion' | 'rent'> };
 /** What says how much still leaves, and by when. */
 type Bills = { told?: Told[]; spends: Spend[]; choices?: Choices; payday?: number | 'last'; profile?: Pick<Partial<Profile>, 'cushion' | 'rent'> };
 
-/** `promised` is what they put in the goal's virtual wallet, whether or not the bank still has it. */
-type MoneyNow = { accounts: AccountsNow; free?: Free; promised: number };
-type Cached = { told: Told[]; categories: Category[]; goal: Goal; cushion: number; rent?: number; payday?: number | 'last'; choices?: Choices; at: number; result: MoneyNow };
+/** One goal's virtual wallet: what they put in it, and what of that the bank really has. */
+export type Kept = { id: string; name: string; promised: number; has: number };
+/** `promised` is what they put in the virtual wallets of all their goals, whether or not the bank still has it. */
+type MoneyNow = { accounts: AccountsNow; free?: Free; promised: number; wallets: Kept[] };
+type Cached = { told: Told[]; categories: Category[]; goal: Goal; otherGoals?: Goal[]; cushion: number; rent?: number; payday?: number | 'last'; choices?: Choices; at: number; result: MoneyNow };
 const cache = new WeakMap<Spend[], Cached[]>();
 const DAY = 86_400_000;
 
@@ -64,14 +66,18 @@ export function moneyNow(s: Held, now: Date, choices?: Choices): MoneyNow {
   const at = +now;
   const { cushion = 0, rent } = s.profile ?? {};
   const list = cache.get(s.spends);
-  const hit = list?.find((c) => c.at === at && c.told === s.told && c.categories === s.categories && c.goal === s.goal && c.cushion === cushion && c.rent === rent && c.payday === s.payday && c.choices === choices);
+  const hit = list?.find((c) => c.at === at && c.told === s.told && c.categories === s.categories && c.goal === s.goal && c.otherGoals === s.otherGoals && c.cushion === cushion && c.rent === rent && c.payday === s.payday && c.choices === choices);
   if (hit) return hit.result;
   const accounts = accountsNow(s.told, s.spends, now);
-  const promised = s.goal.paused ? 0 : walletOf(s.goal, s.spends, now).promised;
+  const own = byDay(goalsOf(s)).filter((g) => !g.paused).map((g) => ({ id: goalId(g), name: g.name, promised: walletOf(g, s.spends, now).promised }));
+  const promised = own.reduce((n, w) => n + w.promised, 0);
   const budgets = new Set(s.categories.filter((c) => c.limit > 0).map((c) => c.id));
   const free = accounts.inBank === undefined ? undefined : freeToSave(accounts.inBank, accounts.onCards, leaves({ ...s, choices }, now, budgets), budgetsNeed(s, now), promised, cushion);
-  const result = { accounts, ...(free && { free }), promised };
-  const entry: Cached = { told: s.told, categories: s.categories, goal: s.goal, cushion, ...(rent && { rent }), ...(s.payday && { payday: s.payday }), choices, at, result };
+  // The goal that is needed first is the first to have its money.
+  let left = free?.goal ?? promised;
+  const wallets = own.map((w) => { const has = Math.min(left, w.promised); left -= has; return { ...w, has }; });
+  const result = { accounts, ...(free && { free }), promised, wallets };
+  const entry: Cached = { told: s.told, categories: s.categories, goal: s.goal, ...(s.otherGoals && { otherGoals: s.otherGoals }), cushion, ...(rent && { rent }), ...(s.payday && { payday: s.payday }), choices, at, result };
   if (!list) cache.set(s.spends, [entry]);
   else {
     if (list.length >= 8) list.shift();

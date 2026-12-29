@@ -1,12 +1,14 @@
 import { accountsNow } from '../../core/accounts.ts';
 import { monthName } from '../../core/format.ts';
 import { placeFor } from '../../core/merchants.ts';
-import { categoryState, dayKey, hasGoal, missingStart, monthState } from '../../core/money.ts';
+import { categoryState, dayKey, goalId, hasGoal, missingStart, monthState } from '../../core/money.ts';
 import { running } from '../../core/repeats.ts';
 import { draw } from '../../core/screen.ts';
+import { stopOf } from '../../core/langs.ts';
 import type { Lang } from '../../core/types.ts';
 import { coachCopy } from '../../i18n/coach.ts';
 import { askCopy } from '../../i18n/found.ts';
+import { goalPageCopy, tipTitle } from '../../i18n/goalPage.ts';
 import { insightWords } from '../../i18n/insights.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import { categoryWords } from '../../i18n/words.ts';
@@ -16,6 +18,7 @@ import { named, nameOf, thisMonth } from '../insights/look.ts';
 import type { Insight } from '../insights/types.ts';
 import { IN_WAYS, SAID_ALREADY } from '../know.ts';
 import type { Ledger } from '../now.ts';
+import { allTips } from '../tips.ts';
 import { waysOf, type Way } from '../ways.ts';
 import { patternsOf, verified } from './prove.ts';
 import { KINDS, textOf, type Choice, type Claim, type DayFact, type Line } from './types.ts';
@@ -144,16 +147,21 @@ export function startersOf(l: Ledger, now: Date): string[] {
   return [...new Set([...chosen, ...all].map((x) => x.line))].slice(0, 3);
 }
 
+/** What brings the picked goal closer, each with the days it wins, for him to choose from. */
+export const goalLines = (l: Ledger, now: Date): Line[] => { const { lang } = l.profile; return allTips(l, now).map((x) => ({ id: x.id, line: textOf({ title: tipTitle(x, lang), note: `${goalPageCopy[lang].sooner(x.days)}${stopOf(lang)}` }) })); };
+
 /** What came back, with the phone's own ids in it again. Anything that wasn't offered is left out. */
 export function readDay(reply: unknown, sent: { real: ReadonlyMap<string, string>; facts: DayFact[]; banners: { budget: string; ids: string[] }[] }, l: Ledger, now: Date): Choice | undefined {
   if (!reply || typeof reply !== 'object') return undefined;
-  const r = reply as Partial<Record<'home' | 'tell' | 'hello' | 'asks' | 'banners', unknown>>;
+  const r = reply as Partial<Record<'home' | 'tell' | 'hello' | 'asks' | 'banners' | 'goal', unknown>>;
   const real = (x: unknown) => (typeof x === 'string' ? sent.real.get(x) : undefined);
   const list = (x: unknown) => (Array.isArray(x) ? [...new Set(x.flatMap((i) => real(i) ?? []))] : []);
   const factOf = (x: unknown) => sent.facts.find((f) => f.id === real(x));
   const [fact, hello] = [factOf(r.home), factOf(r.hello)];
   const helloId = hello?.id ?? hellosOf(l, now).find((x) => x.id === real(r.hello))?.id;
   const asks = list(r.asks).filter((id) => questionsOf(l, now).some((x) => x.id === id)).slice(0, 3);
+  // Only a mark of these lines counts, because a fact can have the name of a way.
+  const tips = list(Array.isArray(r.goal) ? r.goal.filter((x) => typeof x === 'string' && x.startsWith('g')) : []).filter((id) => allTips(l, now).some((x) => x.id === id)).slice(0, 3);
   const chosen = list(r.banners);
   const banner = Object.fromEntries(sent.banners.flatMap(({ budget, ids }) => { const id = chosen.find((x) => ids.includes(x)); return id ? [[budget, id.slice(budget.length + 1)]] : []; }));
   const day = dayKey(now);
@@ -161,7 +169,7 @@ export function readDay(reply: unknown, sent: { real: ReadonlyMap<string, string
     day, id: fact ? (fact.claim ? `found:${day}` : fact.id) : '',
     ...(fact && { kind: fact.kind, claim: fact.claim, about: fact.about, tell: r.tell === true && worthTelling(fact) }),
     ...(helloId && helloId !== fact?.id && { hello: { id: helloId, ...(hello?.claim && { claim: hello.claim }) } }),
-    ...(asks.length && { asks }), ...(Object.keys(banner).length && { banner }),
+    ...(asks.length && { asks }), ...(Object.keys(banner).length && { banner }), ...(tips.length && { goal: { of: goalId(l.goal), tips } }),
   };
 }
 /** A familiar time of day and an idea for saving can wait until they open the app. */

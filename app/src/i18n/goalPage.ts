@@ -1,18 +1,33 @@
+import type { Tip } from '../brain/tips.ts';
 import { longDate, rupees } from '../core/format.ts';
 import type { GoalState, PayOffer } from '../core/goal.ts';
 import type { Category, Goal, Lang } from '../core/types.ts';
 import { inEvery } from './every.ts';
 import { checkedWords, goalCopy } from './goal.ts';
 import { payeeName } from './payee.ts';
-import { waysCopy } from './ways.ts';
+import { waysCopy, wayWords } from './ways.ts';
 import { categoryWords, mr, type CategoryWords as W } from './words.ts';
 
-/** The Goals page answers three questions: how far, how do I get there, and is it safe. These are all of its words. */
+/** The Goals page says the day, draws the way there, and names one thing to do. These are all of its words. */
 const en = {
-  /** Under the amount that is still missing. */
+  /** The one thing to take away: the day. */
+  by: (date: string) => `There by ${date}`,
+  noDay: 'No day for it yet',
+  /** On a goal's card. */
+  left: (n: number) => `${rupees(n)} to go`, full: 'All saved', add: 'Add a goal',
+  /** The picture, for somebody who hears it. */
+  line: (saved: number, target: number, date?: string) => `${rupees(saved)} saved of ${rupees(target)}${date ? `, there by ${date}` : ''}`,
+  today: 'Today',
+  /** A regular payment of theirs that is for this goal. */
+  fedAll: (n: number) => `${rupees(n)} goes there every month by itself`, fedNote: 'That is enough, so there is nothing to add.',
+  fed: (n: number) => `Another ${rupees(n)} goes there every month by itself.`,
+  others: 'The goals you need sooner take all that a month leaves.',
+  tips: 'Get there sooner', picks: 'Chanakya’s picks for today',
+  put: (n: number) => `Put ${rupees(n)} aside today`, putNote: 'It’s free now. No bill or budget needs it.',
+  putNow: (n: number) => `Put ${rupees(n)} aside`,
+  sooner: (days: number) => (days >= 60 ? `${Math.round(days / 30)} months sooner` : `${days === 1 ? '1 day' : `${days} days`} sooner`),
+  /** Under the amount that is still missing, on Home. */
   toGo: (date?: string) => (date ? `to go by ${date}` : 'to go'),
-  all: 'saved, all of it',
-  bar: (saved: number, target: number) => `${rupees(saved)} saved of ${rupees(target)}`,
   each: (n: number, payday: boolean) => `Put aside ${rupees(n)} each ${payday ? 'payday' : 'month'}`,
   last: (payday: boolean) => `Put that aside ${payday ? 'on your next payday' : 'next month'}, and you’re there`,
   nothing: 'A usual month leaves nothing to put aside',
@@ -32,9 +47,7 @@ const en = {
     back: 'It counts again when your bank has room.',
   },
   ready: 'It’s ready to use', readyNote: 'Finishing the goal makes its money free again.',
-  /** One change they could make, in its own words, and the day it brings. */
-  faster: (change: string, date: string) => `${change}, and it’s there by ${date}`,
-  saved: (n: number) => `${rupees(n)} saved so far`, none: 'Nothing saved yet',
+  none: 'Nothing saved yet',
   safe: { bank: 'It’s still in your bank.', part: 'Part of it is paid. The rest is still in your bank.', paid: 'All of it is already paid.', none: 'Money you put aside stays in your bank.' },
   aside: 'Put money aside', out: 'Take money out',
   /** Said where money is put aside, for somebody who has never heard of it. */
@@ -48,9 +61,19 @@ const en = {
 type Copy = typeof en;
 
 const hi: Copy = {
+  by: (date) => `${date} तक पूरा`,
+  noDay: 'अभी कोई दिन तय नहीं',
+  left: (n) => `${rupees(n)} और चाहिए`, full: 'पूरे जुड़ गए', add: 'लक्ष्य जोड़ें',
+  line: (saved, target, date) => `${rupees(target)} में से ${rupees(saved)} जुड़े${date ? `, ${date} तक पूरा` : ''}`,
+  today: 'आज',
+  fedAll: (n) => `हर महीने ${rupees(n)} इसमें अपने आप जाते हैं`, fedNote: 'इतना काफ़ी है, और कुछ रखने की ज़रूरत नहीं।',
+  fed: (n) => `इसके अलावा हर महीने ${rupees(n)} अपने आप जाते हैं।`,
+  others: 'महीने में जो बचता है, वह पहले वाले लक्ष्यों में जाता है।',
+  tips: 'जल्दी पहुँचें', picks: 'आज के लिए चाणक्य के सुझाव',
+  put: (n) => `आज ${rupees(n)} अलग रखें`, putNote: 'ये अभी खाली हैं। किसी बिल या बजट को इनकी ज़रूरत नहीं।',
+  putNow: (n) => `${rupees(n)} अलग रखें`,
+  sooner: (days) => (days >= 60 ? `${Math.round(days / 30)} महीने पहले` : `${days} दिन पहले`),
   toGo: (date) => (date ? `और चाहिए, ${date} तक` : 'और चाहिए'),
-  all: 'पूरे जुड़ गए',
-  bar: (saved, target) => `${rupees(target)} में से ${rupees(saved)} जुड़े`,
   each: (n, payday) => `हर ${payday ? 'सैलरी पर' : 'महीने'} ${rupees(n)} अलग रखें`,
   last: (payday) => `${payday ? 'अगली सैलरी पर' : 'अगले महीने'} इतने अलग रखें, तो पूरा हो जाएगा`,
   nothing: 'आम महीने में अलग रखने को कुछ नहीं बचता',
@@ -69,8 +92,7 @@ const hi: Copy = {
     back: 'बैंक में जगह बनते ही वे फिर गिने जाएँगे।',
   },
   ready: 'अब इस्तेमाल कर सकते हैं', readyNote: 'लक्ष्य पूरा करने पर इसके पैसे फिर खाली हो जाएँगे।',
-  faster: (change, date) => `${change}, तो ${date} तक पूरा`,
-  saved: (n) => `अब तक ${rupees(n)} जुड़े`, none: 'अभी कुछ नहीं जुड़ा',
+  none: 'अभी कुछ नहीं जुड़ा',
   safe: { bank: 'ये आपके बैंक में ही हैं।', part: 'कुछ दे चुके हैं। बाकी आपके बैंक में ही हैं।', paid: 'ये सब दे चुके हैं।', none: 'अलग रखे पैसे आपके बैंक में ही रहते हैं।' },
   aside: 'पैसे अलग रखें', out: 'पैसे निकालें',
   wallet: 'ये आपके वर्चुअल वॉलेट में जाएँगे। पैसे बैंक में ही रहते हैं, SpendIQ सिर्फ़ हिसाब रखता है।',
@@ -80,9 +102,19 @@ const hi: Copy = {
 };
 
 const mrCopy: Copy = {
+  by: (date) => `${mr(date, 'पर्यंत')} पूर्ण`,
+  noDay: 'अजून दिवस ठरलेला नाही',
+  left: (n) => `आणखी ${rupees(n)} हवेत`, full: 'सगळे जमले', add: 'ध्येय जोडा',
+  line: (saved, target, date) => `${rupees(target)} पैकी ${rupees(saved)} जमले${date ? `, ${mr(date, 'पर्यंत')} पूर्ण` : ''}`,
+  today: 'आज',
+  fedAll: (n) => `दर महिन्याला ${rupees(n)} यात आपोआप जातात`, fedNote: 'एवढे पुरेसे आहेत, आणखी काही ठेवायची गरज नाही.',
+  fed: (n) => `शिवाय दर महिन्याला ${rupees(n)} आपोआप जातात.`,
+  others: 'महिन्यात जे उरतं ते आधीच्या ध्येयांसाठी लागतं.',
+  tips: 'लवकर पोहोचा', picks: 'आजसाठी चाणक्यचे सल्ले',
+  put: (n) => `आज ${rupees(n)} बाजूला ठेवा`, putNote: 'ते आता मोकळे आहेत. कोणत्याही बिलाला किंवा बजेटला त्यांची गरज नाही.',
+  putNow: (n) => `${rupees(n)} बाजूला ठेवा`,
+  sooner: (days) => (days >= 60 ? `${Math.round(days / 30)} महिने आधी` : `${days} दिवस आधी`),
   toGo: (date) => (date ? `आणखी हवेत, ${mr(date, 'पर्यंत')}` : 'आणखी हवेत'),
-  all: 'सगळे जमले',
-  bar: (saved, target) => `${rupees(target)} पैकी ${rupees(saved)} जमले`,
   each: (n, payday) => `${payday ? 'प्रत्येक पगाराला' : 'दर महिन्याला'} ${rupees(n)} बाजूला ठेवा`,
   last: (payday) => `${payday ? 'पुढच्या पगाराला' : 'पुढच्या महिन्यात'} एवढे बाजूला ठेवा, म्हणजे पूर्ण होईल`,
   nothing: 'नेहमीच्या महिन्यात बाजूला ठेवायला काही उरत नाही',
@@ -101,8 +133,7 @@ const mrCopy: Copy = {
     back: 'बँकेत जागा झाली की ते पुन्हा मोजले जातील.',
   },
   ready: 'आता वापरता येतील', readyNote: 'ध्येय पूर्ण केलं की त्याचे पैसे पुन्हा मोकळे होतील.',
-  faster: (change, date) => `${change}, म्हणजे ${mr(date, 'पर्यंत')} पूर्ण`,
-  saved: (n) => `आतापर्यंत ${rupees(n)} जमले`, none: 'अजून काही जमलं नाही',
+  none: 'अजून काही जमलं नाही',
   safe: { bank: 'ते तुमच्या बँकेतच आहेत.', part: 'काही दिले आहेत. बाकीचे तुमच्या बँकेतच आहेत.', paid: 'ते सगळे दिले आहेत.', none: 'बाजूला ठेवलेले पैसे तुमच्या बँकेतच राहतात.' },
   aside: 'पैसे बाजूला ठेवा', out: 'पैसे काढा',
   wallet: 'ते तुमच्या व्हर्च्युअल वॉलेटमध्ये जातील. पैसे बँकेतच राहतात, SpendIQ फक्त हिशोब ठेवतं.',
@@ -115,6 +146,9 @@ export const goalPageCopy = inEvery<Copy>('goalPageCopy', { 'en-IN': en, 'hi-IN'
 /** What is true the moment they choose an amount that should always stay. `has` is what the bank can keep of it today, and it is left out while the balance isn't known. */
 export const cushionSaid = (n: number, has: number | undefined, lang: Lang) => (has === undefined ? goalPageCopy[lang].kept.unsure(n) : has < n ? goalPageCopy[lang].kept.part(has, n) : goalCopy[lang].cushion.did(n));
 
+/** What a tip says to do. */
+export const tipTitle = (x: Tip, lang: Lang) => (x.way ? wayWords(x.way, lang).title : goalPageCopy[lang].put(x.put!));
+
 /** A day of a goal, with its year once it is most of a year away. */
 export const goalDay = (d: Date, now: Date, lang: Lang) => longDate(d, lang) + (+d - +now > 300 * 86_400_000 ? ` ${d.getFullYear()}` : '');
 /** How far the goal is, in the same words on its page and on Home. */
@@ -122,31 +156,32 @@ export const toGoWords = (g: GoalState, now: Date, lang: Lang) => goalPageCopy[l
 
 /** The one thing to press, by what can be done today. */
 export type Press = 'finish' | 'again' | 'balance' | 'aside' | 'move' | 'ways';
-export type GoalPage = { amount: number; label: string; title: string; note?: string; press?: { do: Press; label: string }; saved: string; safe: string };
+export type GoalPage = { /** The day, or why there is none. */ head: string; title: string; note?: string; press?: { do: Press; label: string }; /** Beside the row that opens where the money is. */ row: string; safe: string };
 type Around = { now: Date; lang: Lang; can: number; categories: Category[]; /** The next payday, when their pay has been seen. */ next?: Date; offer?: PayOffer };
 
 export function goalPage(goal: Goal, g: GoalState, { now, lang, can, categories, next, offer }: Around): GoalPage {
   const [say, old] = [goalPageCopy[lang], goalCopy[lang]];
   const on = (d: Date) => goalDay(d, now, lang);
-  const saved = {
-    saved: g.saved ? say.saved(g.saved) : say.none,
+  const foot = {
+    row: g.saved ? old.page.from : say.none,
     // Without today's balance nobody can say it is there, only that nothing moves it.
     safe: !g.saved || g.checked !== 'now' ? say.safe.none : !g.paid ? say.safe.bank : g.wallet ? say.safe.part : say.safe.paid,
   };
-  if (!g.left) return { ...saved, saved: old.page.from, amount: goal.target, label: say.all, title: say.ready, note: say.readyNote, press: { do: 'finish', label: old.page.finish } };
-  const far = { ...saved, amount: g.left, label: toGoWords(g, now, lang) };
-  if (goal.paused) return { ...far, label: say.toGo(), title: old.page.paused, note: old.page.pausedNote, press: { do: 'again', label: old.page.again } };
+  if (!g.left) return { ...foot, head: say.full, title: say.ready, note: say.readyNote, press: { do: 'finish', label: old.page.finish } };
+  if (goal.paused) return { ...foot, head: old.page.paused, title: old.page.pausedNote, press: { do: 'again', label: old.page.again } };
 
   const amount = Math.min(g.each, g.left);
   const passed = +g.by <= +new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const { took } = g;
   const press = (what: Press, label: string) => ({ press: { do: what, label } });
+  const enough = !amount && g.fed && g.fits;
   return {
-    ...far,
-    title: !amount ? say.nothing : amount >= g.left ? say.last(!!next) : say.each(amount, !!next),
+    ...foot,
+    head: g.arrivesOn ? say.by(on(g.arrivesOn)) : say.noDay,
+    title: !amount ? (g.fed ? say.fedAll(g.fed) : say.nothing) : amount >= g.left ? say.last(!!next) : say.each(amount, !!next),
     note: g.short && g.checked === 'now'
       ? `${!took ? say.took.other : 'card' in took ? say.took.card : 'cushion' in took ? say.took.cushion : 'budget' in took ? say.took.budget(categoryWords(lang, categories.find((k) => k.id === took.budget)!)) : say.took.payment(took.spend.item || payeeName(took.spend.merchant, lang))} ${say.took.back}`
-      : g.checked !== 'now' ? checkedWords(g, now, lang) : !amount ? say.nothingNote : passed ? say.gone(on(g.by)) : !g.fits ? (can ? say.late : say.tooSoon)(on(g.by)) : offer ? say.here : next && say.next(on(next)),
-    ...(g.checked !== 'now' ? press('balance', old.checked.add) : can ? press('aside', say.aside) : g.fits ? {} : g.arrivesOn ? press('move', old.page.makeIt(on(g.arrivesOn))) : press('ways', waysCopy[lang].title)),
+      : g.checked !== 'now' ? checkedWords(g, now, lang) : enough ? say.fedNote : !amount ? (g.sooner ? say.others : say.nothingNote) : passed ? say.gone(on(g.by)) : !g.fits ? (can ? say.late : say.tooSoon)(on(g.by)) : offer ? say.here : g.fed ? say.fed(g.fed) : next && say.next(on(next)),
+    ...(g.checked !== 'now' ? press('balance', old.checked.add) : enough ? {} : can ? press('aside', say.aside) : g.fits ? {} : g.arrivesOn ? press('move', old.page.makeIt(on(g.arrivesOn))) : press('ways', waysCopy[lang].title)),
   };
 }

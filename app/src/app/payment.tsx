@@ -65,7 +65,9 @@ function One({ s }: { s: Payment }) {
   const { lang, copy } = useCopy();
   const say = whereCopy[lang];
   const know = knowCopy[lang];
-  const { share, goal, payForGoal } = useStore();
+  const { share, goal: picked, otherGoals, payForGoal } = useStore();
+  // A payment that was for another of their goals says that one's name.
+  const goal = otherGoals.find((g) => goalId(g) === s.goal) ?? picked;
   const day = dayKey(new Date(s.at));
   const [was] = useState({ to: startOf(s), shared: !!s.shared });
   const known = isOnePayee(s);

@@ -161,7 +161,7 @@ export function voiceOut(text: string, lang: Lang, spends: Spend[]): Out<{ text:
  * What a day can be made of, as the phone's own finished sentences. One that says who somebody is stays here, and so does a name
  * only an email told. Each goes under a short mark, and `real` says which is which.
  */
-export function dayOut(day: { facts: DayFact[]; hello: Line[]; asks: Line[]; banners: { budget: string; lines: Line[] }[]; liked: string[] }, spends: Spend[]): { request: Out<DayAsk>; real: Map<string, string> } | undefined {
+export function dayOut(day: { facts: DayFact[]; hello: Line[]; asks: Line[]; banners: { budget: string; lines: Line[] }[]; liked: string[]; goal?: Line[] }, spends: Spend[]): { request: Out<DayAsk>; real: Map<string, string> } | undefined {
   const real = new Map<string, string>();
   const offered = (mark: string, lines: Line[], most: number): Line[] => lines
     .filter(({ line }) => !PRIVATE.test(line) && maskWords(line, spends, newNames(), false) === digits(line.normalize('NFC')))
@@ -172,8 +172,9 @@ export function dayOut(day: { facts: DayFact[]; hello: Line[]; asks: Line[]; ban
   const asks = offered('q', day.asks, MOST_OFFERED.asks);
   // With fewer than two there is nothing to choose.
   const banners = day.banners.slice(0, MOST_OFFERED.banners).map(({ budget, lines }, i) => offered(`b${i + 1}_`, lines.map((x) => ({ id: `${budget}:${x.id}`, line: x.line })), MOST_OFFERED.lines)).filter((x) => x.length > 1);
+  const goal = offered('g', day.goal ?? [], MOST_OFFERED.goal);
   if (!facts.length && !hello.length) return undefined;
-  return { request: sealed({ facts, hello, asks, banners, liked: day.liked.slice(0, MOST_OFFERED.liked) }), real };
+  return { request: sealed({ facts, hello, asks, banners, liked: day.liked.slice(0, MOST_OFFERED.liked), ...(goal.length > 1 && { goal }) }), real };
 }
 
 /** The sentences of a month's story, with everybody in them as a tag. Nothing leaves when one of them still says who somebody is. */

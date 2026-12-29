@@ -35,6 +35,7 @@ type CachedInsights = {
   categories: Ledger['categories'];
   skips: Ledger['skips'];
   goal: Ledger['goal'];
+  otherGoals: Ledger['otherGoals'];
   joinedOn: Ledger['joinedOn'];
   profile: Ledger['profile'];
   told: Ledger['told'];
@@ -51,7 +52,7 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
   const at = +now;
   const list = insightsCache.get(l.spends);
   const hit = list?.find((c) =>
-    c.at === at && c.found === l.found && c.categories === l.categories && c.skips === l.skips && c.goal === l.goal &&
+    c.at === at && c.found === l.found && c.categories === l.categories && c.skips === l.skips && c.goal === l.goal && c.otherGoals === l.otherGoals &&
     c.joinedOn === l.joinedOn && c.profile === l.profile && c.told === l.told && c.payday === l.payday &&
     c.choices === l.choices && c.quiet === l.quiet && c.visits === l.visits);
   if (hit) return hit.result;
@@ -69,7 +70,7 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
   }
   const entry: CachedInsights = {
     found: l.found,
-    at, categories: l.categories, skips: l.skips, goal: l.goal, joinedOn: l.joinedOn,
+    at, categories: l.categories, skips: l.skips, goal: l.goal, otherGoals: l.otherGoals, joinedOn: l.joinedOn,
     profile: l.profile, told: l.told, payday: l.payday, choices: l.choices, quiet: l.quiet, visits: l.visits, result,
   };
   if (!list) insightsCache.set(l.spends, [entry]);

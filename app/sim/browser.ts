@@ -4,6 +4,7 @@ import { choicesFrom } from '../src/core/apps.ts';
 import { demos, type Demo } from './demo.ts';
 import type { Person } from './life.ts';
 import { END, live, type Broken } from './months.ts';
+import { placeFor } from '../src/core/merchants.ts';
 import type { Spend, Told } from '../src/core/types.ts';
 import { ownFacts } from './own.ts';
 import { everyone } from './people.ts';
@@ -32,9 +33,11 @@ async function saved(person: Person, change: (main: { state: any }) => void, emi
 /** Without its own, empty, each of these would be filled with the sample month's. */
 const none = (version: number, state: object) => JSON.stringify({ state: { ...state, sample: true }, version });
 
-async function demoFile({ person, budgets, goal, wallet, paidFor, skips, nudges, visits, emi }: Demo) {
+async function demoFile({ person, budgets, goal, invests, wallet, paidFor, skips, nudges, visits, emi }: Demo) {
   const disk = await saved(person, ({ state }) => {
     Object.assign(state, { goal: { ...goal, id: 'goal', wallet }, skips, sample: { visits, nudges } });
+    state.otherGoals = invests ? [invests] : [];
+    if (invests) state.spends = state.spends.map((x: Spend) => (placeFor(x)?.kind === 'invest' ? { ...x, goal: invests.id } : x));
     if (paidFor) {
       const { account } = state.told.find((x: Told) => x.kind === 'balance');
       const at = new Date(paidFor.at).toISOString();

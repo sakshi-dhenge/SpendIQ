@@ -52,6 +52,18 @@ test('what comes back is used only where it was offered, and it changes Home, hi
   assert.doesNotMatch(leadOf(more, now)?.note ?? '', /₹3,484/);
 });
 
+test('he orders the tips for the goal by their marks, and nothing else counts as one', () => {
+  const { l, now } = open('sample');
+  const o = offerFor(l, now, none)!;
+  const goal = o.request.goal!;
+  assert.match(goal[0].line, /^Put ₹5,000 aside today\. \d+ days sooner\.$/);
+  const read = (reply: unknown, at = l) => readDay({ home: '', tell: false, hello: '', goal: reply }, o.sent, at, now)!.goal;
+  assert.deepEqual(read([goal[1].id, 'g9', goal[0].id, goal[1].id]), { of: 'goa', tips: [o.sent.real.get(goal[1].id), o.sent.real.get(goal[0].id)] });
+  for (const bad of [undefined, 'g1', ['g9'], o.request.facts.map((f) => f.id)]) assert.equal(read(bad), undefined);
+  // Its money went somewhere else since it was offered.
+  assert.equal(read([goal[0].id], { ...l, profile: { ...l.profile, cushion: 30_000 } }), undefined);
+});
+
 test('with AI off, or nothing chosen, everything is as the phone says it', () => {
   for (const id of PEOPLE) for (const lang of LANGS) {
     const { l, now } = open(id, lang);

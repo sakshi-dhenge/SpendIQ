@@ -35,12 +35,14 @@ export type Choice = {
   asks?: string[];
   /** For each budget, the fact its banner shows today. */
   banner?: Record<string, string>;
+  /** What brings one goal closer, by the ids of `brain/tips.ts`, in the order he would say them. For the goal that was picked then, and no other. */
+  goal?: { of: string; tips: string[] };
   seen?: boolean; opened?: boolean;
 };
 
 /** The one call of the day. Every line is a finished sentence of the phone, and the ids mean nothing outside of it. */
-export type DayAsk = { facts: (Line & { kind: string })[]; hello: Line[]; asks: Line[]; banners: Line[][]; liked: string[] };
-export const MOST_OFFERED = { facts: 10, hello: 2, asks: 10, banners: 4, lines: 5, liked: 8 } as const;
+export type DayAsk = { facts: (Line & { kind: string })[]; hello: Line[]; asks: Line[]; banners: Line[][]; liked: string[]; /** What brings their goal closer, each with the days it wins. Left out when there is nothing to choose. */ goal?: Line[] };
+export const MOST_OFFERED = { facts: 10, hello: 2, asks: 10, banners: 4, lines: 5, liked: 8, goal: 8 } as const;
 
 /** The rest is what an older version of the app sends: tables, and patterns for the model to propose. The server still answers it. */
 export const MAX_ROWS = 48;

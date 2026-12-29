@@ -4,13 +4,14 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 import { choicesFrom } from '../core/apps.ts';
-import { combinePayments, dayKey, goalId, hasGoal, mergeSpends, NO_GOAL, todayState, meant, withIds, type Payment } from '../core/money.ts';
+import { byDay, combinePayments, dayKey, goalId, goalsOf, hasGoal, mergeSpends, NO_GOAL, todayState, meant, withIds, withPicked, type Payment } from '../core/money.ts';
+import { keptApart } from '../core/merchants.ts';
 import { LANGS } from '../core/langs.ts';
 import { sortedAgain } from '../core/learned.ts';
 import { READER } from '../core/messageImport.ts';
 import { remember } from '../core/accounts.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
-import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
+import { DEMO_NOW, seedCategories, seedGoal, seedOtherGoals, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { paidOf, shareSpend } from '../core/share.ts';
 import { sameVisit, withoutPaid, type Price } from '../core/skips.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Told, Visit, WalletRow, Wish } from '../core/types.ts';
@@ -29,7 +30,10 @@ type Data = {
   sample?: { visits: Visit[]; nudges: Visit[] };
   profile: Profile;
   categories: Category[];
+  /** The goal they picked. */
   goal: Goal;
+  /** The ones that wait beside it, each with its own wallet and payments. */
+  otherGoals: Goal[];
   spends: Payment[];
   /** What the banks last said about balances, limits and card bills. Never the messages. */
   told: Told[];
@@ -55,19 +59,24 @@ type Data = {
 
 type Actions = {
   setProfile(p: Partial<Profile>): void;
+  /** Changes the picked goal. */
   setGoal(g: Partial<Goal>): void;
+  /** Makes room for another goal: the picked one waits beside it, with all it has. */
+  startGoal(): void;
+  pickGoal(id: string): void;
   saveCategory(c: Category): void;
   /** Moves part of one monthly limit to another. The month's total stays the same. */
   moveLimit(from: string, to: string, amount: number): void;
   /** Makes one monthly limit larger, or smaller with a minus. */
   resize(id: string, by: number): void;
-  /** Puts money in the goal's virtual wallet, once for each id. Nothing leaves the bank. */
-  addToWallet(row: Omit<WalletRow, 'at'>): void;
-  takeFromWallet(id: string): void;
+  /** Puts money in a goal's virtual wallet, once for each id. Nothing leaves the bank. `to` is the goal's id, and the picked one without it. */
+  addToWallet(row: Omit<WalletRow, 'at'>, to?: string): void;
+  /** Without `from`, whichever goal has the row. */
+  takeFromWallet(id: string, from?: string): void;
   /** How much of a skip went from its budget to the goal's wallet. 0 leaves all of it in its budget. */
-  markGoal(skipId: string, amount: number): void;
+  markGoal(skipId: string, amount: number, to?: string): void;
   /** Whether a payment was for the goal. */
-  payForGoal(spendId: string, on: boolean): void;
+  payForGoal(spendId: string, on: boolean, to?: string): void;
   /** They left a shop. Only the demo knows the cost up front. Otherwise `priceSkip` records it later. A second tap on one visit is the same skip. */
   skipShop(s: { item: string; categoryId: string; shop?: string; amount?: number }): string;
   priceSkip(id: string, price: Price): void;
@@ -87,8 +96,8 @@ type Actions = {
   /** Saves new payments, bank facts and read timestamp in one store update. */
   importBatch(s: Spend[], told: Told[], readAt?: number, settle?: (rows: Spend[]) => Spend[]): { added: number; duplicates: number };
   tell(told: Told[]): void;
-  /** Closes the goal, and with it its wallet, so its money is free again. */
-  finishGoal(): void;
+  /** Closes the picked goal, and with it its wallet, so its money is free again. The one needed next is picked. Returns what brings it back. */
+  finishGoal(): () => void;
   /** `usePlaces` also remembers it for the payee's other payments, unless the payee is a person or has no name. Returns what takes it back. */
   recategorise(id: string, categoryId: string): () => void;
   /** Counts only their part of a payment. Without `people`, the whole of it counts again. */
@@ -105,7 +114,7 @@ type Actions = {
 };
 
 const demoData = (lang = seedProfile.lang): Data => ({
-  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, sample: undefined, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, spends: [...earlierSpends, ...seedSpends], told: seedTold, pastGoals: [], skips: seedSkips, wishes: [], forgotten: [], nudges: true, pause: false, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
+  demo: true, ready: false, joinedOn: undefined, demoClock: DEMO_NOW, sample: undefined, profile: { ...seedProfile, lang }, categories: seedCategories, goal: seedGoal, otherGoals: seedOtherGoals, spends: [...earlierSpends, ...seedSpends], told: seedTold, pastGoals: [], skips: seedSkips, wishes: [], forgotten: [], nudges: true, pause: false, nudgeLog: [], readMessages: false, messagesReadAt: 0, readBy: READER,
 });
 
 /** The sample month was started again. Undoing a removal can also empty `forgotten`, so a second list is checked. */
@@ -163,9 +172,17 @@ function fillPlans(rows: Payment[], start: number) {
 const withoutRow = (goal: Goal, gone: string): Goal => (goal.wallet?.some((r) => r.id === gone) ? { ...goal, wallet: goal.wallet.filter((r) => r.id !== gone) } : goal);
 const withRow = (goal: Goal, row: WalletRow): Goal => ({ ...goal, wallet: [...(goal.wallet ?? []).filter((r) => r.id !== row.id), row] });
 
-function undoSkip({ skips, spends, goal }: Pick<Data, 'skips' | 'spends' | 'goal'>, gone: string) {
+type Live = Pick<Data, 'goal' | 'otherGoals'>;
+/** Changes one goal, picked or not. One that isn't there any more is left alone. */
+const inGoal = (s: Live, id: string | undefined, change: (g: Goal) => Goal): Partial<Live> =>
+  id === undefined || (hasGoal(s.goal) && goalId(s.goal) === id) ? { goal: change(s.goal) } : { otherGoals: s.otherGoals.map((g) => (goalId(g) === id ? change(g) : g)) };
+const rowGone = (s: Live, gone: string): Live => ({ goal: withoutRow(s.goal, gone), otherGoals: s.otherGoals.some((g) => withoutRow(g, gone) !== g) ? s.otherGoals.map((g) => withoutRow(g, gone)) : s.otherGoals });
+/** The picked goal has gone, so the one that is needed next is picked. */
+const nextGoal = ({ goal, otherGoals }: Live): Live => { const [next] = byDay(otherGoals); return next ? { goal: next, otherGoals: otherGoals.filter((g) => g !== next) } : { goal: { ...goal, ...NO_GOAL }, otherGoals }; };
+
+function undoSkip({ skips, spends, ...live }: Pick<Data, 'skips' | 'spends' | 'goal' | 'otherGoals'>, gone: string) {
   const reservation = skips.find((x) => x.id === gone)?.reservation;
-  return { skips: skips.filter((x) => x.id !== gone), goal: withoutRow(goal, gone), ...(reservation && { spends: [...spends, reservation] }) };
+  return { skips: skips.filter((x) => x.id !== gone), ...rowGone(live, gone), ...(reservation && { spends: [...spends, reservation] }) };
 }
 
 function undoBuy(rows: Payment[], gone: string) {
@@ -184,6 +201,14 @@ export function undoable(change: () => void): () => void {
   const lost = before.filter((x) => !has.has(x));
   const out = new Set(after.filter((x) => !had.has(x)).map((x) => x.id));
   return () => useStore.setState((s) => ({ spends: [...s.spends.filter((x) => !out.has(x.id)), ...lost] }));
+}
+
+/** A SIP that was for a goal goes on being for it, for as long as they have that goal. */
+function feeds(rows: Payment[], had: Set<string>, s: Live): Payment[] {
+  const live = new Set(goalsOf(s).map(goalId));
+  const before = rows.filter((x) => x.goal && live.has(x.goal) && had.has(x.id) && keptApart(x) === 'invest');
+  if (!before.length) return rows;
+  return rows.map((x) => { const last = had.has(x.id) || x.goal ? undefined : before.findLast((y) => y.merchant === x.merchant && y.amount === x.amount); return last ? { ...x, goal: last.goal } : x; });
 }
 
 const version = 1;
@@ -230,7 +255,7 @@ function restore(s: Data): Data {
   return {
     ready: s.ready, demo: s.demo, demoClock: s.demoClock ?? DEMO_NOW, joinedOn: s.joinedOn,
     ...(s.demo && times(s.sample?.visits) && times(s.sample?.nudges) && { sample: s.sample }),
-    profile: watchedApps && !profile.apps ? { ...profile, apps: choicesFrom(watchedApps) } : profile, goal: kept.goal, categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips: s.demo ? kept.skips.map(shopOfSample) : kept.skips, wishes, forgotten, nudgeLog,
+    profile: watchedApps && !profile.apps ? { ...profile, apps: choicesFrom(watchedApps) } : profile, goal: kept.goal, otherGoals: Array.isArray(s.otherGoals) ? s.otherGoals.filter((g) => typeof g?.name === 'string' && date(g.startedOn) && Number.isFinite(g.target) && Number.isFinite(g.planDays) && hasGoal(g)) : [], categories, spends: s.demo || s.readBy === READER ? withIds(spends) : sortedAgain(withIds(spends)), skips: s.demo ? kept.skips.map(shopOfSample) : kept.skips, wishes, forgotten, nudgeLog,
     told: (Array.isArray(s.told) ? s.told : s.demo ? seedTold : []).filter((x) => typeof x?.account === 'string' && Number.isFinite(x.amount) && date(x.at)), pastGoals: Array.isArray(s.pastGoals) ? s.pastGoals.filter((g) => typeof g?.name === 'string' && Number.isFinite(g.target)) : [],
     nudges: s.nudges !== false, pause: s.pause === true, readMessages: s.readMessages === true,
     messagesReadAt: Number.isFinite(s.messagesReadAt) ? s.messagesReadAt : 0, readBy: s.readBy,
@@ -271,18 +296,20 @@ export const useStore = create<Data & Actions>()(
       setProfile: (p) => set((s) => ({ profile: { ...s.profile, ...p } })),
       // Another first day is another goal, with an empty wallet: what the last one held is free again.
       setGoal: (g) => set((s) => ({ goal: { ...s.goal, ...(g.startedOn && (g.startedOn !== s.goal.startedOn || g.name !== s.goal.name && !hasGoal(s.goal)) && { id: id(), wallet: [], paused: undefined }), ...g } })),
+      startGoal: () => set((s) => ({ otherGoals: hasGoal(s.goal) ? [...s.otherGoals, s.goal] : s.otherGoals, goal: { ...s.goal, ...NO_GOAL } })),
+      pickGoal: (which) => set((s) => { const { goal, otherGoals } = withPicked(s, which); return { goal, otherGoals }; }),
       saveCategory: (c) =>
         set((s) => ({ categories: s.categories.some((x) => x.id === c.id) ? s.categories.map((x) => (x.id === c.id ? c : x)) : [...s.categories, c] })),
       moveLimit: (from, to, amount) =>
         set((s) => ({ categories: s.categories.map((x) => (x.id === from ? { ...x, limit: x.limit - amount } : x.id === to ? { ...x, limit: x.limit + amount } : x)) })),
       resize: (which, by) => set((s) => ({ categories: s.categories.map((x) => (x.id === which ? { ...x, limit: x.limit + by } : x)) })),
-      addToWallet: (row) => set((s) => ({ goal: withRow(s.goal, { ...row, at: now().toISOString() }) })),
-      takeFromWallet: (row) => set((s) => ({ goal: withoutRow(s.goal, row) })),
-      markGoal: (which, amount) => set((s) => ({
+      addToWallet: (row, to) => set((s) => inGoal(s, to, (g) => withRow(g, { ...row, at: now().toISOString() }))),
+      takeFromWallet: (row, from) => set((s) => (from === undefined ? rowGone(s, row) : inGoal(s, from, (g) => withoutRow(g, row)))),
+      markGoal: (which, amount, to) => set((s) => ({
         skips: s.skips.map((x) => (x.id === which ? { ...x, goal: amount } : x)),
-        goal: amount > 0 ? withRow(s.goal, { id: which, at: now().toISOString(), amount, by: 'skip' }) : withoutRow(s.goal, which),
+        ...(amount > 0 ? inGoal(s, to, (g) => withRow(g, { id: which, at: now().toISOString(), amount, by: 'skip' })) : rowGone(s, which)),
       })),
-      payForGoal: (which, on) => set((s) => ({ spends: s.spends.map((x) => (x.id === which ? { ...x, goal: on ? goalId(s.goal) : undefined } : x)) })),
+      payForGoal: (which, on, to) => set((s) => ({ spends: s.spends.map((x) => (x.id === which ? { ...x, goal: on ? to ?? goalId(s.goal) : undefined } : x)) })),
       skip: ({ item, amount, categoryId }) => {
         const { categories, spends } = get();
         const c = categories.find((x) => x.id === categoryId);
@@ -343,10 +370,11 @@ export const useStore = create<Data & Actions>()(
         const { spends, told, skips } = get();
         const r = mergeSpends(spends, incoming);
         const merged = r.ledger === spends ? spends : fillPlans(r.ledger, spends.length);
-        const rows = importSettle(settle(merged));
+        const had = new Set(spends.map((s) => s.id));
+        const settled = importSettle(settle(merged));
+        const rows = settled === spends ? spends : feeds(settled, had, get());
         const nextTold = facts.length ? remember(told, facts) : told;
         const toldChanged = nextTold !== told && !sameTold(told, nextTold);
-        const had = new Set(spends.map((s) => s.id));
         const kept = rows === spends ? skips : withoutPaid(skips, rows.filter((s) => !had.has(s.id)));
         if (rows !== spends || toldChanged || readAt !== undefined) {
           set({
@@ -390,7 +418,11 @@ export const useStore = create<Data & Actions>()(
         const next = remember(told, facts);
         if (!sameTold(told, next)) set({ told: next });
       },
-      finishGoal: () => set((s) => ({ pastGoals: [...s.pastGoals, s.goal], goal: { ...s.goal, ...NO_GOAL } })),
+      finishGoal: () => {
+        const { goal } = get();
+        set((s) => ({ pastGoals: [...s.pastGoals, s.goal], ...nextGoal(s) }));
+        return () => set((s) => ({ pastGoals: s.pastGoals.filter((g) => g !== goal), goal, otherGoals: goalsOf(s).filter((g) => goalId(g) !== goalId(goal)) }));
+      },
       share: (sid, people) => set((s) => ({ spends: s.spends.map((x) => (x.id === sid ? shareSpend(x, people) : x)) })),
       forget: (t) => set((s) => ({ forgotten: [...s.forgotten, t] })),
       setNudges: (nudges) => set({ nudges }),
@@ -398,7 +430,7 @@ export const useStore = create<Data & Actions>()(
       setReadMessages: (readMessages) => set({ readMessages }),
       finishSetup: (demo) =>
         set((s) =>
-          demo ? { ready: true, demo } : { ready: true, demo, sample: undefined, joinedOn: dayKey(new Date()), spends: [], told: [], pastGoals: [], skips: [], wishes: [], goal: { ...s.goal, id: id(), wallet: [], picture: undefined, startedOn: dayKey(new Date()) } },
+          demo ? { ready: true, demo } : { ready: true, demo, sample: undefined, joinedOn: dayKey(new Date()), spends: [], told: [], pastGoals: [], skips: [], wishes: [], otherGoals: [], goal: { ...s.goal, id: id(), wallet: [], picture: undefined, startedOn: dayKey(new Date()) } },
         ),
       setDemoClock: (demoClock) => set({ demoClock }),
       resetDemo: () => set((s) => ({ ...demoData(s.profile.lang), ready: true, nudges: s.nudges, pause: s.pause })),

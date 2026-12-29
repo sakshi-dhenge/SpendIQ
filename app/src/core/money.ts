@@ -3,7 +3,7 @@ import { isCard, maybeSame } from './banks.ts';
 import { filled, writtenAs } from './details.ts';
 import { countsAsSpent, keptApart, knownPayee, operates } from './merchants.ts';
 import { paidOf } from './share.ts';
-import type { Category, Goal, Profile, Skip, Spend, WalletRow } from './types.ts';
+import type { Category, Goal, Goals, Profile, Skip, Spend, WalletRow } from './types.ts';
 
 export const dayKey = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -181,6 +181,17 @@ export const monthlyPlan = (g: Pick<Goal, 'target' | 'planDays'>) => {
 
 /** The id a goal's payments carry. A goal made before goals had ids is the only one there was. */
 export const goalId = (g: Goal) => g.id ?? 'goal';
+export const goalsOf = (l: Goals): Goal[] => [l.goal, ...(l.otherGoals ?? [])].filter(hasGoal);
+/** The one that is needed first comes first, whichever is picked: the bank's money and a month's room go to it before the others. */
+export const byDay = (goals: Goal[]): Goal[] => [...goals].sort((a, b) => +goalBy(a) - +goalBy(b) || goalId(a).localeCompare(goalId(b)));
+/** With more, nothing is left for any of them. */
+export const MOST_GOALS = 4;
+/** The same ledger with another of their goals picked. */
+export function withPicked<L extends Goals>(l: L, id: string): L {
+  const goal = (l.otherGoals ?? []).find((g) => goalId(g) === id);
+  return goal ? { ...l, goal, otherGoals: [...l.otherGoals!.filter((g) => g !== goal), ...(hasGoal(l.goal) ? [l.goal] : [])] } : l;
+}
+
 /**
  * The goal by their own hand, whatever the bank holds: what they paid for it, what they promised its virtual wallet, and where that came
  * from. A payment for the goal leaves the wallet, as far as the wallet reaches, and the rest of it came out of free money.

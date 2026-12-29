@@ -54,12 +54,12 @@ const said = (heard: string, now: Date) => saidPrices(dayIn(digits(heard), now).
 
 /** Keeps what they told us about themselves. Shared with what the answer itself says they told. */
 export function rememberTold(told: Tell[], ctx: Pick<ToolCtx, 'id' | 'lang'>): Made {
-  const [{ book }, { goal, profile }] = [useAbout.getState(), useStore.getState()];
+  const [{ book }, { goal, otherGoals, profile }] = [useAbout.getState(), useStore.getState()];
   useAbout.getState().tell(told, 'said');
   // A goal or a salary also went to the main store. That goes back first, because the book listens to it.
   // "I'll remember that" has to say what, or nobody can tell whether it was understood.
   const kept = useAbout.getState().book.facts.filter((f) => told.some((t) => t.key === f.key && t.subject === f.subject)).slice(-3).map((f) => factLine(f, ctx.lang, useStore.getState().categories));
-  return done(ctx, agentCopy[ctx.lang].done.knows, () => { useStore.setState({ goal, profile }); useAbout.setState({ book }); }, 'remembered', kept.join('. ') || undefined);
+  return done(ctx, agentCopy[ctx.lang].done.knows, () => { useStore.setState({ goal, otherGoals, profile }); useAbout.setState({ book }); }, 'remembered', kept.join('. ') || undefined);
 }
 export function logTogether(routes: Extract<AskRoute, { kind: 'log' }>[], ctx: ToolCtx): { made: Made; ids: string[] } {
   const { lang, l, now, id } = ctx;

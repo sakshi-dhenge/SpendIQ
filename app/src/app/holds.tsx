@@ -19,7 +19,7 @@ export default function Holds() {
   const { goal, profile } = useStore();
   const { lang } = useCopy();
   const { holds: say, cushion: keep, ...all } = goalCopy[lang];
-  const { can, money: { free: f, accounts, promised } } = useGoal(t);
+  const { can, money: { free: f, accounts, wallets } } = useGoal(t);
   const { banks } = accounts;
   const old = banks.filter((b) => !isFresh(b, t));
   const told = (old.length ? old : banks).map((b) => b.at).sort().at(old.length ? 0 : -1);
@@ -41,8 +41,8 @@ export default function Holds() {
   const p = placesOf(f);
   const parts = ([
     ['card', p.card, f.card, c.ink], ['coming', p.coming, f.coming, c.sub], ['budgets', p.budgets, f.budgets, c.faint],
-    ['cushion', p.cushion, cushion, c.step], ['goal', p.goal, promised, c.saved], ['free', p.free, 0, c.plan],
-  ] as const).filter(([, has, all]) => has > 0 || all > 0);
+    ['cushion', p.cushion, cushion, c.step], ...wallets.map((w) => [`goal:${w.name}`, w.has, w.promised, c.saved] as const), ['free', p.free, 0, c.plan],
+  ] as [string, number, number, string][]).filter(([, has, all]) => has > 0 || all > 0);
   const goalLeft = hasGoal(goal) && !goal.paused;
   return (
     <Screen title={say.title(f.bank)} back>
@@ -50,7 +50,7 @@ export default function Holds() {
       <Panel>
         {parts.map(([id, has, needs, colour], i) => (
           <Row
-            key={id} first={!i} onPress={id === 'cushion' ? () => router.push('/wallet?do=cushion' as Href) : undefined} arrow={id === 'cushion' ? 'go' : 'room'} title={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Dot color={colour} /><T w="m" style={{ flexShrink: 1 }}>{id === 'goal' ? say.goal(goal.name) : say[id]}</T></View>}
+            key={id} first={!i} onPress={id === 'cushion' ? () => router.push('/wallet?do=cushion' as Href) : undefined} arrow={id === 'cushion' ? 'go' : 'room'} title={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}><Dot color={colour} /><T w="m" style={{ flexShrink: 1 }}>{id.startsWith('goal:') ? say.goal(id.slice(5)) : say[id as 'card']}</T></View>}
             right={<View style={{ alignItems: 'flex-end' }}><Amount value={has} w="s" style={COLUMN} />{needs > has ? <T size="small" color={c.over}>{say.of(needs)}</T> : null}</View>} />
         ))}
       </Panel>

@@ -37,7 +37,7 @@ export default function Sees() {
     // When something in it can't be sent, the question isn't sent either.
     try { return { first: requestFor({ heard: mask(say.question, s.spends, names), lang, brief: briefFor(s, current(book, now), now, names), steps: [] }), hidden: [...names.real] }; } catch { return undefined; }
   }, [s, book, now.getTime(), lang]);
-  const daily = useMemo(() => { const d = todaysOffer(world(), now); return d ? [...d.facts, ...d.hello, ...d.asks, ...d.banners.flat()].map((x) => x.line) : []; }, [s, now.getTime(), lang]);
+  const daily = useMemo(() => { const d = todaysOffer(world(), now); return d ? [...d.facts, ...d.hello, ...d.asks, ...d.banners.flat(), ...(d.goal ?? [])].map((x) => x.line) : []; }, [s, now.getTime(), lang]);
   const ai = coach.standIn?.() ? say.test : say.sarvam;
   const { budgets = [], places = [], months = [], goal, knows = [] } = sent?.first.brief ?? {};
   const list = (id: string, title: string, note: string, lines: string[], first?: boolean) => (lines.length ? (

@@ -18,7 +18,7 @@ const { removeSkip } = await import('./skips.ts');
 const { skippedAnswer } = await import('../ai/agent/plainFacts.ts');
 const { importMessages } = await import('../core/messageImport.ts');
 const { makeRoom } = await import('../core/plan.ts');
-const { dayKey, categoryState, countable, cumulative, todayState } = await import('../core/money.ts');
+const { NO_GOAL, dayKey, categoryState, countable, cumulative, todayState } = await import('../core/money.ts');
 const { goalState } = await import('../core/goal.ts');
 const { accountsNow } = await import('../core/accounts.ts');
 const { moneyNow } = await import('../core/moneyNow.ts');
@@ -38,6 +38,8 @@ beforeEach(() => {
 });
 const realPerson = () => {
   s().leaveDemo();
+  // As the end of the first run does it, so that the sample's goal is never theirs.
+  s().setGoal(NO_GOAL);
   s().finishSetup(false);
   about().tell([{ key: 'goal', value: { name: 'Phone', amount: 20000, by: '2027-06-30' } }, { key: 'goalWhy', value: 'for college' }, { key: 'pay', value: 55000 }, { key: 'payday', value: 5 }, { key: 'bill', subject: 'rent', value: { amount: 12000 } }], 'said');
 };
