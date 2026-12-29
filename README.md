@@ -8,7 +8,7 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 **[Try it in your browser](https://sakshi-dhenge.github.io/SpendIQ/)**, with an invented sample month and nothing to install. Tap the black capsule. The film comes before 30 December.
 
-![Eight screens of SpendIQ: Home in the morning, what is free to save and why, Ways to save, the budget card over a food app, a dinner plan with two changes, a payment opened from the calendar, payments found in bank emails, and what the AI sees](docs/look.webp)
+![Eight screens of SpendIQ: Home in the morning, the budget card over a food app with a note to yourself, Savvy answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and what the AI sees](docs/look.webp)
 
 **Where it stands:** a working prototype with a sample month and invented people. Nothing has run on Sarvam's servers yet, because we have no key. Every AI path was tried with a stand-in model on a laptop. [The whole list is below](#where-it-stands).
 
@@ -24,7 +24,8 @@ Most apps tell you about a small spend after the money is gone. SpendIQ speaks u
 
 Around that moment:
 
-- **Ask anything:** "Split Rapido with 3 friends", "या महिन्यात किती उरतील?". The first line is the answer, and the picture is made of your own payments.
+- **Ask anything:** "Split Rapido with 3 friends", "या महिन्यात किती उरतील?". The first line is the answer, and the picture is made of your own payments. Then just keep talking: "make it five people", "and for Swiggy?"
+- **How can I save more?** The answer comes from your own habits: "One fewer food order a week, ₹1,040 a month". It is never more than half of what you do now, so it can last. It also says what is extra in the bank today.
 - **What if:** "What if I skipped Swiggy?" shows your own month without those orders, and how many days sooner your goal comes. Tap a payment to put it back.
 - **Plan the next month:** a limit for each budget, from your own usual months. One tap starts them on the 1st.
 - **Your month in 30 seconds:** a short spoken story, in which your payments regroup for each sentence.

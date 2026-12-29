@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../core/seed.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
+import { rupees } from '../core/format.ts';
 import { waysCopy, wayWords } from '../i18n/ways.ts';
 import { planNudges } from '../nudges/plan.ts';
 import { knownOf } from './know.ts';
@@ -49,7 +50,7 @@ test('in the first days of a month the one before it speaks, and is named', () =
 test('the coach says the same sum as the page, and nothing when there is nothing', () => {
   const a = waysAnswer(l, NOW, 'en-IN')!;
   assert.deepEqual([a.headline, a.after, a.open], ['₹3,239', waysCopy['en-IN'].keep, '/ways']);
-  assert.deepEqual(a.lines, ['Stop Video streaming: ₹299', 'One fewer food order a week: ₹1,040', 'One fewer online order a month: ₹900', 'One fewer meal out a week: ₹680', 'Metro for two cab rides: ₹320']);
+  assert.deepEqual(a.ways!.map((w) => `${w.title}: ${rupees(w.saves)}`), ['Stop Video streaming: ₹299', 'One fewer food order a week: ₹1,040', 'One fewer online order a month: ₹900', 'One fewer meal out a week: ₹680', 'Metro for two cab rides: ₹320']);
   assert.equal(waysAnswer({ ...l, spends: [] }, NOW, 'en-IN'), undefined);
 });
 
@@ -84,7 +85,7 @@ test('nobody is told to stop paying a landlord, their help or a payee we don’t
   const spends = [...seedSpends.filter((s) => !s.repeats), ...monthly('KAMALA PG OWNER', 5500), ...monthly('KAMLA BAI', 2500), ...monthly('QZX TRADERS', 900)];
   const own = { ...l, spends };
   assert.equal(waysOf(own, NOW).some((w) => w.kind === 'plan'), false);
-  assert.doesNotMatch(waysAnswer(own, NOW, 'en-IN')!.lines!.join(), /Stop/);
+  assert.doesNotMatch(waysAnswer(own, NOW, 'en-IN')!.ways!.map((w) => w.title).join(), /Stop/);
   assert.equal([homeCards(own, NOW).lead, ...homeCards(own, NOW).also].some((k) => k?.charge), false);
   // Home still says that the money leaves, and never that it renews.
   assert.ok(knownOf(own, NOW).some((k) => k.title === 'KAMALA PG OWNER goes out tomorrow'));

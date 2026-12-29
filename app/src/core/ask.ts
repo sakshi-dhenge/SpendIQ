@@ -73,6 +73,8 @@ export type AskAnswer = { headline: string; after: string; fraction: number; ton
   here?: true;
   /** One line for each thing, when the answer is a list. */
   lines?: string[];
+  /** What they could change to keep money, each with what it keeps a month and the page its payments are on. */
+  ways?: { title: string; why: string; saves: number; to: string }[];
   /** The same answer drawn as one bar, whose parts add up to the whole of it. */
   bar?: BarPart[];
   /** How the amount was worked out. What is taken off comes after what it began with, and the last row is what stays. */

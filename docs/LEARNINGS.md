@@ -230,6 +230,12 @@ holds the reasons.
 - **One missing spelling turns a question into another one.** The phone knew "किराणा" and not "किराने", so "किराने पर कितना बचा है" gave what was
   spent. "Bhai, kitna uda diya?" was answered with a hello.
 
+- **What the phone already knows should be on the screen before she speaks.** "How can I save more?" waited five seconds on an empty page while
+  the phone had the whole list. The rows now come at once, she adds which one to start with, and a list written by a model can't leave one out.
+- **The README's picture is part of the promise.** It still said "No names. No rupees. No dates." after amounts and dates began to go. When
+  what we send changes, look for every page and picture that speaks of it.
+- **Show the best moment at any hour.** The note to yourself came up only after 9 pm, so anyone who tried the pretend food app at lunch never saw it.
+
 ## Machines and phones
 
 - `expo lint` installs ESLint and changes `package.json` when it isn't set up. Don't run it here.

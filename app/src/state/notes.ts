@@ -20,8 +20,8 @@ type Actions = {
 const UNDO_MS = 15_000;
 const PREFIX = 'note-';
 const empty: Omit<Data, 'clips'> = { notes: [], sample: false };
-/** What somebody in the sample month told themselves on a better evening. */
-const sampleNote = (): Note => ({ id: 'sample', at: '2026-12-20T20:40:00', words: noteCopy[useStore.getState().profile.lang].sample, categoryId: 'food', from: 21, until: 29, shown: 0 });
+/** What somebody in the sample month told themselves on a better evening. It holds at any hour, so whoever tries the pretend food app at lunch sees it too. */
+const sampleNote = (): Note => ({ id: 'sample', at: '2026-12-20T20:40:00', words: noteCopy[useStore.getState().profile.lang].sample, categoryId: 'food', shown: 0 });
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 // Loaded only when there is a recording, so the web and the tests never need it.
 const files = () => import('expo-file-system');

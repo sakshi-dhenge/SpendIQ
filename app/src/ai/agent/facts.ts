@@ -21,6 +21,7 @@ import { insightWords } from '../../i18n/insights.ts';
 import { partName } from '../../i18n/screen.ts';
 import { wayWords } from '../../i18n/ways.ts';
 import { agentCopy } from '../../i18n/agent.ts';
+import { asksSave } from '../../services/asked.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import { namesIn, payeeOf, type ToolCtx } from './context.ts';
 
@@ -203,7 +204,7 @@ export function waysText(ctx: ToolCtx): string {
   const target = WANTS.test(ctx.heard) ? saidPrices(ctx.heard).find((x) => x >= 100) : undefined;
   return joined([
     f && f.free > 0 && `${rupees(f.free)} could go to savings today, because it is extra in the bank after everything that is due. That is once. The changes below keep money every month. Say both.`,
-    ways.length > 0 && `${rupees(waysTotal(ways))}: what they could keep each month with all of these: ${ways.map((w) => { const { title, why } = wayWords(w, lang); return `"${title}" ${rupees(w.saves)} (${why.replace(/[.।]$/, '')})`; }).join('; ')}. Say the sum, then every one of them as a row, with its name as it is written here: "a week" and "a month" belong to it.`,
+    ways.length > 0 && `${rupees(waysTotal(ways))}: what they could keep each month with all of these: ${ways.map((w) => { const { title, why } = wayWords(w, lang); return `"${title}" ${rupees(w.saves)} (${why.replace(/[.।]$/, '')})`; }).join('; ')}. ${asksSave(ctx.heard) ? 'They stand as rows under your words already, so write no list. Say the sum, then which one to start with and why, in two or three sentences.' : 'Say the sum, then every one of them as a row, with its name as it is written here: "a week" and "a month" belong to it.'}`,
     target !== undefined && targetText(target, ways, ctx),
     changes.length ? `What they choose themselves, the largest first: ${changes.map((x) => x.text).join('. ')}.` : 'No habit stands out that could simply shrink.',
     largeOnes(ctx),

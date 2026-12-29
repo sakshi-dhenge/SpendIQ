@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { memo, useMemo, type ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
@@ -109,6 +109,14 @@ function More({ a, said, lang, still, ledger, onChange }: { a: AskAnswer; said: 
   if (a.whatIf) return <WhatIfCard whatIf={a.whatIf} ledger={ledger} lang={lang} still={still} onChange={(whatIf, say) => onChange({ ...a, whatIf, headline: plainOf(say) }, say)} />;
   if (a.month) return <MonthCard month={a.month} lang={lang} still={still} />;
   if (a.plan) return a.plan.steps.length ? <PlanCard a={a} plan={a.plan} lang={lang} still={still} /> : null;
+  if (a.ways) return (
+    <Wide>
+      <Panel>
+        {a.ways.map((w, i) => <Row key={w.title} first={!i} title={w.title} note={w.why} right={<T w="s" style={COLUMN}>{rupees(w.saves)}</T>} onPress={() => router.push(w.to as Href)} />)}
+        <Row title={waysCopy[lang].choose} onPress={() => router.push('/ways')} />
+      </Panel>
+    </Wide>
+  );
   const lines = a.lines?.filter((x) => !said.includes(x)) ?? [];
   if (!lines.length && !a.open) return null;
   return (

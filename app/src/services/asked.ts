@@ -48,6 +48,10 @@ const TALK: [RegExp, Extract<AskRoute, { kind: 'talk' }>['about']][] = [
 /** "Bhai, kitna uda diya?" greets and asks, and the question is what matters. */
 const talkIn = (t: string) => { const about = TALK.find(([r]) => r.test(t))?.[1]; return about === 'hi' && (HOW_MUCH.test(t) || GONE.test(t)) ? undefined : about; };
 
+const WHERE_SAVE = /\bwhere (?:can|could|should|do) (?:i|we) save\b|\bspend less\b|\bkaha\w* bach\w*|(?:कहाँ|कहां) बच|कुठे वाचव/;
+/** They ask what to change, so the changes themselves belong on the screen. */
+export const asksSave = (heard: string) => { const t = spelled(heard); return talkIn(t.trim()) === 'save' || WHERE_SAVE.test(t); };
+
 /** Everything around the name of a thing in a question about money. What is left without these is what they mean. */
 const AROUND = new RegExp(`^(${[
   'how|much|many|what|whats|where|when|which|who|did|do|does|have|has|had|i|im|ive|we|my|me|our|the|a|an|this|that|it|its|is|was|were|are|be|been|on|at|to|for|from|in|of|with|by|all|total|altogether|so|far|just|only|please|tell|show|give|gave|spent|spend|spending|spends|expenses?|paid|pay|payments?|bought|buy|buying|cost|costs|went|gone|go|get|money|cash flow|rupees?|rs|inr|amount|left|up|out|about|and|also|compare|vs|versus|more|most|than|or|between|month|months|week|weeks|day|days|year|now|till|until|yet|you|can|should|save|saved|remaining|balance|budget|account|bank|using|via|through|orders?|ordering|today|morning|night|evening|really|actually|ever|even|ok|okay|hey|hi|bro|per|each|every|average|usually|low|high|less|big|biggest|largest|highest|expensive|costliest|single|purchase|thing|things|stuff|one|other|others|s',

@@ -34,7 +34,7 @@ const en = {
   now: (n: number) => `Besides that, ${rupees(n)} is extra in your bank and could go to savings today.`,
   home: (n: number) => `You could keep ${rupees(n)} a month`,
   homeNote: (first: string, more: number) => (more ? `${first}, and ${more} more` : first),
-  go: 'See the ways',
+  go: 'See the ways', choose: 'Choose one to start',
   start: { title: 'Which way to save should I start with?', note: 'Talk it over with Savvy' },
 };
 export type WaysCopy = typeof en;
@@ -62,7 +62,7 @@ const hi: WaysCopy = {
   now: (n) => `इसके अलावा बैंक में ${rupees(n)} अतिरिक्त हैं, जो आज ही बचत में जा सकते हैं।`,
   home: (n) => `महीने के ${rupees(n)} बच सकते हैं`,
   homeNote: (first, more) => (more ? `${first}, और ${more} तरीके` : first),
-  go: 'तरीके देखें',
+  go: 'तरीके देखें', choose: 'एक चुनकर शुरू करें',
   start: { title: 'बचत की शुरुआत किससे करूँ?', note: 'Savvy से बात करें' },
 };
 
@@ -89,7 +89,7 @@ const mrCopy: WaysCopy = {
   now: (n) => `याशिवाय बँकेत ${rupees(n)} जास्तीचे आहेत, ते आजच बचतीत जाऊ शकतात.`,
   home: (n) => `महिन्याला ${rupees(n)} वाचू शकतात`,
   homeNote: (first, more) => (more ? `${first}, आणि आणखी ${more}` : first),
-  go: 'मार्ग बघा',
+  go: 'मार्ग बघा', choose: 'एक निवडून सुरू करा',
   start: { title: 'बचतीची सुरुवात कशापासून करू?', note: 'Savvy शी बोला' },
 };
 

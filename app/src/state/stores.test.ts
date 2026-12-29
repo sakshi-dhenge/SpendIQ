@@ -361,15 +361,14 @@ test('remembered sums reflect a new payment, a changed budget, and a new day at 
   assert.equal(cumulative(s().categories, s().spends, nextMonth).at(-1), 0);
 });
 
-test('the sample month has a word somebody left for a late evening, and it goes with the sample', async () => {
+test('the sample month has a word somebody left for a food app, at any hour, and it goes with the sample', async () => {
   const { useNotes } = await import('./notes.ts');
   const { noteFor } = await import('../core/notes.ts');
   while (!useNotes.persist.hasHydrated()) await new Promise((r) => setTimeout(r, 1));
   s().leaveDemo();
   s().finishSetup(true);
   const { notes } = useNotes.getState();
-  assert.ok(noteFor(notes, 'food', new Date('2026-12-26T23:04:00')));
-  assert.equal(noteFor(notes, 'food', new Date('2026-12-26T13:00:00')), undefined);
+  for (const at of ['23:04', '13:00']) assert.ok(noteFor(notes, 'food', new Date(`2026-12-26T${at}:00`)), at);
   s().leaveDemo();
   s().finishSetup(false);
   assert.deepEqual(useNotes.getState().notes, []);

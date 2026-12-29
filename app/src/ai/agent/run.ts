@@ -11,6 +11,7 @@ import { agentCopy } from '../../i18n/agent.ts';
 import { leadingText, wordsFor } from '../../i18n/screen.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { coach } from '../../services/coach.ts';
+import { asksSave } from '../../services/asked.ts';
 import { numberWord, saidPrices, tokens } from '../../services/parse.ts';
 import { readScreen } from '../../services/screenRead.ts';
 import { useAbout } from '../../state/about.ts';
@@ -307,8 +308,8 @@ function linksOf(say: string, r: Round): Record<string, string> {
   }));
 }
 
-/** What must be on the screen whatever the model chose: a thing that was done, a plan to say yes to, and a bill to share. */
-const stays = (c: Card, heard: string) => c.is === 'done' || (c.is === 'look' && c.drawn.as === 'sum' && !!c.drawn.split) || (c.is === 'answer' && (!!c.a.plan || !!c.a.whatIf || !!c.a.open?.startsWith('/repeats?of=') || (!!c.a.month && asksPlan(heard))));
+/** What must be on the screen whatever the model chose: a thing that was done, a plan to say yes to, a bill to share, and the ways to save when that was the question. */
+const stays = (c: Card, heard: string) => c.is === 'done' || (c.is === 'look' && c.drawn.as === 'sum' && !!c.drawn.split) || (c.is === 'answer' && (!!c.a.plan || !!c.a.whatIf || !!c.a.open?.startsWith('/repeats?of=') || (!!c.a.month && asksPlan(heard)) || (!!c.a.ways && asksSave(heard))));
 /** Each card once. A sum already holds the money it was made from, in its working and under it, so that isn't shown again. */
 function unique(cards: Card[]): Card[] {
   const inside = cards.flatMap((c) => (c.is === 'look' && c.drawn.as === 'sum' && c.inside ? [c.inside] : []));

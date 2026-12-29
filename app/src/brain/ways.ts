@@ -107,6 +107,6 @@ export function waysAnswer(l: Ledger, now: Date, lang: Lang): AskAnswer | undefi
   const text = first ? firstWords(first, lang, now).text : [days > 0 && waysCopy[lang].sooner(l.goal.name, days), free >= LEAST_FREE && waysCopy[lang].now(free)].filter(Boolean).join(' ');
   return {
     headline: rupees(total), after: waysCopy[lang].keep, fraction: 0, tone: 'plain', text, open: '/ways',
-    lines: ways.map((w) => `${wayWords(w, lang).title}: ${rupees(w.saves)}`),
+    ways: ways.map((w) => ({ ...wayWords(w, lang), saves: w.saves, to: w.go })),
   };
 }
