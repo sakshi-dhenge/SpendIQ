@@ -2,17 +2,17 @@
 
 Spend smartly and stay on top of your budgets.
 
-SpendIQ is an app for Android and iPhone that shows what a purchase does to your month, before you pay. Say what you want to buy, in English, Hindi or Marathi, and see what it leaves, what it does to your goal, and what would make it fit. Its voice is called Savvy. It is built on Sarvam's models to hear, understand and speak, and your phone does every sum.
+SpendIQ is an app for Android and iPhone that shows what a purchase does to your month, before you pay. Say what you want to buy, in English, Hindi or Marathi, and see what it leaves, what it does to your goal, and what would make it fit. Its voice is called Chanakya. It is built on Sarvam's models to hear, understand and speak, and your phone does every sum.
 
 It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 **[Try it in your browser](https://sakshi-dhenge.github.io/SpendIQ/)**, with an invented sample month and nothing to install. The film comes before 30 December.
 
 1. Tap the food app on the first screen, and then "₹5,160" at its top.
-2. Look around the sample month, and ask Savvy "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?". She answers in the language and letters you use.
+2. Look around the sample month, and ask Chanakya "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?". She answers in the language and letters you use.
 3. Tap "How Sarvam does this" under an answer. This page has no server, so the phone answers alone. That line shows what each Sarvam model would do with your question.
 
-![Eight screens of SpendIQ: Home in the morning, the budget card over a food app, Savvy answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and what the AI sees](docs/look.webp)
+![Eight screens of SpendIQ: Home in the morning, the budget card over a food app, Chanakya answering how to save more, a what-if with five food orders left out, a dinner plan with two changes, the month as a story, the calendar, and what the AI sees](docs/look.webp)
 
 **Where it stands:** a working prototype with a sample month and invented people. Nothing has run on Sarvam's servers yet, because we have no key. Every AI path was tried with a stand-in model on a laptop. [The whole list is below](#where-it-stands).
 
@@ -42,7 +42,7 @@ Only our server calls Sarvam, and the key stays there. Each call below is writte
 | Sarvam product | What it does in SpendIQ | Our endpoint | If it fails, or there is no connection |
 |---|---|---|---|
 | Saaras v4, in `codemix` mode | Writes down what you say, in English, Hindi, Marathi or a mix of them. It works on a recording, and live while you speak. The names of your budgets and usual shops go with a recording, so they are spelt right | `/v1/hear`, `/v1/listen` | You type, and the phone's own reader answers |
-| `sarvam-105b`, with tools | It is Savvy. It chooses among seven tools, several at once, and writes the one sentence she says | `/v1/agent` | The phone's own reader answers, with the same sums |
+| `sarvam-105b`, with tools | It is Chanakya. It chooses among seven tools, several at once, and writes the one sentence she says | `/v1/agent` | The phone's own reader answers, with the same sums |
 | `sarvam-105b`, with a JSON schema | Reads "Biryani, paanch sau" into an item, a price and a budget. Reads one sentence about your goal, pay and bills in the first run. Sorts a shop's name that our rules can't place. | `/v1/purchase`, `/v1/answer`, `/v1/places` | The phone's own reader and rules, in all three languages |
 | `sarvam-105b`, with tools | Turns "Where are milk, eggs and bread cheapest?" into a basket to compare | `/v1/shop` | The phone reads the basket itself |
 | `sarvam-prism` | Chooses the budget for each row of a statement, and for a purchase when the budget is unclear, and says how sure it is. When it is not sure enough, the app asks you to check | inside `/v1/purchase` and `/v1/documents` | Our own guess, and the app asks you to check |
@@ -58,9 +58,9 @@ What is true today:
 
 [`server/README.md`](server/README.md) has every endpoint, its limits and the checks to run once there is a key.
 
-## How Savvy answers
+## How Chanakya answers
 
-Savvy is an agent. The model chooses tools, the phone runs them, and it goes round until the model calls `answer`.
+Chanakya is an agent. The model chooses tools, the phone runs them, and it goes round until the model calls `answer`.
 
 ```mermaid
 flowchart TD
@@ -199,7 +199,7 @@ In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_
 
 | Page | What is in it |
 |---|---|
-| [`docs/AGENT.md`](docs/AGENT.md) | How Savvy thinks: seven tools, one loop, and the rules |
+| [`docs/AGENT.md`](docs/AGENT.md) | How Chanakya thinks: seven tools, one loop, and the rules |
 | [`docs/DATA.md`](docs/DATA.md) | How a bank text becomes a payment, an insight and an answer, in five layers |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md) | What is read, kept and sent |
 | [`docs/FEATURES.md`](docs/FEATURES.md) | Everything the app does |

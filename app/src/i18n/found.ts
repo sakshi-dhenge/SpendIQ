@@ -7,9 +7,9 @@ import type { Insight } from '../brain/insights/types.ts';
 import { mr } from './words.ts';
 
 export const foundCopy = {
-  'en-IN': { noticed: 'Savvy noticed', options: 'Options', dismiss: 'Not useful', quiet: 'I’ll leave this subject out', payments: 'These payments' },
-  'hi-IN': { noticed: 'Savvy ने देखा', options: 'विकल्प', dismiss: 'यह काम का नहीं है', quiet: 'अब इस बारे में नहीं बताऊँगी', payments: 'ये पेमेंट' },
-  'mr-IN': { noticed: 'Savvy ला दिसलं', options: 'पर्याय', dismiss: 'हे उपयोगाचं नाही', quiet: 'यापुढे याबद्दल सांगणार नाही', payments: 'ही पेमेंट्स' },
+  'en-IN': { noticed: 'Chanakya noticed', options: 'Options', dismiss: 'Not useful', quiet: 'I’ll leave this subject out', payments: 'These payments' },
+  'hi-IN': { noticed: 'चाणक्य ने देखा', options: 'विकल्प', dismiss: 'यह काम का नहीं है', quiet: 'अब इस बारे में नहीं बताऊँगी', payments: 'ये पेमेंट' },
+  'mr-IN': { noticed: 'चाणक्यला दिसलं', options: 'पर्याय', dismiss: 'हे उपयोगाचं नाही', quiet: 'यापुढे याबद्दल सांगणार नाही', payments: 'ही पेमेंट्स' },
 };
 
 const kinds: Record<Lang, Record<Subject, string>> = {

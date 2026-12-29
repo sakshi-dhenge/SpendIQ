@@ -2,7 +2,9 @@ import { count, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 
 /** What the voice is called. She speaks as a warm young woman, with respect. The name stands only here. */
-export const VOICE_NAME = 'Savvy';
+export const VOICE_NAME = 'Chanakya';
+/** The same name as somebody says it in Hindi or Marathi. */
+export const VOICE_NAMES = [VOICE_NAME, 'चाणक्य'];
 
 /** What stands on the talk screen around an answer. The answers themselves are in `screen.ts`. */
 const en = {

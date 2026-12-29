@@ -14,7 +14,7 @@ money, and the light is time.
 
 The app is about two things, money left and time passing, and the look is drawn from those two alone. So it can't be mistaken
 for another app, and the number is still understood in a second. Every surface is the same page: what is learned on Home is read
-again in Savvy's answer, on the black card and in the phone's own alert.
+again in Chanakya's answer, on the black card and in the phone's own alert.
 
 ## The page
 
@@ -35,12 +35,12 @@ Dark is what is spent. Colour is the part that matters to the question on this p
 | A budget | Its limit, or what is spent once that is more | Spent within the limit | Amber is what is left when it is little. Red is what is past the limit, after the dark part stops at it. A budget that is fine has none |
 | Calendar | The day that is picked | `TODO(values)` | That day's payments, each in its budget's colour |
 | Goals | The target | None | Green is saved, lighter green (`c.plan`) what the plan brings by itself. The handle stands at the day they get there and slides |
-| Savvy's answer | The budget the question is about | Spent | The amount they asked about, then what is left |
+| Chanakya's answer | The budget the question is about | Spent | The amount they asked about, then what is left |
 | Over other apps | The budget of the shop that is open | Grey, within the limit | Green, amber or red, as the number beside it |
 
 - **One solid bar, everywhere.** Fine sticks are used in one place: while someone speaks, the line is their voice. Then it
   becomes the payments she reads, and then the answer. It is one object the whole time.
-- **A mark is a payment.** In Savvy and in the month's story each piece is a real payment, and the same pieces regroup when the
+- **A mark is a payment.** In Chanakya and in the month's story each piece is a real payment, and the same pieces regroup when the
   question changes. One sentence above a picture says what it means. If it needs a legend, keep the sentence and drop the picture.
 
 ## Two questions every screen must answer without help
@@ -69,7 +69,7 @@ Figtree, with Anek Devanagari for Hindi and Marathi. Seven sizes, all from `T`, 
 |---|---|---|
 | `tiny`, `small` | 12 / 16, 14 / 20 | Names under icons and dates on a line, then labels and the second line of a row |
 | `body` | 16 / 24 | Everything else |
-| `big` | 18 / 24 | The title of a group, and Savvy's first sentence |
+| `big` | 18 / 24 | The title of a group, and Chanakya's first sentence |
 | `h1`, `title` | 24 / 32, 32 / 40 | The name of a page with a back arrow, and of a main page |
 | `hero` | 48 / 56 | The one number of a page. `TODO(values)`: the new look sets it larger |
 
@@ -147,7 +147,7 @@ never move, "To do" holds two things at most and only the first has a filled but
 answer from the coach stays under the number. Home and the Calendar share the month, and one that is over asks for nothing:
 Home becomes what went, how it compares and what stood out (`PastMonth`).
 
-**Savvy** opens out of the microphone, as the first run does. An answer reads from top to bottom (`features/talk/`): their
+**Chanakya** opens out of the microphone, as the first run does. An answer reads from top to bottom (`features/talk/`): their
 question, her first sentence at `big`, which has to stand alone, the line or the picture `figure.ts` chooses, at most two short
 paragraphs of reason, what was done with Undo, one quiet line of where it came from, and two things to ask next at most. The
 newest question moves to the top. While she works, one line says what she is doing. She speaks aloud only when they spoke.

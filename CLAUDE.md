@@ -20,7 +20,7 @@ Judges look at whether it works, how deeply it uses Sarvam, usefulness, original
   alive because it is proactive, easy to talk to, and clearly built around this one person.
 - **For the look:** somebody who has seen every money app says "I haven't seen that before", and still understands the number
   in a second. Polished, premium and well thought out in every detail, in light and in dark, and one language on all four
-  surfaces: the app, Savvy, the card and banners over other apps, and the phone's own alert and widget.
+  surfaces: the app, Chanakya, the card and banners over other apps, and the phone's own alert and widget.
 - **For the hackathon:** we are here to win this track. Research deeply, rebuild a part from scratch when it deserves it,
   and keep polishing past good enough. A version that works stays ready at every step, because a demo beats a promise.
 

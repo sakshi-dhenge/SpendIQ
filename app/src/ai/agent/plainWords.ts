@@ -10,11 +10,11 @@ import { saidPrices } from '../../services/parse.ts';
 /** How people really say things, for the phone's own reader. The model is sent their words as they were. */
 
 /** "Can you set my food budget to 3,000?" is a request, and says the same without its manners. */
-const MANNERS = /^\s*(?:(?:hey|hi|ok(?:ay)?|so|well|look|listen|arre?|bhai|yaar|savvy|please)[\s,]+)*(?:can|could|will|would) you (?:(?:please|just|kindly|also|quickly) )*(?=\p{L})/iu;
+const MANNERS = /^\s*(?:(?:hey|hi|ok(?:ay)?|so|well|look|listen|arre?|bhai|yaar|chanakya|please)[\s,]+)*(?:can|could|will|would) you (?:(?:please|just|kindly|also|quickly) )*(?=\p{L})/iu;
 /** "It's nearly the end of the month, can you just tell me where it went?": the question begins after "tell me". */
 const LEAD_IN = /^[^?₹\d]{8,90}?[,.]\s*(?:can|could|will|would) you (?:(?:please|just|kindly|also) )*(?=tell me\b|show me\b)/i;
 /** "Arre bhai, kitna uda diya?" calls out first, and neither word is a shop or a greeting. */
-const CALLS = /^\s*(?:(?:arr+e+y?|aree+y?|are(?=,|!| (?:bhai|yaa?r|baba|suno)\b)|yaa?r|bhai|oye|hi+|hello|hey+|namaste|namaskar|good (?:morning|afternoon|evening)|savvy|अरे|यार|भाई|अहो|अगं|नमस्ते|नमस्कार|हेलो|हॅलो)[\s,!.]+)+(?=(?:\S+\s+){2,}\S)/iu;
+const CALLS = /^\s*(?:(?:arr+e+y?|aree+y?|are(?=,|!| (?:bhai|yaa?r|baba|suno)\b)|yaa?r|bhai|oye|hi+|hello|hey+|namaste|namaskar|good (?:morning|afternoon|evening)|chanakya|चाणक्य|अरे|यार|भाई|अहो|अगं|नमस्ते|नमस्कार|हेलो|हॅलो)[\s,!.]+)+(?=(?:\S+\s+){2,}\S)/iu;
 /** How people shorten words when they type. */
 const TYPED: Record<string, string> = { hw: 'how', wht: 'what', wat: 'what', whn: 'when', whr: 'where', u: 'you', ur: 'your', r: 'are', pls: 'please', plz: 'please', abt: 'about', amt: 'amount', bal: 'balance', sal: 'salary', mnth: 'month', mth: 'month', wk: 'week', yday: 'yesterday', tmrw: 'tomorrow', tdy: 'today', spnt: 'spent', cc: 'credit card', txn: 'transaction', txns: 'transactions', wud: 'would', shud: 'should', cud: 'could', thru: 'through', bcoz: 'because' };
 const SHORTENED = new RegExp(`(?<![\\p{L}\\p{M}\\d'’.])(?:${Object.keys(TYPED).join('|')})(?![\\p{L}\\p{M}\\d'’])`, 'giu');

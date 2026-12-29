@@ -30,7 +30,7 @@ export function useStoryOffer(back: number): Story | undefined {
 const UNDER = 96;
 
 /**
- * The row that opens a story. Home is often taller than the screen, so Savvy's wording is asked for only once the whole row
+ * The row that opens a story. Home is often taller than the screen, so Chanakya's wording is asked for only once the whole row
  * has really been on show for a moment, and then it is there by the time they tap.
  */
 export function StoryRow({ story, scroll, first = true }: { story: Story; /** How far the page under it has moved. */ scroll?: SharedValue<number>; first?: boolean }) {

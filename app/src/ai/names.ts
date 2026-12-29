@@ -7,7 +7,7 @@ import { financeWord, isThing, looseKind } from '../core/things.ts';
 import type { Spend } from '../core/types.ts';
 import { digits, pastIn, spelled } from '../core/when.ts';
 import { brandIn } from '../core/where.ts';
-import { VOICE_NAME } from '../i18n/talk.ts';
+import { VOICE_NAMES } from '../i18n/talk.ts';
 import { namesIn } from '../services/asked.ts';
 import { saysPaid } from '../services/paid.ts';
 import { guessCategory, numberWord, readAmount } from '../services/parse.ts';
@@ -190,7 +190,7 @@ export function maskWords(heard: string, spends: Spend[], names: Names, guess = 
     for (let i = from; i < from + n; i++) { taken[i] = true; if (i > from) { bits[at[i]] = ''; bits[at[i] - 1] = ''; } }
   };
   // "Hi" and the name of our own voice. "Gave 500 to" somebody of that name is about a person.
-  const isVoice = (i: number) => low(i) === spelled(VOICE_NAME) && !people.words.has(low(i)) && !/^(to|with)$/.test(low(i - 1)) && ![KO, NE, WITH, LINK].some((r) => r.test(low(i + 1)));
+  const isVoice = (i: number) => VOICE_NAMES.some((n) => low(i) === spelled(n)) && !people.words.has(low(i)) && !/^(to|with)$/.test(low(i - 1)) && ![KO, NE, WITH, LINK].some((r) => r.test(low(i + 1)));
   at.forEach((_, i) => { if (isTag(word(i)) || isVoice(i)) taken[i] = true; });
 
   // Whole names first, the longest ones before the shorter ones in them. A shop we name keeps its words: "Joshi Corner".

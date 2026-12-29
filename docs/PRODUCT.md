@@ -53,7 +53,7 @@ row before drawing a screen. A screen that can't fill it isn't ready to be drawn
 | A budget | "How is this one doing?" | What is left, or how far over | Its payments, and the months before |
 | Calendar | "What did that day cost?" | The day's amount | Another day by tap or slide, or a payment |
 | Goals | "When do I get there?" | What is saved, and the day | Slide to another day and see what it takes a month |
-| Savvy | Anything, said or typed | Her first sentence, which stands alone | One button, Undo, or the next question |
+| Chanakya | Anything, said or typed | Her first sentence, which stands alone | One button, Undo, or the next question |
 | Bank and cards | "What leaves next, and what is left after it?" | The account in front, with what it owes and by when | Swipe to another account |
 | Ways to save | "How can I save more?" | One figure for what they could keep a month | Start one change, or talk it over |
 | The month as a story | "What happened this month?" | One sentence at a time, over their own payments | One thing to try next month |
@@ -76,8 +76,8 @@ settled.
 - **A bargain as a reason to buy.** A lower price waits until they have decided to buy, or it fits their month.
 - **A question inside an alert.** In the seconds before paying, a nudge has to work for somebody who never taps it.
 - **Hindi and Marathi in alerts over other apps.** They are English in every language of the app.
-- **The name of a fund, share or policy.** Savvy says which kind fits and why.
-- **A second AI.** One Savvy, with one prompt, one switch and one page about privacy.
+- **The name of a fund, share or policy.** Chanakya says which kind fits and why.
+- **A second AI.** One Chanakya, with one prompt, one switch and one page about privacy.
 - **Reading bank messages in the app we share.** Google can block a sideloaded app that asks for it.
 - **A different look for each hour.** One light theme and one dark, the same all day.
 - **Rare cases.** The main paths are finished and smooth first.
@@ -90,7 +90,7 @@ Nobody's saving can be measured in a hackathon, so we check what leads to it.
 |---|---|
 | The moment before paying | On a real phone. Only that proves the capsule and the microphone, so say when you haven't used one |
 | Every sum, and every sentence about money | `npm run sim`: thirteen invented people live 90 days, and each sentence is held against the truth |
-| Savvy answers the question that was asked | `npm run judge` marks 24 questions, `npm run talk` runs whole conversations, and `alone.test.ts` keeps the questions strangers asked |
+| Chanakya answers the question that was asked | `npm run judge` marks 24 questions, `npm run talk` runs whole conversations, and `alone.test.ts` keeps the questions strangers asked |
 | Nothing private leaves | `canary.test.ts` sends an invented person, clinic, phone number and UPI ID through every call |
 | The look holds | `design.test.ts` and `look.test.ts`, then the check at the end of [DESIGN.md](DESIGN.md) |
 | A hard month | Each screen with an overspent month, an empty one, long Hindi and a small phone |

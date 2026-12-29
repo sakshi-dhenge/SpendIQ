@@ -35,7 +35,7 @@ const en = {
   home: (n: number) => `You could keep ${rupees(n)} a month`,
   homeNote: (first: string, more: number) => (more ? `${first}, and ${more} more` : first),
   go: 'See the ways', choose: 'Choose one to start',
-  start: { title: 'Which way to save should I start with?', note: 'Talk it over with Savvy' },
+  start: { title: 'Which way to save should I start with?', note: 'Talk it over with Chanakya' },
 };
 export type WaysCopy = typeof en;
 
@@ -63,7 +63,7 @@ const hi: WaysCopy = {
   home: (n) => `महीने के ${rupees(n)} बच सकते हैं`,
   homeNote: (first, more) => (more ? `${first}, और ${more} तरीके` : first),
   go: 'तरीके देखें', choose: 'एक चुनकर शुरू करें',
-  start: { title: 'बचत की शुरुआत किससे करूँ?', note: 'Savvy से बात करें' },
+  start: { title: 'बचत की शुरुआत किससे करूँ?', note: 'चाणक्य से बात करें' },
 };
 
 const mrCopy: WaysCopy = {
@@ -90,7 +90,7 @@ const mrCopy: WaysCopy = {
   home: (n) => `महिन्याला ${rupees(n)} वाचू शकतात`,
   homeNote: (first, more) => (more ? `${first}, आणि आणखी ${more}` : first),
   go: 'मार्ग बघा', choose: 'एक निवडून सुरू करा',
-  start: { title: 'बचतीची सुरुवात कशापासून करू?', note: 'Savvy शी बोला' },
+  start: { title: 'बचतीची सुरुवात कशापासून करू?', note: 'चाणक्यशी बोला' },
 };
 
 export const waysCopy: Record<Lang, WaysCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };

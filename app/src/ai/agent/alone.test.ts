@@ -71,7 +71,7 @@ const ROWS: [string[], RegExp][] = [
   [['What am I saving for again?', 'How much more do I need?', 'What if I put in another 2000 today?'], /₹11,250/],
   [['I want to go to Goa in March, help me save 15000 by then'], /₹15,000 would cover all of it/],
   // Who she is, and what she can’t do.
-  [['Hey Savvy, who am I talking to?'], /I’m Savvy/], [['What can I ask you without connecting my bank?'], /I’m Savvy/],
+  [['Hey Chanakya, who am I talking to?'], /I’m Chanakya/], [['What can I ask you without connecting my bank?'], /I’m Chanakya/],
   [['Are you seeing my real payments right now?'], /These payments are invented/], [['How do you know what I spent?'], /These payments are invented/],
   [['Can you check if my train to Mumbai is running late?'], /can’t look that up/], [['No, leave it as it is'], /Nothing was changed/],
   // Before they pay, a price with no verb asks what it would leave.

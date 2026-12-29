@@ -1,6 +1,6 @@
 # SpendIQ server
 
-The server transcribes recordings, runs the model behind Savvy and reads uploads. For a question the phone sends masked words,
+The server transcribes recordings, runs the model behind Chanakya and reads uploads. For a question the phone sends masked words,
 a summary of the month and what its own tools found, which can hold single payments, up to 40 for each look. These can include
 shops, dates and exact rupee amounts. The phone replaces personal names, health providers and unknown payees with tags. The recording itself
 goes to the transcription service before the phone can do this. The server keeps usage counters and a short-lived

@@ -203,7 +203,7 @@ const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
 const SUMS = /\b(half|double|twice|thrice|triple|percent|average)\b|%|आधा|आधे|दुगुन|दुगन|दोगुन|प्रतिशत|औसत|निम्म|दुप्पट|टक्के|सरासरी/i;
 const TAG = /(?:person|health|payee)_\d+/;
 /** Said in every language, and nobody's name. */
-const PLAIN = ['savvy', 'upi', 'emi', 'sip', 'ai'];
+const PLAIN = ['chanakya', 'upi', 'emi', 'sip', 'ai'];
 const MOST_WORDS = 28;
 const FEWEST_WORDS = 5;
 

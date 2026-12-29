@@ -184,7 +184,7 @@ test('what she begins with is decided on the phone, is said with no network, and
   const noticed = noticedNow(ctx)!;
   assert.match(noticed.title, /twice/i);
   const { turn } = await watch((on, s) => openWith(noticed, ctx, on, s));
-  assert.deepEqual([turn.from, turn.heard, turn.by, turn.cards.length], ['savvy', '', 'phone', 1]);
+  assert.deepEqual([turn.from, turn.heard, turn.by, turn.cards.length], ['agent', '', 'phone', 1]);
   assert.match(turn.say, /₹2,499/);
   assert.equal(server.asked.length, 0);
   assert.match(turn.say, /Paid twice.*₹2,499/);

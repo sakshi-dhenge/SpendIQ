@@ -6,7 +6,7 @@ import type { Tell } from '../../core/about.ts';
 import type { Brief, Out } from '../wire.ts';
 
 /**
- * Savvy as an agent. The model chooses tools, the phone runs them, and it goes round until the model calls `answer`.
+ * Chanakya as an agent. The model chooses tools, the phone runs them, and it goes round until the model calls `answer`.
  * What the model reads is in `Request` and `Result`. What the person sees is in `Turn` and `Card`. Nothing else is shared
  * between the server, the tools and the screen.
  */
@@ -94,7 +94,7 @@ export type Turn = {
   /** The card each amount in the words came from: "₹8,791" to "c1". */
   links?: Record<string, string>;
   by: 'phone' | 'ai';
-  from?: 'savvy';
+  from?: 'agent';
   how?: How;
 };
 /** Kept on this phone only. `at` is when it began. */

@@ -5,7 +5,7 @@ import type { Nudge } from './plan.ts';
 export type Opened = Pick<Nudge, 'about' | 'title' | 'body' | 'route'>;
 
 let last: Opened | undefined;
-/** Opens what a notification is about. One that Savvy should explain opens the chat, which reads its words from here. */
+/** Opens what a notification is about. One that Chanakya should explain opens the chat, which reads its words from here. */
 export function openNudge(n: Opened) {
   last = n;
   router.navigate(n.route as Href);

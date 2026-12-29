@@ -20,7 +20,7 @@ their own floors, and the others are under `more`. When the app gets better, rai
 
 Other days bring other faults, so a run with `SEED` can fail where the usual one passes. That is what it is for: read what broke.
 
-Two more commands talk to Savvy as these people. They need the server running, with a key or with the stand-in:
+Two more commands talk to Chanakya as these people. They need the server running, with a key or with the stand-in:
 
     npm run talk             # conversations with an answer we know, such as "split that with 3 friends"
     npm run judge            # new questions, scored by a second model on five marks

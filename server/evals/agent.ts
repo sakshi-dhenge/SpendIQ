@@ -94,7 +94,7 @@ const learning: Case[] = [
 ];
 const other: Case[] = [
   { q: 'Thanks', fixtures: [], direct: true, want: /welcome|glad|anytime|pleasure|course|here|happy/i },
-  { q: 'Hello Savvy', fixtures: [], direct: true, want: /hi|hello|hey|welcome/i },
+  { q: 'Hello Chanakya', fixtures: [], direct: true, want: /hi|hello|hey|welcome/i },
   { q: 'EMI on ₹40,000?', fixtures: [], direct: true, want: /rate|term|months/i },
   { q: 'What would a SIP grow to?', fixtures: [], direct: true, want: /\?/ },
   { q: 'Where can I buy milk and eggs cheapest?', fixtures: [['shops', { kind: 'groceries' }, 'Shops unavailable. No live offers.']], want: /couldn|can.t|unable|unavailable|no live|not available|could not|no price/i },
