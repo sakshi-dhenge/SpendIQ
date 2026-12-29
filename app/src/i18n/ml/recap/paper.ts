@@ -13,7 +13,7 @@ const span = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'ദിവ�
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (month) => `${month} വാർത്തകൾ`,
-  sections: { danger: 'നിങ്ങളുടെ ഡേഞ്ചർ സോൺ', loyal: 'പതിവിടം', leak: 'കാണാതെ പോയ ചെലവ്', veto: '“വേണ്ട” ട്രോഫി', goal: 'ലക്ഷ്യത്തിലേക്ക്', badge: 'മാസത്തിലെ ബാഡ്ജ്' },
+  sections: { danger: 'കൂടുതൽ ചെലവായ സമയം', loyal: 'വീണ്ടും വീണ്ടും പോയ ഇടം', leak: 'ചെറിയ പേയ്മെന്റുകൾ, ആകെ', veto: 'വേണ്ടെന്ന് വെച്ചത്', goal: 'നിങ്ങളുടെ ലക്ഷ്യം', badge: 'മാസത്തിലെ ബാഡ്ജ്' },
   edition: (soFar) => (soFar ? 'ഇതുവരെ' : 'മാസം മുഴുവൻ'),
   from: (d) => `${turned(longDate(d, ML)).replace(/ (\d+)$/, ' 1–$1')}, ${d.getFullYear()}`,
   on: (d) => `${dayName(d, ML)}, ${turned(longDate(d, ML))}, ${d.getFullYear()}`,
@@ -38,7 +38,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
   stopped: (name, n) => `${name} നിർത്തിയെന്ന് നിങ്ങൾ പറഞ്ഞു, ${rupees(n)}.`,
   packed: (goal, percent, isTrip) => `${goal}, ${percent}% ${isTrip ? 'റെഡി' : 'എത്തി'}`,
   of: (p) => `${rupees(p.target)}-ൽ ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `പ്ലാനിൽ നിന്ന് ${rupees(p.fromPlan)}, ${whole(`വേണ്ടെന്ന് വെച്ചതിൽ നിന്ന് ${rupees(p.fromSkips)}.`)}` : p.fromSkips ? 'എല്ലാം വേണ്ടെന്ന് വെച്ചതിൽ നിന്ന്.' : 'എല്ലാം പ്ലാനിൽ നിന്ന്.'),
+  sources: (p) => (p.added && p.fromSkips ? `നിങ്ങൾ ഇട്ടത് ${rupees(p.added)}, ${whole(`വേണ്ടെന്ന് വെച്ചതിൽ നിന്ന് ${rupees(p.fromSkips)}.`)}` : p.fromSkips ? 'എല്ലാം വേണ്ടെന്ന് വെച്ചതിൽ നിന്ന്.' : 'എല്ലാം നിങ്ങൾ ഇട്ടത്.'),
   began: (percent, x) => `${ofIt(x.month)} തുടക്കത്തിൽ ${percent}%`,
   winner: (x) => `${ofIt(x.month)} സമ്മാനം`,
   who: { slayer: 'സബ്സ്ക്രിപ്ഷന് വിട', midnight: 'പാതിരാ ഫുഡി', after8: 'രാത്രി 8 കഴിഞ്ഞുള്ള ഫുഡി', minimalist: 'മിതമായ ചെലവ്', sayer: '“വേണ്ട” എക്സ്പർട്ട്', tracker: 'കണക്കിൽ കിറുകൃത്യം' },

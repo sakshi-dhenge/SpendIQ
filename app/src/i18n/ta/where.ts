@@ -22,7 +22,7 @@ export const whereCopy: (typeof Copy)['en-IN'] = {
   sheet: { other: 'மற்றவை', none: 'பட்ஜெட் இல்லை', invest: 'முதலீடு', loan: 'லோன்', insurance: 'இன்சூரன்ஸ்', once: (to) => `இது மட்டும் இப்போது ${to} பட்ஜெட்டில்.`, earlier: (n) => `முன்பு இன்னும் ${n}`, split: 'மற்றவர்களோடு பிரிக்க', less: 'ஒருவரைக் குறைக்க', more: 'ஒருவரைச் சேர்க்க' },
   apartTitle: 'தனியாக வைத்தவை',
   apartNote: 'இந்த பேமெண்ட்களைச் செலவில் சேர்க்கவில்லை.',
-  apart: { invest: 'முதலீடு', loan: 'EMI, லோன்', insurance: 'இன்சூரன்ஸ்', subscription: 'வழக்கமான பேமெண்ட்' },
+  apart: { goal: 'இலக்குக்குக் கட்டியது', invest: 'முதலீடு', loan: 'EMI, லோன்', insurance: 'இன்சூரன்ஸ்', subscription: 'வழக்கமான பேமெண்ட்' },
   paidFor: { invest: (when) => `முதலீடு, ${when}`, loan: (when) => `EMI, லோனுக்குக் கட்டியது, ${when}`, insurance: (when) => `இன்சூரன்ஸுக்குக் கட்டியது, ${when}` },
   included: 'செலவுக் கணக்கில் உள்ளது',
   manage: 'அடுத்து வரும் பேமெண்ட் பார்க்க',

@@ -11,7 +11,7 @@ const whole = (words: string) => (words.length < 24 ? words.replaceAll(' ', '\u0
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (month) => month,
-  sections: { danger: 'మీ డేంజర్ జోన్', loyal: 'ఎక్కువసార్లు ఇక్కడే', leak: 'గమనించని ఖర్చు', veto: '“వద్దు” ట్రోఫీ', goal: 'గోల్ పురోగతి', badge: 'నెల బ్యాడ్జ్' },
+  sections: { danger: 'ఎక్కువ ఖర్చు అయిన సమయం', loyal: 'మళ్లీ మళ్లీ వెళ్లిన చోటు', leak: 'చిన్న పేమెంట్లు, అన్నీ కలిపి', veto: 'మీరు స్కిప్ చేసినవి', goal: 'మీ గోల్', badge: 'నెల బ్యాడ్జ్' },
   edition: (soFar) => (soFar ? 'ఇప్పటిదాకా' : 'నెల మొత్తం'),
   from: (d) => `1 నుంచి ${longDate(d, T)} ${d.getFullYear()}`,
   on: (d) => `${dayName(d, T)}, ${longDate(d, T)} ${d.getFullYear()}`,
@@ -42,7 +42,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
 
   packed: (goal, percent, isTrip) => `${goal}, ${percent}% ${isTrip ? 'రెడీ' : 'పూర్తి'}`,
   of: (p) => `${rupees(p.target)}లో ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `ప్లాన్ నుంచి ${rupees(p.fromPlan)}, ${whole(`వద్దన్నందుకు ${rupees(p.fromSkips)}.`)}` : p.fromSkips ? 'మొత్తం వద్దన్నందుకే.' : 'మొత్తం ప్లాన్ నుంచే.'),
+  sources: (p) => (p.added && p.fromSkips ? `మీరు వేసింది ${rupees(p.added)}, ${whole(`వద్దన్నందుకు ${rupees(p.fromSkips)}.`)}` : p.fromSkips ? 'మొత్తం వద్దన్నందుకే.' : 'మొత్తం మీరు వేసిందే.'),
   began: (percent, x) => `${x.month} మొదట్లో ${percent}%`,
 
   winner: (x) => `${x.month} బహుమతి`,

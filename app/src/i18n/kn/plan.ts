@@ -1,11 +1,11 @@
 import { rupees } from '../../core/format.ts';
 import type { planCopy as Copy } from '../plan.ts';
-import { alli, days, ge, ginta, inda, pays } from './ends.ts';
+import { alli, ge, ginta, inda, pays } from './ends.ts';
 
 const inside = (budget: string) => alli(budget).replace(/ಲ್ಲಿ$/, 'ಲ್ಲೇ');
 
 export const planCopy: (typeof Copy)['en-IN'] = {
-  fits: 'ಸರಿ, ಹೊಂದುತ್ತೆ.',
+  fits: (left, w, month) => (left ? `ಸರಿ, ಇದಾದ ಮೇಲೆ ${month ? `${alli(month)} ` : ''}${w.for} ${rupees(left)} ಉಳಿಯುತ್ತೆ.` : `ಸರಿ, ಆದರೆ ಇದರಿಂದ ${month ? alli(month) : 'ಈ ತಿಂಗಳ'} ${w.budget} ಪೂರ್ತಿ ಖಾಲಿ ಆಗುತ್ತೆ.`),
   room: (n) => (n === 1 ? 'ಸರಿ, ಒಂದು ಬದಲಾವಣೆ ಮಾಡಿದರೆ.' : `ಸರಿ, ${n} ಬದಲಾವಣೆ ಮಾಡಿದರೆ.`), roomFrom: (n, w) => `ಸರಿ, ${inda(w.budgetOf)} ${rupees(n)} ಬದಲಿಸಿದರೆ.`,
   tight: 'ಸರಿ, ಆದರೆ ತಿಂಗಳು ಟೈಟ್ ಆಗುತ್ತೆ.',
   waits: 'ಈ ತಿಂಗಳು ಆಗಲ್ಲ.',
@@ -41,11 +41,9 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   after: { why: 'ನೀವು ಮೊದಲೇ ಪ್ಲಾನ್ ಮಾಡಿದ್ರಿ', title: (item) => `${item ? ge(item) : 'ಅದಕ್ಕೆ'} ಎಷ್ಟಾಯ್ತು?`, body: (n) => `${rupees(n)} ತೆಗೆದಿಟ್ಟಿದ್ದೆ.`, same: (n) => rupees(n), less: 'ಬೇರೆ ಮೊತ್ತ', no: 'ಆಗಲಿಲ್ಲ', save: 'ಅಷ್ಟೇ', back: 'ಹಿಂದೆ' },
   kept: {
     today: 'ಇವತ್ತು', lastNight: 'ನಿನ್ನೆ ರಾತ್ರಿ', yesterday: 'ನಿನ್ನೆ', title: (n) => `${n} ಖರ್ಚಾಗಲಿಲ್ಲ.`,
-    goal: (name, date, d) => `${name} ಈಗ ${ge(date)}, ${days(d)} ಮೊದಲೇ.`,
     budget: (w, lastDay) => `ಅದು ಇನ್ನೂ ನಿಮ್ಮ ${inside(w?.budgetOf ?? 'ಬಜೆಟ್')} ಇದೆ${lastDay ? '' : ', ಮುಂದಿನ ದಿನಗಳಿಗೆ'}.`,
-    sent: (n, name) => `${rupees(n)} ${ge(name)} ಹೋಯ್ತು.`, rest: (n) => `${n} ಇನ್ನೂ ನಿಮ್ಮ ಬಜೆಟ್‌ನಲ್ಲಿದೆ.`,
+    sent: (n, name) => `${ge(name)} ${rupees(n)} ವರ್ಚುವಲ್ ವಾಲೆಟ್‌ನಲ್ಲಿದೆ.`, rest: (n) => `${n} ಇನ್ನೂ ನಿಮ್ಮ ಬಜೆಟ್‌ನಲ್ಲಿದೆ.`,
   },
-  saved: (n, goal) => `${rupees(n)} ${ge(goal)} ಹೋಯ್ತು`,
   moved: (n, from, to) => `${inda(from.budgetOf)} ${ge(to.budgetOf)} ${rupees(n)} ಬದಲಿಸಿದ್ದೀನಿ.`,
   movedText: (to, w, from, v) => `ಈಗ ${w.for} ${rupees(to)}, ${v.for} ${rupees(from)} ಇದೆ.`,
   cantMove: (n, w) => `${alli(w.budgetOf)} ಕೊಡೋಕೆ ${rupees(n)} ಮಾತ್ರ ಇದೆ.`,
@@ -70,7 +68,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
     most: (w, n) => `ಎಲ್ಲಕ್ಕಿಂತ ಜಾಸ್ತಿ ಮೀರಿದ್ದು ${w.budget}, ${rupees(n)}.`, covered: (n) => `ಬ್ಯಾಂಕ್‌ನಲ್ಲಿ ಸಾಕಷ್ಟು ಇದೆ: ಬಿಲ್‌ಗಳು ಹೋದ ಮೇಲೂ ${rupees(n)} ಹೆಚ್ಚುವರಿ ಇದೆ.`,
     of: (spent, limit) => `ಬಜೆಟ್ ${rupees(limit)}, ಖರ್ಚು ${rupees(spent)}.`, spare: (w, n) => `${alli(w.budgetOf)} ${rupees(n)} ಮಿಕ್ಕಿದೆ.`,
     easy: (till) => `ಇದು ${till} ಸಾಕಾಗಬೇಕು. ಯಾವ ಬಜೆಟೂ ಟೈಟ್ ಆಗಿಲ್ಲ.` },
-  savedNow: { after: 'ಈ ತಿಂಗಳು ಸ್ಕಿಪ್ ಮಾಡಿದ್ದರಿಂದ ಖರ್ಚಾಗಲಿಲ್ಲ', none: 'ಈ ತಿಂಗಳು ಇನ್ನೂ ಏನೂ ಸ್ಕಿಪ್ ಮಾಡಿಲ್ಲ.', text: (count, top, n) => (count === 1 ? `ಅದು ${top}, ${n}.` : `ಒಟ್ಟು ${count}. ಅದರಲ್ಲಿ ದೊಡ್ಡದು ${top}, ${n}.`), goal: (name, saved, target) => `${ge(name)} ${alli(rupees(target))} ${rupees(saved)}, ಲೆಕ್ಕದಲ್ಲಿ ಮಾತ್ರ.` },
+  savedNow: { after: 'ಈ ತಿಂಗಳು ಸ್ಕಿಪ್ ಮಾಡಿದ್ದರಿಂದ ಖರ್ಚಾಗಲಿಲ್ಲ', none: 'ಈ ತಿಂಗಳು ಇನ್ನೂ ಏನೂ ಸ್ಕಿಪ್ ಮಾಡಿಲ್ಲ.', text: (count, top, n) => (count === 1 ? `ಅದು ${top}, ${n}.` : `ಒಟ್ಟು ${count}. ಅದರಲ್ಲಿ ದೊಡ್ಡದು ${top}, ${n}.`), goal: (name, saved, target) => `${ge(name)} ${alli(rupees(target))} ${rupees(saved)}.` },
   biggest: { after: (w, when) => `${when} ${w ? `${w.on} ` : ''}ಎಲ್ಲಕ್ಕಿಂತ ದೊಡ್ಡ ಪೇಮೆಂಟ್`, regular: 'ರೆಗ್ಯುಲರ್ ಪೇಮೆಂಟ್‌ಗಳು ಇದರಲ್ಲಿ ಇಲ್ಲ.', monthly: (n, what) => `ಇದು ಪ್ರತಿ ತಿಂಗಳು ಹೋಗುತ್ತೆ. ಅದನ್ನು ಬಿಟ್ಟರೆ ದೊಡ್ಡದು ${n}: ${what}.` },
   price: { title: (item) => `${item} ಬೆಲೆ ಎಷ್ಟು?`, text: (n, w) => `ಈ ತಿಂಗಳು ${w.for} ${rupees(Math.max(0, n))} ಇದೆ. ಬೆಲೆ ಹೇಳಿ, ಕೊಂಡರೆ ಎಷ್ಟು ಉಳಿಯುತ್ತೆ ತೋರಿಸ್ತೀನಿ.` },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}ಖರ್ಚು`,

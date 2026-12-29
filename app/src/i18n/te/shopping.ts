@@ -10,7 +10,7 @@ export const productNames: (typeof Names)['en-IN'] = {
 export const packUnits: (typeof Units)['en-IN'] = { g: ['గ్రా', 'కిలో'], ml: ['మి.లీ', 'లీటర్'], pc: ['', ''] };
 
 export const shoppingCopy: (typeof Copy)['en-IN'] = {
-  idea: 'పాలు, గుడ్లు, బ్రెడ్ ఎక్కడ చవక?',
+  idea: '2,000 లోపు రన్నింగ్ షూస్ వెతకండి',
   list: (xs) => listed(xs),
   size: (s) => `సైజ్ ${s}`,
   sample: 'శాంపిల్ ధరలు',
@@ -50,7 +50,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   cannot: (item) => `${item} ధర ఇంకా చూడలేను.`,
   cannotNote: 'ప్రస్తుతానికి కిరాణా ధరలు పోల్చగలను.',
   unclear: 'ఏం వెతకాలి?',
-  unclearNote: '“పాలు, గుడ్లు, బ్రెడ్” లేదా “3,000 లోపు రన్నింగ్ షూస్” లాగా చెప్పండి.',
+  unclearNote: '“బియ్యం, 5 కిలోలు” లేదా “3,000 లోపు రన్నింగ్ షూస్” లాగా చెప్పండి.',
   failed: 'షాపులకి కనెక్ట్ కాలేకపోయాను.',
   failedNote: 'కాసేపు ఆగి మళ్లీ ప్రయత్నించండి.',
   again: 'మళ్లీ ప్రయత్నించండి',

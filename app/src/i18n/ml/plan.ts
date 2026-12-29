@@ -5,7 +5,7 @@ import { at, from as out, into, isIn, of, on, to as dative, turned } from './for
 const days1 = (days: number) => (days === 1 ? 'ഒരു ദിവസം' : `${days} ദിവസം`);
 
 export const planCopy: (typeof Copy)['en-IN'] = {
-  fits: 'അതെ, പറ്റും.',
+  fits: (left, w, month) => (left ? `പറ്റും, ഇതിന് ശേഷം ${month ? `${at(month)} ` : ''}${w.for} ${rupees(left)} ബാക്കിയുണ്ടാകും.` : `പറ്റും, പക്ഷേ ഇതോടെ ${month ? at(month) : 'ഈ മാസത്തെ'} ${w.budget} മുഴുവൻ തീരും.`),
   room: (n) => (n === 1 ? 'പറ്റും, ഒരു മാറ്റം വരുത്തിയാൽ.' : `പറ്റും, ${n} മാറ്റം വരുത്തിയാൽ.`), roomFrom: (n, w) => `പറ്റും, ${out(w.budget)} ${rupees(n)} എടുത്താൽ.`,
   tight: 'പറ്റും, പക്ഷേ മാസം ടൈറ്റാകും.',
   waits: 'ഈ മാസം പറ്റില്ല.',
@@ -41,11 +41,9 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   after: { why: 'ഇത് നിങ്ങൾ പ്ലാൻ ചെയ്തത്', title: (item) => (item ? `${dative(item)} എത്രയായി?` : 'എത്രയായി?'), body: (n) => `${rupees(n)} മാറ്റിവെച്ചിരുന്നു.`, same: (n) => rupees(n), less: 'വേറെ തുക', no: 'നടന്നില്ല', save: 'ഇത്രയായി', back: 'പിന്നോട്ട്' },
   kept: {
     today: 'ഇന്ന്', lastNight: 'ഇന്നലെ രാത്രി', yesterday: 'ഇന്നലെ', title: (n) => `${n} ചെലവായില്ല.`,
-    goal: (name, date, days) => `${name} ഇപ്പോൾ ${turned(date)}, ${days1(days)} നേരത്തെ.`,
     budget: (w, lastDay) => `അത് ഇപ്പോഴും ${w ? at(w.budget) : 'നിങ്ങളുടെ ബജറ്റിൽ'} ഉണ്ട്${lastDay ? '' : ', വരുന്ന ദിവസങ്ങൾക്കായി'}.`,
-    sent: (n, name) => `${rupees(n)} ${into(name)} പോയി.`, rest: (n) => `${n} ഇപ്പോഴും ബജറ്റിലുണ്ട്.`,
+    sent: (n, name) => `${dative(name)} ${rupees(n)} വെർച്വൽ വാലറ്റിലുണ്ട്.`, rest: (n) => `${n} ഇപ്പോഴും ബജറ്റിലുണ്ട്.`,
   },
-  saved: (n, goal) => `${rupees(n)} ${into(goal)} പോയി`,
   moved: (n, from, to) => `${out(from.budget)} ${into(to.budget)} ${rupees(n)} മാറ്റി.`,
   movedText: (to, w, from, v) => `ഇപ്പോൾ ${w.for} ${rupees(to)}, ${v.for} ${rupees(from)}.`,
   cantMove: (n, w) => `${at(w.budget)} തരാൻ ${rupees(n)} മാത്രമേയുള്ളൂ.`,
@@ -70,7 +68,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
     most: (w, n) => `ബജറ്റ് ഏറ്റവും കൂടുതൽ കടന്നത് ${w.name}, ${rupees(n)}.`, covered: (n) => `ബാങ്കിൽ ഇതിനുള്ള പണമുണ്ട്: ബില്ലുകൾ കഴിഞ്ഞും ${rupees(n)} അധികമുണ്ട്.`,
     of: (spent, limit) => `ചെലവ് ${rupees(spent)}, ബജറ്റ് ${rupees(limit)}.`, spare: (w, n) => `${at(w.budget)} ${rupees(n)} ബാക്കിയുണ്ട്.`,
     easy: (till) => `ഇത് ${till} തികയണം, ഒരു ബജറ്റും ടൈറ്റല്ല.` },
-  savedNow: { after: 'വേണ്ടെന്ന് വെച്ചതുകൊണ്ട് ഈ മാസം ചെലവാകാത്തത്', none: 'ഈ മാസം ഇതുവരെ ഒന്നും വേണ്ടെന്ന് വെച്ചിട്ടില്ല.', text: (count, top, n) => (count === 1 ? `അത് ${top}, ${n}.` : `${count} എണ്ണം. ഏറ്റവും വലുത് ${top}, ${n}.`), goal: (name, saved, target) => `${name}: ${rupees(target)}-ൽ ${rupees(saved)}, കണക്കിൽ മാത്രം.` },
+  savedNow: { after: 'വേണ്ടെന്ന് വെച്ചതുകൊണ്ട് ഈ മാസം ചെലവാകാത്തത്', none: 'ഈ മാസം ഇതുവരെ ഒന്നും വേണ്ടെന്ന് വെച്ചിട്ടില്ല.', text: (count, top, n) => (count === 1 ? `അത് ${top}, ${n}.` : `${count} എണ്ണം. ഏറ്റവും വലുത് ${top}, ${n}.`), goal: (name, saved, target) => `${name}: ${rupees(target)}-ൽ ${rupees(saved)}.` },
   biggest: { after: (w, when) => `${when} ${w ? `${w.on} ` : ''}കൊടുത്ത ഏറ്റവും വലിയ പേയ്മെന്റ്`, regular: 'പതിവ് പേയ്മെന്റുകൾ ഇതിൽ ഇല്ല.', monthly: (n, what) => `ഇത് എല്ലാ മാസവും പോകുന്നതാണ്. അതല്ലാതെ ഏറ്റവും വലുത് ${n}: ${what}.` },
   price: { title: (item) => `${of(item)} വില എത്ര?`, text: (n, w) => `ഈ മാസം ${w.for} ${rupees(Math.max(0, n))} ഉണ്ട്. വില പറയൂ, എത്ര ബാക്കിയാകുമെന്ന് കാണിക്കാം.` },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}ചെലവായത്`,

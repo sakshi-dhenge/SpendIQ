@@ -10,7 +10,7 @@ export const productNames: (typeof Names)['en-IN'] = {
 export const packUnits: (typeof Units)['en-IN'] = { g: ['ಗ್ರಾಂ', 'ಕೆಜಿ'], ml: ['ಮಿ.ಲೀ', 'ಲೀಟರ್'], pc: ['', ''] };
 
 export const shoppingCopy: (typeof Copy)['en-IN'] = {
-  idea: 'ಹಾಲು, ಮೊಟ್ಟೆ, ಬ್ರೆಡ್ ಎಲ್ಲಿ ಅಗ್ಗ?',
+  idea: '2,000 ಒಳಗೆ ರನ್ನಿಂಗ್ ಶೂಸ್ ಹುಡುಕಿ',
   list: (xs) => listed(xs),
   size: (s) => `ಸೈಜ್ ${s}`,
   sample: 'ಸ್ಯಾಂಪಲ್ ಬೆಲೆಗಳು',
@@ -50,7 +50,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   cannot: (item) => `${item} ಬೆಲೆ ಇನ್ನೂ ನೋಡೋಕಾಗಲ್ಲ.`,
   cannotNote: 'ಸದ್ಯಕ್ಕೆ ದಿನಸಿ ಬೆಲೆ ಹೋಲಿಸಬಲ್ಲೆ.',
   unclear: 'ಏನು ಹುಡುಕಬೇಕು?',
-  unclearNote: '“ಹಾಲು, ಮೊಟ್ಟೆ, ಬ್ರೆಡ್” ಅಥವಾ “3,000 ಒಳಗೆ ರನ್ನಿಂಗ್ ಶೂಸ್” ಅಂತ ಹೇಳಿ.',
+  unclearNote: '“ಅಕ್ಕಿ, 5 ಕೆಜಿ” ಅಥವಾ “3,000 ಒಳಗೆ ರನ್ನಿಂಗ್ ಶೂಸ್” ಅಂತ ಹೇಳಿ.',
   failed: 'ಅಂಗಡಿಗಳಿಗೆ ಕನೆಕ್ಟ್ ಆಗಲಿಲ್ಲ.',
   failedNote: 'ಸ್ವಲ್ಪ ಹೊತ್ತು ಬಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
   again: 'ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ',

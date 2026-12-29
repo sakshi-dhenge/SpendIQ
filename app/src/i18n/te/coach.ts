@@ -67,25 +67,11 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       order: 'ఆర్డర్ చేయబోతున్నాను',
       buy: 'ఏదైనా కొనాలి',
     },
-    reached: {
-      why: 'గోల్ పూర్తయింది',
-      title: (goal) => `${te(goal, 'కి')} మొత్తం సేవ్ అయింది`,
-      body: 'తర్వాత దేనికి సేవ్ చేయాలో ఎంచుకోండి.',
-      action: 'తర్వాతి గోల్ పెట్టండి',
-    },
     review: {
       why: 'కచ్చితంగా తెలీదు',
       title: (merchant) => `${merchant} ఏ బడ్జెట్‌లోకి వస్తుంది?`,
       body: (n, on) => `${dated(on)} ${rupees(n)}. ఒక్క ట్యాప్ చాలు, నేను గుర్తుంచుకుంటాను.`,
       action: 'ఎంచుకోండి',
-    },
-    sweep: {
-      why: 'కొత్త నెల',
-      title: (month, n) => `${te(month, 'లో')} ${rupees(n)} మిగిలింది.`,
-      body: (goal, date, d) => `దీన్ని ${te(goal, 'కి')} వేయాలా? అప్పుడు అది ${date} నాటికి, అంటే ${days(d)} ముందుగా పూర్తవుతుంది.`,
-      finishes: (goal, n) => `${te(goal, 'కి')} ఇంకా ${rupees(n)} చాలు. దీంతో పూర్తవుతుంది.`,
-      leave: 'వద్దు',
-      put: (n) => `${rupees(n)} వేయండి`,
     },
     same: {
       why: 'రెండుసార్లు లెక్కించానా?',
@@ -105,7 +91,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
     skipperWhy: (n, of) => `ఇప్పటిదాకా మీ ${of} స్కిప్‌లలో ${n}.`,
   },
   answers: {
-    goal: { after: (name) => `${te(name, 'కి')} ఇంకా కావాలి`, text: (saved, aMonth, date) => `ఇప్పటిదాకా ${rupees(saved)} సేవ్ అయింది. నెలకి ${rupees(aMonth)} వేస్తే ${date} నాటికి పూర్తవుతుంది.` },
+    goal: { after: (name) => `${te(name, 'కి')} ఇంకా కావాలి`, text: (saved, aMonth, date) => `${saved ? `ఇప్పటిదాకా ${rupees(saved)} సేవ్ అయింది.` : 'మీ వర్చువల్ వాలెట్‌లో ఇంకా ఏమీ లేదు.'} ${date ? `నెలకి ${rupees(aMonth)} వేస్తే ${date} నాటికి పూర్తవుతుంది.` : 'మామూలు నెలలో దీనికి ఏమీ మిగలదు, కాబట్టి తేదీ చెప్పలేను.'}` },
     category: {
       over: (w) => `${w.for} ఎక్కువైంది`,
       left: (w, till) => `${w.for} ఉంది, ${till}`,
@@ -136,7 +122,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       whoText: 'మీ పేమెంట్లని ఈ ఫోన్‌లోనే చదివి, ఏదైనా కొంటే ఈ నెల ఎంత మిగులుతుందో డబ్బు కట్టేముందే చూపిస్తాను.',
       save: (place) => `${te(place, 'తో')} మొదలుపెట్టండి.`,
       saveText: (place, total, count, each) => `ఈ నెల ${te(place, 'లో')} ${rupees(total)} ఖర్చయింది, ప్రతిసారీ సుమారు ${rupees(each)}. ${count} సార్లలో ఒకటి స్కిప్ చేస్తే ఆ డబ్బు మీ దగ్గరే ఉంటుంది.`,
-      sooner: (goal, d) => `దాంతో ${goal} ${days(d)} దగ్గరవుతుంది.`,
+      sooner: (goal, d) => `దీన్ని వర్చువల్ వాలెట్‌లో వేస్తే, ${goal} ${days(d)} దగ్గరవుతుంది.`,
       saveNone: 'మీకు అంతగా ఇష్టం లేనిది ఒకటి స్కిప్ చేయండి.', saveNoneText: 'కొనేముందు నాకు చెప్పండి, దాంతో ఈ నెల ఎంత మిగులుతుందో చూపిస్తాను.',
     },
     about: 'మీ గురించి నాకు గుర్తున్నవన్నీ ఇవే. దేన్నైనా మార్చొచ్చు, తీసేయొచ్చు.',

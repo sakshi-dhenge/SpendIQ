@@ -11,7 +11,7 @@ export const productNames: (typeof Names)['en-IN'] = {
 export const packUnits: (typeof Units)['en-IN'] = { g: ['ഗ്രാം', 'കിലോ'], ml: ['മില്ലി', 'ലിറ്റർ'], pc: ['', ''] };
 
 export const shoppingCopy: (typeof Copy)['en-IN'] = {
-  idea: 'പാൽ, മുട്ട, ബ്രെഡ് എവിടെയാണ് വില കുറവ്?',
+  idea: '2,000-ൽ താഴെ റണ്ണിങ് ഷൂസ് കണ്ടുപിടിക്കൂ',
   list: (xs) => xs.join(', '),
   size: (s) => `സൈസ് ${s}`,
   sample: 'സാമ്പിൾ വില',
@@ -51,7 +51,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   cannot: (item) => `${item} നോക്കാൻ ഇപ്പോൾ പറ്റില്ല.`,
   cannotNote: 'ഇപ്പോൾ ഗ്രോസറി വില താരതമ്യം ചെയ്യാം.',
   unclear: 'എന്താണ് നോക്കേണ്ടത്?',
-  unclearNote: '“പാൽ, മുട്ട, ബ്രെഡ്” എന്നോ “3,000-ൽ താഴെ റണ്ണിങ് ഷൂസ്” എന്നോ പറയൂ.',
+  unclearNote: '“അരി, 5 കിലോ” എന്നോ “3,000-ൽ താഴെ റണ്ണിങ് ഷൂസ്” എന്നോ പറയൂ.',
   failed: 'കടകളുമായി കണക്ട് ചെയ്യാൻ പറ്റിയില്ല.',
   failedNote: 'കുറച്ചു കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കൂ.',
   again: 'വീണ്ടും ശ്രമിക്കാം',

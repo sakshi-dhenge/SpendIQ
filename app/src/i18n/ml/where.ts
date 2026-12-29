@@ -23,7 +23,7 @@ export const whereCopy: (typeof Copy)['en-IN'] = {
   sheet: { other: 'മറ്റുള്ളവ', none: 'ബജറ്റ് ഇല്ല', invest: 'നിക്ഷേപം', loan: 'ലോൺ', insurance: 'ഇൻഷുറൻസ്', once: (to) => `ഇത് മാത്രം ഇപ്പോൾ ${to} ബജറ്റിൽ.`, earlier: (n) => `മുമ്പ് ${n} എണ്ണം കൂടി`, split: 'മറ്റുള്ളവരുമായി പങ്കിടാം', less: 'ഒരാളെ കുറയ്ക്കുക', more: 'ഒരാളെ കൂട്ടുക' },
   apartTitle: 'വേറെയായി വെച്ചവ',
   apartNote: 'ഈ പേയ്മെന്റുകൾ ചെലവിൽ കൂട്ടിയിട്ടില്ല.',
-  apart: { invest: 'നിക്ഷേപം', loan: 'EMI, ലോൺ', insurance: 'ഇൻഷുറൻസ്', subscription: 'പതിവ് പേയ്മെന്റുകൾ' },
+  apart: { goal: 'ലക്ഷ്യത്തിന് കൊടുത്തത്', invest: 'നിക്ഷേപം', loan: 'EMI, ലോൺ', insurance: 'ഇൻഷുറൻസ്', subscription: 'പതിവ് പേയ്മെന്റുകൾ' },
   paidFor: { invest: (when) => `നിക്ഷേപം, ${when}`, loan: (when) => `EMI-ക്കും ലോണിനും കൊടുത്തത്, ${when}`, insurance: (when) => `ഇൻഷുറൻസിന് കൊടുത്തത്, ${when}` },
   included: 'ചെലവിൽ കൂട്ടിയിട്ടുണ്ട്',
   manage: 'വരാനുള്ള പേയ്മെന്റുകൾ കാണാം',

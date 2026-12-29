@@ -13,7 +13,7 @@ const span = (from: number, to: number) => (from <= 0 ? (to >= 24 ? 'நாள�
 
 export const paperCopy: (typeof Copy)['en-IN'] = {
   paper: (month) => `${month} செய்திகள்`,
-  sections: { danger: 'உங்கள் டேஞ்சர் ஜோன்', loyal: 'அடிக்கடி சென்ற இடம்', leak: 'கண்ணில் படாத செலவு', veto: '“வேண்டாம்” கோப்பை', goal: 'இலக்கில் முன்னேற்றம்', badge: 'மாத பேட்ஜ்' },
+  sections: { danger: 'அதிகம் செலவான நேரம்', loyal: 'அடிக்கடி சென்ற இடம்', leak: 'சின்ன பேமெண்ட்கள், மொத்தமாக', veto: 'நீங்கள் தவிர்த்தவை', goal: 'உங்கள் இலக்கு', badge: 'மாத பேட்ஜ்' },
   edition: (soFar) => (soFar ? 'இதுவரை' : 'முழு மாதம்'),
   from: (d) => `1 முதல் ${longDate(d, TA)} ${d.getFullYear()} வரை`,
   on: (d) => `${dayName(d, TA)}, ${longDate(d, TA)} ${d.getFullYear()}`,
@@ -38,7 +38,7 @@ export const paperCopy: (typeof Copy)['en-IN'] = {
   stopped: (name, n) => `${name} நிறுத்தியதாகச் சொன்னீர்கள், ${rupees(n)}.`,
   packed: (goal, percent, isTrip) => `${goal}, ${percent}% ${isTrip ? 'தயார்' : 'சேர்ந்தது'}`,
   of: (p) => `${rupees(p.target)}-ல் ${rupees(p.saved)}`,
-  sources: (p) => (p.fromPlan && p.fromSkips ? `பிளானிலிருந்து ${rupees(p.fromPlan)}, ${whole(`வேண்டாம் என்றதால் ${rupees(p.fromSkips)}.`)}` : p.fromSkips ? 'எல்லாம் வேண்டாம் என்றதால் சேர்ந்தது.' : 'எல்லாம் பிளானிலிருந்து.'),
+  sources: (p) => (p.added && p.fromSkips ? `நீங்கள் சேர்த்தது ${rupees(p.added)}, ${whole(`வேண்டாம் என்றதால் ${rupees(p.fromSkips)}.`)}` : p.fromSkips ? 'எல்லாம் வேண்டாம் என்றதால் சேர்ந்தது.' : 'எல்லாம் நீங்கள் சேர்த்தது.'),
   began: (percent, x) => `${x.month} தொடக்கத்தில் ${percent}%`,
   winner: (x) => `${x.month} மாத விருது`,
   who: { slayer: 'சப்ஸ்கிரிப்ஷனுக்கு விடை', midnight: 'நள்ளிரவு ஃபுடி', after8: 'இரவு 8-க்குப் பின் ஃபுடி', minimalist: 'அளவோடு செலவு', sayer: '“வேண்டாம்” நிபுணர்', tracker: 'கணக்கில் பக்கா' },

@@ -1,6 +1,6 @@
 import { rupees } from '../../core/format.ts';
 import type { homeCopy as Copy } from '../home.ts';
-import { days, listed, many } from './ends.ts';
+import { listed } from './ends.ts';
 
 export const homeCopy: (typeof Copy)['en-IN'] = {
   parts: { morning: 'ఉదయం', day: 'మధ్యాహ్నం', evening: 'సాయంత్రం', night: 'రాత్రి' },
@@ -10,18 +10,17 @@ export const homeCopy: (typeof Copy)['en-IN'] = {
   more: (n) => `మరో ${n} చూడండి`, less: 'తక్కువ చూపించండి',
   known: {
     renews: (name) => `${name} రెన్యూ అవుతుంది`, every: { week: 'ప్రతి వారం', month: 'ప్రతి నెల', quarter: 'మూడు నెలలకోసారి', year: 'ఏడాదికోసారి' },
-    goal: (saved, early) => `${early > 0 ? `${days(early)} ముందుగా` : 'సరిగ్గా వెళ్తోంది'}, ${rupees(saved)} సేవ్ అయింది`,
-    goalWaits: 'ఈ నెల వీలు దొరికేదాకా ఆగొచ్చు',
-    skipped: (n, d) => `${many(n, 'ఖర్చు', 'ఖర్చులు')} స్కిప్ చేసినందుకు ${days(d)} ముందుగా`,
+    goal: (saved, target, by) => `${rupees(target)}లో ${rupees(saved)}${by ? `, ${by} నాటికి` : ''}`,
+    goalEmpty: 'వర్చువల్ వాలెట్‌లో ఇంకా ఏమీ లేదు',
+    goalPaused: 'ఆపి ఉంది',
   },
-  pill: { debit: 'క్యాన్సిల్ చేద్దాం', how: 'ఎలా ఆపాలి', learn: 'యాడ్ చేయండి', reached: 'ఎంచుకోండి', move: (n) => `${rupees(n)} మార్చండి`, put: (n) => `${rupees(n)} వేయండి`, yes: 'ఒకటే' },
+  pill: { debit: 'క్యాన్సిల్ చేద్దాం', how: 'ఎలా ఆపాలి', learn: 'యాడ్ చేయండి', move: (n) => `${rupees(n)} మార్చండి`, yes: 'ఒకటే' },
   guess: { title: 'మొదటి బడ్జెట్లు నా అంచనా మాత్రమే', note: 'మీరు మామూలుగా ఖర్చు చేసేంత పెట్టండి', action: 'పెట్టండి' },
   starting: (more) => `ఇది నా మొదటి అంచనా. దీన్ని ఈ బడ్జెట్లకి పంచాను. ${more ? `మరో ${rupees(more)} ఇంకా ఏ బడ్జెట్‌లోనూ లేదు. ` : ''}మార్చడానికి ఒకదాన్ని ట్యాప్ చేయండి.`,
   leftFor: (what) => `${what} మిగిలింది`,
   budgets: 'ఈ నెల ఒక్కో బడ్జెట్‌లో ఎంత మిగిలింది',
   budgetLeft: (n) => `ఈ నెల ${rupees(n)} మిగిలింది`,
   budgetOver: (n) => `ఈ నెల ${rupees(n)} ఎక్కువ`,
-  goalPlan: (saved, target) => `${rupees(target)}లో ${rupees(saved)}, లెక్కలో మాత్రమే`,
   goalDone: 'మొత్తం సేవ్ అయింది',
   hintSay: '31న ఫ్రెండ్స్‌తో డిన్నర్, 1200',
   thenShops: 'ఇప్పుడు ధరలు పోల్చండి',

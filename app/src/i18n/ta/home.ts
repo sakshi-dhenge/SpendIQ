@@ -1,5 +1,6 @@
 import type { homeCopy as Copy } from '../home.ts';
 import { rupees } from '../../core/format.ts';
+import { within } from './forms.ts';
 
 const listed = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')}, ${names.at(-1)}` : names[0]);
 
@@ -11,18 +12,17 @@ export const homeCopy: (typeof Copy)['en-IN'] = {
   more: (n) => `இன்னும் ${n} பார்க்க`, less: 'குறைவாகப் பார்க்க',
   known: {
     renews: (name) => `${name} ரின்யூ ஆகும்`, every: { week: 'வாரா வாரம்', month: 'மாதா மாதம்', quarter: 'மூன்று மாதத்துக்கு ஒருமுறை', year: 'வருடத்துக்கு ஒருமுறை' },
-    goal: (saved, early) => `${early > 0 ? `${early} நாள் முன்னதாக` : 'சரியாகப் போகிறது'}, ${rupees(saved)} சேர்ந்தது`,
-    goalWaits: 'இந்த மாதம் பணம் மீதியாகும் வரை காத்திருக்கலாம்',
-    skipped: (n, days) => `${n} முறை செலவைத் தவிர்த்ததால் ${days} நாள் முன்னதாக`,
+    goal: (saved, target, by) => `${rupees(target)}-ல் ${rupees(saved)}${by ? `, ${within(by)}` : ''}`,
+    goalEmpty: 'விர்ச்சுவல் வாலட்டில் இன்னும் எதுவும் இல்லை',
+    goalPaused: 'நிறுத்தி வைத்தது',
   },
-  pill: { debit: 'ரத்து செய்ய', how: 'நிறுத்துவது எப்படி', learn: 'சேர்க்க', reached: 'தேர்வு செய்ய', move: (n) => `${rupees(n)} மாற்ற`, put: (n) => `${rupees(n)} சேர்க்க`, yes: 'ஒன்றுதான்' },
+  pill: { debit: 'ரத்து செய்ய', how: 'நிறுத்துவது எப்படி', learn: 'சேர்க்க', move: (n) => `${rupees(n)} மாற்ற`, yes: 'ஒன்றுதான்' },
   guess: { title: 'நான் போட்ட பட்ஜெட் ஒரு கணிப்புதான்', note: 'வழக்கமாகச் செலவாகும் அளவை வைக்கலாம்', action: 'வைக்க' },
   starting: (more) => `முதலில் நான் கணித்த தொகையை இந்த பட்ஜெட்களுக்குப் பிரித்திருக்கிறேன். ${more ? `இன்னும் ${rupees(more)} எந்த பட்ஜெட்டிலும் இல்லை. ` : ''}மாற்ற, ஒன்றைத் தட்டுங்கள்.`,
   leftFor: (what) => `${what} மீதி`,
   budgets: 'இந்த மாதம் ஒவ்வொரு பட்ஜெட்டிலும் எவ்வளவு மீதி',
   budgetLeft: (n) => `இந்த மாதம் ${rupees(n)} மீதி`,
   budgetOver: (n) => `இந்த மாதம் ${rupees(n)} அதிகம்`,
-  goalPlan: (saved, target) => `${rupees(target)}-ல் ${rupees(saved)}, கணக்கில் மட்டும்`,
   goalDone: 'முழுவதும் சேர்ந்துவிட்டது',
   hintSay: '31 அன்று நண்பர்களோடு டின்னர், 1200',
   thenShops: 'இப்போது விலையை ஒப்பிடலாம்',

@@ -28,24 +28,24 @@ export const recapStoryCopy: Story = {
     const by = `${before} ${p.till}ರವರೆಗಿನ ಖರ್ಚಿ`;
     return { name: soFar ? `ನಿಮ್ಮ ${month}, ಇಲ್ಲಿಯವರೆಗೆ` : `ನಿಮ್ಮ ${month}`, title: rupees(p.total), line: lines(`${pays(p.count)}.`, p.before && (p.before.way === 'same' ? `ಹೆಚ್ಚುಕಡಿಮೆ ${soFar ? `${by}ನ` : na(before)}ಷ್ಟೇ.` : `${soFar ? `${by}ಗಿಂತ` : ginta(before)} ${p.before.percent}% ${p.before.way === 'less' ? 'ಕಡಿಮೆ' : 'ಜಾಸ್ತಿ'}.`)) };
   },
-  danger: (p) => ({ name: 'ನಿಮ್ಮ ಡೇಂಜರ್ ಝೋನ್', title: `${weekdayName(p.weekday, T)}ಗಳು${!p.from && p.to === 24 ? '' : `, ${span(p.from, p.to)}`}.`, line: `ಆಗ ${rupees(p.spent)} ಹೋಗಿದೆ, ಫುಡ್, ಶಾಪಿಂಗ್ ದುಡ್ಡಿನ ${p.percent}%.` }),
+  danger: (p) => ({ name: 'ಹೆಚ್ಚು ಖರ್ಚಾದ ಸಮಯ', title: `${weekdayName(p.weekday, T)}ಗಳು${!p.from && p.to === 24 ? '' : `, ${span(p.from, p.to)}`}.`, line: `ಆಗ ${rupees(p.spent)} ಹೋಗಿದೆ, ಫುಡ್, ಶಾಪಿಂಗ್ ದುಡ್ಡಿನ ${p.percent}%.` }),
   loyal(p) {
     const times = p.food ? `${p.visits} ಆರ್ಡರ್` : `${p.visits} ಸಲ`;
     const line = `ಒಟ್ಟು ${rupees(p.spent)},\nಪ್ರತಿ ಸಲ ಸುಮಾರು ${rupees(p.each)}.`;
-    return { name: 'ಹೆಚ್ಚು ಸಲ ಇಲ್ಲೇ', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}.`, line } : { title: `ಒಂದೇ ಅಂಗಡಿ, ${times}.`, line: `${p.shop}: ${line}` }) };
+    return { name: 'ಮತ್ತೆ ಮತ್ತೆ ಹೋದ ಜಾಗ', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}.`, line } : { title: `ಒಂದೇ ಅಂಗಡಿ, ${times}.`, line: `${p.shop}: ${line}` }) };
   },
-  leak: (p) => ({ name: 'ಗಮನಕ್ಕೆ ಬಾರದ ಖರ್ಚು', title: `ಸಣ್ಣ ಪೇಮೆಂಟ್‌ಗಳಲ್ಲಿ ${rupees(p.spent)}.`, line: `${rupees(p.under)} ಒಳಗಿನ ${pays(p.count)}.\nಟ್ರಾವೆಲ್ ಇದರಲ್ಲಿ ಇಲ್ಲ.` }),
+  leak: (p) => ({ name: 'ಸಣ್ಣ ಪೇಮೆಂಟ್‌ಗಳು, ಒಟ್ಟಾಗಿ', title: `ಸಣ್ಣ ಪೇಮೆಂಟ್‌ಗಳಲ್ಲಿ ${rupees(p.spent)}.`, line: `${rupees(p.under)} ಒಳಗಿನ ${pays(p.count)}.\nಟ್ರಾವೆಲ್ ಇದರಲ್ಲಿ ಇಲ್ಲ.` }),
   veto(p) {
     const most = biggest(p);
     const item = most && itemWords(T, most.item);
     const plans = p.cancelled.length;
-    return { name: '“ಬೇಡ” ಟ್ರೋಫಿ', title: `${skipAmount(T, p)} ಖರ್ಚಾಗಲಿಲ್ಲ.`, line: lines(`${p.count} ಸಲ ಬೇಡ ಅಂದ್ರಿ.`, plans ? `${plans} ಪ್ಲಾನ್ ಕ್ಯಾನ್ಸಲ್.` : most && item!.length <= 18 && `ದೊಡ್ಡದು: ${item}, ${skipAmount(T, most)}.`) };
+    return { name: 'ನೀವು ಸ್ಕಿಪ್ ಮಾಡಿದ್ದು', title: `${skipAmount(T, p)} ಖರ್ಚಾಗಲಿಲ್ಲ.`, line: lines(`${p.count} ಸಲ ಬೇಡ ಅಂದ್ರಿ.`, plans ? `${plans} ಪ್ಲಾನ್ ಕ್ಯಾನ್ಸಲ್.` : most && item!.length <= 18 && `ದೊಡ್ಡದು: ${item}, ${skipAmount(T, most)}.`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
     const moved = was === now ? now : `${inda(was)} ${ge(now)}`;
-    const from = lines(p.fromPlan > 0 && `ಪ್ಲಾನ್‌ನಿಂದ ${rupees(p.fromPlan)}${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `ಬೇಡ ಅಂದಿದ್ದರಿಂದ ${rupees(p.fromSkips)}.`);
-    return { name: 'ಗೋಲ್ ಪ್ರಗತಿ', counted: `${alli(rupees(p.target))} ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}.`, line: from } : { title: `${moved}.`, line: `${p.goal}.\n${from}` }) };
+    const from = lines(p.added > 0 && `ನೀವು ಹಾಕಿದ್ದು ${rupees(p.added)}${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `ಬೇಡ ಅಂದಿದ್ದರಿಂದ ${rupees(p.fromSkips)}.`);
+    return { name: 'ನಿಮ್ಮ ಗೋಲ್', counted: `${alli(rupees(p.target))} ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}.`, line: from } : { title: `${moved}.`, line: `${p.goal}.\n${from}` }) };
   },
   badge: (p, m) => ({ name: `ನಿಮ್ಮ ${m.month} ಬ್ಯಾಡ್ಜ್`, ...badge(p, m) }),
 };

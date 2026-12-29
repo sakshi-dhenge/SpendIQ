@@ -1,6 +1,6 @@
 import type { momentCopy as Copy } from '../moment.ts';
 import { rupees } from '../../core/format.ts';
-import { at, from as out, into, of, than, to } from './forms.ts';
+import { from as out, into, of, than, to } from './forms.ts';
 
 export const momentCopy: (typeof Copy)['en-IN'] = {
   daysToGo: (n) => (n === 1 ? 'അവസാന ദിവസം' : `ഇനി ${n} ദിവസം`),
@@ -31,9 +31,6 @@ export const momentCopy: (typeof Copy)['en-IN'] = {
   yourCall: 'ഇത് നേരത്തെ പ്ലാൻ ചെയ്തതാണ്, തീരുമാനം നിങ്ങളുടേതാണ്.',
   worthIt: 'ഇത് മുതലായെന്ന് നിങ്ങൾ പറഞ്ഞിട്ടുണ്ട്, തീരുമാനം നിങ്ങളുടേതാണ്.',
   closer: (g, { days, done, amount }) => done ? [`വേണ്ടെന്ന് വെച്ചാൽ ${to(g)} `, 'മുഴുവൻ തുകയും', ' ആകും.'] : days ? [`വേണ്ടെന്ന് വെച്ചാൽ ${g} `, `${days} ദിവസം നേരത്തെ`, ' എത്തും.'] : [`വേണ്ടെന്ന് വെച്ചാൽ ${into(g)} `, `${rupees(amount)} കൂടി`, ' ചേർക്കാം.'],
-  where: 'ഈ പണം എങ്ങോട്ട് പോകട്ടെ?',
-  sooner: (days, n) => (days ? `${days} ദിവസം നേരത്തെ.` : `${rupees(n)} കൂടി ചേരും.`),
-  stays: (n, w) => `${w.for} ${rupees(n)} ഉണ്ടാകും.`,
   setAside: 'ഇന്നത്തേക്ക് മാറ്റിവെച്ചത്',
   counted: 'ഇത് പ്ലാൻ ചെയ്തതാണ്, നേരത്തെ കണക്കിലുണ്ട്.',
   itsPlanned: (n) => `ഇത് പ്ലാൻ ചെയ്തതാണ്. ${rupees(n)} മാറ്റിവെച്ചിട്ടുണ്ട്.`,
@@ -48,9 +45,9 @@ export const momentCopy: (typeof Copy)['en-IN'] = {
   buyIt: 'വാങ്ങാം',
   goalHolds: (n, t) => `${rupees(t)}-ൽ ${rupees(n)}`,
   goalDone: (g) => `${g}: മുഴുവൻ തുകയും ആയി.`,
-  nearer: (n, g) => `${into(g)} ${rupees(n)} കൂടി ചേർന്നു.`,
-  kept: (n, w) => (w ? `${rupees(n)} ${at(w.budget)} തന്നെ ഉണ്ടാകും.` : `${rupees(n)} ചെലവായില്ല.`),
-  simulated: 'കണക്കിൽ മാത്രം. പണം കൈമാറിയിട്ടില്ല.',
+  kept: (n) => `${rupees(n)} ചെലവായില്ല.`,
+  staysOver: (n, was, w) => `${w.budget} ${rupees(was)} അല്ല, ${rupees(n)} മാത്രം കൂടുതൽ.`,
+  put: (n, g) => `${g} വാലറ്റിൽ ${rupees(n)} ഇടുക`,
   undo: 'തിരിച്ചെടുക്കുക',
   stay: 'ഇവിടെ തുടരുക',
   leaveApp: 'ആപ്പിൽ നിന്ന് ഇറങ്ങുക',

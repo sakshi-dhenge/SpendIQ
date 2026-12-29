@@ -9,7 +9,7 @@ export const productNames: (typeof Names)['en-IN'] = {
 export const packUnits: (typeof Units)['en-IN'] = { g: ['கிராம்', 'கிலோ'], ml: ['மிலி', 'லிட்டர்'], pc: ['', ''] };
 
 export const shoppingCopy: (typeof Copy)['en-IN'] = {
-  idea: 'பால், முட்டை, பிரெட் எங்கே விலை குறைவு?',
+  idea: '2,000-க்குக் கீழ் ரன்னிங் ஷூ தேடுங்கள்',
   list: (xs) => xs.join(', '),
   size: (s) => `சைஸ் ${s}`,
   sample: 'மாதிரி விலை',
@@ -49,7 +49,7 @@ export const shoppingCopy: (typeof Copy)['en-IN'] = {
   cannot: (item) => `${item} விலையை இன்னும் பார்க்க முடியாது.`,
   cannotNote: 'இப்போதைக்கு மளிகை விலைகளை ஒப்பிட முடியும்.',
   unclear: 'எதைத் தேடட்டும்?',
-  unclearNote: '“பால், முட்டை, பிரெட்” அல்லது “3,000-க்குக் கீழ் ரன்னிங் ஷூ” மாதிரி சொல்லுங்கள்.',
+  unclearNote: '“அரிசி, 5 கிலோ” அல்லது “3,000-க்குக் கீழ் ரன்னிங் ஷூ” மாதிரி சொல்லுங்கள்.',
   failed: 'கடைகளை அணுக முடியவில்லை.',
   failedNote: 'கொஞ்ச நேரம் கழித்து முயலுங்கள்.',
   again: 'மீண்டும் முயல',

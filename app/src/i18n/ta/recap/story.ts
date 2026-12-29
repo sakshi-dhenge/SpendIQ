@@ -18,22 +18,22 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
       line: lines(`${p.count} பேமெண்ட்.`, p.before && (p.before.way === 'same' ? `கிட்டத்தட்ட ${before} மாதம்${soFar ? ` ${p.till} வரை` : ''} ஆன அளவு.` : `${before} மாதம்${soFar ? ` ${p.till} வரை` : ''} ஆனதை விட ${p.before.percent}% ${p.before.way === 'less' ? 'குறைவு' : 'அதிகம்'}.`)),
     };
   },
-  danger: (p) => ({ name: 'உங்கள் டேஞ்சர் ஜோன்', title: `${weekdayName(p.weekday, TA)}${hours(p.from, p.to)}`, line: `அப்போது ${rupees(p.spent)} போனது, சாப்பாடு, ஷாப்பிங் செலவில் ${p.percent}%.` }),
+  danger: (p) => ({ name: 'அதிகம் செலவான நேரம்', title: `${weekdayName(p.weekday, TA)}${hours(p.from, p.to)}`, line: `அப்போது ${rupees(p.spent)} போனது, சாப்பாடு, ஷாப்பிங் செலவில் ${p.percent}%.` }),
   loyal(p) {
     const times = `${p.visits} ${p.food ? 'ஆர்டர்' : 'முறை'}`;
     const line = `மொத்தம் ${rupees(p.spent)},\nஒரு முறைக்குச் சுமார் ${rupees(p.each)}.`;
     return { name: 'அடிக்கடி சென்ற இடம்', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `ஒரே கடை, ${times}`, line: `${p.shop}: ${line}` }) };
   },
-  leak: (p) => ({ name: 'கண்ணில் படாத செலவு', title: `சின்ன பேமெண்ட்களில் ${rupees(p.spent)}`, line: `${rupees(p.under)}-க்குக் குறைவான ${p.count} பேமெண்ட்.\nபயணச் செலவு இதில் இல்லை.` }),
+  leak: (p) => ({ name: 'சின்ன பேமெண்ட்கள், மொத்தமாக', title: `சின்ன பேமெண்ட்களில் ${rupees(p.spent)}`, line: `${rupees(p.under)}-க்குக் குறைவான ${p.count} பேமெண்ட்.\nபயணச் செலவு இதில் இல்லை.` }),
   veto(p) {
     const most = biggest(p);
-    return { name: '“வேண்டாம்” கோப்பை', title: `${skipAmount(TA, p)} செலவாகவில்லை`, line: lines(`${p.count} முறை வேண்டாம் என்றீர்கள்.`, p.cancelled.length ? `${p.cancelled.length} பிளான் ரத்து.` : most && most.item.length <= 18 && `பெரியது ${itemWords(TA, most.item)}, ${skipAmount(TA, most)}.`) };
+    return { name: 'நீங்கள் தவிர்த்தவை', title: `${skipAmount(TA, p)} செலவாகவில்லை`, line: lines(`${p.count} முறை வேண்டாம் என்றீர்கள்.`, p.cancelled.length ? `${p.cancelled.length} பிளான் ரத்து.` : most && most.item.length <= 18 && `பெரியது ${itemWords(TA, most.item)}, ${skipAmount(TA, most)}.`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
-    const from = lines(p.fromPlan > 0 && `பிளானிலிருந்து ${rupees(p.fromPlan)}${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `தவிர்த்த செலவிலிருந்து ${rupees(p.fromSkips)}.`);
+    const from = lines(p.added > 0 && `நீங்கள் சேர்த்தது ${rupees(p.added)}${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `தவிர்த்த செலவிலிருந்து ${rupees(p.fromSkips)}.`);
     const moved = was === now ? now : `${was} → ${now}`;
-    return { name: 'இலக்கில் முன்னேற்றம்', counted: `${rupees(p.target)}-ல் ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: moved, line: `${p.goal}.\n${from}` }) };
+    return { name: 'உங்கள் இலக்கு', counted: `${rupees(p.target)}-ல் ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: moved, line: `${p.goal}.\n${from}` }) };
   },
   badge(p, { month, soFar }) {
     const { count: n, of } = p;

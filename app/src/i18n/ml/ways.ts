@@ -7,11 +7,10 @@ const THING: Partial<Record<string, string>> = { food_app: 'ഫുഡ് ഓർ�
 export const waysCopy: (typeof Copy)['en-IN'] = {
   title: 'സേവ് ചെയ്യാനുള്ള വഴികൾ',
   keep: 'മാസം ലാഭിക്കാവുന്നത്',
-  sooner: (goal, days) => `അങ്ങനെ ഓരോ മാസവും ${goal} ${days === 1 ? 'ഒരു ദിവസം' : `${days} ദിവസം`} നേരത്തെയാകും.`,
+  sooner: (goal, days) => `വെർച്വൽ വാലറ്റിൽ ഇട്ടാൽ, അങ്ങനെ ഓരോ മാസവും ${goal} ${days === 1 ? 'ഒരു ദിവസം' : `${days} ദിവസം`} നേരത്തെയാകും.`,
   then: 'പിന്നെ', also: 'ഇവയും നോക്കാം',
   less: (of, n, week) => `${week ? 'ആഴ്ചയിൽ' : 'മാസം'} ${n === 1 ? 'ഒരു' : 'രണ്ട്'} ${THING[of] ?? 'ചെലവ്'} കുറയ്ക്കാം`,
-  seen: (month, count, each) => `${at(month)} ${count} തവണ, ഓരോന്നും ഏകദേശം ${rupees(each)}`,
-  seenFees: (month, count, all, fees) => `${at(month)} ${count} തവണ, ${rupees(all)}. അതിൽ ഏകദേശം ${rupees(fees)} പ്ലാറ്റ്ഫോം ഫീസാണ്.`,
+  seen: (month, count, each) => `${at(month)} ${count} തവണ, സാധാരണ ഏകദേശം ${rupees(each)}`,
   card: (name, places, month, missed) => ({ title: `${places.length ? atAll(places) : 'ഓൺലൈനിൽ'} ${name} ഉപയോഗിക്കാം`, why: `${at(month)} ${rupees(missed)} വേറെ വഴിക്കാണ് കൊടുത്തത്.` }),
   cabs: (month, count, each, fare) => ({ title: 'രണ്ട് ക്യാബ് റൈഡിന് പകരം മെട്രോ', why: `${at(month)} ${count} തവണ, ഓരോന്നും ഏകദേശം ${rupees(each)}. മെട്രോയ്ക്ക് ഏകദേശം ${rupees(fare)}.` }),
   twice: (job, names, all, least) => ({ title: `ഒരു ${{ music: 'മ്യൂസിക്', video: 'സ്ട്രീമിങ്', storage: 'സ്റ്റോറേജ്', ai: 'AI' }[job]} പ്ലാൻ മതി`, why: `${names}, ആകെ മാസം ${rupees(all)}. ${least} നിർത്തിയാൽ ഇത്രയും ലാഭിക്കാം.` }),
@@ -23,7 +22,7 @@ export const waysCopy: (typeof Copy)['en-IN'] = {
   none: { title: 'ഇതുവരെ പ്രത്യേകിച്ച് ഒന്നും കണ്ടില്ല', note: 'മാസം മുന്നോട്ട് പോകുമ്പോൾ നിങ്ങളുടെ ഓർഡറും റൈഡും പ്ലാനും നോക്കാം.' },
   now: (n) => `അതുകൂടാതെ, ബാങ്കിൽ ${rupees(n)} അധികമുണ്ട്, അത് ഇന്നുതന്നെ സേവ് ചെയ്യാം.`,
   home: (n) => `മാസം ${rupees(n)} ലാഭിക്കാം`,
-  homeNote: (first, more) => (more ? `${first}, വേറെ ${more} കൂടി` : first),
+  homeNote: (first, more) => (more ? `${first}, +${more}` : first),
   go: 'വഴികൾ കാണാം', choose: 'തുടങ്ങാൻ ഒന്ന് തിരഞ്ഞെടുക്കൂ',
   start: { title: 'സേവ് ചെയ്യാൻ ഏത് വഴിയിൽ തുടങ്ങണം?', note: 'ചാണക്യയോട് സംസാരിച്ചു നോക്കാം' },
 };

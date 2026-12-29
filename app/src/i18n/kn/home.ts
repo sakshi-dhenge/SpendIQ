@@ -1,6 +1,6 @@
 import { rupees } from '../../core/format.ts';
 import type { homeCopy as Copy } from '../home.ts';
-import { alli, days, listed } from './ends.ts';
+import { alli, listed, ge } from './ends.ts';
 
 export const homeCopy: (typeof Copy)['en-IN'] = {
   parts: { morning: 'ಬೆಳಿಗ್ಗೆ', day: 'ಮಧ್ಯಾಹ್ನ', evening: 'ಸಂಜೆ', night: 'ರಾತ್ರಿ' },
@@ -10,18 +10,17 @@ export const homeCopy: (typeof Copy)['en-IN'] = {
   more: (n) => `ಇನ್ನೂ ${n} ನೋಡಿ`, less: 'ಕಡಿಮೆ ತೋರಿಸಿ',
   known: {
     renews: (name) => `${name} ರಿನ್ಯೂ ಆಗುತ್ತೆ`, every: { week: 'ಪ್ರತಿ ವಾರ', month: 'ಪ್ರತಿ ತಿಂಗಳು', quarter: 'ಮೂರು ತಿಂಗಳಿಗೊಮ್ಮೆ', year: 'ವರ್ಷಕ್ಕೊಮ್ಮೆ' },
-    goal: (saved, early) => `${early > 0 ? `${days(early)} ಮೊದಲೇ` : 'ಸರಿಯಾಗಿ ಸಾಗ್ತಿದೆ'}, ${rupees(saved)} ಸೇವ್ ಆಗಿದೆ`,
-    goalWaits: 'ಈ ತಿಂಗಳು ದುಡ್ಡು ಉಳಿಯೋವರೆಗೆ ಕಾಯಬಹುದು',
-    skipped: (n, d) => `${n} ಖರ್ಚು ಸ್ಕಿಪ್ ಮಾಡಿದ್ದಕ್ಕೆ ${days(d)} ಮೊದಲೇ`,
+    goal: (saved, target, by) => `${alli(rupees(target))} ${rupees(saved)}${by ? `, ${ge(by)}` : ''}`,
+    goalEmpty: 'ವರ್ಚುವಲ್ ವಾಲೆಟ್‌ನಲ್ಲಿ ಇನ್ನೂ ಏನೂ ಇಲ್ಲ',
+    goalPaused: 'ನಿಲ್ಲಿಸಿದೆ',
   },
-  pill: { debit: 'ಕ್ಯಾನ್ಸಲ್ ಮಾಡೋಣ', how: 'ನಿಲ್ಲಿಸೋದು ಹೇಗೆ', learn: 'ಸೇರಿಸಿ', reached: 'ಆರಿಸಿ', move: (n) => `${rupees(n)} ಹಾಕಿ`, put: (n) => `${rupees(n)} ಹಾಕಿ`, yes: 'ಒಂದೇ' },
+  pill: { debit: 'ಕ್ಯಾನ್ಸಲ್ ಮಾಡೋಣ', how: 'ನಿಲ್ಲಿಸೋದು ಹೇಗೆ', learn: 'ಸೇರಿಸಿ', move: (n) => `${rupees(n)} ಹಾಕಿ`, yes: 'ಒಂದೇ' },
   guess: { title: 'ಮೊದಲ ಬಜೆಟ್‌ಗಳು ನನ್ನ ಅಂದಾಜು ಅಷ್ಟೇ', note: 'ನೀವು ಸಾಮಾನ್ಯವಾಗಿ ಖರ್ಚು ಮಾಡೋಷ್ಟು ಇಡಿ', action: 'ಇಡಿ' },
   starting: (more) => `ಇದು ನನ್ನ ಮೊದಲ ಅಂದಾಜು. ಇದನ್ನು ಈ ಬಜೆಟ್‌ಗಳಿಗೆ ಹಂಚಿದ್ದೀನಿ. ${more ? `ಇನ್ನೂ ${rupees(more)} ಯಾವ ಬಜೆಟ್‌ನಲ್ಲೂ ಇಲ್ಲ. ` : ''}ಬದಲಾಯಿಸೋಕೆ ಒಂದನ್ನು ಟ್ಯಾಪ್ ಮಾಡಿ.`,
   leftFor: (what) => `${what} ಉಳಿದಿದೆ`,
   budgets: 'ಈ ತಿಂಗಳು ಪ್ರತಿ ಬಜೆಟ್‌ನಲ್ಲಿ ಎಷ್ಟು ಉಳಿದಿದೆ',
   budgetLeft: (n) => `ಈ ತಿಂಗಳು ${rupees(n)} ಉಳಿದಿದೆ`,
   budgetOver: (n) => `ಈ ತಿಂಗಳು ${rupees(n)} ಜಾಸ್ತಿ`,
-  goalPlan: (saved, target) => `${alli(rupees(target))} ${rupees(saved)}, ಲೆಕ್ಕದಲ್ಲಿ ಮಾತ್ರ`,
   goalDone: 'ಪೂರ್ತಿ ಸೇವ್ ಆಯ್ತು',
   hintSay: '31ಕ್ಕೆ ಫ್ರೆಂಡ್ಸ್ ಜೊತೆ ಡಿನ್ನರ್, 1200',
   thenShops: 'ಈಗ ಬೆಲೆ ಹೋಲಿಸಿ',

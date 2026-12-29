@@ -19,22 +19,22 @@ export const recapStoryCopy: (typeof Copy)['en-IN'] = {
       line: lines(`${p.count} പേയ്മെന്റ്.`, p.before && (p.before.way === 'same' ? `${then} ആയത് ഏതാണ്ട് ഇത്രതന്നെ.` : `${then} ആയതിനെക്കാൾ ${p.before.percent}% ${p.before.way === 'less' ? 'കുറവ്' : 'കൂടുതൽ'}.`)),
     };
   },
-  danger: (p) => ({ name: 'നിങ്ങളുടെ ഡേഞ്ചർ സോൺ', title: `${weekdayName(p.weekday, ML)}${hours(p.from, p.to)}`, line: `അപ്പോൾ ${rupees(p.spent)} പോയി, ഫുഡ്, ഷോപ്പിങ് ചെലവിന്റെ ${p.percent}%.` }),
+  danger: (p) => ({ name: 'കൂടുതൽ ചെലവായ സമയം', title: `${weekdayName(p.weekday, ML)}${hours(p.from, p.to)}`, line: `അപ്പോൾ ${rupees(p.spent)} പോയി, ഫുഡ്, ഷോപ്പിങ് ചെലവിന്റെ ${p.percent}%.` }),
   loyal(p) {
     const times = `${p.visits} ${p.food ? 'ഓർഡർ' : 'തവണ'}`;
     const line = `ആകെ ${rupees(p.spent)},\nഓരോ തവണയും ഏകദേശം ${rupees(p.each)}.`;
-    return { name: 'പതിവിടം', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `ഒരേ കട, ${times}`, line: `${p.shop}: ${line}` }) };
+    return { name: 'വീണ്ടും വീണ്ടും പോയ ഇടം', ...(isShort(p.shop) ? { title: `${p.shop}, ${times}`, line } : { title: `ഒരേ കട, ${times}`, line: `${p.shop}: ${line}` }) };
   },
-  leak: (p) => ({ name: 'കാണാതെ പോയ ചെലവ്', title: `ചെറിയ പേയ്മെന്റുകളിൽ ${rupees(p.spent)}`, line: `${rupees(p.under)}-ൽ താഴെയുള്ള ${p.count} പേയ്മെന്റ്.\nയാത്രാച്ചെലവ് ഇതിൽ കൂട്ടിയിട്ടില്ല.` }),
+  leak: (p) => ({ name: 'ചെറിയ പേയ്മെന്റുകൾ, ആകെ', title: `ചെറിയ പേയ്മെന്റുകളിൽ ${rupees(p.spent)}`, line: `${rupees(p.under)}-ൽ താഴെയുള്ള ${p.count} പേയ്മെന്റ്.\nയാത്രാച്ചെലവ് ഇതിൽ കൂട്ടിയിട്ടില്ല.` }),
   veto(p) {
     const most = biggest(p);
-    return { name: '“വേണ്ട” ട്രോഫി', title: `${skipAmount(ML, p)} ചെലവായില്ല`, line: lines(`${p.count} തവണ വേണ്ടെന്ന് പറഞ്ഞു.`, p.cancelled.length ? `${p.cancelled.length} പ്ലാൻ ക്യാൻസൽ ചെയ്തു.` : most && most.item.length <= 18 && `ഏറ്റവും വലുത് ${itemWords(ML, most.item)}, ${skipAmount(ML, most)}.`) };
+    return { name: 'വേണ്ടെന്ന് വെച്ചത്', title: `${skipAmount(ML, p)} ചെലവായില്ല`, line: lines(`${p.count} തവണ വേണ്ടെന്ന് പറഞ്ഞു.`, p.cancelled.length ? `${p.cancelled.length} പ്ലാൻ ക്യാൻസൽ ചെയ്തു.` : most && most.item.length <= 18 && `ഏറ്റവും വലുത് ${itemWords(ML, most.item)}, ${skipAmount(ML, most)}.`) };
   },
   goal(p) {
     const [was, now] = [part(p.was), part(p.now)];
-    const from = lines(p.fromPlan > 0 && `പ്ലാനിൽ നിന്ന് ${rupees(p.fromPlan)}${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `വേണ്ടെന്ന് വെച്ചതിൽ നിന്ന് ${rupees(p.fromSkips)}.`);
+    const from = lines(p.added > 0 && `നിങ്ങൾ ഇട്ടത് ${rupees(p.added)}${p.fromSkips > 0 ? ',' : '.'}`, p.fromSkips > 0 && `വേണ്ടെന്ന് വെച്ചതിൽ നിന്ന് ${rupees(p.fromSkips)}.`);
     const moved = was === now ? now : `${was} → ${now}`;
-    return { name: 'ലക്ഷ്യത്തിലേക്ക്', counted: `${rupees(p.target)}-ൽ ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: moved, line: `${p.goal}.\n${from}` }) };
+    return { name: 'നിങ്ങളുടെ ലക്ഷ്യം', counted: `${rupees(p.target)}-ൽ ${rupees(p.saved)}`, ...(isShort(p.goal) ? { title: `${p.goal}: ${moved}`, line: from } : { title: moved, line: `${p.goal}.\n${from}` }) };
   },
   badge(p, { month, soFar }) {
     const { count: n, of } = p;

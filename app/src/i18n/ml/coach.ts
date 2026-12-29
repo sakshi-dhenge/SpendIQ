@@ -69,25 +69,11 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       order: 'ഓർഡർ ചെയ്യാൻ പോകുന്നു',
       buy: 'ഒരു സാധനം വാങ്ങണം',
     },
-    reached: {
-      why: 'ലക്ഷ്യത്തിലെത്തി',
-      title: (goal) => `${goal}: മുഴുവൻ തുകയും ആയി`,
-      body: 'അടുത്തതായി എന്തിന് സേവ് ചെയ്യണമെന്ന് തിരഞ്ഞെടുക്കൂ.',
-      action: 'അടുത്ത ലക്ഷ്യം',
-    },
     review: {
       why: 'എനിക്ക് ഉറപ്പില്ലായിരുന്നു',
       title: (merchant) => `${merchant} ഏത് ബജറ്റിലാണ്?`,
       body: (n, when) => `${rupees(n)}, ${turned(when)}. ഒരു തവണ ടാപ്പ് ചെയ്താൽ മതി, ഞാൻ ഓർത്തുവെക്കാം.`,
       action: 'ബജറ്റിൽ ചേർക്കുക',
-    },
-    sweep: {
-      why: 'പുതിയ മാസം',
-      title: (month, n) => `${at(month)} ${rupees(n)} ബാക്കിയായി.`,
-      body: (goal, date, days) => `ഇത് ${into(goal)} ഇടട്ടെ? എന്നാൽ ${on(date)}, ${days1(days)} നേരത്തെ എത്താം.`,
-      finishes: (goal, n) => `${to(goal)} ഇനി ${rupees(n)} മാത്രം മതി. ഇതോടെ അത് തീരും.`,
-      leave: 'വേണ്ട',
-      put: (n) => `${rupees(n)} ഇടുക`,
     },
     same: {
       why: 'രണ്ടു തവണ കൂട്ടിയോ?',
@@ -107,7 +93,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
     skipperWhy: (n, of) => `ഇതുവരെ വേണ്ടെന്ന് വെച്ച ${of} എണ്ണത്തിൽ ${n}.`,
   },
   answers: {
-    goal: { after: (name) => `${to(name)} ഇനി വേണ്ടത്`, text: (saved, aMonth, date) => `ഇതുവരെ ${rupees(saved)} സേവ് ആയി. മാസം ${rupees(aMonth)} വെച്ചാൽ ${on(date)} എത്താം.` },
+    goal: { after: (name) => `${to(name)} ഇനി വേണ്ടത്`, text: (saved, aMonth, date) => `${saved ? `ഇതുവരെ ${rupees(saved)} സേവ് ആയി.` : 'നിങ്ങളുടെ വെർച്വൽ വാലറ്റിൽ ഇതുവരെ ഒന്നുമില്ല.'} ${date ? `മാസം ${rupees(aMonth)} വെച്ചാൽ ${on(date)} എത്താം.` : 'സാധാരണ മാസം ഇതിന് ഒന്നും ബാക്കിയാകാറില്ല, അതുകൊണ്ട് തീയതി പറയാൻ പറ്റില്ല.'}` },
     category: {
       over: (w) => `കൂടുതൽ, ${w.for}`,
       left: (w, till) => `${w.for} ബാക്കി, ${till}`,
@@ -138,7 +124,7 @@ export const coachCopy: (typeof Copy)['en-IN'] = {
       whoText: 'ഞാൻ നിങ്ങളുടെ പേയ്മെന്റുകൾ ഈ ഫോണിൽ വായിച്ച്, എന്തെങ്കിലും വാങ്ങിയാൽ ഈ മാസം എത്ര ബാക്കിയാകുമെന്ന് പണം കൊടുക്കും മുമ്പേ കാണിക്കുന്നു.',
       save: (place) => `${at(place)} നിന്ന് തുടങ്ങാം.`,
       saveText: (place, total, count, each) => `ഈ മാസം ${at(place)} ${rupees(total)} ചെലവായി, ഓരോ തവണയും ഏകദേശം ${rupees(each)}. ${count} തവണയിൽ ഒന്ന് വേണ്ടെന്ന് വെച്ചാൽ ആ പണം ചെലവാകില്ല.`,
-      sooner: (goal, days) => `അതുകൊണ്ട് ${goal} ${days1(days)} നേരത്തെ എത്തും.`,
+      sooner: (goal, days) => `ഇത് വെർച്വൽ വാലറ്റിൽ ഇട്ടാൽ, ${goal} ${days1(days)} നേരത്തെ എത്തും.`,
       saveNone: 'അത്ര ആവശ്യമില്ലാത്ത ഒന്ന് വേണ്ടെന്ന് വെക്കാം.', saveNoneText: 'വാങ്ങും മുമ്പ് പറയൂ, ഈ മാസം എത്ര ബാക്കിയാകുമെന്ന് കാണിക്കാം.',
     },
     about: 'നിങ്ങളെക്കുറിച്ച് എനിക്ക് ഓർമ്മയുള്ളതെല്ലാം ഇവിടെയുണ്ട്. ഏതും മാറ്റാം, നീക്കാം.',

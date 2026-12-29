@@ -7,5 +7,5 @@ export const widgetCopy: (typeof Copy)['en-IN'] = {
   over: 'ఈ నెల ఎక్కువ',
   plan: (item) => `ఈరోజు ${te(item, 'కి')}`, counted: 'ముందే బడ్జెట్‌లో ఉంది',
   kept: (n) => `${n} ఖర్చు కాలేదు`, saved: 'ఖర్చు కాలేదు', stays: 'ఇంకా మీ బడ్జెట్‌లోనే ఉంది',
-  sooner: (goal, n) => (n ? `${goal} ${days(n)} ముందుగా` : `${goal} ఇంకాస్త దగ్గరైంది`),
+  sooner: (goal, n) => (n ? `వేశారు, ${goal} ${days(n)} ముందుగా` : `${goal} వాలెట్‌లో ఉంది`),
 };

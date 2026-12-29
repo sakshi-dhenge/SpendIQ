@@ -3,7 +3,7 @@ import { rupees } from '../../core/format.ts';
 import { to } from './forms.ts';
 
 export const planCopy: (typeof Copy)['en-IN'] = {
-  fits: 'ஆமாம், முடியும்.',
+  fits: (left, w, month) => (left ? `முடியும், இதற்குப் பிறகு ${month ? `${month} மாதம் ` : ''}${w.for} ${rupees(left)} மீதி இருக்கும்.` : `முடியும், ஆனால் ${month ? `${month} மாத` : 'இந்த மாத'} ${w.budget} முழுவதும் தீர்ந்துவிடும்.`),
   room: (n) => (n === 1 ? 'முடியும், ஒரு மாற்றம் செய்தால்.' : `முடியும், ${n} மாற்றம் செய்தால்.`), roomFrom: (n, w) => `முடியும், ${w.budgetOf}டிலிருந்து ${rupees(n)} எடுத்தால்.`,
   tight: 'முடியும், ஆனால் மாதம் டைட்டாக இருக்கும்.',
   waits: 'இந்த மாதம் முடியாது.',
@@ -39,11 +39,9 @@ export const planCopy: (typeof Copy)['en-IN'] = {
   after: { why: 'இது நீங்கள் பிளான் செய்தது', title: (item) => (item ? `${item}: எவ்வளவு ஆனது?` : 'எவ்வளவு ஆனது?'), body: (n) => `${rupees(n)} ஒதுக்கி வைத்திருந்தேன்.`, same: (n) => rupees(n), less: 'வேறு தொகை', no: 'நடக்கவில்லை', save: 'இதுதான்', back: 'பின்செல்ல' },
   kept: {
     today: 'இன்று', lastNight: 'நேற்று இரவு', yesterday: 'நேற்று', title: (n) => `${n} செலவாகவில்லை.`,
-    goal: (name, date, days) => `${name} இப்போது ${date}, ${days === 1 ? 'ஒரு நாள்' : `${days} நாள்`} முன்னதாக.`,
     budget: (w, lastDay) => `அது இன்னும் ${w ? w.budgetOf : 'உங்கள் பட்ஜெட்'}டில் உள்ளது${lastDay ? '' : ', வரும் நாட்களுக்கு'}.`,
-    sent: (n, name) => `${rupees(n)} ${name} இலக்குக்குப் போனது.`, rest: (n) => `${n} இன்னும் பட்ஜெட்டில் உள்ளது.`,
+    sent: (n, name) => `${name} இலக்குக்கு ${rupees(n)} விர்ச்சுவல் வாலட்டில் உள்ளது.`, rest: (n) => `${n} இன்னும் பட்ஜெட்டில் உள்ளது.`,
   },
-  saved: (n, goal) => `${rupees(n)} ${goal} இலக்குக்குப் போனது`,
   moved: (n, from, to) => `${from.budgetOf}டிலிருந்து ${to.budgetOf}டுக்கு ${rupees(n)} மாற்றிவிட்டேன்.`,
   movedText: (to, w, from, v) => `இப்போது ${w.for} ${rupees(to)}, ${v.for} ${rupees(from)}.`,
   cantMove: (n, w) => `${w.budgetOf}டில் கொடுக்க ${rupees(n)} மட்டுமே உள்ளது.`,
@@ -68,7 +66,7 @@ export const planCopy: (typeof Copy)['en-IN'] = {
     most: (w, n) => `பட்ஜெட்டை அதிகம் தாண்டியது ${w.name}, ${rupees(n)}.`, covered: (n) => `பேங்க்கில் இதற்குப் பணம் உள்ளது: பில்கள் போக இன்னும் ${rupees(n)} கூடுதலாக இருக்கும்.`,
     of: (spent, limit) => `செலவு ${rupees(spent)}, பட்ஜெட் ${rupees(limit)}.`, spare: (w, n) => `${w.budgetOf}டில் ${rupees(n)} மீதி உள்ளது.`,
     easy: (till) => `இது ${till} போத வேண்டும், எந்த பட்ஜெட்டும் டைட்டாக இல்லை.` },
-  savedNow: { after: 'தவிர்த்ததால் இந்த மாதம் செலவாகாதது', none: 'இந்த மாதம் இன்னும் எதையும் தவிர்க்கவில்லை.', text: (count, top, n) => (count === 1 ? `அது ${top}, ${n}.` : `${count} செலவுகள். பெரியது ${top}, ${n}.`), goal: (name, saved, target) => `${name}: ${rupees(target)}-ல் ${rupees(saved)}, கணக்கில் மட்டும்.` },
+  savedNow: { after: 'தவிர்த்ததால் இந்த மாதம் செலவாகாதது', none: 'இந்த மாதம் இன்னும் எதையும் தவிர்க்கவில்லை.', text: (count, top, n) => (count === 1 ? `அது ${top}, ${n}.` : `${count} செலவுகள். பெரியது ${top}, ${n}.`), goal: (name, saved, target) => `${name}: ${rupees(target)}-ல் ${rupees(saved)}.` },
   biggest: { after: (w, when) => `${when} ${w ? `${w.on} ` : ''}ஆன மிகப் பெரிய பேமெண்ட்`, regular: 'வழக்கமான பேமெண்ட்கள் இதில் இல்லை.', monthly: (n, what) => `இது மாதா மாதம் போவது. அதைத் தவிர பெரியது ${n}: ${what}.` },
   price: { title: (item) => `${item} விலை எவ்வளவு?`, text: (n, w) => `இந்த மாதம் ${w.for} ${rupees(Math.max(0, n))} உள்ளது. விலையைச் சொல்லுங்கள், எவ்வளவு மீதி என்று காட்டுகிறேன்.` },
   spent: (w, when) => `${when} ${w ? `${w.on} ` : ''}ஆன செலவு`,
