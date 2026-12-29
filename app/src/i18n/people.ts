@@ -1,4 +1,4 @@
-import type { Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 /** The invented people the live demo can open as. `sample` is the sample month, and the others are in `public/people`, made by `sim/browser.ts`. */
 export type PersonId = 'sample' | 'student' | 'emis' | 'family';
@@ -7,7 +7,7 @@ export type PersonCopy = { name: string; /** One thing that is true in their Dec
 /** In the order shown. */
 export const PEOPLE: { id: PersonId }[] = [{ id: 'sample' }, { id: 'student' }, { id: 'emis' }, { id: 'family' }];
 
-export const peopleCopy: Record<Lang, Record<PersonId, PersonCopy>> = {
+export const peopleCopy = inEvery<Record<PersonId, PersonCopy>>('peopleCopy', {
   'en-IN': {
     sample: { name: 'First job', line: '₹840 left for food this month', asks: ['Can I order biryani for ₹500?', 'How much did I spend on Swiggy this month?', 'What leaves my account next?'] },
     student: { name: 'Student', line: '55 payments under ₹200 came to ₹2,614', asks: ['Can I order pizza for ₹300?', 'How much is left this month?', 'खाने पर इस महीने कितना गया?'] },
@@ -26,4 +26,4 @@ export const peopleCopy: Record<Lang, Record<PersonId, PersonCopy>> = {
     emis: { name: 'EMI भरणारे', line: 'कार्डचं बिल ₹12,258, बँकेत ₹7,274', asks: ['माझं कार्डचं बिल कधी भरायचं आहे?', 'या महिन्यात EMI वर किती खर्च झाला?', 'या महिन्यात Swiggy वर किती खर्च झाला?'] },
     family: { name: 'तिघांचं कुटुंब', line: 'या महिन्यात किराण्यावर ₹573 जास्त', asks: ['Zomato बंद केलं तर?', 'आणखी कसं वाचवता येईल?', 'या महिन्यात किराणावर किती खर्च झाला?'] },
   },
-};
+});

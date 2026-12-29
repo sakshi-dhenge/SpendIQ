@@ -359,3 +359,8 @@ holds the reasons.
   while a call has the microphone, without an error. Sound that is exactly zero for a second now makes the app ask who has it, and say so.
 - **Say which thing went wrong.** No internet, a fault of ours and a used-up limit all said "try again". Each has its own words now, and what they said is
   kept until it is written down.
+- **Another alphabet is more than another font.** Its signs stand above and below the line and are cut at the edge of the text, its words are up to
+  twice as wide, and capitals don't exist. Each alphabet has its own height, line and room in `ui/alphabets.ts`. Look at the largest and the
+  smallest text of a page in Tamil, Malayalam and Telugu before calling it done.
+- **A list of languages hides in many places.** Hindi and Marathi were named in prompts, voices, digits, names to hide, amounts and tests. One table
+  each for how a language is written (`ai/inLanguage.ts`) and which there are (`core/langs.ts`) now feeds all of them.

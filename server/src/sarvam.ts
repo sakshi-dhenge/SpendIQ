@@ -1,6 +1,7 @@
 /** Sarvam's HTTP API, one method per product. Written from https://docs.sarvam.ai/llms.txt on 26 December 2026. */
 
 import { z } from 'zod';
+import { isLater } from '../../app/src/core/langs.ts';
 import { localAddress } from './settings.ts';
 import { ApiError } from './errors.ts';
 import { type Charge, dailyLimit, overLimit } from './limit.ts';
@@ -18,6 +19,7 @@ const PRICE = {
   prism: 400, // a million tokens
   hearing: 49, // a minute
   speech: 200, // a thousand characters
+  language: 35, // a thousand characters
   page: { basic: 100, advanced: 250 },
 };
 
@@ -50,6 +52,7 @@ const chatted = z.object({
   })).min(1),
 });
 const decided = z.object({ answers: z.record(z.string(), z.object({ choice: z.string(), probabilities: z.record(z.string(), z.number()) })) });
+const identified = z.object({ language_code: z.string().nullish(), script_code: z.string().nullish() });
 const submitted = z.object({ job_id: z.string() });
 const jobStatus = z.object({ status: z.string(), error: z.object({ retryable: z.boolean().optional() }).nullish() });
 const jobResult = z.object({ status: z.string(), result: z.unknown(), annotations: z.unknown() });
@@ -176,11 +179,19 @@ export class Sarvam {
     return answers;
   }
 
+  /** Which language a text is in, and in whose letters. Somebody waits for an answer behind it, so it has half a second and one try. */
+  identify(text: string, withinMs = 500) {
+    const input = text.slice(0, 1000);
+    const cost = Math.ceil((input.length * PRICE.language) / 1000);
+    return this.#json('/text-lid', { cost, ...json({ input }), timeoutMs: withinMs, deadline: Date.now() + withinMs, retry: false }, identified);
+  }
+
   /** The time limit covers the wait for the first byte. After that the audio flows straight through. */
   async speak(text: string, lang: Lang, speaker: string): Promise<ReadableStream<Uint8Array>> {
     const request = {
       text, speaker, language_code: lang, model: 'bulbul:v4-flash', output_audio_codec: 'mp3', output_audio_bitrate: '64k',
-      enable_preprocessing: false,
+      // The phone writes numbers out in words for the first three. In the others they come as digits, and this reads them.
+      enable_preprocessing: isLater(lang),
     };
     const cost = Math.ceil((text.length * PRICE.speech) / 1000);
     return this.#call('/text-to-speech/stream', { cost, ...json(request), timeoutMs: 8_000 }, async (r) => {

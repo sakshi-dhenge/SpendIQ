@@ -6,7 +6,7 @@ const lines = ['So far in December, 95 payments have come to ₹56,828.', 'Food 
 
 test('the story route takes three to five plain sentences and nothing that says who somebody is', () => {
   assert.deepEqual(readStory({ lang: 'hi-IN', lines }), { lang: 'hi-IN', lines });
-  for (const bad of [{ lang: 'hi-IN', lines: lines.slice(0, 2) }, { lang: 'hi-IN', lines: Array(6).fill(lines[0]) }, { lang: 'ta-IN', lines }, { lang: 'en-IN', lines, note: 'free text' },
+  for (const bad of [{ lang: 'hi-IN', lines: lines.slice(0, 2) }, { lang: 'hi-IN', lines: Array(6).fill(lines[0]) }, { lang: 'ur-IN', lines }, { lang: 'en-IN', lines, note: 'free text' },
     { lang: 'en-IN', lines: [...lines, 'Paid to asha@okbank twice.'] }, { lang: 'en-IN', lines: [...lines, 'Account 123456789012 paid it.'] }]) assert.throws(() => readStory(bad), { status: 422 });
 });
 

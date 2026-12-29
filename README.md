@@ -2,7 +2,7 @@
 
 Spend smartly and stay on top of your budgets.
 
-SpendIQ is an app for Android and iPhone that shows what a purchase does to your month, before you pay. Say what you want to buy, in English, Hindi or Marathi, and see what it leaves, what it does to your goal, and what would make it fit. Its voice is called Chanakya. It is built on Sarvam's models to hear, understand and speak, and your phone does every sum.
+SpendIQ is an app for Android and iPhone that shows what a purchase does to your month, before you pay. Say what you want to buy, in English or any of ten Indian languages, and see what it leaves, what it does to your goal, and what would make it fit. Its voice is called Chanakya. It is built on Sarvam's models to hear, understand and speak, and your phone does every sum.
 
 It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
@@ -41,18 +41,19 @@ Only our server calls Sarvam, and the key stays there. Each call below is writte
 
 | Sarvam product | What it does in SpendIQ | Our endpoint | If it fails, or there is no connection |
 |---|---|---|---|
-| Saaras v4, in `codemix` mode | Writes down what you say, in English, Hindi, Marathi or a mix of them. It works on a recording, and live while you speak. The names of your budgets and usual shops go with a recording, so they are spelt right | `/v1/hear`, `/v1/listen` | You type, and the phone's own reader answers |
+| Saaras v4, in `codemix` mode | Writes down what you say, in eleven languages or a mix of them. It works on a recording, and live while you speak. The names of your budgets and usual shops go with a recording, so they are spelt right | `/v1/hear`, `/v1/listen` | You type, and the phone's own reader answers |
 | `sarvam-105b-conversations`, with tools | It is Chanakya. It chooses among seven tools, several at once, and writes the one sentence she says | `/v1/agent` | The phone's own reader answers, with the same sums |
-| `sarvam-105b`, with a JSON schema | Reads "Biryani, paanch sau" into an item, a price and a budget. Reads one sentence about your goal, pay and bills in the first run. Sorts a shop's name that our rules can't place. | `/v1/purchase`, `/v1/answer`, `/v1/places` | The phone's own reader and rules, in all three languages |
+| `sarvam-105b`, with a JSON schema | Reads "Biryani, paanch sau" into an item, a price and a budget. Reads one sentence about your goal, pay and bills in the first run. Sorts a shop's name that our rules can't place. | `/v1/purchase`, `/v1/answer`, `/v1/places` | The phone's own reader and rules. They know English, Hindi and Marathi best |
 | `sarvam-105b`, with tools | Turns "Where are milk, eggs and bread cheapest?" into a basket to compare | `/v1/shop` | The phone reads the basket itself |
 | `sarvam-prism` | Chooses the budget for each row of a statement, and for a purchase when the budget is unclear, and says how sure it is. When it is not sure enough, the app asks you to check | inside `/v1/purchase` and `/v1/documents` | Our own guess, and the app asks you to check |
+| Language ID | Names the language of a question typed in English letters, such as "saapadu evlo", when the phone can't tell | inside `/v1/agent` | The answer comes in the language of the app |
 | Bulbul v4 Flash, streamed | Reads the answer aloud as it is made, with one voice for each language | `/v1/speak` | The phone's own voice |
 | Document AI Extract | Reads a bank statement, a receipt or a UPI Lite screenshot into payments | `/v1/documents` | You add it by hand, or from bank messages |
 
 What is true today:
 
 - **It runs on Sarvam, through our own server on Cloudflare.** On 29 December 2026 we asked 34 invented questions in three languages, in 19 conversations over the sample month. Sarvam's model answered 27 of them and the phone the other 7. Half of the answers took under 0.5 seconds from a laptop, the slowest 1.5, and all of them together cost ₹0.33. We read each answer ourselves, so this is no accuracy score. [`server/evals/app.ts`](server/evals/app.ts) asks them again.
-- **No Sarvam translation is used.** Every sentence of the app is written by hand in English, Hindi and Marathi, in [`app/src/i18n/`](app/src/i18n).
+- **Eleven languages, and no translation while the app runs.** English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia each have every sentence in [`app/src/i18n/`](app/src/i18n). The last eight were written with AI's help on 29 December 2026. No native speaker has read them yet. [DATA.md](docs/DATA.md#6-a-language) says how one is added.
 - **Two things in the app are not Sarvam.** A search of the web needs a key for SerpApi, which asks Google. Our server has none yet, so Chanakya says that she can't look something up. Shop prices are samples today.
 - A slow call never blocks buying. Every call has a time limit and the fallback in the last column.
 
@@ -189,7 +190,7 @@ In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_
 ## Where it stands
 
 - **Sarvam:** hearing, answering and speaking run live through our server, for the web demo and the Android app. So far only invented questions about the sample month have been used to test them.
-- **Without AI:** with no connection, or once the shared daily limit is used up, the phone's own reader answers typed words in English, Hindi and Marathi, with the same sums.
+- **Without AI:** with no connection, or once the shared daily limit is used up, the phone's own reader answers typed words, with the same sums. It understands English, Hindi and Marathi best. In the other eight it knows the common questions and amounts.
 - **Data:** the sample month and the invented people are made up. Shop prices are samples.
 - **Money:** nothing is paid, ordered or moved. Transfers to a goal are simulated and always labelled so.
 - **Builds made by this repository's workflows:** they hold our server's address and no key. A copy you build yourself needs a server of your own.
@@ -210,7 +211,7 @@ In `server/`, copy `.env.example` to `.env`, set `SARVAM_MODE=live` and `SARVAM_
 
 ## With thanks to
 
-The line icons are from [Lucide](https://lucide.dev), and the typefaces are Figtree and Anek Devanagari, with Rozha One, Noto Serif, Noto Serif Devanagari and Tiro Devanagari Hindi in the monthly recap. Their licences are in [`docs/licenses`](docs/licenses).
+The line icons are from [Lucide](https://lucide.dev), and the typefaces are Figtree and nine alphabets of Anek, with Rozha One, Noto Serif, Noto Serif Devanagari and Tiro Devanagari Hindi in the monthly recap. Their licences are in [`docs/licenses`](docs/licenses).
 
 ## Team
 

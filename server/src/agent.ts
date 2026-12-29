@@ -1,6 +1,8 @@
 import { argsProblem, mended, tools } from '../../app/src/ai/agent/tools.ts';
 import type { Call, Final, Reply, Request } from '../../app/src/ai/agent/types.ts';
-import { typedIn } from '../../app/src/core/replyLang.ts';
+import { inEnglishLetters, inLanguage } from '../../app/src/ai/inLanguage.ts';
+import { langOf } from '../../app/src/core/langs.ts';
+import { needsAsking, typedIn } from '../../app/src/core/replyLang.ts';
 import { digits } from '../../app/src/core/when.ts';
 import { numberWord } from '../../app/src/services/parse.ts';
 import type { Settings } from './settings.ts';
@@ -15,19 +17,33 @@ const MOST_LINES = 10;
 const prompt = agent();
 const clip = (s: string) => s.length <= 3000 ? s : s.slice(0, 2999) + '…';
 
-function languageOf(lang: Request['lang'], heard: string, before = '') {
-  if (lang === 'hi-IN') return 'Hindi, in Devanagari';
-  if (lang === 'mr-IN') return 'Marathi, in Devanagari';
-  const typed = typedIn(heard, before);
-  return typed ? (typed === 'mr-IN' ? 'Marathi' : 'Hindi') + ' typed in English letters, as they do' : 'English, with no Hindi word in it';
+function languageOf(lang: Request['lang'], typed?: Request['lang']) {
+  return lang === 'en-IN' && typed && typed !== 'en-IN' ? inEnglishLetters(typed) : inLanguage(lang);
 }
 
-function history({ brief, before, lang, heard, steps }: Request): Message[] {
+/**
+ * Which language a question in English letters is typed in. Our own lists know Hindi and Marathi. For any other, Sarvam's Language ID
+ * is asked once for a question, and the phone sends its answer back in later rounds. Without a quick reply it counts as English.
+ */
+async function typedLanguage(sarvam: Sarvam, { lang, heard, before, brief, typed }: Request): Promise<Request['lang'] | undefined> {
+  if (lang !== 'en-IN') return undefined;
+  const known = typedIn(heard, before?.at(-1)?.heard) ?? typed;
+  if (known || !needsAsking(heard, brief.places.map(p => p.who))) return known;
+  try {
+    const { language_code, script_code } = await sarvam.identify(heard);
+    return (script_code === 'Latn' && language_code && langOf(language_code)) || 'en-IN';
+  } catch (error) {
+    if (error instanceof ApiError) return 'en-IN';
+    throw error;
+  }
+}
+
+function history({ brief, before, lang, heard, steps }: Request, typed?: Request['lang']): Message[] {
   const content = [
     briefLines(brief),
     ...(before ?? []).map(turn => 'before ' + JSON.stringify(turn)),
     'now ' + JSON.stringify(heard),
-    'Answer in ' + languageOf(lang, heard, before?.at(-1)?.heard) + '.',
+    'Answer in ' + languageOf(lang, typed) + '.',
   ].join('\n');
   const messages: Message[] = [{ role: 'system', content: prompt }, { role: 'user', content }];
   for (const { calls, results } of steps) {
@@ -157,7 +173,10 @@ function completeLead(raw: string): string | undefined {
 }
 
 export async function nextRound(sarvam: Sarvam, request: Request, model: Settings['agentModel'], onLead?: (text: string) => void): Promise<Reply> {
-  const messages = history(request);
+  const typed = await typedLanguage(sarvam, request);
+  /** The phone holds the answer against the language, and sends it back in the next round. */
+  const reply = (said: Reply): Reply => typed ? { ...said, typed } : said;
+  const messages = history(request, typed);
   const current = new Set(request.steps.flatMap(s => s.calls.map(c => c.id)));
   const earlier = new Set(request.before?.flatMap(t => t.saw?.map(r => r.id) ?? []));
   let number = Math.max(0, ...[...current, ...earlier].map(id => Number(id.slice(1))));
@@ -198,8 +217,8 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
     // Which rule it broke, never what was said.
     for (const { choice, error } of errors) console.warn(choice.name, error.slice(0, 80));
     // Looking comes first: an answer written beside a look was written without it, and a call that was wrong can come in the next round.
-    if (calls.length) return { calls };
-    if (answer) return { answer };
+    if (calls.length) return reply({ calls });
+    if (answer) return reply({ answer });
     finish ||= again || attempt === TRIES - 2;
     if (!errors.length) {
       messages.push({ role: 'user', content: again ? 'You have those results already. Call answer now, with what they say.' : 'No tool call received. Call a tool or finish with answer.' });

@@ -2,6 +2,7 @@ import { count, rupees } from '../core/format.ts';
 import type { How, SkipSum } from '../core/skips.ts';
 import type { Lang, SkipRange } from '../core/types.ts';
 import { mr } from './words.ts';
+import { inEvery } from './every.ts';
 
 const en = {
   on: (shop?: string) => (shop ? `Skipped on ${shop}` : 'Skipped'),
@@ -27,7 +28,7 @@ const en = {
   removed: 'Skip removed', changed: (name: string, n: string) => `${name}, ${n}`,
 };
 
-export const skipsCopy: Record<Lang, typeof en> = {
+export const skipsCopy = inEvery<typeof en>('skipsCopy', {
   'en-IN': en,
   'hi-IN': {
     on: (shop) => (shop ? `${shop} पर छोड़ा` : 'छोड़ दिया'),
@@ -69,7 +70,7 @@ export const skipsCopy: Record<Lang, typeof en> = {
     noAmount: 'रक्कम सांगितली नाही', remove: 'हे यादीतून काढा',
     removed: 'यादीतून काढलं', changed: (name, n) => `${name}, ${n}`,
   },
-};
+});
 
 /** An amount as well as it is known: "₹420", "about ₹400", "₹500 or more". */
 export function skipAmount(lang: Lang, { amount, how = 'exact' }: { amount: number; how?: How }): string {

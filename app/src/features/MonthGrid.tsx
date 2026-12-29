@@ -3,7 +3,7 @@ import { Platform, View } from 'react-native';
 import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { DAYS_SHORT } from '../core/format.ts';
+import { daysShort } from '../core/format.ts';
 import type { Day } from '../core/days.ts';
 import { bubbleOf, heatOf } from '../core/heat.ts';
 import { useCopy } from '../i18n/useCopy.ts';
@@ -72,7 +72,7 @@ export function MonthGrid({ days, first, usual, today, from, on, onPick, name, s
   const slide = usePanGesture(config);
   return (
     <View>
-      <View style={{ flexDirection: 'row' }}>{WEEK.map((d) => <T key={d} size="tiny" color={c.sub} style={{ flex: 1, textAlign: 'center' }}>{DAYS_SHORT[lang][d]}</T>)}</View>
+      <View style={{ flexDirection: 'row' }}>{WEEK.map((d) => <T key={d} size="tiny" color={c.sub} style={{ flex: 1, textAlign: 'center' }}>{daysShort(lang)[d]}</T>)}</View>
       <GestureDetector gesture={slide} touchAction="pan-y">
         <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ height: rows * TALL, marginTop: 4 }}>
           {width ? days.slice(1).map((_, i) => {

@@ -1,6 +1,6 @@
 import { exactly, rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords as W } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** One bill between friends: what each pays, and the message that asks them for it. */
 const en = {
@@ -26,4 +26,4 @@ const mrCopy: Copy = {
   count: 'फक्त माझा वाटा मोजा', back: (n, w) => `${mr(w.budgetOf, 'मध्ये')} ${rupees(n)} परत येतील`, counted: (n, w) => `${mr(w.budgetOf, 'मध्ये')} ${rupees(n)} परत आले`,
   send: 'त्यांच्याकडे पैसे मागा', text: (n, what, on) => `${on ? `${mr(on, 'च्या')} ` : ''}${what ? `${what} मधला ` : ''}तुमचा वाटा ${exactly(n)} आहे.`,
 };
-export const splitCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const splitCopy = inEvery<Copy>('splitCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

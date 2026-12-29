@@ -6,6 +6,7 @@ import { daysCloser, hasGoal } from '../core/money.ts';
 import { stoodOut } from '../core/months.ts';
 import { running } from '../core/repeats.ts';
 import { draw, REST, type Drawn } from '../core/screen.ts';
+import { lettersIn, shareOf } from '../core/langs.ts';
 import type { Lang } from '../core/types.ts';
 import { insightWords } from '../i18n/insights.ts';
 import { payeeName } from '../i18n/payee.ts';
@@ -216,7 +217,7 @@ export function lineHolds(own: string, got: string, lang: Lang, names: string[] 
   const line = got.trim();
   const count = wordsOf(line).length;
   if (count < FEWEST_WORDS || count > MOST_WORDS || /[!@{}<>\n]/.test(line) || TAG.test(line)) return false;
-  if ((lang !== 'en-IN') !== /[\u0900-\u097F]/.test(line)) return false;
+  if (lang === 'en-IN' ? lettersIn(line) : shareOf(line, lang) < 0.3) return false;
   const [mine, theirs] = [digitsOf(own), digitsOf(line)];
   if (theirs.some((n) => !mine.includes(n))) return false;
   const amount = /₹\s?([\d,]+)/.exec(own)?.[1];

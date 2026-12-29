@@ -3,6 +3,7 @@ import { longDate, rupees } from '../core/format.ts';
 import type { Category, Lang } from '../core/types.ts';
 import { coachCopy } from './coach.ts';
 import { categoryWords } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** What the coach asks, why it asks, and how each fact reads on the "What I know about you" page. */
 type Line = { title: string; why: string };
@@ -169,7 +170,7 @@ const mr: AboutCopy = {
   },
 };
 
-export const aboutCopy: Record<Lang, AboutCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const aboutCopy = inEvery<AboutCopy>('aboutCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });
 
 /** Adds the year once a date is far enough away to be mistaken for this year's. */
 export const goalDate = (by: string, from: Date, lang: Lang) => {

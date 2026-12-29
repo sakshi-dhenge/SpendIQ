@@ -1,7 +1,9 @@
 import { bookOf, type Entry } from '../core/book.ts';
+import { asDevanagari, lettersIn } from '../core/langs.ts';
 import { placeOf } from '../core/merchants.ts';
 import { fromMail } from '../core/money.ts';
 import { isPersonWord, readName, SHOP_WORDS } from '../core/payeeName.ts';
+import { roman } from '../core/roman.ts';
 import { plain } from '../core/subscriptions.ts';
 import { financeWord, isThing, looseKind } from '../core/things.ts';
 import type { Spend } from '../core/types.ts';
@@ -80,6 +82,15 @@ const SOUNDS: [RegExp, string][] = [
   [/[nनणङञंँ]/g, 'n'], [/[pप]/g, 'p'], [/[bबभ]/g, 'b'], [/[mम]/g, 'm'], [/[rर]/g, 'r'], [/[lलळ]/g, 'l'], [/[sस]/g, 's'], [/[^SCfvjkgtdnpbmrls]/g, ''], [/(.)\1+/g, '$1'],
 ];
 const sound = (w: string) => SOUNDS.reduce((x, [from, to]) => x.replace(from, to), w.toLowerCase());
+/** Tamil writes k and g, t and d, p and b with one letter. */
+const tamil = (s: string) => s.replace(/g/g, 'k').replace(/d/g, 't').replace(/[bf]/g, 'p').replace(/[SCj]/g, 's').replace(/(.)\1+/g, '$1');
+/** A name in the letters of the eight later languages, where "to" and "with" are joined to its end: "ரமேஷுக்கு". */
+function heardAs(w: string, sounds: Map<string, Hidden[]>): Hidden[] | undefined {
+  const said = sound(asDevanagari(w));
+  const like = lettersIn(w) === 'ta-IN' ? tamil : (s: string) => s;
+  const all = [...sounds].filter(([name]) => name.length > 2 && like(said).startsWith(like(name)) && said.length - name.length < 4);
+  return all.sort(([a], [b]) => b.length - a.length)[0]?.[1];
+}
 
 type Hidden = { who: Who; key: string; name: string };
 type Known = { shown: Set<string>; hidden: Map<string, Hidden>; /** Each word of a hidden name, with everybody who has it. */ words: Map<string, Hidden[]>; sounds: Map<string, Hidden[]> };
@@ -216,7 +227,7 @@ export function maskWords(heard: string, spends: Spend[], names: Names, guess = 
   for (let i = 0; i < at.length; i++) {
     if (kept(i)) continue;
     const [stem, end] = stemOf(low(i));
-    const found = [low(i), stem].map((w) => people.words.get(w) ?? (/[\u0900-\u097f]/.test(w) ? people.sounds.get(sound(w)) : undefined)).find(Boolean);
+    const found = [low(i), stem].map((w) => people.words.get(w) ?? (/[\u0900-\u097f]/.test(w) ? people.sounds.get(sound(w)) : /[\u0980-\u0d7f]/.test(w) ? heardAs(w, people.sounds) : undefined)).find(Boolean);
     if (!found) continue;
     // Two people called Ramesh: the word itself is all we know.
     const tag = found.length === 1 ? tagOf(names, found[0].who, found[0].key, found[0].name) : said(found.some((x) => x.who === 'person') ? 'person' : found[0].who, stem);
@@ -242,7 +253,8 @@ export function maskWords(heard: string, spends: Spend[], names: Names, guess = 
       if (k < 0 || !beside(k)) return false;
       return (low(k) === 'to' && GAVE.test(at.slice(0, k).map((_, x) => low(x)).join(' ')) && (k === i - 1 || /^\p{Lu}/u.test(word(i)))) || (low(k) === 'with' && /^\p{Lu}/u.test(word(i)));
     })());
-  const person = (i: number) => !taken[i] && !isBrand(i) && ((isName(low(i)) && !NOT_NAMES.has(low(i))) || isMarked(i));
+  const inLatin = (w: string) => (/[\u0980-\u0d7f]/.test(w) ? roman(asDevanagari(w), false).toLowerCase() : w);
+  const person = (i: number) => !taken[i] && !isBrand(i) && ((isName(inLatin(low(i))) && !NOT_NAMES.has(inLatin(low(i)))) || isMarked(i));
   for (let i = 0; i < at.length; i++) {
     if (!person(i)) continue;
     let n = 1;

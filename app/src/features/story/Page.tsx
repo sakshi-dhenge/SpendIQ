@@ -5,6 +5,7 @@ import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, wi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { storyOf, type Part, type Story } from '../../brain/story.ts';
 import { monthName } from '../../core/format.ts';
+import { lettersIn } from '../../core/langs.ts';
 import { wayKey, type Way } from '../../brain/ways.ts';
 import { wide, type Placed, type PlacedMark } from '../../core/marks.ts';
 import { categoryState } from '../../core/money.ts';
@@ -167,7 +168,7 @@ export default function StoryPage() {
   const room = Math.max(0, marksTop - above - 24);
   // At its usual size unless that needs more lines than there is room for.
   const plan = say.plan(monthName(new Date(story.at.getFullYear(), story.at.getMonth() + 1, 1), lang));
-  const deva = /[\u0900-\u097F]/.test(line);
+  const deva = !!lettersIn(line);
   const fitsLarge = !width || Math.ceil(wide(line, deva ? 35 : 32) / width) * (deva ? 49 : 40) <= room;
 
   return (

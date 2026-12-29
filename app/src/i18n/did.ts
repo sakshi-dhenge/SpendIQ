@@ -1,6 +1,6 @@
 import { rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { mr as end } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** Said at the foot of the page after something was done, beside the way back. */
 const en = {
@@ -47,4 +47,4 @@ const mr: DidCopy = {
   restart: 'पुन्हा सुरू करा',
 };
 
-export const didCopy: Record<Lang, DidCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const didCopy = inEvery<DidCopy>('didCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

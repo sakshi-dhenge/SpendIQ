@@ -2,11 +2,10 @@ import { numberWord } from '../services/parse.ts';
 import type { Period } from '../i18n/plan.ts';
 import { monthName } from './format.ts';
 import { dayKey } from './money.ts';
-import type { Lang } from './types.ts';
+import { FIRST as WRITTEN } from './langs.ts';
 
-const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
 /** "१२" is 12. Every reader starts with this, and it keeps each digit in its place. */
-export const digits = (s: string) => s.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966));
+export const digits = (s: string) => s.replace(/(?=[\u0900-\u0d7f])\p{Nd}/gu, (d) => String((d.charCodeAt(0) & 0x7f) - 0x66));
 const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '').normalize('NFC').toLowerCase();
 /** One spelling for a whole sentence: "ख़र्च" is "खर्च", and "१२" is 12. */
 export const spelled = (said: string) => plain(digits(said));
@@ -17,7 +16,7 @@ const WEEKDAYS = [
   /^(sun(day)?|ravivar|raviwar|itvaar|itwar|रविवार.*|इतवार|संडे)$/, /^(mon(day)?|somvar|somwar|सोमवार.*|मंडे)$/, /^(tue(s|sday)?|mangalvar|mangalwar|मंगलवार|मंगळवार.*|ट्यूसडे|ट्युजडे)$/,
   /^(wed(nesday)?|budhvar|budhwar|बुधवार.*|वेडनसडे|वेन्सडे)$/, /^(thu(r|rs|rsday)?|guruvar|guruwar|गुरुवार.*|गुरूवार.*|थर्सडे)$/, /^(fri(day)?|shukravar|shukrawar|शुक्रवार.*|फ्राइडे|फ्रायडे)$/, /^(sat(urday)?|shanivar|shaniwar|शनिवार.*|सैटरडे|सॅटरडे)$/,
 ];
-const MONTHS = Array.from({ length: 12 }, (_, m) => LANGS.map((l) => plain(monthName(new Date(2026, m, 1), l))));
+const MONTHS = Array.from({ length: 12 }, (_, m) => WRITTEN.map((l) => plain(monthName(new Date(2026, m, 1), l))));
 const monthOf = (w = '') => MONTHS.findIndex((names) => names.some((n) => w === n || (n.length > 2 && /[\u0900-\u097f]/.test(n) && w.startsWith(n))) || w === names[0].slice(0, 3));
 
 /** The day somebody means when they talk about buying something, always from today on, and their words without it. */

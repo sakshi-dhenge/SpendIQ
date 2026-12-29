@@ -5,12 +5,14 @@ import { sharesOut } from '../core/sum.ts';
 import { exactly, longDate, monthName, monthShort, rupees, weekdayName } from '../core/format.ts';
 import type { Kind } from '../core/merchants.ts';
 import { changeOf, DAY_PARTS, leading, monthsBack, REST, sizeOf, type By, type DayPart, type Drawn, type Money, type Mover, type Odd, type Part, type Slice } from '../core/screen.ts';
+import { isLater, type First } from '../core/langs.ts';
 import type { Lang } from '../core/types.ts';
 import type { Loose } from '../core/where.ts';
 import { numerals } from '../services/parse.ts';
 import { planCopy, whenWords } from './plan.ts';
 import { whereCopy } from './where.ts';
 import { categoryWords, mr as joined } from './words.ts';
+import { inEvery } from './every.ts';
 
 type Reason = { more: boolean; count: number; before: number };
 
@@ -19,20 +21,20 @@ const SAME = 100;
 
 const EN_ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
 const EN_TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
-const NUMERAL: Record<Lang, (n: number) => string> = {
+const NUMERAL: Record<First, (n: number) => string> = {
   'en-IN': (n) => EN_ONES[n] ?? EN_TENS[Math.floor(n / 10) - 2] + (n % 10 ? `-${EN_ONES[n % 10]}` : ''),
   'hi-IN': (n) => numerals.hi[n],
   'mr-IN': (n) => numerals.mr[n],
 };
 const SCALES = [10_000_000, 100_000, 1000, 100];
-const SCALE: Record<Lang, readonly string[]> = { 'en-IN': [' crore', ' lakh', ' thousand', ' hundred'], 'hi-IN': [' करोड़', ' लाख', ' हज़ार', ' सौ'], 'mr-IN': [' कोटी', ' लाख', ' हजार', 'शे'] };
+const SCALE: Record<First, readonly string[]> = { 'en-IN': [' crore', ' lakh', ' thousand', ' hundred'], 'hi-IN': [' करोड़', ' लाख', ' हज़ार', ' सौ'], 'mr-IN': [' कोटी', ' लाख', ' हजार', 'शे'] };
 /** One and a half, two and a half, and then "and a half" for the rest. */
-const HALF: Record<Lang, readonly [string, string, (k: string) => string]> = {
+const HALF: Record<First, readonly [string, string, (k: string) => string]> = {
   'en-IN': ['one and a half', 'two and a half', (k) => `${k} and a half`], 'hi-IN': ['डेढ़', 'ढाई', (k) => `साढ़े ${k}`], 'mr-IN': ['दीड', 'अडीच', (k) => `साडे${k}`],
 };
 
 /** A whole number as it is said: 1,800 is "eighteen hundred", 2,500 is "ढाई हज़ार" and 350 is "साडेतीनशे". */
-function numberWords(n: number, lang: Lang): string {
+function numberWords(n: number, lang: First): string {
   if (n < 100) return NUMERAL[lang](n);
   if (n === 100 && lang === 'mr-IN') return 'शंभर';
   const inHundreds = n < 3000 && n % 1000 !== 0 && n % 500 !== 0;
@@ -45,16 +47,21 @@ function numberWords(n: number, lang: Lang): string {
 }
 
 const STEPS: [below: number, step: number][] = [[100, 10], [400, 50], [3000, 100], [10_000, 500], [100_000, 1000], [1_000_000, 10_000], [Infinity, 100_000]];
-const ABOUT: Record<Lang, (n: string) => string> = { 'en-IN': (n) => `about ${n}`, 'hi-IN': (n) => `क़रीब ${n}`, 'mr-IN': (n) => `साधारण ${n}` };
-const RUPEES: Record<Lang, string> = { 'en-IN': 'rupees', 'hi-IN': 'रुपये', 'mr-IN': 'रुपये' };
+/** What the voice puts around a number. English, Hindi and Marathi say the number in words, and the others leave it in digits for Sarvam to read. */
+export const aloudCopy = inEvery<{ about: (n: string) => string; rupees: string; percent: string }>('aloudCopy', {
+  'en-IN': { about: (n) => `about ${n}`, rupees: 'rupees', percent: 'percent' },
+  'hi-IN': { about: (n) => `क़रीब ${n}`, rupees: 'रुपये', percent: 'प्रतिशत' },
+  'mr-IN': { about: (n) => `साधारण ${n}`, rupees: 'रुपये', percent: 'टक्के' },
+});
 /** An amount the way people say one aloud: 5,160 is "about five thousand rupees". */
 export function spokenRupees(n: number, lang: Lang): string {
   const step = n < 10 ? 1 : STEPS.find(([below]) => n < below)![1];
   const round = Math.round(n / step) * step;
-  const words = `${numberWords(round, lang)} ${RUPEES[lang]}`;
-  return round === n ? words : ABOUT[lang](words);
+  const say = aloudCopy[lang];
+  const words = `${isLater(lang) ? round.toLocaleString('en-IN') : numberWords(round, lang)} ${say.rupees}`;
+  return round === n ? words : say.about(words);
 }
-const times = (n: number, lang: Lang) => (n < 100 ? NUMERAL[lang](n) : String(n));
+const times = (n: number, lang: Lang) => (n < 100 && !isLater(lang) ? NUMERAL[lang](n) : String(n));
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** What a kind of place is called: alone, and in the form its sentences need. In English that is the verb, in Hindi and Marathi "on it". */
@@ -364,16 +371,16 @@ const mr: Copy = {
     largest: (n) => `सगळ्यात मोठं पेमेंट, ${n}.`,
   },
 };
-const copy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const lookCopy = inEvery<Copy>('lookCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });
 
 /** What no budget covers, in the words this page uses for the same kind of place. */
-const outside = (id: Loose, lang: Lang) => (id === 'unsorted' ? copy[lang].unsorted : copy[lang].kinds[id === 'people' ? 'person' : id]);
+const outside = (id: Loose, lang: Lang) => (id === 'unsorted' ? lookCopy[lang].unsorted : lookCopy[lang].kinds[id === 'people' ? 'person' : id]);
 const isDayPart = (key: string): key is DayPart => (DAY_PARTS as readonly string[]).includes(key);
 const dated = (key: string) => new Date(`${key}T00:00:00`);
 
 /** What a part of a split, or a reason, is called on the screen. */
 export function partName(p: Part | Mover, by: By | 'reason', l: Pick<Ledger, 'categories'>, lang: Lang): string {
-  const say = copy[lang];
+  const say = lookCopy[lang];
   if (p.key === REST) return say.rest;
   if (p.name) return p.name;
   if (by === 'reason') return say.kinds[p.kind ?? 'local'][0];
@@ -388,11 +395,11 @@ export function partName(p: Part | Mover, by: By | 'reason', l: Pick<Ledger, 'ca
 /** The big number itself: an amount, or how many payments when the look counts them. */
 export const leadingText = (d: Drawn, lang: Lang) => (d.as === 'odd' ? String(leading(d)) : d.as === 'sum' && d.unit ? `${leading(d).toLocaleString('en-IN')}${d.unit === 'percent' ? '%' : ''}` : 'show' in d && d.show === 'times' ? whereCopy[lang].times('local', leading(d)) : d.as === 'sum' && sharesOut(d.sum, d.value) ? exactly(d.value) : rupees(leading(d)));
 /** What is odd about one payment. */
-export const oddLine = (x: Odd, lang: Lang) => copy[lang].odds[x.kind](x.name, x.amount, longDate(dated(x.on), lang), x.was ?? 0);
+export const oddLine = (x: Odd, lang: Lang) => lookCopy[lang].odds[x.kind](x.name, x.amount, longDate(dated(x.on), lang), x.was ?? 0);
 
 /** What a slice of money is called, one field at a time, so that a comparison can say only what differs. */
 function sliceWords(of: Money, l: Pick<Ledger, 'categories'>, lang: Lang) {
-  const say = copy[lang];
+  const say = lookCopy[lang];
   const c = l.categories.find((x) => x.id === of.budget);
   return {
     on: of.names?.length ? say.names(of.names) : c && categoryWords(lang, c).on,
@@ -407,7 +414,7 @@ type Versus = Extract<Drawn, { as: 'versus' }>;
 const daysSoFar = (which: 'weekdays' | 'weekends', now: Date) => Array.from({ length: now.getDate() }, (_, i) => new Date(now.getFullYear(), now.getMonth(), i + 1).getDay()).filter((d) => (d === 0 || d === 6) === (which === 'weekends')).length;
 /** Two slices the person named, such as Swiggy and Zomato, or December and October. */
 function sideBySide(d: Versus, l: Ledger, now: Date, lang: Lang): Words {
-  const say = copy[lang];
+  const say = lookCopy[lang];
   const [a, b] = d.slices.map((x) => sliceWords(x.of, l, lang));
   const fields = ['on', 'at', 'when', 'without', 'above'] as const;
   const differ = fields.filter((k) => a[k] !== b[k]);
@@ -431,11 +438,11 @@ export type Words = { lead: string; note: string; spoken: string };
 
 export function wordsFor(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
   const w = wordsOf(d, l, now, lang);
-  return d.untimed && !(d.as === 'versus' && d.gap) ? { ...w, note: `${w.note} ${copy[lang].untimed(d.untimed)}` } : w;
+  return d.untimed && !(d.as === 'versus' && d.gap) ? { ...w, note: `${w.note} ${lookCopy[lang].untimed(d.untimed)}` } : w;
 }
 
 function wordsOf(d: Drawn, l: Ledger, now: Date, lang: Lang): Words {
-  const say = copy[lang];
+  const say = lookCopy[lang];
   // The words are the model's, and what it is made of stands beside them, so nobody has to believe it.
   if (d.as === 'sum') return { lead: `${d.title}: ${d.working}`, note: '', spoken: `${capital(d.unit ? `${Number.isInteger(leading(d)) ? times(leading(d), lang) : leading(d)}${d.unit === 'percent' ? '%' : ''}` : spokenRupees(leading(d), lang))} ${d.title}${say.end}` };
   if (d.as === 'odd') return { lead: say.odd(d.found.length), note: d.found.length ? d.found.slice(0, 2).map((x) => oddLine(x, lang)).join(' ') : say.noOdd, spoken: d.found.length ? `${capital(times(d.found.length, lang))} ${say.odd(d.found.length)}${say.end}` : say.noOdd };

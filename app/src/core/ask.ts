@@ -1,8 +1,10 @@
 import { coachCopy } from '../i18n/coach.ts';
 import { homeCopy } from '../i18n/home.ts';
+import { itemWords } from '../i18n/items.ts';
 import { productName } from '../i18n/shopping.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { guessed } from './budgets.ts';
+import { stopOf } from './langs.ts';
 import type { Category, Goal, Lang, Profile, Skip, Spend, Told } from './types.ts';
 import { accountCopy, firstWords } from '../i18n/accounts.ts';
 import { accountsNow } from './accounts.ts';
@@ -110,7 +112,7 @@ export function stepLine(s: Step, categories: Category[], lang: Lang, done = fal
   if (s.do === 'save' || s.do === 'sweep') return { title: say.saved(s.amount, s.goal), note: '' };
   if (s.do === 'budgets') return { title: say.month.set(longDate(new Date(`${s.month}-01T00:00:00`), lang)), note: '' };
   if (s.do === 'hold') return { title: say.hold(capital(productName(s.watch.item.query, lang)), longDate(new Date(`${s.until}T00:00:00`), lang)), note: say.holdNote };
-  return { title: say.aside(s.amount, s.item ? say.forItem(lang === 'en-IN' ? s.item.charAt(0).toLowerCase() + s.item.slice(1) : s.item) : words(s.categoryId).for), note: day(s.on) };
+  return { title: say.aside(s.amount, s.item ? say.forItem(lang === 'en-IN' ? s.item.charAt(0).toLowerCase() + s.item.slice(1) : itemWords(lang, s.item)) : words(s.categoryId).for), note: day(s.on) };
 }
 
 const IN_ENGLISH: [RegExp, string][] = [[/नेटफ्लिक्स/, 'netflix'], [/हॉटस्टार/, 'hotstar'], [/स्पॉटिफ|स्पॉटीफ/, 'spotify'], [/यूट्यूब|युट्युब|यूट्युब/, 'youtube'], [/प्राइम|प्राईम/, 'amazon prime'], [/जिम/, 'gym']];
@@ -205,7 +207,7 @@ function biggestAnswer(route: Of<'biggest'>, l: Ledger, now: Date, lang: Lang): 
   const comesBack = (x: Spend) => monthly.some((u) => u.merchant === nameOf(x) && Math.abs(x.amount - u.amount) < u.amount * 0.1);
   const next = comesBack(top) ? largest(paid.filter((x) => !comesBack(x))) : undefined;
   const more = next ? say.biggest.monthly(rupees(next.amount), row(next)) : largest(all) !== top ? say.biggest.regular : '';
-  return { ...PLAIN, headline: rupees(top.amount), after: say.biggest.after(c && categoryWords(lang, c), when), text: `${row(top)}${lang === 'hi-IN' ? '।' : '.'} ${more}`.trim() };
+  return { ...PLAIN, headline: rupees(top.amount), after: say.biggest.after(c && categoryWords(lang, c), when), text: `${row(top)}${stopOf(lang)} ${more}`.trim() };
 }
 
 /** What skipping kept this month, as on the Calendar. The goal has its own figure. */
@@ -350,7 +352,7 @@ export function answer(route: Exclude<AskRoute, { kind: 'shop' }>, l: Ledger, no
     const item = shop && shop.toLowerCase() === route.item!.toLowerCase() ? shop : route.item;
     if (route.loose) return { ...PLAIN, headline: say.added(route.amount, planCopy[lang].forItem(route.item ?? looseName(route, lang), route.loose === 'person'), !!route.yesterday), text: planCopy[lang].loose };
     return {
-      headline: say.added(route.amount, item ? planCopy[lang].forItem(item) : w.for, !!route.yesterday), after: '', fraction: 0, tone: 'plain',
+      headline: say.added(route.amount, item ? planCopy[lang].forItem(itemWords(lang, item)) : w.for, !!route.yesterday), after: '', fraction: 0, tone: 'plain',
       // Until the start of the month is known, what is left would be a guess.
       text: missingStart(l, now) ? say.inBudget(w) : left > 0 ? say.left(left, w) : left ? say.over(-left, w) : say.none(w),
     };

@@ -4,6 +4,7 @@ import { answer, leavingNext, monthAnswer, type AskAnswer, type AskRoute } from 
 import { dueDay, rupees } from '../../../core/format.ts';
 import { categoryState, missingStart } from '../../../core/money.ts';
 import { comesFirst } from '../../../core/moneyNow.ts';
+import { stopOf } from '../../../core/langs.ts';
 import type { Lang } from '../../../core/types.ts';
 import { factLine } from '../../../i18n/about.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
@@ -24,7 +25,7 @@ type Answered = Exclude<AskRoute, { kind: 'shop' }>;
 /** An answer in words, for the model or, with its figure in bold, for them. */
 export const inWords = (a: AskAnswer, lang: Lang) => [a.after ? `**${a.headline}** ${a.after}` : a.headline, a.text, ...(a.lines?.length ? [''] : [])].filter(Boolean).map((x) => ended(x, lang)).join(' ') + (a.lines ?? []).map((x) => `\n- ${x}`).join('');
 export const aloud = (a: AskAnswer) => [a.after ? `${a.headline} ${a.after}` : a.headline, a.text, ...(a.lines ?? [])].filter(Boolean).map((x) => ended(x)).join(' ');
-const ended = (s: string, lang?: Lang) => (/[.?!।:]$/.test(s.trim()) ? s : `${s}${lang === 'hi-IN' ? '।' : '.'}`);
+const ended = (s: string, lang?: Lang) => (/[.?!।:]$/.test(s.trim()) ? s : `${s}${lang ? stopOf(lang) : '.'}`);
 const MOST = 6;
 const CAN_I = /\b(?:can|may|should) (?:i|we)\b|\b(?:mangwa|kha|le|kar) (?:sakt[aei]|lu|loon|lun)\b|सकत[ाेी]|(?:मँगवा|मंगवा|खा|ले) (?:लूँ|लूं)|शकत[ोेा]|मागवू का|घेऊ का/i;
 const MONTHLY = /\b(?:a|per|every|each) month\b|\bmonthly\b|\b(?:har|dar) mahin\w*|हर महीने|महीने के|दर महिन|महिन्याला/i;

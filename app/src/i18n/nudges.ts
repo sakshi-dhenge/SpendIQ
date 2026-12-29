@@ -2,6 +2,7 @@ import { rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { shoppingCopy } from './shopping.ts';
 import { mr, type CategoryWords } from './words.ts';
+import { inEvery } from './every.ts';
 
 type Line = { title: string; body: string };
 
@@ -98,5 +99,5 @@ const mrCopy: NudgeCopy = {
   },
 };
 
-const COPY: Record<Lang, NudgeCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
-export const nudgeCopy = (lang: Lang): NudgeCopy => COPY[lang];
+export const nudgeWords = inEvery<NudgeCopy>('nudgeWords', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });
+export const nudgeCopy = (lang: Lang): NudgeCopy => nudgeWords[lang];

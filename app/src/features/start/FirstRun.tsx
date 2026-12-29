@@ -10,14 +10,17 @@ import { goalEachMonth } from '../../core/budgets.ts';
 import { clock, rupees, shortDate } from '../../core/format.ts';
 import { countsAsSpent, categoryState, todayState } from '../../core/money.ts';
 import { firstLook, type FirstLook } from '../../core/messageImport.ts';
+import { LANGUAGES, stopOf } from '../../core/langs.ts';
 import type { Lang, Spend } from '../../core/types.ts';
 import { guard } from '../../guard';
 import { factLine, sourceLine } from '../../i18n/about.ts';
+import { languageCopy } from '../../i18n/language.ts';
 import { payeeName } from '../../i18n/payee.ts';
 import { screenCopy } from '../../i18n/screens.ts';
 import { startCopy } from '../../i18n/start.ts';
 import { pillFor } from '../../moment/pillData.ts';
 import { forgetDid, justDid } from '../../state/justDid.ts';
+import { chooseLanguage, phoneLanguage, useChoosing } from '../../state/language.ts';
 import { now as storeNow, useStore } from '../../state/store.ts';
 import { Button, OnPage, Pair, Panel, T, Tap, useKeyboardTop, useReducedMotion, Whisper, Wide } from '../../ui/kit.tsx';
 import { NightButton, Rise } from '../../ui/night.tsx';
@@ -38,23 +41,26 @@ import { useNeedsStep } from './useNeedsStep.tsx';
 import type { StepView, Told } from './view.ts';
 
 type Scene = 'hello' | 'goal' | 'ask' | 'read' | 'truth' | 'found' | 'money' | 'needs';
-const LANGS: [Lang, string, string][] = [['hi-IN', 'हिन्दी', 'नमस्ते।'], ['en-IN', 'English', 'Hello.'], ['mr-IN', 'मराठी', 'नमस्कार.']];
+/** Three to choose from: their phone's own language when it is one of ours, English and Hindi. One picked from the list of all takes the first place. */
+const few = (own: Lang): Lang[] => [own, ...(['en-IN', 'hi-IN', 'mr-IN'] as const).filter((x) => x !== own)].slice(0, 3);
 const DAY = 86_400_000;
 /** Room for the row of buttons under a field. */
 const UNDER_FIELD = 80;
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-/** The greeting goes once through the three languages, one rising after another, and comes to rest in theirs. */
-function Hello({ lang, still }: { lang: Lang; still: boolean }) {
-  const [i, setI] = useState(LANGS.findIndex(([id]) => id === lang));
+/** The greeting goes once through the languages on offer, one rising after another, and comes to rest in theirs. */
+function Hello({ lang, offer, still }: { lang: Lang; offer: Lang[]; still: boolean }) {
+  const [i, setI] = useState(0);
+  // Theirs first, so that the last step is back to it.
+  const round = [lang, ...offer.filter((x) => x !== lang)];
   useEffect(() => {
-    setI(LANGS.findIndex(([id]) => id === lang));
+    setI(0);
     if (still) return;
-    let left = LANGS.length;
-    const id = setInterval(() => { setI((n) => (n + 1) % LANGS.length); if (!--left) clearInterval(id); }, 1500);
+    let left = round.length;
+    const id = setInterval(() => { setI((n) => (n + 1) % round.length); if (!--left) clearInterval(id); }, 1500);
     return () => clearInterval(id);
-  }, [still, lang]);
-  return <View style={{ minHeight: 72, overflow: 'hidden' }}><Up key={i} still={still}><T size="hero" w="s">{LANGS[i][2]}</T></Up></View>;
+  }, [still, round.join()]);
+  return <View style={{ minHeight: 72, overflow: 'hidden' }}><Up key={i} still={still}><T size="hero" w="s">{LANGUAGES[round[i] ?? lang].hello}</T></Up></View>;
 }
 function Up({ still, children }: { still: boolean; children: ReactNode }) {
   const y = useSharedValue(still ? 0 : 74);
@@ -74,7 +80,7 @@ function hoursOf(spends: Spend[]) {
 
 /** What they see the first time: one question, one permission, one confirmation. Without messages, a second short question. */
 export function FirstRun() {
-  const { profile, categories, spends, setProfile, finishSetup } = useStore();
+  const { profile, categories, spends, finishSetup } = useStore();
   const lang = profile.lang;
   const t = startCopy[lang];
   const still = useReducedMotion();
@@ -89,6 +95,8 @@ export function FirstRun() {
   const [tour, setTour] = useState(false);
   /** They picked a language, so the greeting stays in it. */
   const [chose, setChose] = useState(false);
+  const [own, setOwn] = useState<Lang>(() => phoneLanguage() ?? 'en-IN');
+  const { to, failed } = useChoosing();
   const trail = useRef<Scene[]>([]);
   const alive = useRef(true);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -167,18 +175,23 @@ export function FirstRun() {
   const needsStep = useNeedsStep({ done: home });
   const afterTruth = () => (look && (look.noticed.length || look.isThisRent.length) ? go('found') : go('money'));
 
+  // One that isn't among the three came from the list of all, and stays in view from then on.
+  useEffect(() => { if (!few(own).includes(lang)) setOwn(lang); }, [lang, own]);
+  const offer = few(few(own).includes(lang) ? own : lang);
   const hello = (): StepView => {
     // Before anything is set up the store holds the sample month, so this is the sample person's amount.
     const food = categories.find((k) => k.id === 'food') ?? categories[0];
     const at = storeNow();
     const shop = screenCopy[lang].shop;
     return {
-      card: { at: 'hello', title: <Hello lang={lang} still={still || chose} />, below: <Small>{t.about}</Small> },
+      card: { at: 'hello', title: <Hello lang={lang} offer={offer} still={still || chose} />, below: <Small>{t.about}</Small> },
       page: (
         <View style={{ gap: 12 }}>
           <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at))} line={shop.arrives(MENU[0].mins)} order={shop.order} says={t.peek} onPress={() => router.push('/shop')} />
           <Whisper>{t.peek}</Whisper>
-          <Segments options={LANGS.map(([id, name]): [Lang, string] => [id, name])} value={lang} onPick={(id) => { setChose(true); setProfile({ lang: id }); }} />
+          <Segments options={offer.map((id): [Lang, string] => [id, LANGUAGES[id].name])} value={to ?? lang} onPick={(id) => { setChose(true); void chooseLanguage(id); }} />
+          {failed ? <Whisper>{languageCopy[lang].failed(LANGUAGES[failed].name)}</Whisper> : null}
+          <Tap onPress={() => { setChose(true); router.push('/language'); }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}><T size="small" w="m" color={c.onSky}>{languageCopy[lang].all}</T></Tap>
           <Whisper>{t.mix}</Whisper>
         </View>
       ),
@@ -212,7 +225,7 @@ export function FirstRun() {
     const lit = ((late?.hour ?? 20) - 6) * 2;
     return {
       card: {
-        at: 'truth', line: [t.from(recent.length), tour ? t.tour.month : t.span], title: <Big>{`${factLine(fact, lang, categories)}${lang === 'hi-IN' ? '।' : '.'}`}</Big>,
+        at: 'truth', line: [t.from(recent.length), tour ? t.tour.month : t.span], title: <Big>{`${factLine(fact, lang, categories)}${stopOf(lang)}`}</Big>,
         ...(late && { strip: { m: 'hours', h, lit } as const, marks: [0, 12, lit].map((bar, i) => ({ bar, text: t.hours[i] })) }),
         below: <Small>{sourceLine(fact, lang)}</Small>,
       },

@@ -5,23 +5,27 @@ import { test } from 'node:test';
 import { greeting, ideasFor, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
 import { learn } from '../brain/traits.ts';
 import { answer } from '../core/ask.ts';
-import { clock, dueDay, monthName, onDate } from '../core/format.ts';
+import { clock, dueDay, monthName, onDate, shortDate } from '../core/format.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends } from '../core/seed.ts';
-import type { Lang, Spend } from '../core/types.ts';
+import { isLater, LANGS, shareOf, type Lang } from '../core/langs.ts';
+import type { Spend } from '../core/types.ts';
 import { nudgeForNow, planNudges } from '../nudges/plan.ts';
 import { paidIn } from '../services/paid.ts';
 import { routesOffline, settle } from '../services/route.ts';
 import { accountCopy } from './accounts.ts';
+import { sameAsked } from './asks.ts';
 import { homeCopy } from './home.ts';
 import { itemWords } from './items.ts';
+import { loadWords } from './load.ts';
 import { screenCopy } from './screens.ts';
 import { monthOfSkips, skipsCopy } from './skips.ts';
 import { startCopy } from './start.ts';
 import { categoryWords } from './words.ts';
 
-const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
-const NATIVE: Lang[] = ['hi-IN', 'mr-IN'];
-const DEVANAGARI = /[\u0900-\u097F]/;
+const FIRST: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
+const NATIVE = LANGS.filter((l) => l !== 'en-IN');
+for (const l of LANGS) assert.ok(await loadWords(l), `${l} has its words`);
+const own = (text: string, lang: Lang) => assert.ok(shareOf(text.replace(/[A-Za-z]/g, ''), lang) > 0.9, `${lang}: ${text}`);
 const ledger = (lang: Lang): Ledger => ({ categories: seedCategories, spends: seedSpends, skips: seedSkips, wishes: [], goal: seedGoal, profile: { ...seedProfile, lang } });
 const at = (t: string) => new Date(`2026-12-26T${t}:00`);
 const spend = (categoryId: string, amount: number): Spend => ({ id: `x-${categoryId}`, at: '2026-12-26T08:20:00', merchant: 'Dabba', amount, categoryId, source: 'manual' });
@@ -64,7 +68,7 @@ test('every language can say every kind of card, and picks the same ones', () =>
       assert.ok((c.why || c.kind === 'risk_hour') && c.title && c.body, `${lang} ${c.id}`);
       assert.notEqual(c.why, c.title);
       said(c).forEach(native);
-      assert.match(c.body, DEVANAGARI);
+      own(c.body, lang);
     }
   }
 });
@@ -90,7 +94,7 @@ test('every question has an answer in every language, with the same figures', ()
       for (const [l, t] of situations(lang)) {
         const a = answer(route, l, t, lang);
         [a.headline, a.after, a.text].forEach(native);
-        assert.match(a.text, DEVANAGARI);
+        own(a.text, lang);
         const e = answer(route, l, t);
         assert.deepEqual([a.fraction, a.tone], [e.fraction, e.tone]);
         if (e.headline.startsWith('₹')) assert.equal(a.headline, e.headline);
@@ -123,13 +127,13 @@ test('no answer, card or notification ever names an amount for a day', () => {
 test('the questions on the Ask screen are understood in every language', () => {
   for (const lang of LANGS) {
     const l = ledger(lang);
-    const kinds = ['08:30', '21:00'].map((t) => ideasFor(l, at(t)).map((q) => settle(routesOffline(q, seedCategories)[0], q, undefined, at(t), seedCategories).kind));
+    const kinds = ['08:30', '21:00'].map((t) => ideasFor(l, at(t)).map((x) => sameAsked(x, lang) ?? x).map((q) => settle(routesOffline(q, seedCategories)[0], q, undefined, at(t), seedCategories).kind));
     assert.deepEqual(kinds, [['left', 'next_debit', 'goal'], ['left', 'next_debit', 'goal']], lang);
   }
 });
 
 test('built-in categories are translated and a name the person typed is not', () => {
-  assert.deepEqual(NATIVE.map((l) => categoryWords(l, seedCategories[0]).name), ['खाना', 'खाणं']);
+  assert.deepEqual(FIRST.slice(1).map((l) => categoryWords(l, seedCategories[0]).name), ['खाना', 'खाणं']);
   for (const lang of NATIVE) seedCategories.forEach((c) => Object.values(categoryWords(lang, c)).forEach(native));
   assert.equal(categoryWords('mr-IN', { id: 'food', name: 'Office LUNCH' }).name, 'Office LUNCH');
   assert.equal(categoryWords('hi-IN', { id: 'c1', name: 'Gym' }).budget, 'Gym का बजट');
@@ -140,21 +144,21 @@ test('the bank messages row is written in every language, with the time and coun
   for (const lang of NATIVE) {
     const { added, nothingNew, ...lines } = screenCopy[lang].add.messages;
     const all = [...Object.values(lines), added(1), added(12), nothingNew(clock(at('16:45'), lang))];
-    all.forEach((line) => { assert.match(line, DEVANAGARI); native(line.replace('OTP', '').replace('Sarvam', '')); });
+    all.forEach((line) => { own(line, lang); native(line.replace('OTP', '').replace('Sarvam', '')); });
     assert.match(added(12), /12/);
   }
 });
 
 test('dates and counts take the right form', () => {
   const dec28 = new Date(2026, 11, 28);
-  assert.deepEqual(LANGS.map((l) => dueDay(1, dec28, l)), ['tomorrow', 'कल', 'उद्या']);
-  assert.deepEqual(LANGS.map((l) => onDate(dec28, l)), ['on 28 December', '28 दिसंबर को', '28 डिसेंबरला']);
+  assert.deepEqual(FIRST.map((l) => dueDay(1, dec28, l)), ['tomorrow', 'कल', 'उद्या']);
+  assert.deepEqual(FIRST.map((l) => onDate(dec28, l)), ['on 28 December', '28 दिसंबर को', '28 डिसेंबरला']);
   assert.equal(onDate(new Date(2027, 4, 5), 'mr-IN'), '5 मे ला');
   for (const lang of NATIVE) for (let m = 0; m < 12; m++) native(monthName(new Date(2026, m, 1), lang));
   assert.deepEqual([1, 2].map(screenCopy['mr-IN'].more.wishes), ['1 गोष्ट थांबवून ठेवलीय', '2 गोष्टी थांबवून ठेवल्यात']);
 });
 
-test('every grocery item has a name in Hindi and Marathi', () => {
+test('every grocery item has a name in every language', () => {
 });
 
 test('the sample clock used here is the one the app ships with', () => {
@@ -167,27 +171,29 @@ test('Marathi app names use the single letter ॲ, because the two-part spelling
 });
 
 test('the examples for telling it a spend are read as spends, one today and one yesterday', () => {
-  for (const l of LANGS) assert.deepEqual(startCopy[l].spent.note.match(/(?<=“)[^”]*/g)!.map((x) => { const p = paidIn(x, seedCategories); return [p?.categoryId, !!p?.yesterday]; }), [['food', false], ['food', true]], l);
+  // In the later languages the phone reads the amount, and they choose the budget.
+  for (const l of LANGS.filter(isLater)) assert.ok(startCopy[l].spent.note.match(/(?<=“)[^”]*/g)!.every((x) => paidIn(x, seedCategories)?.amount || /\d/.test(x)), l);
+  for (const l of FIRST) assert.deepEqual(startCopy[l].spent.note.match(/(?<=“)[^”]*/g)!.map((x) => { const p = paidIn(x, seedCategories); return [p?.categoryId, !!p?.yesterday]; }), [['food', false], ['food', true]], l);
 });
 
-test('the facts at the top of Home, and what is behind them, are said in Hindi and Marathi', () => {
+test('the facts at the top of Home, and what is behind them, are said in every language', () => {
   for (const lang of NATIVE) for (const line of [homeCopy[lang].start.title, accountCopy[lang].bank, accountCopy[lang].card, accountCopy[lang].free, accountCopy[lang].short, accountCopy[lang].needs, accountCopy[lang].due(6320, '5'), accountCopy[lang].worked('25'), accountCopy[lang].nudge.title(6320, '5'),
-    ...Object.values(accountCopy[lang].page).flatMap((x) => (typeof x === 'function' ? [(x as (...n: number[]) => string)(5, 5)] : x))]) native(line);
+    ...Object.values(accountCopy[lang].page).flatMap((x) => (typeof x === 'function' ? [(x as (n: number, when: string) => string)(5, shortDate(at('08:30'), lang))] : x))]) native(line);
 });
 
-test('what the sample month bought is said in Hindi and Marathi, and an unknown thing stays as it was written', () => {
+test('what the sample month bought is said in every language, and an unknown thing stays as it was written', () => {
   for (const lang of NATIVE) {
-    for (const x of [...seedSpends, ...seedSkips]) if (x.item && x.item !== 'SIP') assert.match(itemWords(lang, x.item), DEVANAGARI, x.item);
+    for (const x of [...seedSpends, ...seedSkips]) if (x.item && x.item !== 'SIP') own(itemWords(lang, x.item), lang);
     assert.equal(itemWords(lang, 'Zoravia'), 'Zoravia');
   }
   assert.equal(itemWords('en-IN', 'Dinner'), 'Dinner');
 });
 
-test('a skip is said in Hindi and Marathi, however well its amount is known', () => {
+test('a skip is said in every language, however well its amount is known', () => {
   for (const lang of NATIVE) {
     const say = skipsCopy[lang];
     const lines = [...Object.values(say).flatMap((x) => (typeof x === 'string' ? [x] : typeof x === 'object' ? Object.values(x) : [])), say.on('Dabba'), say.on(), say.leave('Dabba'), say.range({ from: 300, to: 500 }), say.range({ from: 500 }), say.notSpent(monthName(at('08:30'), lang)), say.none('₹'), say.nudges(5, 12), say.skipped(5), say.ordered(4), say.neither(3),
       ...(['exact', 'about', 'least'] as const).flatMap((how) => [1, 5].map((count) => monthOfSkips(lang, { count, amount: 1540, how }, monthName(at('08:30'), lang))))];
-    lines.filter(Boolean).forEach((x) => { native(x); assert.match(x, DEVANAGARI); });
+    lines.filter(Boolean).forEach((x) => { native(x); own(x, lang); });
   }
 });

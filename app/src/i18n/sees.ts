@@ -1,5 +1,5 @@
 import { count, rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 type Line = { title: string; note: string };
 const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
@@ -82,4 +82,4 @@ const mr: SeesCopy = {
   voice: (ai) => ({ title: 'तुम्ही बोलता तेव्हा', note: `तुमचं रेकॉर्डिंग लिहून घेण्यासाठी जसंच्या तसं पाठवलं जातं, त्यात घेतलेल्या नावांसकट. ते ${ai} लिहून घेतं. किमतीच्या कार्डवर आणि सुरुवातीच्या सेटअपमध्ये हे स्विच बंद असतानाही होतं. स्विच चालू असेल तर नीट लिहिता यावं म्हणून तुमच्या बजेटची आणि दुकानांची नावंही सोबत जातात.` }),
 };
 
-export const seesCopy: Record<Lang, SeesCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const seesCopy = inEvery<SeesCopy>('seesCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

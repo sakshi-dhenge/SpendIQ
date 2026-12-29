@@ -1,3 +1,6 @@
+import { worldTag } from '../../app/src/core/langs.ts';
+import type { Lang } from './provider.ts';
+
 export const MAX_FRAME = 16_000; // 500 ms at 16 kHz, signed 16-bit mono.
 const MAX_AUDIO = 30 * 16_000 * 2;
 /** The person's tap begins and ends what they say. Waiting for silence instead would add a second to every question. */
@@ -6,9 +9,10 @@ const END = ['{"event":"speech_end"}', '{"event":"end"}'];
 
 export const endpoint = (base = 'https://api.sarvam.ai') => base + '/speech-to-text-realtime/ws';
 
-export function speechUrl(address: string, language: string, terms?: string[]) {
+/** This address calls Odia `or-IN` and refuses `od-IN`. The one for recordings has it the other way round. */
+export function speechUrl(address: string, language: Lang | 'auto', terms?: string[]) {
   const url = new URL(address);
-  url.search = new URLSearchParams({ language_code: language, model: 'saaras:v4', mode: 'codemix', ...(terms && { keyterms: JSON.stringify(terms) }),
+  url.search = new URLSearchParams({ language_code: language === 'auto' ? language : worldTag(language), model: 'saaras:v4', mode: 'codemix', ...(terms && { keyterms: JSON.stringify(terms) }),
     stream_type: 'fast', endpointing: 'manual', encoding: 'linear16', sample_rate: '16000' }).toString();
   return url;
 }

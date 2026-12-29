@@ -4,6 +4,7 @@ import type { Lang } from '../../core/types.ts';
 import { itemWords } from '../items.ts';
 import { skipAmount } from '../skips.ts';
 import { mr as joined } from '../words.ts';
+import { inEvery } from '../every.ts';
 
 /** The month being told and the one before it. */
 type In = { month: string; before: string; soFar: boolean };
@@ -180,7 +181,7 @@ const mr: PaperWords = {
   end: '.',
 };
 
-export const paperCopy: Record<Lang, PaperWords> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const paperCopy = inEvery<PaperWords>('paperCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });
 
 export const insideOf = (r: Recap, lang: Lang): In => ({ month: monthName(r.at, lang), before: monthName(new Date(r.at.getFullYear(), r.at.getMonth() - 1, 1), lang), soFar: r.soFar });
 export const percentOf = (share: number) => Math.round(share * 100);

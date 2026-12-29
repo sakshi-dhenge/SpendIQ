@@ -3,6 +3,7 @@ import { MOST, type Brief } from '../../app/src/ai/wire.ts';
 import { TOOLS, type Request, type SearchRequest } from '../../app/src/ai/agent/types.ts';
 import { checkArgs } from '../../app/src/ai/agent/tools.ts';
 import { ApiError } from './errors.ts';
+import { lang } from './languages.ts';
 import { kinds } from './places.ts';
 
 const text = (max: number) => z.string().min(1).max(max).regex(/\S/);
@@ -24,7 +25,6 @@ const brief = z.strictObject({
   goal: z.strictObject({ name: text(100).optional(), target: amount, saved: amount, by: z.iso.date().optional() }).optional(),
   knows: z.array(text(160)).max(MOST.knows),
 });
-const lang = z.enum(['en-IN', 'hi-IN', 'mr-IN']);
 
 function reject(field: string): never {
   console.warn(field);
@@ -63,7 +63,7 @@ const step = z.strictObject({ calls: z.array(call).max(4), results: z.array(resu
 const past = z.strictObject({ heard: z.string().max(MOST.heard), say: z.string().max(800), saw: z.array(result.extend({ text: text(600) })).max(16).optional() });
 const agent = z.strictObject({
   heard: text(MOST.heard), lang, brief, before: z.array(past).max(4).optional(),
-  steps: z.array(step).max(6), last: z.literal(true).optional(),
+  steps: z.array(step).max(6), last: z.literal(true).optional(), typed: lang.optional(),
 });
 
 export function readAgent(raw: unknown): Request {

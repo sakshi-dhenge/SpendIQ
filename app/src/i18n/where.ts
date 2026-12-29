@@ -1,8 +1,8 @@
 import { count, rupees } from '../core/format.ts';
 import type { Apart, Kind } from '../core/merchants.ts';
-import type { Lang } from '../core/types.ts';
 import type { Loose } from '../core/where.ts';
 import { mr as joined } from './words.ts';
+import { inEvery } from './every.ts';
 
 const ORDERS: Kind[] = ['food_app', 'quick', 'online'];
 const pays = (one: { order: string; ride: string; pay: string }) => (kind: Kind, n: number) => `${n} ${ORDERS.includes(kind) ? one.order : kind === 'cab' ? one.ride : one.pay}`;
@@ -94,4 +94,4 @@ const mr: WhereCopy = {
   at: (place, when) => `${when} ${place} वर खर्च`,
 };
 
-export const whereCopy: Record<Lang, WhereCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const whereCopy = inEvery<WhereCopy>('whereCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

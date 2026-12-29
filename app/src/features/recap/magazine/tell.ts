@@ -1,5 +1,6 @@
 import type { BadgePage, GoalPage, LeakPage, Page, Recap, VetoPage } from '../../../brain/recap/index.ts';
 import { monthName, rupees, weekdayName } from '../../../core/format.ts';
+import { stopOf } from '../../../core/langs.ts';
 import type { Lang } from '../../../core/types.ts';
 import { itemWords } from '../../../i18n/items.ts';
 import { magazineCopy } from '../../../i18n/recap/magazine.ts';
@@ -35,7 +36,7 @@ export const percentOf = (part: number) => (part >= 1 ? 100 : Math.min(99, Math.
 function goalOf(p: GoalPage, lang: Lang): Told {
   const say = magazineCopy[lang];
   const found = beachIn(p.goal);
-  const place = found === 'Goa' && lang !== 'en-IN' ? 'गोवा' : found;
+  const place = found === 'Goa' ? say.goa : found;
   const lines = [say.saved(p.saved, p.target), say.from(p.fromPlan, p.fromSkips)];
   const there = say.there(percentOf(p.now));
   return place ? { picture: 'coconut', ofTheirs: true, name: say.goal, head: [place, there], lines } : { name: say.goal, head: [...twoLines(p.goal), there], lines };
@@ -68,7 +69,7 @@ export function tell(p: Page, r: Recap, lang: Lang): Told {
 
 /** The page aloud: its name, the headline, what stands on the thing, and the sentences below. */
 export function aloud({ name, head, print, lines }: Told, lang: Lang): string {
-  const ended = (s: string) => (/[.?!।]$/.test(s) ? s : `${s}${lang === 'hi-IN' ? '।' : '.'}`);
+  const ended = (s: string) => (/[.?!।]$/.test(s) ? s : `${s}${stopOf(lang)}`);
   // What stands on the badge is said again in the sentence below it.
   const on = print && !name ? [print.join(', ')] : [];
   return [...(name ? [name] : []), head.join(', '), ...on, ...lines].map(ended).join(' ');

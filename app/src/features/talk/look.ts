@@ -1,6 +1,6 @@
 import type { Card, Turn } from '../../ai/agent/types.ts';
 import type { Ledger } from '../../core/ask.ts';
-import { DAYS_SHORT, monthShort } from '../../core/format.ts';
+import { daysShort, monthShort } from '../../core/format.ts';
 import type { Names } from '../../core/marks.ts';
 import { monthsBack, type Drawn, type Money } from '../../core/screen.ts';
 import type { Lang } from '../../core/types.ts';
@@ -32,7 +32,7 @@ export function sideName(d: Extract<Drawn, { as: 'versus' }>, which: 0 | 1, l: P
 
 /** Names under the blocks are short: "Fri", and the day of the month. */
 export const namesIn = (l: Pick<Ledger, 'categories'>, now: Date, lang: Lang): Names => ({
-  part: (p, by) => (by === 'weekday' ? DAYS_SHORT[lang][Number(p.key)] : by === 'day' ? String(Number(p.key.slice(8))) : p.key === 'no_time' ? talkCopy[lang].noTime : partName(p, by, l, lang)),
+  part: (p, by) => (by === 'weekday' ? daysShort(lang)[Number(p.key)] : by === 'day' ? String(Number(p.key.slice(8))) : p.key === 'no_time' ? talkCopy[lang].noTime : partName(p, by, l, lang)),
   side: (d, which) => sideName(d, which, l, now, lang),
 });
 

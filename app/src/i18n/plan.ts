@@ -3,6 +3,7 @@ import type { Lang } from '../core/types.ts';
 import type { Span } from '../core/when.ts';
 import { low } from './items.ts';
 import { mr, type CategoryWords as W } from './words.ts';
+import { inEvery } from './every.ts';
 
 
 /** What the app says when it makes a plan with someone, and when it keeps it. */
@@ -248,7 +249,7 @@ const mrCopy: PlanCopy = {
   did: { some: (n) => `या आठवड्यात ${n} ${n === 1 ? 'काम झालं' : 'कामं झाली'}.`, none: 'या आठवड्यात अजून काही नाही.', noneText: 'कशासाठी तरी जागा करायला, किमती तपासायला किंवा एखाद्या किमतीवर लक्ष ठेवायला सांगा, सगळं इथे दिसेल.' },
 };
 
-export const planCopy: Record<Lang, PlanCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const planCopy = inEvery<PlanCopy>('planCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });
 
 /** The days a question was about, as part of a sentence: "yesterday", "on Saturday, 19 December". */
 export function whenWords(period: Period, span: Span | undefined, lang: Lang): string {

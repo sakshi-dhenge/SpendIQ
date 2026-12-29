@@ -1,6 +1,7 @@
 import { count, onDate } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { categoryWords, mr } from './words.ts';
+import { inEvery } from './every.ts';
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 type Rule = { title: string; note: string; may: string };
@@ -151,4 +152,4 @@ const mrCopy: JobsCopy = {
   },
 };
 
-export const jobsCopy: Record<Lang, JobsCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const jobsCopy = inEvery<JobsCopy>('jobsCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

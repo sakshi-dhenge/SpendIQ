@@ -3,6 +3,7 @@ import { useFonts } from 'expo-font';
 import { useState, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import type { Page, Recap } from '../../../brain/recap/index.ts';
+import { stopOf } from '../../../core/langs.ts';
 import type { Lang } from '../../../core/types.ts';
 import { biggest, storyWords } from '../../../i18n/recap/story.ts';
 import { T, Tap } from '../../../ui/kit.tsx';
@@ -69,7 +70,7 @@ function Badge({ acts: { plan, ways }, ...x }: PageProps<'badge'>) {
 
 const say = (page: Page, recap: Recap, lang: Lang) => {
   const { name, title, counted, line } = storyWords(page, recap, lang);
-  const stop = lang === 'hi-IN' ? '।' : '.';
+  const stop = stopOf(lang);
   return [name, title, counted, line].filter((x) => x !== undefined).map((x) => (/[.।]$/.test(x) ? x : x + stop)).join(' ').replaceAll('\n', ' ');
 };
 

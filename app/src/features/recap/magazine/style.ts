@@ -1,3 +1,5 @@
+import { lettersIn } from '../../../core/langs.ts';
+import { headFor, headWidth } from '../../../ui/alphabets.ts';
 import type { LookColours } from '../look.ts';
 
 /** The page is a poster drawn at this width, and everything on it grows and shrinks together. */
@@ -21,24 +23,29 @@ const DEVANAGARI = /[\u0900-\u097f]/;
 /** Signs that sit over or under a letter take no room of their own. */
 const ABOVE = /[\u0900-\u0902\u093c\u0941-\u0948\u094d]/;
 const SIDE = /[\u0903\u093e-\u0940\u0949-\u094c]/;
-export const isDeva = (s: string) => DEVANAGARI.test(s);
+/** Written in anything but English letters. */
+export const isDeva = (s: string) => !!lettersIn(s);
 const advance = (ch: string) => (ABOVE.test(ch) ? 0 : SIDE.test(ch) ? 300 : DEVANAGARI.test(ch) ? 640 : (ADVANCE[ch] ?? 640));
 
 /** The width of a line at size 1. */
-const wide = (s: string) => [...s].reduce((n, ch) => n + advance(ch) / 1000 + (isDeva(s) ? 0 : TIGHT), 0);
+const wide = (s: string) => headFor(s) ? headWidth(s) : [...s].reduce((n, ch) => n + advance(ch) / 1000 + (isDeva(s) ? 0 : TIGHT), 0);
+/** The signs over the later alphabets stand as high as a Latin capital a quarter larger, so a line of them is that much smaller. */
+const RISES = 0.8;
 /** The largest size, up to `max`, at which a line fits the width. */
-export const fit = (s: string, max: number, width = DRAWN - 2 * MARGIN) => Math.min(max, Math.floor((width / wide(s)) * 2) / 2);
+export const fit = (s: string, max: number, width = DRAWN - 2 * MARGIN) => Math.min(headFor(s) ? max * RISES : max, Math.floor((width / wide(s)) * 2) / 2);
 /** How much height a line of this size takes when lines stand close. The signs over Devanagari need more. */
-export const leading = (s: string, size: number) => size * (isDeva(s) ? 1.12 : 0.84);
+export const leading = (s: string, size: number) => size * (headFor(s) ? 1.2 : isDeva(s) ? 1.12 : 0.84);
 /** What a line with tails, such as "payment" or "चालू", needs under it besides. */
-export const tails = (s: string, size: number) => (/[\u0941-\u0943]/.test(s) ? size * 0.26 : /[gjpqy,]/.test(s) ? size * 0.1 : 0);
+export const tails = (s: string, size: number) => (headFor(s) ? size * 0.2 : /[\u0941-\u0943]/.test(s) ? size * 0.26 : /[gjpqy,]/.test(s) ? size * 0.1 : 0);
 
 /** A line of a headline, given where its feet stand. It keeps its natural height, because a phone cuts letters at the edge of their line. */
 export const headline = (s: string, size: number, feet: number) => ({
-  fontFamily: HEAD, fontSize: size, lineHeight: size * LINE, letterSpacing: isDeva(s) ? 0 : size * TIGHT, top: feet - size * FEET,
+  fontFamily: headFor(s)?.s ?? HEAD, fontSize: size, lineHeight: size * LINE, letterSpacing: isDeva(s) ? 0 : size * TIGHT, top: feet - size * FEET,
 });
 /** The small words in English are in the face the app uses for Devanagari, which is what the magazine was drawn with. */
 export const SMALL = { r: 'AnekDevanagari_500Medium', s: 'AnekDevanagari_600SemiBold' } as const;
+/** The later alphabets aren't in that face, so they have their own of the same family. */
+export const smallIn = (s: string, w: keyof typeof SMALL) => ({ fontFamily: headFor(s)?.[w === 's' ? 's' : 'm'] ?? SMALL[w] });
 export const reading = { fontSize: 18, lineHeight: 25, letterSpacing: 0 };
 /** Small words printed on a thing shrink with it, but only so far. */
 export const printed = (size: number, k: number) => ({ fontSize: Math.max(17, size * k), lineHeight: Math.max(17, size * k) * 1.3, letterSpacing: 0 });

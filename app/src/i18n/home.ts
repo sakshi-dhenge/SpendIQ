@@ -1,8 +1,8 @@
 import type { DayPart } from '../brain/now.ts';
 import { count, rupees } from '../core/format.ts';
 import type { Every } from '../core/repeats.ts';
-import type { Lang } from '../core/types.ts';
 import type { CategoryWords as W } from './words.ts';
+import { inEvery } from './every.ts';
 
 const listed = (names: string[], and: string) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} ${and} ${names.at(-1)}` : names[0]);
 
@@ -100,4 +100,4 @@ const mrCopy: HomeCopy = {
   first: { title: 'आज किती खर्च झाला?', text: 'एकदम सांगा, जसं “चहा 20, रिक्षा 80 आणि जेवण 150”.', action: 'सांगा', pay: 'जोडा' },
 };
 
-export const homeCopy: Record<Lang, HomeCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const homeCopy = inEvery<HomeCopy>('homeCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

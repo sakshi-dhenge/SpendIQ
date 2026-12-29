@@ -1,6 +1,7 @@
 import { rupees } from '../core/format.ts';
 import type { Category, Lang } from '../core/types.ts';
 import { categoryWords, mr, type CategoryWords } from './words.ts';
+import { inEvery } from './every.ts';
 
 type Copy = {
   daysToGo: (n: number) => string;
@@ -86,7 +87,7 @@ type Copy = {
 export const nameIn = (lang: Lang, k: Category) => categoryWords(lang, k).owner;
 
 
-export const momentCopy: Record<Lang, Copy> = {
+export const momentCopy = inEvery<Copy>('momentCopy', {
   'en-IN': {
     daysToGo: (n) => (n === 1 ? 'Last day' : `${n} days to go`),
     over: 'over',
@@ -288,4 +289,4 @@ export const momentCopy: Record<Lang, Copy> = {
         ? `${item} या महिन्याच्या बजेटमध्ये बसतं. ${left > 0 ? `यानंतर ${w.for} ${left} रुपये उरतील.` : `यात ${w.budget} संपेल.`}`
         : `${overBy > 0 ? `हे ${w.budgetOf}पेक्षा ${overBy} रुपये जास्त आहे.` : left > 0 ? `यानंतर ${w.for} ${left} रुपये उरतील.` : `यात ${w.budget} संपेल.`} आधीच ठरवलं होतं, की आत्ता मन झालं?`,
   },
-};
+});

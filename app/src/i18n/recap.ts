@@ -1,4 +1,4 @@
-import type { Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 /** The words around every page of a recap. What a page says belongs to its look, in `i18n/recap/`. */
 const en = {
@@ -50,4 +50,4 @@ const mr: RecapCopy = {
   nudge: (month) => ({ title: `तुमचा ${month}`, body: 'तुमच्या पेमेंट्समध्ये जे विशेष ठरलं, एकेका पानावर.' }),
 };
 
-export const recapCopy: Record<Lang, RecapCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const recapCopy = inEvery<RecapCopy>('recapCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

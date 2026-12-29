@@ -1,4 +1,4 @@
-import type { Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 /** Names in quotes are what the Shortcuts app shows, so they stay in English. */
 type Copy = {
@@ -14,7 +14,7 @@ type Copy = {
   tryIt: string;
 };
 
-export const automationCopy: Record<Lang, Copy> = {
+export const automationCopy = inEvery<Copy>('automationCopy', {
   'en-IN': {
     title: 'Show it when a shop opens',
     note: 'iPhone lets only you set this up. It takes a few minutes, once.',
@@ -72,4 +72,4 @@ export const automationCopy: Record<Lang, Copy> = {
     open: 'Shortcuts उघडा',
     tryIt: 'मग होम स्क्रीनवर जाऊन बघा. काही मिनिटांत रक्कम आपोआप जाते.',
   },
-};
+});

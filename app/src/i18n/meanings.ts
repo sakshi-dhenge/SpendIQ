@@ -1,4 +1,4 @@
-import type { Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 /**
  * Money words people ask about most, explained without the AI. No rate is given, because rates change, and nothing here is a
@@ -44,4 +44,4 @@ const mr: Record<Word, string> = {
   term: '**टर्म इन्शुरन्स ठरलेल्या काळात मृत्यू झाल्यास कुटुंबाला ठरलेली रक्कम देतो.** काही झालं नाही तर पैसे परत मिळत नाहीत, म्हणूनच मोठं कव्हर कमी पैशांत मिळतं. तुमच्या पगारावर कोणी अवलंबून असेल तेव्हा ते महत्त्वाचं आहे.',
   card_or_upi: '**रोजच्या गोष्टींसाठी UPI, आणि जिथे काही परत मिळतं तिथे कार्ड.** UPI मध्ये पैसे लगेच जातात, त्यामुळे उधारी राहत नाही. कार्ड पॉइंट्स किंवा कॅशबॅक देतं आणि पैसे नंतर घेतं. पूर्ण बिल वेळेवर भरलं तरच ते फायद्याचं: व्याज कोणत्याही बक्षिसापेक्षा खूप जास्त असतं.',
 };
-export const meaningCopy: Record<Lang, Record<Word, string>> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const meaningCopy = inEvery<Record<Word, string>>('meaningCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

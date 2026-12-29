@@ -13,7 +13,7 @@ export function NightButton({ label, onPress, kind = 'dark', icon, flex }: { lab
   return (
     <Tap onPress={onPress} style={{ flex, minHeight: tall.button, borderRadius: radius.full, backgroundColor: bg, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
       {icon ? <Icon name={icon} size={20} color={fg} /> : null}
-      <T w="s" color={fg} style={{ textAlign: 'center' }}>{label}</T>
+      <T w="s" color={fg} style={{ textAlign: 'center', flexShrink: 1 }}>{label}</T>
     </Tap>
   );
 }

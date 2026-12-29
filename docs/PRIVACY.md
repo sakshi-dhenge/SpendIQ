@@ -35,6 +35,8 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **What goes with a question:** your words, your budgets, the places where most money went, the totals of earlier
   months, your goal, and a few things you told it, such as rent or a gym you want to keep. Shops, dates and amounts are in
   it. If a question needs single payments, up to 40 at a time go: day, time, place and amount.
+- **Which language it is:** when a question is typed in English letters and the phone can't tell the language, Sarvam's Language ID gets
+  the same words, with the same names already hidden, and nothing else.
 - **What Chanakya's tools find:** a few short lines for each tool, with the same people hidden.
 - **Your bank and pay, when a question needs them:** "What can I carry into January?" can't be answered without them. The
   balance, the card bill and your pay then go as amounts, with the bank's name and never an account number.

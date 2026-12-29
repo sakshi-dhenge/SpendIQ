@@ -43,7 +43,9 @@ the wrong label.
 
 ## Type and icons
 
-Figtree, with Anek Devanagari for Hindi and Marathi. Seven sizes, all from `T`, and a page never sets its own.
+Figtree, with Anek for the nine Indian alphabets. Seven sizes, all from `T`, and a page never sets its own. `ui/alphabets.ts` says how
+much larger each alphabet is drawn, how tall its line is and how much room its signs need, so a page looks the same in all eleven
+languages. The recap's display typefaces have Latin and Devanagari only, so its headlines in the other eight are Anek's SemiBold.
 
 | Name | Size / line | For |
 |---|---|---|

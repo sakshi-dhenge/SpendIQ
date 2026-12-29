@@ -1,6 +1,6 @@
 import { rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords as W } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** Short questions about the fixed parts of a month: the rent, the pay, and whether the money lasts. */
 const en = {
@@ -76,4 +76,4 @@ const mrCopy: Copy = {
   ifLimit: { left: (w) => `${w.for} उरतील`, over: (w) => `जास्त: ${w.on} खर्च आधीच त्यापेक्षा जास्त आहे`, spent: (n) => `आत्तापर्यंत ${rupees(n)} खर्च झाले आहेत.`, stays: (n) => `तुम्ही सांगेपर्यंत बजेट ${rupees(n)} च राहील.` },
   skipped: { after: (w) => `या महिन्यात ${w.on} खर्च न करून वाचले`, none: (w) => `त्यात ${w.on} काही वाचलं नाही.`, line: (item, n) => `${item}, ${n}` },
 };
-export const plainFactCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const plainFactCopy = inEvery<Copy>('plainFactCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

@@ -398,7 +398,7 @@ test('whether to buy something is answered by the phone at once, and then the pr
 });
 
 test('what the app is and can do is said by the phone with AI on too, and never guessed by a model', async () => {
-  for (const [heard, says] of [['Do you support Kannada?', /^English, Hindi and Marathi/], ['who made you?', /team of two/], ['are you ChatGPT?', /Sarvam/], ['how do I add a payment?', /tell me/], ['is my data safe?', /stay on this phone/]] as const) {
+  for (const [heard, says] of [['Do you support Kannada?', /^Eleven: English, Hindi, Marathi/], ['who made you?', /team of two/], ['are you ChatGPT?', /Sarvam/], ['how do I add a payment?', /tell me/], ['is my data safe?', /stay on this phone/]] as const) {
     const { turn } = await ask(heard);
     assert.match(turn.say, says, heard);
     assert.doesNotMatch(turn.say, /This demo/, heard);

@@ -3,7 +3,7 @@ import { drawRepeats } from '../../brain/looks.ts';
 import type { Ledger as Known } from '../../brain/now.ts';
 import { leavingNext, range, type AskAnswer, type BarPart, type Ledger } from '../../core/ask.ts';
 import { bookOf } from '../../core/book.ts';
-import { DAYS_SHORT, dayName, dueDay, longDate, monthName, monthShort, onDate, rupees, shortDate, weekdayName } from '../../core/format.ts';
+import { daysShort, dayName, dueDay, longDate, monthName, monthShort, onDate, rupees, shortDate, weekdayName } from '../../core/format.ts';
 import { heatOf } from '../../core/heat.ts';
 import { moversOf, partsOf } from '../../core/marks.ts';
 import { dayKey } from '../../core/money.ts';
@@ -180,7 +180,7 @@ function inTime(d: Extract<Drawn, { as: 'split' | 'months' }>, { l, now, lang }:
   // This month isn't over, so its column says how far it may still go.
   const later = d.as === 'months' ? draw({ as: 'forecast', of: d.of }, l, now) : undefined;
   const columns = cells.map((x, i): Column => ({
-    ...x, short: by === 'day' ? DAYS_SHORT[lang][dateOf(x.key).getDay()] : by === 'weekday' ? DAYS_SHORT[lang][Number(x.key)] : by === 'month' ? monthShort(dateOf(`${x.key}-01`), lang) : x.name,
+    ...x, short: by === 'day' ? daysShort(lang)[dateOf(x.key).getDay()] : by === 'weekday' ? daysShort(lang)[Number(x.key)] : by === 'month' ? monthShort(dateOf(`${x.key}-01`), lang) : x.name,
     ...(later?.as === 'forecast' && later.months && later.amount === x.size && later.middle > x.size && i === cells.length - 1 && { soft: later.middle }),
   }));
   const usual = d.as === 'months' && d.months.filter((m) => m.whole).length > 1 ? { size: d.amount, text: say.usual(d.amount) } : undefined;

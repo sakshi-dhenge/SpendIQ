@@ -49,7 +49,7 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 | Endpoint | Send | Returns | Sarvam products in live mode |
 |---|---|---|---|
 | `POST /v1/hear` | form with `audio` and `lang` | `{heard}` | `saaras:v4` |
-| `POST /v1/agent` | JSON `Request` with the brief, question and completed steps | `{calls}` or `{answer}` | One V2 chat round, plus at most one repair |
+| `POST /v1/agent` | JSON `Request` with the brief, question and completed steps | `{calls}` or `{answer}`, with `typed` when Language ID was asked | One V2 chat round, plus at most one repair. `/text-lid` first, for a question typed in English letters whose language the phone can't tell |
 | `POST /v1/notice` | JSON `{through, tables, said, useful, ignored, resting}`: counts, totals and averages for three months by known shop, kind and time of day, and which rules helped before | `{claims}`: up to three patterns for the phone to check | One `sarvam-105b` call with a strict JSON schema |
 | `POST /v1/story` | JSON `{lang, lines}`: three to five plain sentences of one month, people as tags | `{lines}`, one warmer sentence for each, or none | One `sarvam-105b` call with a strict JSON schema. `/v1/speak` then says them |
 | `POST /v1/search` | JSON `{query, lang}` | `{found}` with up to four pages | Google India via SerpApi, or empty when unavailable |

@@ -3,6 +3,7 @@ import type { Kind } from '../core/merchants.ts';
 import { dueDay, monthName, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords as W } from './words.ts';
+import { inEvery } from './every.ts';
 
 type Job = 'music' | 'video' | 'storage' | 'ai';
 type Words = { title: string; why: string };
@@ -93,7 +94,7 @@ const mrCopy: WaysCopy = {
   start: { title: 'बचतीची सुरुवात कशापासून करू?', note: 'चाणक्यशी बोला' },
 };
 
-export const waysCopy: Record<Lang, WaysCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const waysCopy = inEvery<WaysCopy>('waysCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });
 
 /** A way in the person's language. */
 export function wayWords(w: Way, lang: Lang): Words {

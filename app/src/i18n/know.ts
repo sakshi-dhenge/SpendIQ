@@ -1,7 +1,7 @@
 import type { Key } from '../core/about.ts';
 import { rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { mr as end, type CategoryWords } from './words.ts';
+import { inEvery } from './every.ts';
 
 type W = CategoryWords;
 /** What a fact is used for. `pattern` is for habits that only inform. */
@@ -262,4 +262,4 @@ const mr: KnowCopy = {
   whoShared: 'हे किती जणांनी वाटून घेतलं?',
 };
 
-export const knowCopy: Record<Lang, KnowCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const knowCopy = inEvery<KnowCopy>('knowCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

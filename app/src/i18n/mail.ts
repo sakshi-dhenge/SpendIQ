@@ -1,4 +1,4 @@
-import type { Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 /** Reading the bank's emails: the question, what is opened, and the way out. */
 const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -127,4 +127,4 @@ const mr: MailCopy = {
   stop: 'वाचणं थांबवा', remove: 'थांबवा आणि यातून आलेलं सगळं काढा',
   stopped: 'आता तुमचे ईमेल वाचले जात नाहीत', removed: (n) => (n ? `थांबवलं, आणि ${n === 1 ? '1 पेमेंट काढलं' : `${n} पेमेंट्स काढली`}` : 'आता तुमचे ईमेल वाचले जात नाहीत'),
 };
-export const mailCopy: Record<Lang, MailCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const mailCopy = inEvery<MailCopy>('mailCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

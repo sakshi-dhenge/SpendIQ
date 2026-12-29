@@ -33,6 +33,8 @@ export type Request = {
   steps: Step[];
   /** No more tools: it has to answer with what it has. */
   last?: true;
+  /** What a question in English letters is typed in, once the server has said so. `lang` is English then. */
+  typed?: Lang;
 };
 export type Final = {
   /**
@@ -48,7 +50,7 @@ export type Final = {
   next?: string[];
   told?: Tell[];
 };
-export type Reply = { calls: Call[] } | { answer: Final };
+export type Reply = ({ calls: Call[] } | { answer: Final }) & { typed?: Lang };
 export type SearchRequest = { query: string; lang: Lang };
 export type Source = { title: string; url: string; site: string; date?: string };
 export type Found = Source & { text: string };

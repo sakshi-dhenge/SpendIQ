@@ -1,17 +1,17 @@
 import { rupees } from '../core/format.ts';
 import type { DayPart } from '../core/screen.ts';
-import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords as W } from './words.ts';
+import { inEvery } from './every.ts';
 
 /**
  * What stands on Chanakya's pictures. A title says what the picture found and leaves the amount to the picture. Names come
  * as they are written, so no line bends one.
  */
-const HOURS: Record<Lang, Record<DayPart, string>> = {
+export const pictureHours = inEvery<Record<DayPart, string>>('pictureHours', {
   'en-IN': { morning: 'Mornings', afternoon: 'Afternoons', evening: 'Evenings', night: 'Nights', no_time: 'Payments without a time' },
   'hi-IN': { morning: 'सुबह', afternoon: 'दोपहर में', evening: 'शाम को', night: 'रात को', no_time: 'बिना समय वाले पेमेंट में' },
   'mr-IN': { morning: 'सकाळी', afternoon: 'दुपारी', evening: 'संध्याकाळी', night: 'रात्री', no_time: 'वेळ नसलेल्या पेमेंटमध्ये' },
-};
+});
 const most = (what: string, times: boolean) => `${what} ${times ? 'had the most payments' : 'cost the most'}`;
 const en = {
   /** This month's line beside last month's. `since` is the day it went to that side, and it is left out when it always was there. */
@@ -23,7 +23,7 @@ const en = {
   /** The tallest column. `on` is the day with the ending its language needs. */
   topDay: (day: string, _on: string, times: boolean) => most(day, times),
   topWeekday: (day: string, times: boolean) => most(`${day}s`, times),
-  topHour: (part: DayPart, times: boolean) => most(HOURS['en-IN'][part], times),
+  topHour: (part: DayPart, times: boolean) => most(pictureHours['en-IN'][part], times),
   topMonth: (month: string, times: boolean) => most(month, times),
   /** A month that isn't over, and has passed all the others. */
   already: (month: string) => `${month} is already the highest`,
@@ -55,7 +55,7 @@ const hi: Copy = {
   above: (month, since) => (since ? `${since} से ${month} के मुकाबले ज़्यादा` : `महीने भर ${month} से ज़्यादा`),
   near: (month) => `${month} के आसपास`,
   ahead: (n, date) => `${date} तक करीब ${rupees(n)} और`, about: (n) => `करीब ${rupees(n)}`,
-  topDay: (_day, on, times) => hiMost(on, times), topWeekday: (day, times) => hiMost(`${day} को`, times), topHour: (part, times) => hiMost(HOURS['hi-IN'][part], times), topMonth: (month, times) => hiMost(`${month} में`, times),
+  topDay: (_day, on, times) => hiMost(on, times), topWeekday: (day, times) => hiMost(`${day} को`, times), topHour: (part, times) => hiMost(pictureHours['hi-IN'][part], times), topMonth: (month, times) => hiMost(`${month} में`, times),
   already: (month) => `${month} में अभी से सबसे ज़्यादा`,
   usual: (n) => `आमतौर पर ${rupees(n)}`,
   cut: 'जगह के लिए इसका कॉलम छोटा दिखाया है',
@@ -78,7 +78,7 @@ const mrCopy: Copy = {
   above: (month, since) => (since ? `${mr(since, 'पासून')} ${mr(month, 'पेक्षा')} जास्त` : `महिनाभर ${mr(month, 'पेक्षा')} जास्त`),
   near: (month) => `${mr(month, 'च्या')} आसपास`,
   ahead: (n, date) => `${mr(date, 'पर्यंत')} साधारण ${rupees(n)} आणखी`, about: (n) => `साधारण ${rupees(n)}`,
-  topDay: (_day, on, times) => mrMost(on, times), topWeekday: (day, times) => mrMost(`${day}ी`, times), topHour: (part, times) => mrMost(HOURS['mr-IN'][part], times), topMonth: (month, times) => mrMost(mr(month, 'मध्ये'), times),
+  topDay: (_day, on, times) => mrMost(on, times), topWeekday: (day, times) => mrMost(`${day}ी`, times), topHour: (part, times) => mrMost(pictureHours['mr-IN'][part], times), topMonth: (month, times) => mrMost(mr(month, 'मध्ये'), times),
   already: (month) => `${mr(month, 'मध्ये')} आत्ताच सर्वात जास्त`,
   usual: (n) => `एरवी ${rupees(n)}`,
   cut: 'जागेसाठी याचा कॉलम छोटा दाखवला आहे',
@@ -95,4 +95,4 @@ const mrCopy: Copy = {
   },
   stays: (p) => `पगारातले ${p}% उरतील`, overPay: 'पगारापेक्षा जास्त',
 };
-export const pictureCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const pictureCopy = inEvery<Copy>('pictureCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

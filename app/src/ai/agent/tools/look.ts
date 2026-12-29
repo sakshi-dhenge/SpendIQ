@@ -1,3 +1,4 @@
+import { stopOf } from '../../../core/langs.ts';
 import { drawOdd, drawRepeats } from '../../../brain/looks.ts';
 import { longDate, monthName, monthShort, rupees, shortDate } from '../../../core/format.ts';
 import { chargesOf } from '../../../brain/insights/look.ts';
@@ -225,7 +226,7 @@ export function lookCard(look: Look, drawn: Drawn, ctx: ToolCtx, notes: string[]
   const { lead, note } = wordsFor(drawn, ctx.l, ctx.now, ctx.lang);
   const rent = drawn.as === 'split' && drawn.by === 'budget' && !drawn.show && !drawn.of.names && !drawn.of.budget ? besideRent(drawn.parts, ctx) : undefined;
   const said = rent && drawn.as === 'split' ? storyCopy[ctx.lang].where(partName(rent.chosen.p, 'budget', ctx.l, ctx.lang), rent.chosen.amount, [], true, rent.top.s.amount) : note;
-  const own = drawn.as === 'odd' ? note : `**${leadingText(drawn, ctx.lang)}** ${drawn.as === 'sum' ? drawn.title : lead}${ctx.lang === 'hi-IN' ? '।' : '.'} ${said}`.trim();
+  const own = drawn.as === 'odd' ? note : `**${leadingText(drawn, ctx.lang)}** ${drawn.as === 'sum' ? drawn.title : lead}${stopOf(ctx.lang)} ${said}`.trim();
   const [first, ...more] = textOf(drawn, ctx).split('\n');
   return { text: [first, ...notes, coverage(drawn, ctx), ...more].filter(Boolean).join('\n'), card: { id: ctx.id, is: 'look', look, drawn, ...(inside && { inside }) }, say: own };
 }

@@ -5,7 +5,9 @@ import { cors } from 'hono/cors';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import { z } from 'zod';
 import { merchantName } from '../../app/src/services/types.ts';
+import { isLater } from '../../app/src/core/langs.ts';
 import { ApiError } from './errors.ts';
+import { lang, wrongLang } from './languages.ts';
 import { type Allow, type Charge, dailyLimit, overLimit } from './limit.ts';
 import { LiveProvider } from './live.ts';
 import { mockProvider } from './mock.ts';
@@ -26,12 +28,13 @@ const MAX_TEXT = 500;
 /** How many of an address's calls in a minute one document uses. */
 const DOCUMENT_CALLS = 5;
 
-const lang = z.enum(['en-IN', 'hi-IN', 'mr-IN']);
 const topic = z.enum(['goal', 'money']);
 const kind = z.enum(['statement', 'upi_lite', 'receipt']);
 const categories = z.array(z.object({ id: z.string().min(1).max(100), name: z.string().trim().min(1).max(80) })).min(1).max(30);
 const payees = z.strictObject({ names: z.array(z.string()).min(1).max(40).pipe(z.array(z.string().refine(merchantName))) });
-const speech = z.strictObject({ text: z.string().trim().min(1).max(600).regex(/^[^\p{N}@{}₹]+$/u), lang });
+/** The phone says English, Hindi and Marathi numbers in words. In the other languages Sarvam reads the digits, but never enough of them in a row to be an account. */
+const speech = z.strictObject({ text: z.string().trim().min(1).max(600).regex(/^[^@{}₹]+$/), lang })
+  .refine(({ text, lang }) => !(isLater(lang) ? /\p{Nd}{6}/u : /\p{N}/u).test(text));
 
 // Browsers and phones label some voice recordings as video.
 const AUDIO = /^(audio\/[\w.+-]+|video\/(mp4|webm|3gpp))$/;
@@ -50,7 +53,7 @@ const readForm = (c: Context) =>
     throw invalid('Send this as multipart/form-data.', 400);
   });
 
-const readLang = (form: FormData) => check(lang, form.get('lang'), 'lang must be en-IN, hi-IN or mr-IN.');
+const readLang = (form: FormData) => check(lang, form.get('lang'), wrongLang);
 
 function readCategories(form: FormData) {
   let value: unknown;
@@ -271,7 +274,7 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
   });
 
   app.post('/v1/speak', async (c) => {
-    const body = check(speech, await c.req.json().catch(() => undefined), 'Send lang and up to 600 characters of spoken words, without digits.');
+    const body = check(speech, await c.req.json().catch(() => undefined), 'Send lang and up to 600 characters of spoken words, with digits only where the phone has no words for them.');
     const audio = await provider.speak(body.text, body.lang);
     return audio ? c.body(audio, 200, { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'no-store' }) : c.body(null, 204);
   });

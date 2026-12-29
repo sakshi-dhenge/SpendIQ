@@ -6,9 +6,11 @@ import { AnekDevanagari_400Regular } from '@expo-google-fonts/anek-devanagari/40
 import { AnekDevanagari_500Medium } from '@expo-google-fonts/anek-devanagari/500Medium';
 import { AnekDevanagari_600SemiBold } from '@expo-google-fonts/anek-devanagari/600SemiBold';
 import { useFonts } from 'expo-font';
+import { useOwnLetters } from './ownLetters.ts';
 
 /** Both roots (the app and the card over other apps) need these before they draw text. */
 export function useAppFonts() {
   const [loaded, error] = useFonts({ Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, AnekDevanagari_400Regular, AnekDevanagari_500Medium, AnekDevanagari_600SemiBold });
-  return loaded || !!error;
+  const own = useOwnLetters();
+  return (loaded || !!error) && own;
 }

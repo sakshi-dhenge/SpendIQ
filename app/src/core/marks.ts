@@ -1,3 +1,4 @@
+import { lettersIn, letterWidth } from './langs.ts';
 import { range, type Ledger } from './ask.ts';
 import { rupees } from './format.ts';
 import { dayKey } from './money.ts';
@@ -64,8 +65,8 @@ const WRITTEN = 12;
 export const TO_LABEL = 8;
 
 const sum = (ns: number[]) => ns.reduce((n, x) => n + x, 0);
-/** About how wide a name is, a little on the safe side. Only the signs of Devanagari that stand beside a letter take room. */
-export const wide = (text: string, size: number) => 1.06 * sum([...text].map((ch) => (/\p{Mn}/u.test(ch) ? 0 : /\p{Mc}/u.test(ch) ? 0.32 : /[\u0900-\u097f]/.test(ch) ? 0.68 : /[ilj.,'’ ]/.test(ch) ? 0.28 : /[mwMW]/.test(ch) ? 0.86 : 0.57))) * size;
+/** About how wide a name is, a little on the safe side. */
+export const wide = (text: string, size: number) => 1.06 * sum([...text].map((ch) => (lettersIn(ch) ? letterWidth(ch) : /[ilj.,'’ ]/.test(ch) ? 0.28 : /[mwMW]/.test(ch) ? 0.86 : 0.57))) * size;
 
 const joined = (marks: Mark[]): Mark => ({ ids: marks.flatMap((m) => m.ids), size: sum(marks.map((m) => m.size)) });
 const inChunks = (marks: Mark[], each: number) => (each === 1 ? marks : Array.from({ length: Math.ceil(marks.length / each) }, (_, i) => joined(marks.slice(i * each, (i + 1) * each))));

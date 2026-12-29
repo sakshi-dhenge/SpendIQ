@@ -1,7 +1,7 @@
 import { rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { VOICE_NAME } from './talk.ts';
 import { mr, type CategoryWords } from './words.ts';
+import { inEvery } from './every.ts';
 
 type W = CategoryWords;
 
@@ -447,4 +447,4 @@ const mrCopy: CoachCopy = {
   },
 };
 
-export const coachCopy: Record<Lang, CoachCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const coachCopy = inEvery<CoachCopy>('coachCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

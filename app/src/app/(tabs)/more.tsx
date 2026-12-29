@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { current } from '../../core/about.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
-import type { Lang } from '../../core/types.ts';
+import { LANGUAGES } from '../../core/langs.ts';
 import { useNudgeSettings } from '../../features/NudgeSettings.tsx';
 import { ChangePerson, startAgain } from '../../features/person';
 import { usePause } from '../../features/usePause.ts';
@@ -30,7 +30,6 @@ import { Row } from '../../ui/Row.tsx';
 import { Segments } from '../../ui/Segments.tsx';
 import { c } from '../../ui/tokens.ts';
 
-const LANGS: [Lang, string][] = [['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['mr-IN', 'मराठी']];
 export default function More() {
   const s = useStore();
   const { lang, copy } = useCopy();
@@ -84,7 +83,7 @@ export default function More() {
       </Section>
 
       <Section label={p.how}>
-        <Row first icon="language" title={say.language} below={<Segments options={LANGS} value={s.profile.lang} onPick={(id) => s.setProfile({ lang: id })} />} />
+        <Row first icon="language" title={say.language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} onPress={go('/language')} />
         <Row icon="image" title={say.look.title} below={<Segments options={[['auto', say.look.auto], ['light', say.look.light], ['dark', say.look.dark]]} value={s.profile.look ?? 'auto'} onPick={(id) => s.setProfile({ look: id === 'auto' ? undefined : id })} />} />
         <Row icon="cash" title={paid ? p.pay.title : p.income} note={p.pay.note} onPress={go('/setup?step=2')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}

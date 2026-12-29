@@ -12,6 +12,7 @@ import { payeeName } from './payee.ts';
 import { screenCopy } from './screens.ts';
 import { whereCopy } from './where.ts';
 import { categoryWords } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** What a payment says about itself: the small line of a row, and the list on its own page. */
 const en = {
@@ -82,7 +83,7 @@ const mr: DetailsCopy = {
   again: (n, of, month, total, person) => `${month}मध्ये ${person ? '' : 'इथे '}${n === of ? `${n} वेळा` : `${of} पैकी ${n} नंबरचं पेमेंट`}, एकूण ${rupees(total)}`,
 };
 
-export const detailsCopy: Record<Lang, DetailsCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const detailsCopy = inEvery<DetailsCopy>('detailsCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });
 
 /** "SBI Card" is a card's name already. */
 const named = (bank: string, words: (bank: string) => string) => (/card$/i.test(bank) ? bank : words(bank));

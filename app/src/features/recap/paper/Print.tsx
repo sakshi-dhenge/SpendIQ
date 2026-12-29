@@ -5,6 +5,7 @@ import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
 import type { Lang } from '../../../core/types.ts';
 import { insideOf, paperCopy } from '../../../i18n/recap/paper.ts';
 import type { Recap } from '../../../brain/recap/index.ts';
+import { headFor } from '../../../ui/alphabets.ts';
 import { Tap } from '../../../ui/kit.tsx';
 import { dots } from './dots.ts';
 import { CLOSER, fitted, isDeva, mastWidth } from './fit.ts';
@@ -26,9 +27,9 @@ function useArrival(ms: number) {
 type Say = { children: string; size?: number; line?: number; color?: string; center?: boolean; lines?: number; style?: StyleProp<TextStyle> };
 /** The signs of Devanagari stand above and below its letters, so it needs taller lines than Latin does. */
 function Letters({ font, deva, children, size, line, tall, color = INK, center, lines, style, grows }: Say & { font: string; deva: string; size: number; line: number; tall: number; grows?: boolean }) {
-  const own = isDeva(children);
+  const [own, later] = [isDeva(children), headFor(children)];
   return (
-    <Text numberOfLines={lines} maxFontSizeMultiplier={grows ? 1.2 : 1} style={[set(own ? deva : font, size, own ? Math.max(line, tall) : line), { color, textAlign: center ? 'center' : 'left' }, style]}>{children.replace(/(\d) (?=\p{L})/gu, '$1\u00a0')}</Text>
+    <Text numberOfLines={lines} maxFontSizeMultiplier={grows ? 1.2 : 1} style={[set(later ? later[deva === FONTS.textDeva ? 'm' : 's'] : own ? deva : font, size, own ? Math.max(line, tall, later?.line ?? 0) : line), { color, textAlign: center ? 'center' : 'left' }, style]}>{children.replace(/(\d) (?=\p{L})/gu, '$1\u00a0')}</Text>
   );
 }
 export const useBody = () => { const { cq, tight } = useSheet(); return tight ? 18 : Math.max(18, Math.min(21, cq * 5.13)); };
@@ -47,11 +48,11 @@ export const Kick = ({ size = 21, line = 1.2, ...rest }: Say) => <Letters font={
 /** A headline never leaves its lines: it is broken evenly and made smaller when the words are long. `size` is in hundredths of the page. */
 export function Head({ children, size = 13.2, short = 11.6, line = 0.96, lines = 3, color = INK, center, room, style }: Omit<Say, 'lines'> & { short?: number; lines?: number; room?: number }) {
   const { cq, tight, room: all } = useSheet();
-  const own = isDeva(children);
+  const [own, later] = [isDeva(children), headFor(children)];
   const fit = fitted(children, room ?? all, cq * (tight ? short : size) * (own ? 0.86 : 1), lines);
   const under = own ? 0 : Math.ceil(fit.size * 0.1);
   return (
-    <Text accessibilityRole="header" maxFontSizeMultiplier={1} style={[set(own ? FONTS.headDeva : FONTS.head, fit.size, own ? 1.24 : line, own ? 0 : -fit.size * CLOSER), { color, textAlign: center ? 'center' : 'left', paddingBottom: under, marginBottom: -under }, style]}>{fit.text}</Text>
+    <Text accessibilityRole="header" maxFontSizeMultiplier={1} style={[set(later?.s ?? (own ? FONTS.headDeva : FONTS.head), fit.size, later ? 1.34 : own ? 1.24 : line, own ? 0 : -fit.size * CLOSER), { color, textAlign: center ? 'center' : 'left', paddingBottom: under, marginBottom: -under }, style]}>{fit.text}</Text>
   );
 }
 
@@ -69,23 +70,26 @@ export const Line = ({ thick = 1.5, style }: { thick?: number; style?: StyleProp
 
 export function Mast({ children }: { children: string }) {
   const { room } = useSheet();
-  const own = isDeva(children);
-  const size = Math.min(room * 0.24, (room * (own ? 0.9 : 0.99)) / mastWidth(children));
-  return <Text accessibilityRole="header" maxFontSizeMultiplier={1} numberOfLines={1} style={[set(FONTS.mast, size, own ? 1.3 : 1.04), { color: RED, textAlign: 'center' }]}>{children}</Text>;
+  const [own, later] = [isDeva(children), headFor(children)];
+  const size = Math.min(room * (later ? 0.19 : 0.24), (room * (own ? 0.9 : 0.99)) / mastWidth(children));
+  return <Text accessibilityRole="header" maxFontSizeMultiplier={1} numberOfLines={1} style={[set(later?.s ?? FONTS.mast, size, later ? 1.36 : own ? 1.3 : 1.04), { color: RED, textAlign: 'center' }, later && { paddingTop: size * 0.22 }]}>{children}</Text>;
 }
 
 type SheetProps = { width: number; height: number; here: boolean; still: boolean; recap: Recap; lang: Lang };
 /** One page of the paper. With `section` it has the small name of the paper above it, and without one it is the front page. */
 export function Leaf({ width, height, here, still, recap, lang, section, children }: SheetProps & { section?: string; children: ReactNode }) {
   const sheet = sheetOf(width, height);
+  const named = paperCopy[lang].paper(insideOf(recap, lang).month);
+  // Two names on one line: "December news" is a long word pair in some alphabets.
+  const long = named.length > 9 && !!headFor(named);
   return (
     <Here.Provider value={{ ...sheet, here, still }}>
       <View style={{ flex: 1, paddingHorizontal: sheet.side, paddingBottom: 8, backgroundColor: PAPER }}>
         {section ? (
           <>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 32 }}>
-              <Letters font={FONTS.mast} deva={FONTS.mast} size={21} line={1.42} tall={1.42} color={RED}>{paperCopy[lang].paper(insideOf(recap, lang).month)}</Letters>
-              <Letters font={FONTS.text} deva={FONTS.textDeva} size={18} line={1.6} tall={1.6} lines={1}>{section}</Letters>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 32, gap: 12 }}>
+              <Letters font={FONTS.mast} deva={FONTS.mast} size={long ? 14.5 : 21} line={1.42} tall={1.42} lines={1} color={RED}>{named}</Letters>
+              <Letters font={FONTS.text} deva={FONTS.textDeva} size={long ? 13.5 : headFor(section) ? 16 : 18} line={1.6} tall={1.6} lines={1} style={{ flexShrink: 1 }}>{section}</Letters>
             </View>
             <Rule style={{ marginBottom: sheet.tight ? 8 : 12 }} />
           </>
@@ -177,7 +181,7 @@ export function Press({ label, onPress, dark, style }: { label: string; onPress:
   const high = tight ? 48 : 54;
   return (
     <Tap onPress={onPress} style={[{ minHeight: high, borderRadius: high / 2, paddingHorizontal: 12, paddingVertical: 4, alignItems: 'center', justifyContent: 'center', boxShadow: `inset 0 0 0 1.5px ${INK}`, backgroundColor: dark ? INK : undefined }, style]}>
-      <Text maxFontSizeMultiplier={1.2} style={[BUTTON, { paddingTop: 2, color: dark ? PAPER : INK, textAlign: 'center' }]}>{label}</Text>
+      <Text maxFontSizeMultiplier={1.2} style={[BUTTON, headFor(label) && { fontFamily: headFor(label)!.s }, { paddingTop: 2, color: dark ? PAPER : INK, textAlign: 'center' }]}>{label}</Text>
     </Tap>
   );
 }

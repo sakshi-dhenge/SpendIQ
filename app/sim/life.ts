@@ -1,5 +1,5 @@
 import type { Message } from '../src/core/bankMessages.ts';
-import type { Lang } from '../src/core/types.ts';
+import type { First } from '../src/core/langs.ts';
 import * as say from './messages.ts';
 import type { Account, Text } from './messages.ts';
 import { randomFrom, type Random } from './random.ts';
@@ -64,7 +64,7 @@ export type Act = { at: number } & (
 
 export type Person = {
   main: Account; credit?: Account;
-  who: string; lang: Lang; pay?: number; payday?: number; rent?: number;
+  who: string; lang: First; pay?: number; payday?: number; rent?: number;
   inbox: Message[]; paid: Paid[]; moved: Moved[]; acts: Act[]; people: string[];
   /** They never let the app read their email. */
   textsOnly?: true;

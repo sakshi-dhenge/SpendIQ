@@ -15,7 +15,7 @@ and save the rest. It is our entry for "Save More Money" in the Sarvam Year-End 
 ## Who it is for
 
 Someone aged 22 to 30, salaried, in India, who pays by UPI. They open the app with one thumb, in a queue, with little attention
-to give. They speak English, Hindi or Marathi, often two of them in one sentence.
+to give. They speak English and one or two of ten Indian languages, often both in one sentence.
 
 Success is that they save more, notice their own habits, change them, and need the app less over time.
 
@@ -81,7 +81,7 @@ settled.
 - **A question inside an alert.** In the seconds before paying, a nudge has to work for somebody who never taps it. Its one button,
   "Skip it", is there to use or not. How much it was is asked on our card, after that tap.
 - **"Saved you ₹400".** A skip is money not spent that day, and nobody knows if it was spent the next. We say "₹400 or so, not spent".
-- **Hindi and Marathi in alerts over other apps.** They are English in every language of the app.
+- **Other languages in alerts over other apps.** They are English in every language of the app.
 - **The name of a fund, share or policy.** Chanakya says which kind fits and why.
 - **A second AI.** One Chanakya, with one prompt, one switch and one page about privacy.
 - **Reading bank messages in the app we share.** Google can block a sideloaded app that asks for it.

@@ -1,6 +1,7 @@
 import { count, dayName, longDate, onDate, rupees, shortDate } from '../core/format.ts';
-import type { Lang, Spend } from '../core/types.ts';
+import type { Spend } from '../core/types.ts';
 import { mr } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** One day on the calendar, as a screen reader hears it. `spent` is missing for days still to come. */
 type DaySaid = { date: Date; spent?: number; unknown: boolean; skipped: boolean; debit: boolean };
@@ -114,7 +115,7 @@ const en = {
     footLive: 'Your bank PDF stays here. Receipts and screenshots go to Sarvam in full.',
   },
   ask: {
-    title: 'What would you like to know?', mix: 'Say it in your own words. English, Hindi and Marathi can mix.', tryOne: 'Try one of these',
+    title: 'What would you like to know?', mix: 'Say it in your own words, in your language or a mix.', tryOne: 'Try one of these',
     checking: 'Checking your month',
     type: 'Type it instead',
     typeLabel: 'Type a question',
@@ -123,7 +124,7 @@ const en = {
     done: 'Done talking',
     sampleLabel: 'Ask a sample question by voice',
     footSample: 'The microphone plays a sample question for now.',
-    footLive: 'Hindi, English or Marathi. Mix them if you like.',
+    footLive: 'In your language. Mix in English if you like.',
   },
   repeats: {
     title: 'Repeat charges',
@@ -337,7 +338,7 @@ const hi: ScreenCopy = {
     footLive: 'बैंक की PDF यहीं रहती है। रसीदें और स्क्रीनशॉट पूरे Sarvam को जाते हैं।',
   },
   ask: {
-    title: 'क्या जानना चाहेंगे?', mix: 'अपने शब्दों में कहिए। हिंदी, मराठी और English मिला सकते हैं।', tryOne: 'इनमें से कुछ पूछकर देखिए',
+    title: 'क्या जानना चाहेंगे?', mix: 'अपने शब्दों में, अपनी भाषा में कहिए। English मिला सकते हैं।', tryOne: 'इनमें से कुछ पूछकर देखिए',
     checking: 'आपका महीना देख रही हूँ',
     type: 'या लिखकर पूछें',
     typeLabel: 'सवाल लिखें',
@@ -346,7 +347,7 @@ const hi: ScreenCopy = {
     done: 'बोल लिया',
     sampleLabel: 'सैंपल सवाल बोलकर पूछें',
     footSample: 'अभी माइक दबाने पर एक सैंपल सवाल चलता है।',
-    footLive: 'हिन्दी, इंग्लिश या मराठी। मिलाकर भी चलेगा।',
+    footLive: 'अपनी भाषा में। English मिलाकर भी चलेगा।',
   },
   repeats: {
     title: 'हर महीने के पेमेंट',
@@ -557,7 +558,7 @@ const mrCopy: ScreenCopy = {
     footLive: 'बँकेची PDF इथेच राहते. पावत्या आणि स्क्रीनशॉट पूर्णपणे Sarvam कडे जातात.',
   },
   ask: {
-    title: 'काय जाणून घ्यायचंय?', mix: 'तुमच्या शब्दांत सांगा. मराठी, हिंदी आणि English मिसळलं तरी चालेल.', tryOne: 'यातलं काही विचारून बघा',
+    title: 'काय जाणून घ्यायचंय?', mix: 'तुमच्या शब्दांत, तुमच्या भाषेत सांगा. English मिसळलं तरी चालेल.', tryOne: 'यातलं काही विचारून बघा',
     checking: 'तुमचा महिना बघते आहे',
     type: 'किंवा टाइप करा',
     typeLabel: 'प्रश्न टाइप करा',
@@ -566,7 +567,7 @@ const mrCopy: ScreenCopy = {
     done: 'बोलून झालं',
     sampleLabel: 'सॅम्पल प्रश्न बोलून विचारा',
     footSample: 'सध्या माइक दाबल्यावर एक सॅम्पल प्रश्न चालतो.',
-    footLive: 'हिंदी, इंग्लिश किंवा मराठी. मिसळून बोललात तरी चालेल.',
+    footLive: 'तुमच्या भाषेत. English मिसळून बोललात तरी चालेल.',
   },
   repeats: {
     title: 'दर महिन्याची पेमेंट्स',
@@ -681,4 +682,4 @@ const mrCopy: ScreenCopy = {
   },
 };
 
-export const screenCopy: Record<Lang, ScreenCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const screenCopy = inEvery<ScreenCopy>('screenCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

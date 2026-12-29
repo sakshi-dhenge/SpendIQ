@@ -1,9 +1,9 @@
-import type { Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 type Copy = { title: string; note: string; /** Turned on, but the phone doesn't let us draw over other apps. */ blocked: string; show: { title: string; note: string } };
 
 /** The switch for the pause. The pause itself speaks over other apps, so its words are in `moment/nudge.ts`. */
-export const pauseCopy: Record<Lang, Copy> = {
+export const pauseCopy = inEvery<Copy>('pauseCopy', {
   'en-IN': {
     title: 'Pause when over budget',
     note: '5 seconds as a shop opens',
@@ -22,4 +22,4 @@ export const pauseCopy: Record<Lang, Copy> = {
     blocked: 'फोनने हे अडवलं आहे. परवानगी द्यायला टॅप करा.',
     show: { title: 'हे कसं थांबवतं ते पाहा', note: 'एका नकली फूड ॲपवर' },
   },
-};
+});

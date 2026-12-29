@@ -1,4 +1,5 @@
 import type { Category, Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 /** One category in every form a sentence needs. Hindi and Marathi bend the noun, so a template picks a form and never adds an ending. */
 export type CategoryWords = {
@@ -26,18 +27,17 @@ const enWords = (name: string, inline: string): CategoryWords => ({ name, inline
 const hiWords = (name: string, bent = name): CategoryWords => ({ name, inline: name, owner: bent, budget: `${bent} का बजट`, budgetOf: `${bent} के बजट`, for: `${bent} के लिए`, on: `${bent} पर` });
 const mrWords = (name: string, stem = name): CategoryWords => ({ name, inline: name, owner: mr(stem, 'चं'), budget: `${mr(stem, 'चं')} बजेट`, budgetOf: `${mr(stem, 'च्या')} बजेट`, for: mr(stem, 'साठी'), on: mr(stem, 'वर') });
 
-const SEEDS: Record<string, Record<Lang, CategoryWords>> = {
-  food: { 'en-IN': enWords('Food', 'food'), 'hi-IN': hiWords('खाना', 'खाने'), 'mr-IN': mrWords('खाणं', 'खाण्या') },
-  shopping: { 'en-IN': enWords('Shopping', 'shopping'), 'hi-IN': hiWords('शॉपिंग'), 'mr-IN': mrWords('शॉपिंग') },
-  groceries: { 'en-IN': enWords('Groceries', 'groceries'), 'hi-IN': hiWords('किराना', 'किराने'), 'mr-IN': mrWords('किराणा', 'किराण्या') },
-  travel: { 'en-IN': enWords('Travel', 'travel'), 'hi-IN': hiWords('सफ़र'), 'mr-IN': mrWords('प्रवास', 'प्रवासा') },
-  other: { 'en-IN': enWords('Other', 'other'), 'hi-IN': hiWords('बाकी'), 'mr-IN': mrWords('इतर') },
-};
-const typed: Record<Lang, (name: string) => CategoryWords> = { 'en-IN': (x) => enWords(x, x), 'hi-IN': (x) => hiWords(x), 'mr-IN': (x) => mrWords(x) };
+type Seed = 'food' | 'shopping' | 'groceries' | 'travel' | 'other';
+export const budgetWords = inEvery<Record<Seed, CategoryWords>>('budgetWords', {
+  'en-IN': { food: enWords('Food', 'food'), shopping: enWords('Shopping', 'shopping'), groceries: enWords('Groceries', 'groceries'), travel: enWords('Travel', 'travel'), other: enWords('Other', 'other') },
+  'hi-IN': { food: hiWords('खाना', 'खाने'), shopping: hiWords('शॉपिंग'), groceries: hiWords('किराना', 'किराने'), travel: hiWords('सफ़र'), other: hiWords('बाकी') },
+  'mr-IN': { food: mrWords('खाणं', 'खाण्या'), shopping: mrWords('शॉपिंग'), groceries: mrWords('किराणा', 'किराण्या'), travel: mrWords('प्रवास', 'प्रवासा'), other: mrWords('इतर') },
+});
+/** The same forms for a budget they named themselves, which may be in any letters. */
+export const typedBudget = inEvery<(name: string) => CategoryWords>('typedBudget', { 'en-IN': (x) => enWords(x, x), 'hi-IN': (x) => hiWords(x), 'mr-IN': (x) => mrWords(x) });
 
 /** Built-in categories speak the person's language. A name they typed stays exactly as typed. */
 export function categoryWords(lang: Lang, c: Pick<Category, 'id' | 'name'>): CategoryWords {
-  const seed = SEEDS[c.id];
-  return seed?.['en-IN'].name === c.name ? seed[lang] : typed[lang](c.name);
+  return budgetWords['en-IN'][c.id as Seed]?.name === c.name ? budgetWords[lang][c.id as Seed] : typedBudget[lang](c.name);
 }
-export const otherWords = (lang: Lang) => SEEDS.other[lang];
+export const otherWords = (lang: Lang) => budgetWords[lang].other;

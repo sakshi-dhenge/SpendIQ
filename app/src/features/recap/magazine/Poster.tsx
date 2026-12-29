@@ -8,7 +8,7 @@ import { radius, RING, tall } from '../../../ui/tokens.ts';
 import type { PageProps } from '../look.ts';
 import type { Drawing, Line, Print } from './drawings.ts';
 import { DROP, PICTURES } from './pictures.ts';
-import { DRAWN, headline, LAMP, line, PRINT, printed, reading, SMALL, type Ground } from './style.ts';
+import { DRAWN, headline, LAMP, line, PRINT, printed, reading, smallIn, type Ground } from './style.ts';
 import type { PictureName } from './tell.ts';
 
 type Moves = Pick<PageProps, 'here' | 'still'>;
@@ -74,7 +74,7 @@ function Printed({ print: { x, width, turn, large, small }, k, from }: { print: 
   return (
     <View style={{ position: 'absolute', left: x * k, top: (large.feet - from - large.size) * k, width: width * k, height: large.size * 2 * k, transform: [{ rotate: `${turn}deg` }] }}>
       <Text allowFontScaling={false} numberOfLines={1} style={[headline(large.text, large.size * k, large.size * k), middle]}>{large.text}</Text>
-      <Text allowFontScaling={false} numberOfLines={1} style={[printed(small.size, k), middle, { fontFamily: SMALL.s, top: (large.size + small.feet - large.feet - small.size) * k }]}>{small.text}</Text>
+      <Text allowFontScaling={false} numberOfLines={1} style={[printed(small.size, k), middle, { ...smallIn(small.text, 's'), top: (large.size + small.feet - large.feet - small.size) * k }]}>{small.text}</Text>
     </View>
   );
 }
@@ -103,7 +103,7 @@ export function Poster({ width, height, top, bottom, here, still, at, ground, na
   return (
     <View style={{ width, height, backgroundColor: ground.page }}>
       {ground.dark ? null : <Lamp at={at} />}
-      {name ? <T w="s" color={ground.ink} numberOfLines={1} style={[reading, { fontFamily: SMALL.s, position: 'absolute', left: EDGE, right: EDGE, top: start - over }]}>{name}</T> : null}
+      {name ? <T w="s" color={ground.ink} numberOfLines={1} style={[reading, { ...smallIn(name, 's'), position: 'absolute', left: EDGE, right: EDGE, top: start - over }]}>{name}</T> : null}
       <View accessible accessibilityRole="header" accessibilityLabel={label} style={{ position: 'absolute', left: side, top: start, width: DRAWN * k, height: (to - from) * k }}>
         <View aria-hidden pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }}>
           <Lines lines={behind} k={k} from={from} left={EDGE - side} ink={ground.ink} />
@@ -134,14 +134,14 @@ export function Bar({ was, now, ground, here, still }: Moves & { was: number; no
   );
 }
 
-export const Said = ({ children, color, strong }: { children: string; color: string; strong?: boolean }) => <T w={strong ? 's' : 'm'} color={color} style={[reading, { fontFamily: strong ? SMALL.s : SMALL.r }]}>{children}</T>;
-export const Credit = ({ children, color }: { children: string; color: string }) => <T size="small" color={color} style={{ fontFamily: SMALL.r }}>{children}</T>;
+export const Said = ({ children, color, strong }: { children: string; color: string; strong?: boolean }) => <T w={strong ? 's' : 'm'} color={color} style={[reading, smallIn(children, strong ? 's' : 'r')]}>{children}</T>;
+export const Credit = ({ children, color }: { children: string; color: string }) => <T size="small" color={color} style={smallIn(children, 'r')}>{children}</T>;
 
 /** The main one is filled, and the `quiet` one is an outline. */
 export function Act({ label, onPress, ground, quiet }: { label: string; onPress: () => void; ground: Ground; quiet?: boolean }) {
   return (
     <Tap onPress={onPress} style={{ flex: 1, minHeight: tall.button, borderRadius: radius.full, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center', justifyContent: 'center', ...(quiet ? { boxShadow: `inset 0 0 0 ${RING}px ${ground.ink}` } : { backgroundColor: ground.ink }) }}>
-      <T w="s" color={quiet ? ground.ink : ground.page} style={[line, { fontFamily: SMALL.s, textAlign: 'center' }]}>{label}</T>
+      <T w="s" color={quiet ? ground.ink : ground.page} style={[line, { ...smallIn(label, 's'), textAlign: 'center' }]}>{label}</T>
     </Tap>
   );
 }

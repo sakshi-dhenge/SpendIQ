@@ -99,8 +99,8 @@ const COSTS = /\b(?:are|is) (?:you|it|this|(?:the|this) app|spendiq) (?:free|pai
 const SAFE = /\b(?:steal|sell|share|leak|misuse|hack|store|see|read|access|chura\w*|bech\w*)\b.*\b(?:my|mera|mere|meri|the)?\s*(?:data|money|details?|info\w*|payments?|sms|messages|bank)\b|\b(?:is|are) (?:my|this|it|the|your) ?(?:data|app|money|payments?|details?)? ?(?:safe|secure|private)\b|\b(?:privacy|safe hai|secure hai|surakshit)\b|\bcan i trust\b|\bwhere (?:is|does|do) (?:my|the) (?:data|payments?|details) (?:go|stay|stored|kept)\b|(?:डेटा|पैसे|जानकारी|माहिती).*(?:सुरक्षित|सेफ|चोर|बेच|विक)/i;
 const WHOSE = /\bwhose\b.*\b(?:money|data|payments?|month|account|this)\b|\bkis ?k[aei] (?:pais\w*|data|payments?|account)\b|(?:किसके|किसका|किसकी|कोणाचे|कोणाचा) (?:पैसे|डेटा|पेमेंट|अकाउंट|खाते)/i;
 
-/** Letters none of the three languages use, or a question about the language itself. */
-const LANGUAGES = /[\u0980-\u0dff]|\b(?:can|do) (?:you|u) (?:speak|understand|know|talk)\b.*\b(?:hindi|marathi|english|hinglish)\b|\b(?:hindi|marathi|english) (?:aati|aata|yete|yeta|samajh\w*|samajt\w*|bolte|bolti)\b|\b(?:which|what|how many|other|more) languages?\b|\blanguages?\b.*\b(?:speak|support|know|understand)\b|\b(?:speak|support|know|understand|talk|answer|reply|bol\w*|baat|batao)\b.*\b(?:kannada|tamil|telugu|bengali|bangla|gujarati|punjabi|malayalam|odia|urdu|assamese|konkani|bhojpuri)\b|\b(?:kannada|tamil|telugu|bengali|bangla|gujarati|punjabi|malayalam|odia|urdu|assamese|konkani|bhojpuri)\b.*\b(?:speak|support|know|bol\w*|baat|batao|mein|me)\b|कौन ?सी भाषा|किती भाषा|कोणत्या भाषा/i;
+/** A question about the language itself. */
+const LANGUAGES = /\b(?:can|do) (?:you|u) (?:speak|understand|know|talk)\b.*\b(?:hindi|marathi|english|hinglish|tamil|telugu|kannada|malayalam|bengali|bangla|gujarati|punjabi|odia)\b|\b(?:hindi|marathi|english) (?:aati|aata|yete|yeta|samajh\w*|samajt\w*|bolte|bolti)\b|\b(?:which|what|how many|other|more) languages?\b|\blanguages?\b.*\b(?:speak|support|know|understand)\b|\b(?:speak|support|know|understand|talk|answer|reply|bol\w*|baat|batao)\b.*\b(?:kannada|tamil|telugu|bengali|bangla|gujarati|punjabi|malayalam|odia|urdu|assamese|konkani|bhojpuri)\b|\b(?:kannada|tamil|telugu|bengali|bangla|gujarati|punjabi|malayalam|odia|urdu|assamese|konkani|bhojpuri)\b.*\b(?:speak|support|know|bol\w*|baat|batao|mein|me)\b|कौन ?सी भाषा|किती भाषा|कोणत्या भाषा/i;
 /** "What makes you different?", "why should I use this?" */
 const WHY_THIS = /\b(?:what makes (?:you|this|it|spendiq)|how (?:are|is) (?:you|this|it|spendiq))\b.*\b(?:different|special|better|unique)\b|\bwhy (?:should|would) (?:i|we|anyone|someone) (?:use|need|install|download|try) (?:you|this|it|spendiq)\b|\bwhat(?:['’]?s| is) (?:so )?(?:special|different|unique|new) (?:about|in|with) (?:you|this|it|spendiq|the app)\b|\bwhat (?:does|is) (?:this app|spendiq|the app)(?: do| for| about)?\s*\??$|\b(?:ye|yeh|is) app\b.*\b(?:kya|kyu\w*|kaise)\b|\baap (?:mein|me) (?:kya )?(?:khaas|khas|alag)\b|(?:यह|ये|हे) (?:ऐप|ॲप).*(?:क्या|क्यों|काय|का)/i;
 /** What a page on the internet knows, and their payments don't. */
@@ -130,7 +130,7 @@ export function aboutApp(heard: string, demo: boolean, alone: boolean, lang: Lan
   const [amount] = saidPrices(t);
   if (SOURCE.test(t) || WHOSE.test(t)) return { say: demo ? say.sample : say.own };
   if (MAKER.test(t)) return { say: /\b(?:sarvam|ai|model|llm)\b|सर्वम|मॉडल|मॉडेल/i.test(t.replace(MAKER, '')) ? `${say.maker} ${alone ? say.model : say.modelOwn}` : say.maker };
-  if (LANGUAGES.test(t)) return { say: say.languages };
+  if (LANGUAGES.test(t) && !askedLang(t)) return { say: say.languages };
   if (!ABOUT_MONEY.test(t) && ON_OPENING.test(t)) return { say: say.onOpening };
   if (!amount && !MONEY.test(t) && !ABOUT_MONEY.test(t) && AT_HOME.test(t)) return { say: say.atHome, next: [shoppingCopy[lang].idea] };
   if (!amount && WHY_THIS.test(t)) return { say: say.why };

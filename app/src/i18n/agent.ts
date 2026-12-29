@@ -1,6 +1,7 @@
 import { clock, exactly, longDate, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { mr as joined, type CategoryWords } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** What Chanakya says while she works, for what she did, and when only the phone can answer. */
 
@@ -212,4 +213,4 @@ const mr: AgentCopy = {
   unread: 'तुमच्या पेमेंट्समध्ये हे दिसलं नाही.',
   private: 'हे तुमच्या स्क्रीनवर आहे.',
 };
-export const agentCopy: Record<Lang, AgentCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const agentCopy = inEvery<AgentCopy>('agentCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

@@ -2,6 +2,7 @@ import { longDate, rupees } from '../core/format.ts';
 import type { Lang } from '../core/types.ts';
 import { outcomeOf, type WhatIf } from '../core/whatIf.ts';
 import { mr, type CategoryWords as W } from './words.ts';
+import { inEvery } from './every.ts';
 
 /**
  * "What if I order half as much?" The phone's own sentence for it, and the words on its card. A change is said as the start
@@ -113,7 +114,7 @@ const mrCopy: Copy = {
   },
 };
 
-export const whatIfCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const whatIfCopy = inEvery<Copy>('whatIfCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });
 
 const DAY = 86_400_000;
 /** The whole answer in one or two sentences, with the amount kept in bold for the chat. `about` is left out when nothing is cut. */

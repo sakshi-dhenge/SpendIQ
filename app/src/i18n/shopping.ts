@@ -2,36 +2,44 @@ import { rupees } from '../core/format.ts';
 import type { Pack, ShopItem } from '../core/shopping.ts';
 import type { Lang } from '../core/types.ts';
 import type { CategoryWords } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** Product names in the catalogue are English, so a price can be looked up. This is how each is shown. */
-const NAMES: Record<string, readonly [en: string, hi: string, mr: string]> = {
-  milk: ['milk', 'दूध', 'दूध'], eggs: ['eggs', 'अंडे', 'अंडी'], bread: ['bread', 'ब्रेड', 'ब्रेड'], atta: ['atta', 'आटा', 'पीठ'], rice: ['rice', 'चावल', 'तांदूळ'],
-  dal: ['dal', 'दाल', 'डाळ'], paneer: ['paneer', 'पनीर', 'पनीर'], curd: ['curd', 'दही', 'दही'], butter: ['butter', 'मक्खन', 'लोणी'], oil: ['oil', 'तेल', 'तेल'],
-  sugar: ['sugar', 'चीनी', 'साखर'], tea: ['tea', 'चाय पत्ती', 'चहा पावडर'], coffee: ['coffee', 'कॉफ़ी', 'कॉफी'], salt: ['salt', 'नमक', 'मीठ'], onions: ['onions', 'प्याज़', 'कांदे'],
-  potatoes: ['potatoes', 'आलू', 'बटाटे'], tomatoes: ['tomatoes', 'टमाटर', 'टोमॅटो'], bananas: ['bananas', 'केले', 'केळी'], apples: ['apples', 'सेब', 'सफरचंद'], poha: ['poha', 'पोहा', 'पोहे'],
-  soap: ['soap', 'साबुन', 'साबण'], detergent: ['detergent', 'डिटर्जेंट', 'डिटर्जंट'], biscuits: ['biscuits', 'बिस्कुट', 'बिस्किटं'], pizza: ['pizza', 'पिज़्ज़ा', 'पिझ्झा'],
-  shoes: ['shoes', 'जूते', 'शूज'], headphones: ['headphones', 'हेडफ़ोन', 'हेडफोन'], earbuds: ['earbuds', 'ईयरबड', 'इअरबड'], phone: ['phone', 'फ़ोन', 'फोन'], shirt: ['shirt', 'शर्ट', 'शर्ट'], backpack: ['backpack', 'बैग', 'बॅग'],
-};
-const COLUMN: Record<Lang, 0 | 1 | 2> = { 'en-IN': 0, 'hi-IN': 1, 'mr-IN': 2 };
-const RUNNING = ['running', 'रनिंग', 'रनिंग'] as const;
+export const productNames = inEvery<Record<string, string>>('productNames', {
+  'en-IN': {
+    milk: 'milk', eggs: 'eggs', bread: 'bread', atta: 'atta', rice: 'rice', dal: 'dal', paneer: 'paneer', curd: 'curd', butter: 'butter', oil: 'oil', sugar: 'sugar', tea: 'tea',
+    coffee: 'coffee', salt: 'salt', onions: 'onions', potatoes: 'potatoes', tomatoes: 'tomatoes', bananas: 'bananas', apples: 'apples', poha: 'poha', soap: 'soap', detergent: 'detergent',
+    biscuits: 'biscuits', pizza: 'pizza', shoes: 'shoes', headphones: 'headphones', earbuds: 'earbuds', phone: 'phone', shirt: 'shirt', backpack: 'backpack', running: 'running',
+  },
+  'hi-IN': {
+    milk: 'दूध', eggs: 'अंडे', bread: 'ब्रेड', atta: 'आटा', rice: 'चावल', dal: 'दाल', paneer: 'पनीर', curd: 'दही', butter: 'मक्खन', oil: 'तेल', sugar: 'चीनी', tea: 'चाय पत्ती',
+    coffee: 'कॉफ़ी', salt: 'नमक', onions: 'प्याज़', potatoes: 'आलू', tomatoes: 'टमाटर', bananas: 'केले', apples: 'सेब', poha: 'पोहा', soap: 'साबुन', detergent: 'डिटर्जेंट',
+    biscuits: 'बिस्कुट', pizza: 'पिज़्ज़ा', shoes: 'जूते', headphones: 'हेडफ़ोन', earbuds: 'ईयरबड', phone: 'फ़ोन', shirt: 'शर्ट', backpack: 'बैग', running: 'रनिंग',
+  },
+  'mr-IN': {
+    milk: 'दूध', eggs: 'अंडी', bread: 'ब्रेड', atta: 'पीठ', rice: 'तांदूळ', dal: 'डाळ', paneer: 'पनीर', curd: 'दही', butter: 'लोणी', oil: 'तेल', sugar: 'साखर', tea: 'चहा पावडर',
+    coffee: 'कॉफी', salt: 'मीठ', onions: 'कांदे', potatoes: 'बटाटे', tomatoes: 'टोमॅटो', bananas: 'केळी', apples: 'सफरचंद', poha: 'पोहे', soap: 'साबण', detergent: 'डिटर्जंट',
+    biscuits: 'बिस्किटं', pizza: 'पिझ्झा', shoes: 'शूज', headphones: 'हेडफोन', earbuds: 'इअरबड', phone: 'फोन', shirt: 'शर्ट', backpack: 'बॅग', running: 'रनिंग',
+  },
+});
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
 /** "running shoes" → "running shoes", "रनिंग जूते". A brand stays as it is written. */
 export function productName(query: string, lang: Lang): string {
   const words = query.split(' ');
   const product = words.pop()!;
-  const name = NAMES[product]?.[COLUMN[lang]] ?? product;
-  return [...words.map((w) => (w === 'running' ? RUNNING[COLUMN[lang]] : capital(w))), name].join(' ');
+  const names = productNames[lang];
+  return [...words.map((w) => (w === 'running' ? names.running : capital(w))), names[product] ?? product].join(' ');
 }
 
-const UNITS: Record<Lang, Record<Pack['unit'], readonly [small: string, large: string]>> = {
+export const packUnits = inEvery<Record<Pack['unit'], readonly [small: string, large: string]>>('packUnits', {
   'en-IN': { g: ['g', 'kg'], ml: ['ml', 'litre'], pc: ['', ''] },
   'hi-IN': { g: ['ग्राम', 'किलो'], ml: ['मिली', 'लीटर'], pc: ['', ''] },
   'mr-IN': { g: ['ग्रॅम', 'किलो'], ml: ['मिली', 'लिटर'], pc: ['', ''] },
-};
+});
 /** "1 litre", "400 g", "6". */
 export function packText({ amount, unit }: Pack, lang: Lang) {
-  const [small, large] = UNITS[lang][unit];
+  const [small, large] = packUnits[lang][unit];
   if (unit === 'pc') return String(amount);
   return amount < 1000 ? `${amount} ${small}` : `${amount / 1000} ${large}${large === 'litre' && amount > 1000 ? 's' : ''}`;
 }
@@ -193,4 +201,4 @@ const mrCopy: ShoppingCopy = {
   done: 'झालं',
 };
 
-export const shoppingCopy: Record<Lang, ShoppingCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const shoppingCopy = inEvery<ShoppingCopy>('shoppingCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

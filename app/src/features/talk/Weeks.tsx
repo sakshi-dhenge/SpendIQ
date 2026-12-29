@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import type { Ledger } from '../../core/ask.ts';
-import { DAYS_SHORT, longDate } from '../../core/format.ts';
+import { daysShort, longDate } from '../../core/format.ts';
 import { dayKey } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
@@ -24,7 +24,7 @@ function Grid({ cells, at, lang }: { cells: ReactNode[]; at: At; lang: Lang }) {
   const weeks = Array.from({ length: Math.ceil(cells.length / 7) }, (_, i) => cells.slice(i * 7, i * 7 + 7));
   return (
     <View style={{ gap: 4 }}>
-      <View {...hidden} style={{ flexDirection: 'row', gap: 4 }}>{WEEK.map((d) => <T key={d} size="tiny" color={c.sub} numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>{DAYS_SHORT[lang][d]}</T>)}</View>
+      <View {...hidden} style={{ flexDirection: 'row', gap: 4 }}>{WEEK.map((d) => <T key={d} size="tiny" color={c.sub} numberOfLines={1} style={{ flex: 1, textAlign: 'center' }}>{daysShort(lang)[d]}</T>)}</View>
       {weeks.map((week, i) => (
         <Said key={i} at={at} from={(0.6 * i) / weeks.length} touch style={{ flexDirection: 'row', gap: 4 }}>
           {Array.from({ length: 7 }, (_, j) => <View key={j} style={{ flex: 1, height: TILE }}>{week[j]}</View>)}

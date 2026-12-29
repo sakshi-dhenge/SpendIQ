@@ -80,7 +80,9 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 
 ## Talking to it
 
-- **Chanakya** answers in Hindi, English, Marathi or a mix, by voice or typing. Ask what is in your bank, why food is high,
+- **Eleven languages:** English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. The first run offers
+  the phone's own. It can be changed under More, and on the web page before anything else.
+- **Chanakya** answers in the language you ask in, or a mix, by voice or typing, whatever language the app is in. Ask what is in your bank, why food is high,
   what the month will end at, or whether an FD or a SIP fits your goal. She looks in your payments, does the sum on the
   phone and reads today's rates on the web. "How I got this" shows who did what: Sarvam's part, the phone's part and every payment. [AGENT.md](AGENT.md) says how she thinks.
 - **She does things too:** adds several payments from one sentence, splits a ride with friends and prepares the message,

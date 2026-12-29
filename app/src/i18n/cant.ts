@@ -1,6 +1,6 @@
 import { rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { VOICE_NAME } from './talk.ts';
+import { inEvery } from './every.ts';
 
 /** What she says without the AI when they ask for something she never does, doesn't know, or that needs no answer. */
 const en = {
@@ -16,8 +16,8 @@ const en = {
   oncePaid: 'Okay. Nothing is counted yet. Once you’ve paid, say “bought it”, and it goes under the right budget.',
   bought: 'Bought it',
   newGoal: 'I keep one goal at a time. On the Goals page you can change its name, amount and date, and I work out what to put by each month.',
-  languages: 'English, Hindi and Marathi, and Hindi or Marathi typed in English letters. You can switch in the middle of a talk. Sarvam’s models know many more Indian languages, so those can come next.',
-  why: 'Other apps show what you spent. I answer before you spend: say what you want to buy and its price, and I show what it leaves for this month and what it does to your goal. In your own words, in English, Hindi or Marathi, and your payments stay on your phone.',
+  languages: 'Eleven: English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. You can also type yours in English letters, and switch in the middle of a talk.',
+  why: 'Other apps show what you spent. I answer before you spend: say what you want to buy and its price, and I show what it leaves for this month and what it does to your goal. In your own words, in eleven languages, and your payments stay on your phone.',
   web: 'That is on the web, and this demo has no server to look with. In the full app I search, tell you what I found and show the page it came from.',
   webOwn: 'That is on the web. Turn AI on and I can look it up, and show you the page it came from.',
   prices: 'Prices come from the shops, and this demo has no server to ask them. The full app compares them for you and never buys. If you know a price, say it, and I’ll show whether it fits your month.',
@@ -53,8 +53,8 @@ const hi: Copy = {
   oncePaid: 'ठीक है। अभी कुछ नहीं जोड़ा है। पेमेंट हो जाए तो “ले लिया” कहिए, और मैं इसे सही बजट में जोड़ दूँगी।',
   bought: 'ले लिया',
   newGoal: 'मैं एक समय में एक ही लक्ष्य रखती हूँ। लक्ष्य वाले पेज पर उसका नाम, रकम और तारीख बदल सकते हैं, और हर महीने कितना रखना है, वह मैं निकाल दूँगी।',
-  languages: 'अंग्रेज़ी, हिंदी और मराठी, और अंग्रेज़ी अक्षरों में लिखी हिंदी या मराठी भी। बातचीत के बीच में भाषा बदल सकते हैं। Sarvam के मॉडल और भी कई भारतीय भाषाएँ जानते हैं, इसलिए वे आगे जुड़ सकती हैं।',
-  why: 'दूसरे ऐप दिखाते हैं कि कितना खर्च हो गया। मैं खर्च से पहले जवाब देती हूँ: क्या खरीदना है और दाम बताइए, मैं दिखाऊँगी कि इस महीने कितना बचेगा और आपके लक्ष्य पर क्या असर होगा। आपके अपने शब्दों में, हिंदी, मराठी या अंग्रेज़ी में, और आपके पेमेंट आपके फोन पर ही रहते हैं।',
+  languages: 'ग्यारह: हिंदी, अंग्रेज़ी, मराठी, बांग्ला, तमिल, तेलुगु, कन्नड़, मलयालम, गुजराती, पंजाबी और ओड़िया। अपनी भाषा अंग्रेज़ी अक्षरों में भी लिख सकते हैं, और बातचीत के बीच में भाषा बदल सकते हैं।',
+  why: 'दूसरे ऐप दिखाते हैं कि कितना खर्च हो गया। मैं खर्च से पहले जवाब देती हूँ: क्या खरीदना है और दाम बताइए, मैं दिखाऊँगी कि इस महीने कितना बचेगा और आपके लक्ष्य पर क्या असर होगा। आपके अपने शब्दों में, ग्यारह भाषाओं में, और आपके पेमेंट आपके फोन पर ही रहते हैं।',
   web: 'यह इंटरनेट पर मिलेगा, और इस डेमो के पास देखने के लिए सर्वर नहीं है। पूरे ऐप में है: वहाँ मैं ढूँढकर बताती हूँ, और वह पेज भी दिखाती हूँ जहाँ से जवाब मिला।',
   webOwn: 'यह इंटरनेट पर मिलेगा। AI चालू कीजिए, फिर मैं ढूँढकर बता सकती हूँ, और वह पेज भी दिखाऊँगी।',
   prices: 'दाम दुकानों से आते हैं, और इस डेमो के पास उनसे पूछने के लिए सर्वर नहीं है। पूरे ऐप में मैं दाम मिलाकर देखती हूँ, और खुद कुछ नहीं खरीदती। दाम पता हो तो बताइए, मैं दिखा दूँगी कि इस महीने में ठीक बैठता है या नहीं।',
@@ -89,8 +89,8 @@ const mr: Copy = {
   oncePaid: 'ठीक आहे. अजून काही जोडलं नाही. पैसे दिल्यावर “घेतलं” म्हणा, आणि मी ते योग्य बजेटमध्ये जोडेन.',
   bought: 'घेतलं',
   newGoal: 'मी एका वेळी एकच ध्येय ठेवते. ध्येयाच्या पानावर त्याचं नाव, रक्कम आणि तारीख बदलता येते, आणि दर महिन्याला किती ठेवायचं ते मी काढते.',
-  languages: 'इंग्रजी, हिंदी आणि मराठी, आणि इंग्रजी अक्षरांत लिहिलेली हिंदी किंवा मराठीसुद्धा. बोलता बोलता भाषा बदलू शकता. Sarvam ची मॉडेल्स आणखी बऱ्याच भारतीय भाषा जाणतात, त्यामुळे त्या पुढे जोडता येतील.',
-  why: 'इतर ॲप्स किती खर्च झाला ते दाखवतात. मी खर्च करण्याआधी उत्तर देते: काय घ्यायचं आहे आणि किंमत सांगा, या महिन्यात किती उरेल आणि तुमच्या ध्येयावर काय परिणाम होईल ते मी दाखवते. तुमच्याच शब्दांत, मराठी, हिंदी किंवा इंग्रजीत, आणि तुमची पेमेंट्स तुमच्याच फोनवर राहतात.',
+  languages: 'अकरा: मराठी, हिंदी, इंग्रजी, बंगाली, तमिळ, तेलुगू, कन्नड, मल्याळम, गुजराती, पंजाबी आणि ओडिया. तुमची भाषा इंग्रजी अक्षरांतही लिहू शकता, आणि बोलता बोलता भाषा बदलू शकता.',
+  why: 'इतर ॲप्स किती खर्च झाला ते दाखवतात. मी खर्च करण्याआधी उत्तर देते: काय घ्यायचं आहे आणि किंमत सांगा, या महिन्यात किती उरेल आणि तुमच्या ध्येयावर काय परिणाम होईल ते मी दाखवते. तुमच्याच शब्दांत, अकरा भाषांत, आणि तुमची पेमेंट्स तुमच्याच फोनवर राहतात.',
   web: 'हे इंटरनेटवर मिळेल, आणि या डेमोकडे बघायला सर्व्हर नाही. पूर्ण ॲपमध्ये आहे: तिथे मी शोधून सांगते, आणि उत्तर जिथून मिळालं ते पेजही दाखवते.',
   webOwn: 'हे इंटरनेटवर मिळेल. AI सुरू करा, मग मी शोधून सांगू शकते, आणि ते पेजही दाखवेन.',
   prices: 'किमती दुकानांकडून येतात, आणि या डेमोकडे त्यांना विचारायला सर्व्हर नाही. पूर्ण ॲपमध्ये मी किमतींची तुलना करते, आणि स्वतः काही विकत घेत नाही. किंमत माहीत असेल तर सांगा, ती या महिन्यात बसते का ते मी दाखवेन.',
@@ -112,4 +112,4 @@ const mr: Copy = {
   free: 'हो, हा एक फ्री प्रोटोटाइप आहे. मी पैसे पाठवत नाही आणि ऑर्डरही करत नाही, त्यामुळे इथे तुमचे काही पैसे लागत नाहीत.',
   safe: 'तुमची पेमेंट्स याच फोनवर राहतात. तुम्ही सुरू करेपर्यंत AI बंद असतं. त्यानंतरही प्रश्न फोन नंबर, अकाउंट नंबर आणि तुम्ही ज्यांना पैसे देता त्यांच्या नावांशिवाय जातो, तुम्ही स्वतः नाव बोलला नाहीत तर. “आणखी” मध्ये “AI ला काय दिसतं” इथे प्रत्येक शब्द दिसतो.',
 };
-export const cantCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const cantCopy = inEvery<Copy>('cantCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

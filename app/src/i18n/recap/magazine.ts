@@ -1,8 +1,8 @@
 import type { HeadlinePage, Persona } from '../../brain/recap/index.ts';
-import type { Lang } from '../../core/types.ts';
 import { rupees } from '../../core/format.ts';
 import { low } from '../items.ts';
 import { mr } from '../words.ts';
+import { inEvery } from '../every.ts';
 
 /** `now` is the month told, `before` the one before it, and `till` the day of the month it is told up to, while it is still going on. */
 export type Months = { now: string; before: string; till?: number };
@@ -47,7 +47,7 @@ const en = {
   saidNo: (n: number) => (n === 1 ? 'You said no once.' : `You said no ${n} times.`),
   largest: (item: string, amount: string) => `The largest was ${low(item)}, ${amount}.`,
   cancelled: (names: string[]) => `You cancelled ${list(names, 'and')}.`,
-  goal: 'Goal momentum',
+  goal: 'Goal momentum', goa: 'Goa',
   there: (percent: number) => `${percent}% there`,
   saved: (saved: number, target: number) => `${rupees(saved)} of ${rupees(target)}.`,
   from: (plan: number, skips: number) => `${capital([plan ? `${rupees(plan)} by your plan` : '', skips ? `${rupees(skips)} by saying no` : ''].filter(Boolean).join(', '))}.`,
@@ -90,7 +90,7 @@ const hi: MagazineCopy = {
   saidNo: (n) => `आपने ${n} बार मना किया।`,
   largest: (item, amount) => `सबसे बड़ी चीज़: ${item}, ${amount}।`,
   cancelled: (names) => `आपने ${list(names, 'और')} बंद किया।`,
-  goal: 'लक्ष्य की रफ़्तार',
+  goal: 'लक्ष्य की रफ़्तार', goa: 'गोवा',
   there: (percent) => `${percent}% पूरा`,
   saved: (saved, target) => `${rupees(target)} में से ${rupees(saved)}।`,
   from: (plan, skips) => `${[plan ? `${rupees(plan)} आपके प्लान से` : '', skips ? `${rupees(skips)} मना करने से` : ''].filter(Boolean).join(', ')}।`,
@@ -132,7 +132,7 @@ const mrCopy: MagazineCopy = {
   saidNo: (n) => `तुम्ही ${n} वेळा नाही म्हणालात.`,
   largest: (item, amount) => `सर्वात मोठी गोष्ट: ${item}, ${amount}.`,
   cancelled: (names) => `तुम्ही ${list(names, 'आणि')} बंद केलं.`,
-  goal: 'ध्येयाचा वेग',
+  goal: 'ध्येयाचा वेग', goa: 'गोवा',
   there: (percent) => `${percent}% पूर्ण`,
   saved: (saved, target) => `${rupees(target)} पैकी ${rupees(saved)}.`,
   from: (plan, skips) => `${[plan ? `${rupees(plan)} प्लॅनमधून` : '', skips ? `${rupees(skips)} नाही म्हणून` : ''].filter(Boolean).join(', ')}.`,
@@ -147,4 +147,4 @@ const mrCopy: MagazineCopy = {
   })[who],
 };
 
-export const magazineCopy: Record<Lang, MagazineCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const magazineCopy = inEvery<MagazineCopy>('magazineCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

@@ -1,6 +1,7 @@
 import { offlineJob } from '../core/shopJob.ts';
 import { runShop } from '../core/shopRun.ts';
 import { sampleSources } from '../core/shopSample.ts';
+import { sampleWords } from '../i18n/sample.ts';
 import type { Spend } from '../core/types.ts';
 import { useAI, waitsForYes } from '../state/ai.ts';
 import { now, useStore } from '../state/store.ts';
@@ -11,8 +12,6 @@ import { askOnce, onlyTheirs } from './samples.ts';
 import { samplePlaces, type Coach } from './types.ts';
 
 const pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const SAMPLE = { 'en-IN': 'Chicken biryani, five hundred rupees', 'hi-IN': 'चिकन बिरयानी, पाँच सौ रुपये', 'mr-IN': 'चिकन बिर्याणी, पाच सौ रुपये' } as const;
-export const sampleSaid = (lang: keyof typeof SAMPLE) => SAMPLE[lang];
 
 /** Runs with no server or key. Words are really read; a recording gives a sample sentence. */
 const mock: Coach = {
@@ -21,7 +20,7 @@ const mock: Coach = {
     if (!useStore.getState().demo) throw new Error('Sorting needs a live server');
     return samplePlaces(names);
   },
-  hear: async (_clip, lang) => SAMPLE[lang],
+  hear: async (_clip, lang) => sampleWords[lang].said,
   understand: async (words, _lang, cats) => parsePurchase(words, cats),
   // The phone answers alone.
   agent: async () => { throw new Error('There is no server'); },

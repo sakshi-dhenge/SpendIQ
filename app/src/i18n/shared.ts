@@ -1,9 +1,10 @@
 import { rupees } from '../core/format.ts';
 import { mr } from './words.ts';
+import { inEvery } from './every.ts';
 
 export const findProduct = (item: string, price?: number) => price ? `Find ${item} up to ${rupees(price)}` : `Find ${item}`;
 
-export const shareCopy = {
+export const shareCopy = inEvery('shareCopy', {
   'en-IN': {
     compare: (item: string, price?: number) => price ? `At ${rupees(price)} · Compare similar ${item}` : `Compare prices for ${item}`,
     lowest: 'That’s the lowest I found.',
@@ -25,4 +26,4 @@ export const shareCopy = {
     less: (n: number) => `तुम्ही पाठवलेल्या किमतीपेक्षा ${rupees(n)} कमी.`,
     ask: 'काय बघताय आणि किंमत किती आहे?',
   },
-};
+});

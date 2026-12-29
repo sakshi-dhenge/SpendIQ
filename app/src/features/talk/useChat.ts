@@ -3,6 +3,7 @@ import { AppState } from 'react-native';
 import { agentFor, newTalk, noticedNow, openerFor, openWith, refresh, spokenOf } from '../../ai/agent/run.ts';
 import type { Turn, Working } from '../../ai/agent/types.ts';
 import { hear } from '../../ai/talk.ts';
+import { lettersIn, type Lang } from '../../core/langs.ts';
 import { replyLang } from '../../core/replyLang.ts';
 import { agentCopy } from '../../i18n/agent.ts';
 import { momentCopy } from '../../i18n/moment.ts';
@@ -18,6 +19,7 @@ import { useDid } from '../../state/did.ts';
 import { useJobs } from '../../state/jobs.ts';
 import { useRepeatChoices } from '../../state/repeats.ts';
 import { sampleRestarted, useStore } from '../../state/store.ts';
+import { loadLetters } from '../../ui/letters.ts';
 // Without its ending, so that the web gets `useLive.web.ts`.
 import { useLive } from '../../voice/useLive';
 
@@ -47,6 +49,9 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   const turns = useChats((s) => s.chats.find((c) => c.id === chat)?.turns) ?? NONE;
   /** What they just said, until its answer is there. */
   const [asked, setAsked] = useState('');
+  // They may ask in another language than the app's. Until its letters are here the phone draws it with its own.
+  const alphabets = [...new Set([asked, ...turns.map((x) => x.heard)].flatMap((x) => lettersIn(x) ?? []))].join();
+  useEffect(() => { for (const x of alphabets.split(',')) if (x) void loadLetters(x as Lang).catch(() => {}); }, [alphabets]);
   /** Spoken, so its answer is spoken too. Whoever types may be somewhere quiet. */
   const [spoken, setSpoken] = useState(false);
   /** The answers that came during this visit. */

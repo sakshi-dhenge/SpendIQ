@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { AccessibilityInfo, AppState, BackHandler, Platform, ScrollView, View, type ScrollViewInstance, type ViewInstance } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { isLater } from '../../core/langs.ts';
 import { recapCopy } from '../../i18n/recap.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
 import { coach } from '../../services/coach.ts';
@@ -163,7 +164,7 @@ export function Pager({ seconds, words, colours, font, bleed, start = 0, onClose
   useEffect(() => { if (WEB) pages.current.forEach((v, k) => (v as unknown as HTMLElement | null)?.toggleAttribute('inert', k !== i)); }, [i, box]);
 
   const mouse = WEB ? { onPointerDown: (e: { nativeEvent: { pointerType?: string } }) => { if (e.nativeEvent.pointerType === 'mouse') setTouched(true); } } : {};
-  const written = font ? { fontFamily: font } : null;
+  const written = font && !isLater(lang) ? { fontFamily: font } : null;
   const { ink, page: ground, track, dark } = colours[i];
   const look = { ink, written };
   const [above, below] = [Math.max(inset.top, 8), Math.max(inset.bottom, 12)];

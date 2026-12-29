@@ -1,5 +1,6 @@
 import type { Names } from '../names.ts';
 import { isIn, typedIn } from '../../core/replyLang.ts';
+import { inEnglishLetters, inLanguage } from '../inLanguage.ts';
 import type { Lang } from '../../core/types.ts';
 import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
@@ -10,7 +11,7 @@ import { cutTo, inParts, plainOf, tidy } from './words.ts';
 /** Holds what she wants to say against what is known, before anybody sees or hears it. */
 
 const UNKIND = /\b(?:irresponsible|reckless|wasteful|careless|lazy|stupid|foolish|shame(?:ful)?|ashamed|your fault|you (?:wasted|blew))\b|लापरवाह|फ़?िज़?ूलखर्च|फ़ुज़ूल|बेवकूफ|बेवकूफ़|आलसी|बेजबाबदार|उधळपट्टी|मूर्ख|आळशी/iu;
-const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:per|a|each|every|\/)\s*day|daily|roz|रोज़?|प्रतिदिन|दररोज)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज)\s*₹/iu;
+const DAILY = /(?:₹|rs\.?\s*)[\d,.]+\s*(?:(?:per|a|each|every|\/)\s*day|daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|தினமும்|ஒரு நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજના?|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)|(?:daily|roz|रोज़?|प्रतिदिन|दररोज|প্রতিদিন|দৈনিক|দিনে|தினமும்|(?:ஒரு )?நாளைக்கு|రోజుకు|ప్రతిరోజూ|ದಿನಕ್ಕೆ|ಪ್ರತಿದಿನ|ദിവസവും|ഒരു ദിവസം|દરરોજ|રોજ|ਰੋਜ਼|ਰੋਜ਼|ପ୍ରତିଦିନ|ଦିନକୁ)\s*₹/iu;
 const ADDRESS = /https?:\/\/[^\s)]+|\bwww\.[^\s)]+/giu;
 /** Says that she did something, or will. Only a call can do that, so without one it is a promise nobody keeps. */
 const CLAIMS = new RegExp([
@@ -23,6 +24,8 @@ const CLAIMS = new RegExp([
   'याद दिला(?:ऊँगी|ऊंगी| दूँगी| दूंगी)|(?:जोड़|जोड़|दर्ज कर|नोट कर|सेट कर) (?:दिया|दी|दिए|लिया|दूँगी|दूंगी)|बता दूँगी जब',
   '(?:मैसेज|रिमाइंडर) तैयार|(?:मेसेज|मॅसेज|रिमाइंडर|आठवण) तयार',
   'आठवण (?:करून )?देईन|(?:जोडल|नोंदवल)(?:ा|े|ी|ं)|(?:सेट|नोंद) केल(?:ा|े|ी|ं)|कळवेन',
+  'যোগ করেছি|যোগ করে দিয়েছি|মনে করিয়ে দেব|சேர்த்துவிட்டேன்|சேர்த்துட்டேன்|நினைவூட்டுவேன்|நினைவூட்டுகிறேன்|జోడించాను|చేర్చాను|గుర్తు చేస్తాను|ಸೇರಿಸಿದ್ದೇನೆ|ನೆನಪಿಸುತ್ತೇನೆ|ചേർത്തിട്ടുണ്ട്|ഓർമ്മിപ്പിക്കാം',
+  'ઉમેરી દીધ(?:ું|ો|ી|ા)|યાદ અપાવીશ|ਜੋੜ ਦਿੱਤ(?:ਾ|ੀ|ੇ)|ਯਾਦ ਕਰਵਾ(?:ਵਾਂਗੀ|ਊਂਗੀ|ਦਿਆਂਗੀ)|ଯୋଡ଼ିଦେଇଛି|ଯୋଡ଼ିଛି|ମନେ ପକାଇଦେବି',
 ].join('|'), 'iu');
 export const claims = (say: string) => CLAIMS.test(plainOf(say));
 export const UNDONE = 'Nothing was done or set for this question, so an answer must not say that it was, or that it will be.';
@@ -46,7 +49,7 @@ const fair = (say: string, lang?: Lang) => {
 };
 
 export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[] };
-export function check(final: Final, { known, sources, names, lang, heard = '', before = '', acted = false }: { /** Something was done for this question. */ acted?: boolean; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
+export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false }: { /** Something was done for this question. */ acted?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
   const say = inParts(cutTo(tidy(fair(final.say, lang)), WORDS.say));
   // Something to ask next is in their words, and a guess in it can't be checked, so one with a new number is dropped.
   const next = (final.next ?? []).map((x) => plainOf(tidy(x))).filter((x) => x && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known))).slice(0, 3);
@@ -58,7 +61,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (DAILY.test(all)) bad.push('Give a total, never a daily amount.');
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');
-  if (lang && !isIn(all, lang, heard, before)) bad.push(`Say all of it, and next, again in ${lang === 'hi-IN' ? 'Hindi, in Devanagari' : lang === 'mr-IN' ? 'Marathi, in Devanagari' : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : 'plain English, with no Hindi word in it'}.`);
+  if (lang && !isIn(all, lang, heard, before, typed)) bad.push(`Say all of it, and next, again in ${lang !== 'en-IN' ? inLanguage(lang) : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : typed && typed !== 'en-IN' ? inEnglishLetters(typed) : 'plain English, with no Hindi word in it'}.`);
   if (!acted && claims(say)) bad.push(`${UNDONE} If something is ready, say so and that one tap on the card does it.`);
   if (GUESSES.test([all, ...next].join(' '))) bad.push('It guesses whether they are a woman or a man. Ask without that verb: "जोड़ दूँ?", "चाहें तो".');
   if (/[{}]/.test(all)) bad.push('Write the amount itself, not {c1}.');

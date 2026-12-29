@@ -14,6 +14,8 @@ import { mostOf } from '../core/where.ts';
 import { isWorthIt } from '../core/worth.ts';
 import { priceOf, rangesFor, skipsIn, sumOf, type Price } from '../core/skips.ts';
 import type { Kind } from '../core/merchants.ts';
+import { sampleWords } from '../i18n/sample.ts';
+import { stopOf } from '../core/langs.ts';
 import type { Intent, SkipRange } from '../core/types.ts';
 import type { Said } from '../services/types.ts';
 import { usePinWidget } from '../guard/usePinWidget.ts';
@@ -28,7 +30,7 @@ import { widgetCopy } from '../i18n/widget.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { talkCopy } from '../i18n/talk.ts';
 import { waitsForYes } from '../state/ai.ts';
-import { coach, sampleSaid } from '../services/coach.ts';
+import { coach } from '../services/coach.ts';
 import { parsePurchase, readAmount } from '../services/parse.ts';
 import { useAbout } from '../state/about.ts';
 import { useCards } from '../state/cards.ts';
@@ -193,7 +195,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
     };
   }, []);
 
-  const sample = sampleSaid(profile.lang).split(' ');
+  const sample = sampleWords[profile.lang].said.split(' ');
   useEffect(() => {
     if (step.s !== 'talk' || live) return;
     setWords(0);
@@ -533,7 +535,7 @@ export function Moment({ categoryId, onClose, onAsk, onLeaveApp, quiet = false, 
     } else if (how === 'later') {
       const on = step.on ?? t;
       const later = on.getMonth() !== t.getMonth();
-      const sentence = (x: Change) => `${stepLine(x, categories, profile.lang).title}${profile.lang === 'hi-IN' ? '।' : '.'}`;
+      const sentence = (x: Change) => `${stepLine(x, categories, profile.lang).title}${stopOf(profile.lang)}`;
       title = <Title>{copy.dayIs(dayName(on, profile.lang))}</Title>;
       strip = bar(state.left, 0, true);
       below = (

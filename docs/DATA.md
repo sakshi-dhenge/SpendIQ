@@ -70,7 +70,7 @@ five a day. Older ones will need a table of their own before then.
 - **The person** is what they told us (`state/about.ts`), what their payments show (`brain/traits.ts`) and what they asked us
   not to mention (`quiet`). Each comes with its reason, and they can remove any of it on "What I know about you".
 
-To add an insight: write `brain/insights/<name>.ts`, add it to the list in `index.ts`, write its words in three languages, and
+To add an insight: write `brain/insights/<name>.ts`, add it to the list in `index.ts`, write its words in `i18n/`, and
 test one ledger where it speaks and one where it must not. Home, the coach and "Ways to save" pick it up by themselves.
 
 `brain/ways.ts` turns the ones that keep money every month into the page "Ways to save". Home's row, the page and the coach all read
@@ -121,3 +121,28 @@ What it doesn't hide: this is one person's month, so we don't call it anonymous.
 the rules. Our server sees the phone's internet address, holds it in memory for about a minute to limit calls, and saves neither.
 
 To give AI another job: make what it sends in `outbound.ts`, and add the call to the canary test.
+
+## 6. A language
+
+A sentence lives in a table in `i18n/`. Each table holds English, Hindi and Marathi, and `inEvery('itsName', { … })` makes room for the
+other eight. Their words are in a folder each, such as `i18n/ta/`, and come in one bundle when somebody chooses that language
+(`i18n/load.ts`), so the web page is no larger for anybody else. A sentence that is missing shows in English.
+
+**A new sentence** goes into the English, Hindi and Marathi table first. `node scripts/langcheck.ts ta`, in `app/`, then lists what Tamil
+lacks, and English, Hindi or a lost number left in what it has.
+
+**A new language** needs one line in each of these. The types name most of the places that were missed.
+
+| Where | What |
+|---|---|
+| `core/langs.ts` | Its code, its name as its speakers write it, and its alphabet if that is new |
+| `i18n/load.ts`, `i18n/<code>/` | Its folder of words |
+| `ui/letters.ts`, `ui/alphabets.ts` | Its three font files, and the height of its letters |
+| `ai/inLanguage.ts` | How the model is told to write it, and its respectful "you" |
+| `core/replyLang.ts` | A few everyday words, to know it when it is typed in English letters |
+| `server/src/sarvam.ts` | The voice that reads it |
+
+`core/langs.test.ts`, `i18n/lang.test.ts`, `i18n/screen.test.ts` and `ai/agent/languages.test.ts` then run over it like over the others.
+
+**Which language an answer comes in:** the letters of the question decide first, then its words. Only when it is typed in English letters
+and neither tells does the server ask Sarvam's Language ID, with half a second to answer. If it can't tell, the answer is in the app's language.

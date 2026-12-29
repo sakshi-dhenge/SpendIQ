@@ -1,6 +1,6 @@
 import { rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords as W } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** Short questions about the one goal, one payment, or a little more to keep this month: each answered with the part that was asked. */
 const en = {
@@ -73,4 +73,4 @@ const mrCopy: Copy = {
   under: (what, w) => `${what} ${w.budgetOf}मध्ये आहे. बदलायचं असेल तर म्हणा “ते शॉपिंगमध्ये टाक”.`,
   noBudget: (what) => `${what} कोणत्याही बजेटमध्ये नाही, त्यामुळे कोणत्याही बजेटमधून काही कमी झालं नाही. महिन्याच्या एकूण खर्चात ते धरलं जातं. बदलायचं असेल तर म्हणा “ते शॉपिंगमध्ये टाक”.`,
 };
-export const askedCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const askedCopy = inEvery<Copy>('askedCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

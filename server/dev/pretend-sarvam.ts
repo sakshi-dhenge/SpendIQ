@@ -13,6 +13,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { WebSocketServer } from 'ws';
+import { shareOf, langOf, LANGS } from '../../app/src/core/langs.ts';
+import { nameOf, inLanguage } from '../../app/src/ai/inLanguage.ts';
 import { readSearch } from '../src/wire.ts';
 import { Codex } from './codex.ts';
 
@@ -85,18 +87,21 @@ async function inFolder<T>(work: (path: (name: string) => string) => Promise<T>)
   try { return await work((name) => join(folder, name)); } finally { await rm(folder, { recursive: true }); }
 }
 
+/** Live hearing names Odia as the rest of the world does. */
+const hint = (tag: string) => { const lang = langOf(tag); return lang ? `They probably speak ${inLanguage(lang)}.` : `They speak one of ${LANGS.map(nameOf).join(', ')}.`; };
 /** Any recording the browser or phone makes, or raw 16 kHz sound from the live socket. */
 const hear = (sound: Uint8Array, language: string, raw = false) => inFolder(async (path) => {
   await writeFile(path('in'), sound);
   await run('ffmpeg', ['-v', 'error', ...(raw ? ['-f', 's16le', '-ar', '16000', '-ac', '1'] : []), '-i', path('in'), '-ar', '16000', '-ac', '1', path('said.wav')]);
-  const ask = `Write down exactly what is said. Hindi and Marathi in Devanagari, English words in English. The hint is ${language}. An empty string when nobody speaks.`;
+  const ask = `Write down exactly what is said, each language in its own letters and English words in English. ${hint(language)} An empty string when nobody speaks.`;
   return (JSON.parse(await ears.ask([{ type: 'text', text: ask }, { type: 'localAudio', path: path('said.wav') }], object({ transcript: text }))) as { transcript: string }).transcript;
 });
 
-const VOICE: Record<string, string> = { 'en-IN': 'Tara', 'hi-IN': 'Lekha', 'mr-IN': 'Lekha' };
-const speak = (body: Body) => inFolder(async (path) => {
+/** The Mac has no voice for Malayalam, Gujarati, Punjabi or Odia, so those stay silent here and the phone's own is used. */
+const VOICE: Record<string, string> = { 'en-IN': 'Tara', 'hi-IN': 'Lekha', 'mr-IN': 'Lekha', 'bn-IN': 'Piya', 'ta-IN': 'Vani', 'te-IN': 'Geeta', 'kn-IN': 'Soumya' };
+const speak = (body: Body, voice: string) => inFolder(async (path) => {
   await writeFile(path('say.txt'), String(body.text));
-  await run('say', ['-v', VOICE[String(body.language_code)] ?? 'Tara', '-f', path('say.txt'), '-o', path('say.aiff')]);
+  await run('say', ['-v', voice, '-f', path('say.txt'), '-o', path('say.aiff')]);
   await run('ffmpeg', ['-v', 'error', '-i', path('say.aiff'), '-b:a', '64k', path('say.mp3')]);
   return readFile(path('say.mp3'));
 });
@@ -138,8 +143,16 @@ Prefer official Indian regulators and banks, latest applicable dates first. No g
     const transcript = await hear(new Uint8Array(await (form.get('file') as File).arrayBuffer()), String(form.get('language_code')));
     note('Hear', EARS, start, 'A recording', transcript);
     json({ transcript });
+  } else if (path === '/text-lid') {
+    const input = String(body().input);
+    const own = LANGS.find((l) => l !== 'en-IN' && shareOf(input, l) > 0.5);
+    const guess = own ?? (JSON.parse(await codex.ask([{ type: 'text', text: `Which language is this, typed in English letters? ${JSON.stringify(input)}` }], object({ lang: { type: 'string', enum: LANGS } }))) as { lang: string }).lang;
+    note('Name the language', own ? 'its letters' : MODEL, start, input, guess);
+    json({ request_id: 'pretend', language_code: guess, script_code: own ? null : 'Latn' });
   } else if (path === '/text-to-speech/stream') {
-    const sound = await speak(body());
+    const voice = VOICE[String(body().language_code)];
+    if (!voice) return json({ error: { message: 'The Mac has no voice for this language', code: 'invalid_request_error' } }, 400);
+    const sound = await speak(body(), voice);
     note('Speak', 'the Mac’s voice', start, String(body().text), 'Sound');
     res.writeHead(200, { 'content-type': 'audio/mpeg' }).end(sound);
   }

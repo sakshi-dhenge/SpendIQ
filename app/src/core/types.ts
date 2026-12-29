@@ -1,7 +1,9 @@
 import type { Kind, Purpose } from './merchants.ts';
 
 /** Whole rupees everywhere. Dates are local ISO days (YYYY-MM-DD) or ISO timestamps. */
-export type Lang = 'en-IN' | 'hi-IN' | 'mr-IN';
+import type { Lang } from './langs.ts';
+
+export type { Lang };
 
 export type CategoryIcon = 'food' | 'shopping' | 'groceries' | 'travel' | 'bills' | 'other';
 

@@ -1,3 +1,4 @@
+import type { Lang } from '../core/langs.ts';
 import type { Kind } from '../core/merchants.ts';
 
 /**
@@ -27,4 +28,4 @@ export type Brief = {
 };
 
 /** A month's story as the phone's own sentences, to be said more warmly. People in them are tags. */
-export type StoryAsk = { lang: 'en-IN' | 'hi-IN' | 'mr-IN'; lines: string[] };
+export type StoryAsk = { lang: Lang; lines: string[] };

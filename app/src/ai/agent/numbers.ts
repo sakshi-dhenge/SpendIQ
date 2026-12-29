@@ -6,13 +6,13 @@ import { saidPrices } from '../../services/parse.ts';
 export type Said = { value: number; /** As it stands in the text. */ text: string; /** "About", "over", "nearly": it may be rounded. */ about: boolean; /** Half of its last digit: "1.2 lakh" may be anything near it. */ slack: number };
 
 const SCALES: [RegExp, number][] = [
-  [/^(?:k|thousand|hazaa?r|hajaa?r|हज़ार|हज़ार|हजार)$/i, 1000], [/^(?:l|lakhs?|lacs?|लाख)$/i, 100_000], [/^(?:cr|crores?|karod|करोड़|करोड़|कोटी)$/i, 10_000_000],
+  [/^(?:k|thousand|hazaa?r|hajaa?r|हज़ार|हज़ार|हजार|হাজার|ஆயிரம்|వెయ్యి|వేలు|వేల|ಸಾವಿರ|ആയിരം|હજાર|ਹਜ਼ਾਰ|ਹਜ਼ਾਰ|ହଜାର)$/i, 1000], [/^(?:l|lakhs?|lacs?|लाख|লাখ|লক্ষ|லட்சம்|లక్షలు|లక్షల|లక్ష|ಲಕ್ಷ|ലക്ഷം|લાખ|ਲੱਖ|ଲକ୍ଷ)$/i, 100_000], [/^(?:cr|crores?|karod|करोड़|करोड़|कोटी|কোটি|கோடி|కోట్లు|కోట్ల|కోటి|ಕೋಟಿ|കോടി|કરોડ|ਕਰੋੜ|ਕਰੋੜ|କୋଟି)$/i, 10_000_000],
 ];
-const ABOUT_BEFORE = /(?:\b(?:about|around|nearly|almost|over|under|roughly|approximately|approx|just|than|some|karee?b|lagbhag|takree?ban|sadharan)|~|क़रीब|क़रीब|करीब|लगभग|तक़रीबन|तकरीबन|साधारण|जवळपास|सुमारे|अंदाजे)\s*(?:₹|rs\.?)?\s*$/i;
+const ABOUT_BEFORE = /(?:\b(?:about|around|nearly|almost|over|under|roughly|approximately|approx|just|than|some|karee?b|lagbhag|takree?ban|sadharan)|~|क़रीब|क़रीब|करीब|लगभग|तक़रीबन|तकरीबन|साधारण|जवळपास|सुमारे|अंदाजे|প্রায়|প্রায়|சுமார்|கிட்டத்தட்ட|ஏறக்குறைய|దాదాపు|సుమారు|ಸುಮಾರು|ಹತ್ತಿರ|ഏകദേശം|ഏതാണ്ട്|લગભગ|આશરે|ਲਗਭਗ|ਕਰੀਬ|ପ୍ରାୟ|ପାଖାପାଖି)\s*(?:₹|rs\.?)?\s*$/i;
 const ABOUT_AFTER = /^\s*(?:or so\b|\+|के करीब|के क़रीब|के आसपास|से ज़्यादा|से ज्यादा|से ऊपर|से कम|च्या आसपास|पेक्षा|हून)/i;
 /** A section of the tax law, a phone's model or a person's tag, which count nothing. */
 const NAMES = /\b\d+[A-Z]{1,4}\b(?!\w)|\b[A-Z]{2,}-?\d+\b|\b(?:person|health|payee)_\d+\b|\b[a-z]\d+\b/g;
-const NUMBER = /(\d[\d,]*(?:\.\d+)?)(?:\s?(k|thousand|hazaa?r|hajaa?r|l|lakhs?|lacs?|crores?|cr|karod)(?![\p{L}\p{M}])|\s?(हज़ार|हज़ार|हजार|लाख|करोड़|करोड़|कोटी))?/giu;
+const NUMBER = /(\d[\d,]*(?:\.\d+)?)(?:\s?(k|thousand|hazaa?r|hajaa?r|l|lakhs?|lacs?|crores?|cr|karod)(?![\p{L}\p{M}])|\s?(हज़ार|हज़ार|हजार|लाख|करोड़|करोड़|कोटी|হাজার|লাখ|লক্ষ|কোটি|ஆயிரம்|லட்சம்|கோடி|వెయ్యి|వేలు|వేల|లక్షలు|లక్షల|లక్ష|కోట్లు|కోట్ల|కోటి|ಸಾವಿರ|ಲಕ್ಷ|ಕೋಟಿ|ആയിരം|ലക്ഷം|കോടി|હજાર|લાખ|કરોડ|ਹਜ਼ਾਰ|ਹਜ਼ਾਰ|ਲੱਖ|ਕਰੋੜ|ਕਰੋੜ|ହଜାର|ଲକ୍ଷ|କୋଟି))?/giu;
 
 export function saidIn(raw: string): Said[] {
   const text = digits(raw).replace(NAMES, (x) => (/^\d+(?:K|L|CR)$/.test(x) ? x : ' '.repeat(x.length)));

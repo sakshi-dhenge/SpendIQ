@@ -3,6 +3,7 @@ import { dayKey } from '../core/money.ts';
 import type { First } from '../core/moneyNow.ts';
 import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** The four facts at the top of Home, and what is behind each of them. */
 const en = {
@@ -196,7 +197,7 @@ const mrCopy: AccountCopy = {
   nudge: { title: (n, when) => `कार्डचं बिल ${rupees(n)}, ${mr(when, 'पर्यंत')}`, body: 'पूर्ण भरलं तर व्याज लागत नाही.' },
 };
 
-export const accountCopy: Record<Lang, AccountCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const accountCopy = inEvery<AccountCopy>('accountCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });
 
 /** What comes first, in the person's language. The text names a balance, so it is never sent to be read aloud. */
 export function firstWords(f: First, lang: Lang, now: Date): { title: string; text: string } {

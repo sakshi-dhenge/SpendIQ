@@ -1,5 +1,5 @@
-import type { Lang } from '../core/types.ts';
 import { nth } from './about.ts';
+import { inEvery } from './every.ts';
 
 /** The first run: a goal, bank messages, the first true thing, payday and bills, and the phone's permissions. */
 type RowId = 'name' | 'why' | 'amount' | 'by' | 'payday' | 'pay' | 'rent' | 'family' | 'emi';
@@ -122,4 +122,4 @@ const mr: StartCopy = {
   enough: 'आजच्यासाठी एवढं पुरे.', enoughNote: 'बाकीचं तुमच्या उपयोगाचं असेल तेव्हाच विचारेन, आणि दिवसातून एकदाच.', begin: 'सुरू करूया',
 };
 
-export const startCopy: Record<Lang, StartCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const startCopy = inEvery<StartCopy>('startCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

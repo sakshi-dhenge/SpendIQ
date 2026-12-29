@@ -69,11 +69,13 @@ export type IconName = keyof typeof P;
 
 /** How thick every line is on the screen, whatever the size of the icon. */
 const LINE = 1.6;
+/** Long words beside it wrap, and the picture stays whole. */
+const KEEPS = { flexShrink: 0 };
 
 /** Lucide's drawings, with a few of ours. Lines are for things to press, and `Solid` for the picture of a thing. */
 export function Icon({ name, size = 22, color = c.ink }: { name: IconName; size?: number; color?: string }) {
   return (
-    <Svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} strokeWidth={(LINE * 24) / size} strokeLinecap="round" strokeLinejoin="round">
+    <Svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={color} strokeWidth={(LINE * 24) / size} strokeLinecap="round" strokeLinejoin="round" style={KEEPS}>
       {P[name].map((d) => (
         <Path key={d} d={d} />
       ))}

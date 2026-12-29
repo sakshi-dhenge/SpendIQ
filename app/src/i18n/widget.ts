@@ -1,6 +1,6 @@
 import { count } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
+import { inEvery } from './every.ts';
 
 const en = {
   start: 'Tap to start', ask: 'Ask SpendIQ',
@@ -12,7 +12,7 @@ const en = {
   sooner: (goal: string, days: number) => days ? `${goal} comes ${count(days, 'day')} sooner` : `Closer to ${goal}`,
 };
 
-export const widgetCopy: Record<Lang, typeof en> = {
+export const widgetCopy = inEvery<typeof en>('widgetCopy', {
   'en-IN': en,
   'hi-IN': {
     start: 'शुरू करने के लिए टैप करें', ask: 'SpendIQ से पूछें',
@@ -30,4 +30,4 @@ export const widgetCopy: Record<Lang, typeof en> = {
     kept: (n) => `तुम्ही ${n} वाचवले`, saved: 'वाचवले', stays: 'अजूनही तुमच्या बजेटमध्ये आहेत',
     sooner: (goal, days) => days ? `${goal} आता ${days} दिवस आधी` : `${goal} आता आणखी जवळ आहे`,
   },
-};
+});

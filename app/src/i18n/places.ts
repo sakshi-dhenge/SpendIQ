@@ -1,5 +1,5 @@
 import { count, rupees, weekdayName } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 /** Words for the pretend food app's checkout, the sample month's door, and the plainer screens under More. */
 const en = {
@@ -170,4 +170,4 @@ const mr: PlacesCopy = {
   },
 };
 
-export const placesCopy: Record<Lang, PlacesCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const placesCopy = inEvery<PlacesCopy>('placesCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

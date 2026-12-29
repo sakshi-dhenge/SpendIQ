@@ -1,6 +1,6 @@
 import { oneDecimal, rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { mr, type CategoryWords } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** Under this, two months were the same to anybody living them. */
 const SAME = 100;
@@ -59,4 +59,4 @@ const mrCopy: MonthsCopy = {
   largest: (date) => `सगळ्यात मोठं पेमेंट, ${date}`,
 };
 
-export const monthsCopy: Record<Lang, MonthsCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const monthsCopy = inEvery<MonthsCopy>('monthsCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

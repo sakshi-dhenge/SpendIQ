@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { asOf } from '../../core/days.ts';
-import { DAYS_SHORT, dayName, longDate, monthName, shortDate } from '../../core/format.ts';
+import { daysShort, dayName, longDate, monthName, shortDate } from '../../core/format.ts';
 import { categoryState, countable, dayKey } from '../../core/money.ts';
 import type { Category, Spend } from '../../core/types.ts';
 import { useMonths } from '../../features/month.ts';
@@ -92,7 +92,7 @@ export default function CategoryScreen() {
               lead={head ? (
                 <View accessible accessibilityRole="header" accessibilityLabel={`${dayName(d, lang)}, ${longDate(d, lang)}`} style={{ width: tall.picture }}>
                   <T w="m">{d.getDate()}</T>
-                  <T size="small" color={c.sub} numberOfLines={1}>{dayKey(d) === dayKey(now) ? copy.today : DAYS_SHORT[lang][d.getDay()]}</T>
+                  <T size="small" color={c.sub} numberOfLines={1}>{dayKey(d) === dayKey(now) ? copy.today : daysShort(lang)[d.getDay()]}</T>
                 </View>
               ) : <View style={{ width: tall.picture }} />} />
           );

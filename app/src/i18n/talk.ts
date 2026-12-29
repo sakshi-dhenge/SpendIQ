@@ -1,5 +1,5 @@
 import { count, rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
+import { inEvery } from './every.ts';
 
 /** What the voice is called. She speaks as a warm young woman, with respect. The name stands only here. */
 export const VOICE_NAME = 'Chanakya';
@@ -73,7 +73,7 @@ const en = {
     /** The public demo has no server, so this says what Sarvam would do for the question just asked, and that it hasn't. */
     sarvam: {
       open: 'How Sarvam does this', note: 'This demo has no server, so your phone answered alone and Sarvam was not called. With Sarvam on, the same question goes like this.',
-      heard: 'Saaras v4 writes down what you say', mixed: 'English, Hindi and Marathi, also mixed in one sentence', chose: 'Sarvam 105B chooses what to look at', tools: (names: string) => `Tools: ${names}`, knows: 'It knows this one, so it needs no tool',
+      heard: 'Saaras v4 writes down what you say', mixed: 'Eleven languages, also mixed in one sentence', chose: 'Sarvam 105B chooses what to look at', tools: (names: string) => `Tools: ${names}`, knows: 'It knows this one, so it needs no tool',
       phone: 'Your phone works out every amount', said: 'Bulbul v4 says it aloud',
     },
   },
@@ -131,7 +131,7 @@ const hi: Copy = {
     stays: 'लोगों के नाम, फ़ोन नंबर और खाते के नंबर यहीं रहे।', sees: 'देखें AI को क्या मिलता है',
     sarvam: {
       open: 'Sarvam यह कैसे करता है', note: 'इस डेमो में सर्वर नहीं है, इसलिए आपके फ़ोन ने अकेले जवाब दिया और Sarvam को नहीं बुलाया गया। Sarvam चालू हो, तो यही सवाल ऐसे जाता है।',
-      heard: 'Saaras v4 आपकी बात लिखता है', mixed: 'हिंदी, अंग्रेज़ी और मराठी, एक ही वाक्य में मिली हुई भी', chose: 'Sarvam 105B चुनता है कि क्या देखना है', tools: (names) => `टूल: ${names}`, knows: 'यह उसे पता है, इसलिए टूल नहीं चाहिए',
+      heard: 'Saaras v4 आपकी बात लिखता है', mixed: 'ग्यारह भाषाएँ, एक ही वाक्य में मिली हुई भी', chose: 'Sarvam 105B चुनता है कि क्या देखना है', tools: (names) => `टूल: ${names}`, knows: 'यह उसे पता है, इसलिए टूल नहीं चाहिए',
       phone: 'हर रकम का हिसाब आपका फ़ोन करता है', said: 'Bulbul v4 बोलकर सुनाता है',
     },
   },
@@ -187,7 +187,7 @@ const mr: Copy = {
     stays: 'लोकांची नावं, फोन नंबर आणि खात्याचे नंबर इथेच राहिले.', sees: 'AI ला काय मिळतं ते बघा',
     sarvam: {
       open: 'Sarvam हे कसं करतं', note: 'या डेमोमध्ये सर्व्हर नाही, म्हणून तुमच्या फोनने एकट्याने उत्तर दिलं आणि Sarvam ला बोलावलं नाही. Sarvam सुरू असेल तर हाच प्रश्न असा जातो.',
-      heard: 'Saaras v4 तुमचं बोलणं लिहून घेतं', mixed: 'मराठी, हिंदी आणि इंग्रजी, एकाच वाक्यात मिसळलेली असली तरी', chose: 'Sarvam 105B काय बघायचं ते ठरवतं', tools: (names) => `टूल्स: ${names}`, knows: 'हे त्याला माहीत आहे, म्हणून टूल लागत नाही',
+      heard: 'Saaras v4 तुमचं बोलणं लिहून घेतं', mixed: 'अकरा भाषा, एकाच वाक्यात मिसळलेल्या असल्या तरी', chose: 'Sarvam 105B काय बघायचं ते ठरवतं', tools: (names) => `टूल्स: ${names}`, knows: 'हे त्याला माहीत आहे, म्हणून टूल लागत नाही',
       phone: 'प्रत्येक रकमेचा हिशोब तुमचा फोन करतो', said: 'Bulbul v4 ते बोलून सांगतं',
     },
   },
@@ -195,4 +195,4 @@ const mr: Copy = {
   ai: { title: 'Sarvam चं AI तुमचं बोलणं ऐकेल आणि तुमची पेमेंट्स पाहील.', note: 'दुकानं, तारखा आणि रकमा जातात, आणि प्रश्नासाठी गरज असेल तर बॅलन्स आणि पगारही. लोकांची नावं, फोन नंबर आणि खात्याचे नंबर इथेच राहतात, जोपर्यंत तुम्ही ते बोलून सांगत नाही. दिवसातून एकदा पैसे कुठे आणि कधी जातात तेही बघते.', on: 'सुरू करा', off: 'आत्ता नको',
     sample: { title: 'Sarvam चं AI ही पेमेंट्स पाहील.', note: 'ही व्यक्ती आणि ही पेमेंट्स काल्पनिक आहेत. तुमचा प्रश्न Sarvam कडे जातो, आणि बोलून विचारलं तर रेकॉर्डिंगही. दिवसातून एकदा पैसे कुठे आणि कधी गेले तेही बघते.' } },
 };
-export const talkCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const talkCopy = inEvery<Copy>('talkCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });

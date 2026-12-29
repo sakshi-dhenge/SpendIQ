@@ -1,4 +1,6 @@
 import type { TextStyle } from 'react-native';
+import { lettersIn } from '../../../core/langs.ts';
+import { headFor, headWidth } from '../../../ui/alphabets.ts';
 import type { LookColours } from '../look.ts';
 import type { SceneName } from './scenes.ts';
 
@@ -24,16 +26,18 @@ export const GAP = 12;
 export const NEAR = 4;
 
 const DEVANAGARI = /[\u0900-\u097F]/;
+/** Every alphabet but English has signs above or below its letters. */
+const signed = (x: string) => !!lettersIn(x);
 const SIZES = [88, 76, 64, 52, 46, 40, 35, 30, 26];
 /** A headline gets no smaller than this to leave a picture alone, only to fit the width. */
 const LEAST = 35;
 /** How wide a line of this font is at a size of 1. The signs of Devanagari sit on its letters and take no width. */
-const wide = (x: string) => (DEVANAGARI.test(x) ? x.replace(/\p{M}/gu, '').length * 0.6 : x.length * 0.51);
+const wide = (x: string) => (headFor(x) ? headWidth(x) : DEVANAGARI.test(x) ? x.replace(/\p{M}/gu, '').length * 0.6 : x.length * 0.51);
 const longest = (lines: string[]) => Math.max(...lines.map(wide));
 
 /** About how tall some lines to read will be. */
 export const readingHeight = (text: string, { fontSize = 19, lineHeight = 26 }: TextStyle = READING) =>
-  text.split('\n').reduce((sum, x) => sum + Math.ceil((x.length * fontSize * 0.5) / MEASURE), 0) * (DEVANAGARI.test(text) ? Math.round(fontSize * 1.45) : lineHeight);
+  text.split('\n').reduce((sum, x) => sum + Math.ceil((x.length * fontSize * 0.5) / MEASURE), 0) * (signed(text) ? Math.round(fontSize * 1.45) : lineHeight);
 
 /** Two lines, cut after a comma or a colon where both stay large, and as even as they can be otherwise. */
 function halves(words: string[], width: number): string[] {
@@ -43,12 +47,13 @@ function halves(words: string[], width: number): string[] {
 
 /** A headline in at most two lines, at the largest size that fits the width and, if it can, the height. */
 export function headline(text: string, { width, height, largest }: { width: number; height: number; largest: number }): { lines: string; style: TextStyle & { marginTop: number } } {
-  const deva = DEVANAGARI.test(text);
-  const lineOf = (size: number) => Math.round(size * (deva ? 1.26 : 1.02));
+  const [own, later] = [signed(text), headFor(text)];
+  const lineOf = (size: number) => Math.round(size * (later ? 1.3 : own ? 1.26 : 1.02));
   const ways = [[text], halves(text.split(' '), width)];
   const all = SIZES.filter((x) => x <= largest).flatMap((size) => ways.map((lines) => ({ size, lines })));
   const { size, lines } = all.find((x) => longest(x.lines) * x.size <= width && (x.size <= LEAST || x.lines.length * lineOf(x.size) <= height)) ?? all.at(-1)!;
-  // The signs above Devanagari letters rise over the line, and a text is cut at its own edge.
-  const above = deva ? Math.ceil(size * 0.16) : 0;
-  return { lines: lines.join('\n'), style: { fontFamily: HEADLINE, fontSize: size, lineHeight: lineOf(size), letterSpacing: deva ? 0 : -size * 0.012, paddingTop: above, marginTop: -above } };
+  // The signs above these letters rise over the line, and those below hang out of it. A text is cut at its own edge.
+  const above = own ? Math.ceil(size * 0.16) : 0;
+  const below = later ? Math.ceil(size * 0.16) : 0;
+  return { lines: lines.join('\n'), style: { fontFamily: later?.s ?? HEADLINE, fontSize: size, lineHeight: lineOf(size), letterSpacing: own ? 0 : -size * 0.012, paddingTop: above, marginTop: -above, ...(below && { paddingBottom: below, marginBottom: -below }) } };
 }

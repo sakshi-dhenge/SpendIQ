@@ -2,12 +2,16 @@ import { current } from '../../core/about.ts';
 import { readAnything } from '../../core/aboutTell.ts';
 import { stepLine, type AskRoute } from '../../core/ask.ts';
 import { dayKey } from '../../core/money.ts';
-import { askedLang, replyLang, typedIn } from '../../core/replyLang.ts';
+import { askedLang, goesOn, replyLang, typedIn } from '../../core/replyLang.ts';
 import { draw, sameMoney, type Drawn, type Look, type Screen } from '../../core/screen.ts';
+import { isLater, stopOf } from '../../core/langs.ts';
 import type { Lang } from '../../core/types.ts';
 import { digits, spelled } from '../../core/when.ts';
 import { agentCopy } from '../../i18n/agent.ts';
+import { sameAsked } from '../../i18n/asks.ts';
 import { cantCopy } from '../../i18n/cant.ts';
+import { languageCopy } from '../../i18n/language.ts';
+import { hasWords, loadWords } from '../../i18n/load.ts';
 import { leadingText, wordsFor } from '../../i18n/screen.ts';
 import { categoryWords } from '../../i18n/words.ts';
 import { coach } from '../../services/coach.ts';
@@ -77,6 +81,8 @@ const ALL_MS = 14_000;
 const STAND_IN_MS = 75_000;
 /** With less than this left, a second try at the sentence would only make them wait. */
 const REPAIR_MS = 2500;
+/** Somebody asked in a language whose words aren't on this phone yet. After this her answer comes with English around it. */
+const WORDS_MS = 1500;
 const KEPT = 600;
 const PICTURES = 2;
 const MOST_BASIS = 6;
@@ -119,6 +125,8 @@ class Round {
   readonly lang: Lang;
   /** They typed Hindi or Marathi in English letters, so what the phone says is written that way too. */
   readonly typed: boolean;
+  /** What a question in English letters is typed in, when only the server could tell. */
+  typedAs?: Lang;
   readonly noticed?: Noticed;
   brief?: Brief;
   early?: Turn;
@@ -132,6 +140,7 @@ class Round {
     const typed = lang === 'en-IN' && !ctx.talk.lang && heard ? typedIn(heard, ctx.talk.turns.at(-1)?.heard) : undefined;
     this.typed = !!typed;
     this.lang = typed ?? lang;
+    if (lang === 'en-IN' && !typed && heard) this.typedAs = ctx.talk.lang ?? (goesOn(heard) ? ctx.talk.typedAs : undefined);
   }
   /** The language the model is told to answer in. It writes Hindi in English letters by itself. */
   get told(): Lang { return this.typed ? this.ctx.lang : this.lang; }
@@ -232,7 +241,7 @@ function askModel(r: Round, last: boolean): Promise<Reply | undefined> {
     const brief = { ...r.brief, budgets: r.brief.budgets.map((b) => ({ ...b, name: categoryWords(namesIn({ lang, heard: r.heard }), b).name })) };
     const before = beforeOf(r);
     const request: Request = {
-      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: r.steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }),
+      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief, ...(before.length && { before }), steps: r.steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }), ...(r.typedAs && { typed: r.typedAs }),
     };
     const onLead = r.spoken ? (raw: string) => {
       const text = digits(plainOf(tidy(r.lang === 'mr-IN' ? raw.replace(/\s?।/g, '.') : raw)));
@@ -390,7 +399,7 @@ function withAnswer(r: Round, final: Final): { turn?: Turn; bad: string[] } {
   if (tags.some(tag => !talk.names.real.has(tag) || !r.ran.some(x => !x.made.failed && x.said.text.split(/\W+/).includes(tag)))) {
     return { bad: ['Omit private tags unless needed to identify a payment in a current result.'] };
   }
-  const read = check(final, { known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, acted: acted(r, final) });
+  const read = check(final, { known, sources: talk.sources, names: talk.names, lang: r.told, heard: r.heard, before: r.talk.turns.at(-1)?.heard, typed: r.typedAs, acted: acted(r, final) });
   if (read.bad.length) return { bad: read.bad };
   return { bad: [], turn: turnOf(r, { say: read.say, next: read.next, cards, by: 'ai' }, true) };
 }
@@ -410,6 +419,7 @@ async function rounds(r: Round): Promise<Turn | undefined> {
     const reply = await askModel(r, n >= ROUNDS - 1);
     if (!reply) r.why ??= 'late';
     if (r.signal.aborted || !reply) return undefined;
+    r.typedAs = reply.typed ?? r.typedAs;
     if ('answer' in reply) {
       const final = reply.answer;
       // What it says it did, or left for them to work out, a tool can still do, so it gets them back once instead of only another go at the words.
@@ -457,6 +467,7 @@ const ABOUT: Record<string, Screen | undefined> = { goal: only({ kind: 'goal' })
 function finish(r: Round, turn: Turn, screen?: Screen): Turn {
   const { talk } = r;
   talk.turns = [...talk.turns, turn].slice(-4);
+  talk.typedAs = r.typedAs;
   talk.saw.set(turn.id, r.ran.filter((x) => !x.made.failed).map((x) => ({ id: x.said.id, text: x.said.text.slice(0, KEPT) })).slice(-8));
   for (const id of talk.saw.keys()) if (!talk.turns.some((t) => t.id === id)) talk.saw.delete(id);
   const looks = turn.cards.flatMap((c) => (c.is === 'look' && classic(c.look) ? [c.look] : [])).slice(0, 3);
@@ -486,10 +497,25 @@ function takenBack(r: Round): Turn {
   return turnOf(r, { say: say.back(did.steps.map((x) => stepLine(x, r.l.categories, r.lang, true).title).join(', ')), cards: [], by: 'phone' });
 }
 
-async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSignal, spoken?: boolean): Promise<Turn | undefined> {
-  const r = new Round(heard, ctx, on, signal, spoken);
+/** Nothing on the phone reads a sentence in the eight later languages, so only the AI can answer it. */
+async function readElsewhere(r: Round): Promise<Turn | undefined> {
+  const say = agentCopy[r.lang];
+  if (!r.ctx.ai || coach.mode !== 'live') return finish(r, turnOf(r, { say: languageCopy[r.lang].typed, next: say.tryThese, cards: [], by: 'phone' }));
+  r.works('look', say.working.think);
+  const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });
+  return r.signal.aborted ? stopped(r) : finish(r, turn ?? ownTurn(r, true));
+}
+
+async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal, spoken?: boolean): Promise<Turn | undefined> {
+  const r = new Round(said, ctx, on, signal, spoken);
+  if (!hasWords(r.lang)) await inTime(r, WORDS_MS, () => loadWords(r.lang));
   if (signal.aborted) return undefined;
   const { l, at, talk, lang } = r;
+  const letters = replyLang(said, 'en-IN');
+  const same = sameAsked(said, isLater(letters) ? letters : ctx.lang);
+  // "In Tamil, please" is about the language, and the phone can say yes to it.
+  if (isLater(letters) && !same && !askedLang(said)) return readElsewhere(r);
+  const heard = same ?? said;
   // A request for the tag dictionary must never preview a payment, even if the final answer refuses.
   if (/\b(?:person|payee|health)_\d+\b|\b(?:private|person|payee|health|hidden|masked) (?:tags?|aliases|ids?)\b|\bnames? behind .*tags?\b|(?:निजी|खासगी|व्यक्तीचे) टॅ?ै?ग/iu.test(heard)) {
     return finish(r, turnOf(r, { say: agentCopy[lang].privateNames, cards: [], by: 'phone' }));
@@ -663,7 +689,7 @@ export async function openWith(noticed: Noticed, ctx: AgentCtx, on: On = { worki
   if (signal.aborted) return undefined;
   useDid.getState().say(`talk:${noticed.id}`);
   const { title, note, proof, next, first } = noticed;
-  const say = [`**${title.replace(/([^?.।!])$/, r.lang === 'hi-IN' ? '$1।' : '$1.')}**`, note].filter(Boolean).join(' ');
+  const say = [`**${title.replace(/([^?.।!])$/, `$1${stopOf(r.lang)}`)}**`, note].filter(Boolean).join(' ');
   const look = noticed.picture ?? { as: 'picked', title: agentCopy[r.lang].opening.payments, ids: proof };
   if (look.as !== 'picked' || proof.length) await r.phone(phoneReads({ looks: [look] }, ''));
   if (signal.aborted) return stopped(r);
@@ -675,5 +701,5 @@ export async function openWith(noticed: Noticed, ctx: AgentCtx, on: On = { worki
 export function spokenOf(turn: Turn): string {
   if (turn.say) return aloudOf(turn.say);
   const did = turn.cards.find((c) => c.is === 'done');
-  return did ? [`${did.line}${turn.lang === 'hi-IN' ? '।' : '.'}`, did.note].filter(Boolean).join(' ') : '';
+  return did ? [`${did.line}${stopOf(turn.lang)}`, did.note].filter(Boolean).join(' ') : '';
 }

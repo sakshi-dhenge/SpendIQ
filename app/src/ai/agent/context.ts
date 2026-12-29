@@ -36,6 +36,8 @@ export type Talk = {
   /** The month at a glance stays the same through a conversation, so the model reads it once. */
   month?: { of: unknown[]; made: Month };
   count: number;
+  /** What their last question in English letters was typed in, such as Tamil. A short one after it goes on in the same. */
+  typedAs?: Lang;
   /** The language they asked to be answered in. */
   lang?: Lang;
 };

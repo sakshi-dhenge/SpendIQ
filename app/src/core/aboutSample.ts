@@ -3,15 +3,11 @@ import type { Verdict } from './aboutNotice.ts';
 import { dayKey, monthlyPlan } from './money.ts';
 import type { FirstLook } from './messageImport.ts';
 import { seedGoal, seedProfile, seedSpends } from './seed.ts';
+import { sampleWords } from '../i18n/sample.ts';
+import { LANGS } from './langs.ts';
 import type { Lang } from './types.ts';
 
-/** Made-up answers that go with the made-up December. Biryani stays unknown, because it is what the sample purchase asks about. */
-const WORDS: Record<Lang, { why: string; yes: string; no: string }> = {
-  'en-IN': { why: 'with my college friends', yes: 'Filter coffee', no: 'Late-night dessert' },
-  'hi-IN': { why: 'कॉलेज के दोस्तों के साथ', yes: 'फ़िल्टर कॉफ़ी', no: 'देर रात की मिठाई' },
-  'mr-IN': { why: 'कॉलेजच्या मित्रांसोबत', yes: 'फिल्टर कॉफी', no: 'रात्री उशिराचं गोड' },
-};
-const LANGS = Object.keys(WORDS) as Lang[];
+// Made-up answers go with the made-up December. Biryani stays unknown, because it is what the sample purchase asks about.
 
 const RENT = { amount: 12000, day: 3 };
 const goalBy = () => {
@@ -36,7 +32,7 @@ function facts(lang: Lang): Fact[] {
   const began = new Date(`${seedGoal.startedOn}T10:00:00`);
   const start = tell(emptyBook, [
     { key: 'goal', value: { name: seedGoal.name, amount: seedGoal.target, by: goalBy() } },
-    { key: 'goalWhy', value: WORDS[lang].why },
+    { key: 'goalWhy', value: sampleWords[lang].why },
   ], 'said', began);
   // The first look finds these in the bank messages and the person agrees, so they never typed them.
   const agreed = tell(start, [
@@ -47,8 +43,8 @@ function facts(lang: Lang): Fact[] {
   return tell(agreed, [{ key: 'splits', subject: 'groceries', value: 3 }], 'chose', new Date('2026-12-19T12:20:00')).facts;
 }
 const verdicts = (lang: Lang): Verdict[] => {
-  const of = (subject: string, days: number[], but?: number): Verdict[] => days.map((d) => ({ subject, worth: (subject === WORDS[lang].yes) !== (d === but), at: `2026-12-${String(d).padStart(2, '0')}T08:30:00` }));
-  return [...of(WORDS[lang].yes, [3, 9, 12, 19]), ...of(WORDS[lang].no, [5, 11, 16, 24], 16)];
+  const of = (subject: string, days: number[], but?: number): Verdict[] => days.map((d) => ({ subject, worth: (subject === sampleWords[lang].yes) !== (d === but), at: `2026-12-${String(d).padStart(2, '0')}T08:30:00` }));
+  return [...of(sampleWords[lang].yes, [3, 9, 12, 19]), ...of(sampleWords[lang].no, [5, 11, 16, 24], 16)];
 };
 
 type Known = { book: Book; verdicts: Verdict[] };
@@ -64,9 +60,9 @@ export function withoutSample({ book, verdicts: said }: Known): Known {
 export function withSample(known: Known, lang: Lang): Known {
   const { book, verdicts: said } = withoutSample(known);
   const taken = new Set([...book.facts.filter((f) => f.from !== 'noticed').map(idOf), ...book.removed]);
-  const removed = (which: 'yes' | 'no') => LANGS.some((l) => taken.has(idOf({ key: 'worth', subject: WORDS[l][which] })));
+  const removed = (which: 'yes' | 'no') => LANGS.some((l) => taken.has(idOf({ key: 'worth', subject: sampleWords[l][which] })));
   return {
     book: { ...book, facts: [...facts(lang).filter((f) => !taken.has(idOf(f))), ...book.facts] },
-    verdicts: [...verdicts(lang).filter((v) => !removed(v.subject === WORDS[lang].yes ? 'yes' : 'no')), ...said],
+    verdicts: [...verdicts(lang).filter((v) => !removed(v.subject === sampleWords[lang].yes ? 'yes' : 'no')), ...said],
   };
 }

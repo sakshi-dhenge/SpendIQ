@@ -9,7 +9,8 @@ import type { CategoryIcon, Lang } from '../core/types.ts';
 import { rupees } from '../core/format.ts';
 import { Icon, type IconName } from './Icon.tsx';
 import { isSolid, Solid, type SolidName } from './Solid.tsx';
-import { c, categoryColour, deva, font, PAD, radius, RING, tall } from './tokens.ts';
+import { hasLetters, LETTERS, lettersFor } from './letters.ts';
+import { c, categoryColour, font, PAD, radius, RING, tall } from './tokens.ts';
 
 export type Size = 'hero' | 'title' | 'h1' | 'big' | 'body' | 'small' | 'tiny';
 /**
@@ -27,10 +28,9 @@ const SIZES: Record<Size, { fontSize: number; lineHeight: number; letterSpacing:
 };
 
 /** The type of a field, which can't hold a `T`. */
-export const typed = (lang: Lang, size: Size = 'body', w: 'r' | 'm' | 's' = 'm') => ({ fontFamily: (lang === 'en-IN' ? font : deva)[w], fontSize: SIZES[size].fontSize, color: c.ink, padding: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) });
+export const typed = (lang: Lang, size: Size = 'body', w: 'r' | 'm' | 's' = 'm') => ({ fontFamily: (lang === 'en-IN' || !hasLetters(lang) ? font : LETTERS[lang])[w], fontSize: SIZES[size].fontSize, color: c.ink, padding: 0, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null) });
 
-const DEVANAGARI = /[\u0900-\u097F]/;
-/** An amount or a number with its signs. Inside a Hindi or Marathi sentence it keeps the look it has everywhere else. */
+/** An amount or a number with its signs. Inside a sentence in our letters it keeps the look it has everywhere else. */
 const FIGURES = /([₹−-]?₹?\d[\d,.:]*)/;
 const mixed = (n: ReactNode, family: string): ReactNode => (typeof n === 'string' && FIGURES.test(n) ? n.split(FIGURES).map((x, i) => (i % 2 ? <Text key={i} style={{ fontFamily: family }}>{x}</Text> : x)) : n);
 const flat = (n: ReactNode): string => (typeof n === 'string' || typeof n === 'number' ? String(n) : Array.isArray(n) ? n.map(flat).join('') : '');
@@ -48,16 +48,14 @@ const tied = (x: ReactNode) => (typeof x === 'string' ? x.replace(/(\d) (?=[ap]m
 
 export function T({ size = 'body', w = 'r', color = c.ink, words, style, children: said, ...rest }: TProps) {
   const children = tied(said);
-  const isDeva = DEVANAGARI.test(words ? words.map((x) => x.text).join('') : flat(children));
-  const family = isDeva ? deva[w] : font[w];
-  const written = (n: ReactNode, w: 'r' | 'm' | 's') => (isDeva && isLoaded(font[w]) ? mixed(n, font[w]) : n);
+  const ours = lettersFor(words ? words.map((x) => x.text).join('') : flat(children));
+  const family = (ours ?? font)[w];
+  const written = (n: ReactNode, w: 'r' | 'm' | 's') => (ours && isLoaded(font[w]) ? mixed(n, font[w]) : n);
   const s = SIZES[size];
   const own = StyleSheet.flatten(style);
   const size1 = own?.fontSize ?? s.fontSize ?? 16;
-  // The signs above the letters are taller than the line, and a text is cut at its own edge. This makes the room without moving a word.
-  const above = Math.ceil(size1 * 0.12);
-  // Its letters hang from a line near the top, so beside an icon or inside a button they look too high until they move down a little.
-  const down = Math.round(size1 * 0.1);
+  // The room for signs above and below the letters is taken back by a margin, so no word moves. `down` puts letters that hang from a line in the middle, beside an icon or inside a button.
+  const [above, below, down] = ours ? [Math.ceil(size1 * ours.above), Math.ceil(size1 * ours.below), Math.round(size1 * ours.down)] : [0, 0, 0];
   return (
     <Text
       maxFontSizeMultiplier={1.2}
@@ -67,12 +65,12 @@ export function T({ size = 'body', w = 'r', color = c.ink, words, style, childre
         { color },
         isLoaded(family) ? { fontFamily: family } : { fontWeight: w === 's' ? '600' : w === 'm' ? '500' : '400' },
         style,
-        // Devanagari looks smaller than Latin at the same size, needs room above the headline, and loses clarity with tight tracking.
-        isDeva && { letterSpacing: 0, fontSize: Math.round(size1 * 1.05 * 2) / 2, lineHeight: Math.max(own?.lineHeight ?? 0, Math.round(size1 * 1.45)), paddingTop: num(own?.paddingTop ?? own?.paddingVertical ?? own?.padding) + above + down, marginTop: num(own?.marginTop ?? own?.marginVertical ?? own?.margin) - above, marginBottom: num(own?.marginBottom ?? own?.marginVertical ?? own?.margin) - down },
+        // Our letters need taller lines, and lose clarity with tight tracking.
+        ours && { letterSpacing: 0, fontSize: Math.round(size1 * ours.size * 2) / 2, lineHeight: Math.max(own?.lineHeight ?? 0, Math.round(size1 * ours.line)), paddingTop: num(own?.paddingTop ?? own?.paddingVertical ?? own?.padding) + above + down, paddingBottom: num(own?.paddingBottom ?? own?.paddingVertical ?? own?.padding) + below, marginTop: num(own?.marginTop ?? own?.marginVertical ?? own?.margin) - above, marginBottom: num(own?.marginBottom ?? own?.marginVertical ?? own?.margin) - down - below },
       ]}>
       {words ? words.map((x, i) => {
         const own = x.bold ? 's' : w;
-        return <Text key={i} onPress={x.onPress} style={isLoaded((isDeva ? deva : font)[own]) ? { fontFamily: (isDeva ? deva : font)[own] } : { fontWeight: x.bold ? '600' : undefined }}>{written(tied(x.text), own)}</Text>;
+        return <Text key={i} onPress={x.onPress} style={isLoaded((ours ?? font)[own]) ? { fontFamily: (ours ?? font)[own] } : { fontWeight: x.bold ? '600' : undefined }}>{written(tied(x.text), own)}</Text>;
       }) : written(children, w)}
     </Text>
   );

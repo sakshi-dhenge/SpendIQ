@@ -5,6 +5,7 @@ import { dayKey } from '../../core/money.ts';
 import type { Plan } from '../../core/plan.ts';
 import { rupees } from '../../core/format.ts';
 import type { Category, Lang } from '../../core/types.ts';
+import { itemWords } from '../../i18n/items.ts';
 import { pictureCopy } from '../../i18n/pictures.ts';
 import { planCopy } from '../../i18n/plan.ts';
 import { categoryWords } from '../../i18n/words.ts';
@@ -76,7 +77,7 @@ export function PlanCard({ plan, still, lang }: { a: AskAnswer; plan: Plan; stil
   return (
     <Wide style={{ gap: 12 }}>
       <Panel>
-        <BeforeAfter drawn={drawn} own={own} cats={cats} item={want.item ? say.forItem(want.item) : categoryWords(lang, own).for} lang={lang} still={still} />
+        <BeforeAfter drawn={drawn} own={own} cats={cats} item={want.item ? say.forItem(itemWords(lang, want.item)) : categoryWords(lang, own).for} lang={lang} still={still} />
         {shown.map((s, i) => {
           const line = stepLine(s, cats, lang, !!did);
           const from = s.do === 'move' && cats.find((k) => k.id === s.from);

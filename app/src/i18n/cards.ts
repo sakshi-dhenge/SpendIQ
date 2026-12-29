@@ -2,6 +2,7 @@ import { rupees } from '../core/format.ts';
 import type { Rate } from '../core/cards.ts';
 import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** What their own card gives back. It only tells, and never cheers for buying. */
 const en = {
@@ -41,9 +42,10 @@ const mrCopy: CardsCopy = {
   none: 'तुम्ही जिथे खरेदी करता तिथे वेगळं काही मिळत नाही.',
   source: (site, when, bank) => (bank ? `${site} वरून, ${mr(when, 'मध्ये')} बघितलं.` : `${site} वरून, बँकेच्या साइटवरून नाही. ${mr(when, 'मध्ये')} बघितलं.`),
 };
-export const cardsCopy: Record<Lang, CardsCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const cardsCopy = inEvery<CardsCopy>('cardsCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });
 
 /** "SBI Cashback ••82", with the dots its picture has. */
 export const cardTitle = (name: string, digits?: string) => (digits ? `${name} ••${digits}` : name);
+export const cardWord = inEvery<string>('cardWord', { 'en-IN': 'card', 'hi-IN': 'कार्ड', 'mr-IN': 'कार्ड' });
 /** "HDFC card", in their language. A bank whose name says so already is left alone. */
-export const bankCard = (bank: string, lang: Lang) => (/card/i.test(bank) ? bank : `${bank} ${lang === 'en-IN' ? 'card' : 'कार्ड'}`);
+export const bankCard = (bank: string, lang: Lang) => (/card/i.test(bank) ? bank : `${bank} ${cardWord[lang]}`);

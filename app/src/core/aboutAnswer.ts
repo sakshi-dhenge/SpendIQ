@@ -2,7 +2,7 @@ import { readAmount, saidPrices } from '../services/parse.ts';
 import type { BillKind, Tell } from './about.ts';
 import { monthName } from './format.ts';
 import { dayKey } from './money.ts';
-import type { Lang } from './types.ts';
+import { FIRST } from './langs.ts';
 
 /** `complete` is false when a part is missing or may be wrong. The screen then asks for it, or Sarvam reads the words. */
 export type Heard = { told: Tell[]; complete: boolean };
@@ -10,7 +10,6 @@ export type Asked = 'goal' | 'money' | 'shoeSize' | 'splits';
 /** What the server sends back. `answer` is null when no model read the words. */
 export type Answered = { heard: string; answer: ModelAnswer | null };
 
-const LANGS: Lang[] = ['en-IN', 'hi-IN', 'mr-IN'];
 const plain = (s: string) => s.normalize('NFD').replace(/\u093c/g, '').normalize('NFC').toLowerCase();
 const wordsOf = (s: string) => plain(s)
   .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966))
@@ -25,7 +24,7 @@ const isNumber = (w: string) => !w.startsWith('@') && (HALVES.has(w) || asNumber
 const MONEY = new Set(['₹', 'rs', 'rupees', 'rupee', 'rupaye', 'inr', 'रुपये', 'रुपए', 'रुपयांची', 'रुपयांचा', 'रु']);
 
 const SHORT_MONTHS = ['jan', 'feb', '', 'apr', '', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
-const MONTHS = Array.from({ length: 12 }, (_, m) => LANGS.map((l) => plain(monthName(new Date(2026, m, 1), l))));
+const MONTHS = Array.from({ length: 12 }, (_, m) => FIRST.map((l) => plain(monthName(new Date(2026, m, 1), l))));
 const BEFORE_MONTH = new Set(['by', 'in', 'before', 'till', 'until', 'next', 'this', 'of']);
 /** "march" and "may" are also ordinary words, so in English they need a word like "by" in front. */
 const AMBIGUOUS = new Set(['march', 'may', 'मे']);

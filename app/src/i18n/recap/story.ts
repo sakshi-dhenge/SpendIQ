@@ -3,6 +3,7 @@ import { count, monthName, rupees, weekdayName } from '../../core/format.ts';
 import type { Lang } from '../../core/types.ts';
 import { itemWords } from '../items.ts';
 import { skipAmount } from '../skips.ts';
+import { inEvery } from '../every.ts';
 
 /** The page's name, a headline of a few words, and one or two plain sentences, each on a line of its own where it helps. */
 export type Words = { name: string; title: string; counted?: string; line: string };
@@ -150,10 +151,10 @@ const mr: Copy = {
   badge: (p, m) => ({ name: `${m.month}चा बॅज`, ...badgeMr(p, m) }),
 };
 
-const COPY: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr };
+export const recapStoryCopy = inEvery<Copy>('recapStoryCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });
 
 export function storyWords(p: Page, { at, soFar }: Recap, lang: Lang): Words {
-  const say = COPY[lang];
+  const say = recapStoryCopy[lang];
   const months: Months = { month: monthName(at, lang), before: monthName(new Date(at.getFullYear(), at.getMonth() - 1, 1), lang), soFar };
   switch (p.is) {
     case 'headline': return say.headline(p, months);

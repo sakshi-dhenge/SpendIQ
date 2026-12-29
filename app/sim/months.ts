@@ -2,7 +2,8 @@ import { rupees } from '../src/core/format.ts';
 import { keptApart, placeFor } from '../src/core/merchants.ts';
 import { categoryState, countable, dayKey, inMonth, type Payment } from '../src/core/money.ts';
 import { paidOf } from '../src/core/share.ts';
-import type { Lang, Spend } from '../src/core/types.ts';
+import type { First } from '../src/core/langs.ts';
+import type { Spend } from '../src/core/types.ts';
 import { splitOf } from '../src/core/where.ts';
 import { DAYS, FIRST, type Act, type Moved, type Paid, type Person } from './life.ts';
 import { match } from './match.ts';
@@ -39,8 +40,8 @@ export type Month = { month: string; app: number; real: number };
 const at = (day: number, hour: number, minute = 0) => { const d = new Date(`${FIRST}T00:00:00`); return +new Date(d.getFullYear(), d.getMonth(), d.getDate() + day, hour, minute); };
 export const END = at(DAYS - 1, 22, 45);
 const sum = (xs: { amount: number }[]) => xs.reduce((n, x) => n + x.amount, 0);
-const ABOUT: Record<Lang, (shop: string) => string> = { 'en-IN': (x) => `How much did I spend on ${x} this month?`, 'hi-IN': (x) => `${x} पर इस महीने कितना खर्च हुआ?`, 'mr-IN': (x) => `${x} वर या महिन्यात किती खर्च झाला?` };
-const QUESTION: Record<Lang, string> = { 'en-IN': 'How much did I spend this month?', 'hi-IN': 'इस महीने कितना खर्च हुआ?', 'mr-IN': 'या महिन्यात किती खर्च झाला?' };
+const ABOUT: Record<First, (shop: string) => string> = { 'en-IN': (x) => `How much did I spend on ${x} this month?`, 'hi-IN': (x) => `${x} पर इस महीने कितना खर्च हुआ?`, 'mr-IN': (x) => `${x} वर या महिन्यात किती खर्च झाला?` };
+const QUESTION: Record<First, string> = { 'en-IN': 'How much did I spend this month?', 'hi-IN': 'इस महीने कितना खर्च हुआ?', 'mr-IN': 'या महिन्यात किती खर्च झाला?' };
 
 const near = (x: Payment, m: Moved) => paidOf(x) === Math.round(m.amount) && Math.abs(m.at - Date.parse(x.at)) < 36 * 3_600_000;
 /** Whether "Spent", the days and the budgets count a row. */
@@ -103,8 +104,8 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
     }
     const where = split.reduce((n, r) => n + r.total, 0);
     const understood = (said: string) => phone.app.settle(phone.app.routesOffline(said, categories, t)[0], said, undefined, t, categories);
-    const route = understood(QUESTION[profile.lang]);
-    if (route.kind !== 'spent' || route.categoryId || route.period !== 'this_month') says('asked', `${QUESTION[profile.lang]} was taken for ${JSON.stringify(route)}`);
+    const route = understood(QUESTION[person.lang]);
+    if (route.kind !== 'spent' || route.categoryId || route.period !== 'this_month') says('asked', `${QUESTION[person.lang]} was taken for ${JSON.stringify(route)}`);
     const asks = (r: Parameters<typeof phone.app.answer>[0]) => phone.app.answer(r, s(), t, profile.lang).headline;
     const ask = asks({ kind: 'spent', period: 'this_month' });
     if (days !== calendar || where !== calendar || ask !== rupees(calendar)) says('total', `days ${rupees(days)}, Calendar ${rupees(calendar)}, Where ${rupees(where)}, Ask ${ask}`);
@@ -114,7 +115,7 @@ export async function live(person: Person, way: 'once' | 'daily' | 'lived', brok
     }
     const [top] = split.flatMap((r) => r.places).filter((x) => shops.has(x.name)).sort((x, y) => y.total - x.total);
     if (top) {
-      const [said, all] = [ABOUT[profile.lang](top.name), split.flatMap((r) => r.places).filter((x) => x.name === top.name).reduce((n, x) => n + x.total, 0)];
+      const [said, all] = [ABOUT[person.lang](top.name), split.flatMap((r) => r.places).filter((x) => x.name === top.name).reduce((n, x) => n + x.total, 0)];
       const about = understood(said);
       const got = about.kind === 'shop' ? 'a search in shops' : asks(about);
       if (got !== rupees(all)) says('brand', `"${said}" is answered with ${got}, Where has ${rupees(all)}`);

@@ -4,16 +4,18 @@ import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { clockDigits, monthName } from '../core/format.ts';
+import { languageCopy } from '../i18n/language.ts';
 import { PEOPLE, peopleCopy, type PersonId } from '../i18n/people.ts';
-import type { Lang } from '../core/types.ts';
+import { LANGUAGES } from '../core/langs.ts';
 import { talkCopy } from '../i18n/talk.ts';
 import { tourCopy, type StopId } from '../i18n/tour.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { openPerson, usePerson } from '../state/people.ts';
 import { useNow, useStore } from '../state/store.ts';
+import { Languages } from './Languages.tsx';
 import { Backdrop } from '../ui/Backdrop.tsx';
 import { Icon } from '../ui/Icon.tsx';
-import { Button, Chip, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
+import { Button, OnPage, Section, T, Tap, useReducedMotion } from '../ui/kit.tsx';
 import { Rise } from '../ui/night.tsx';
 import { Row } from '../ui/Row.tsx';
 import { c, EDGE } from '../ui/tokens.ts';
@@ -58,14 +60,23 @@ function First() {
   const say = copy.stage;
   const still = useReducedMotion();
   const { pick, failed } = usePick();
+  const [choosing, setChoosing] = useState(false);
   return (
     <Animated.View exiting={still ? undefined : FadeOut.duration(220)} style={{ position: 'absolute', inset: 0, backgroundColor: c.page }}>
       <Backdrop />
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, justifyContent: 'space-between', gap: 24, paddingTop: 48, paddingBottom: 24, paddingHorizontal: EDGE }}>
-        <OnPage style={{ gap: 4 }}>
-          <T size="title" w="s" accessibilityRole="header">SpendIQ</T>
-          <T size="big">{say.tagline}</T>
-        </OnPage>
+        <View style={{ gap: 12 }}>
+          <OnPage style={{ gap: 4 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <T size="title" w="s" accessibilityRole="header">SpendIQ</T>
+              <Tap accessibilityLabel={`${languageCopy[lang].title}. ${LANGUAGES[lang].name}`} accessibilityState={{ expanded: choosing }} onPress={() => setChoosing(!choosing)} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <T w="m">{LANGUAGES[lang].name}</T><Icon name={choosing ? 'up' : 'down'} size={16} />
+              </Tap>
+            </View>
+            <T size="big">{say.tagline}</T>
+          </OnPage>
+          {choosing ? <Section><Languages onDone={() => setChoosing(false)} /></Section> : null}
+        </View>
         <View style={{ gap: 24 }}>
           <Doors sky />
           {PEOPLE.length > 1 ? (
@@ -93,7 +104,6 @@ const TOUR: { id: StopId; href: Href; at: string[] }[] = [
   { id: 'month', href: '/recap', at: ['/recap', '/story'] },
   { id: 'sees', href: '/sees', at: ['/sees'] },
 ];
-const LANGS: [Lang, string][] = [['en-IN', 'English'], ['hi-IN', 'हिन्दी'], ['mr-IN', 'मराठी']];
 const LINKS = { android: 'https://sakshi-dhenge.github.io/SpendIQ/', code: 'https://github.com/sakshi-dhenge/SpendIQ' } as const;
 
 /**
@@ -133,7 +143,7 @@ function Around() {
   const tour = tourCopy[lang]('');
   const id = usePerson((x) => x.id);
   const demo = useStore((x) => x.demo);
-  const setProfile = useStore((x) => x.setProfile);
+  const [choosing, setChoosing] = useState(false);
   const { pick, failed } = usePick();
   return (
     <View style={{ gap: 12 }}>
@@ -148,9 +158,11 @@ function Around() {
           </Section>
         </View>
       ) : null}
-      <View accessibilityRole="radiogroup" accessibilityLabel={tour.language} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {LANGS.map(([l, name]) => <Chip key={l} pick sky label={name} on={l === lang} onPress={() => setProfile({ lang: l })} />)}
-      </View>
+      <Section>
+        <Row first title={tour.language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} open={choosing} onPress={() => setChoosing(!choosing)}>
+          <Languages onDone={() => setChoosing(false)} />
+        </Row>
+      </Section>
       <OnPage style={{ gap: 12, paddingTop: 4 }}>
         <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : say.foot}</T>
         <View style={{ flexDirection: 'row', gap: 20 }}>

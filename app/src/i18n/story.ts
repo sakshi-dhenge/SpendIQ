@@ -1,6 +1,6 @@
 import { rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
+import { inEvery } from './every.ts';
 
 /**
  * The month as Chanakya tells it. These are the phone's own sentences: plain, true, and good enough to stand alone. The model
@@ -96,4 +96,4 @@ const mrCopy: StoryCopy = {
   hint: 'पुढच्या भागासाठी उजवीकडे टॅप करा, मागच्यासाठी डावीकडे. थांबवायला दाबून धरा.',
 };
 
-export const storyCopy: Record<Lang, StoryCopy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const storyCopy = inEvery<StoryCopy>('storyCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });

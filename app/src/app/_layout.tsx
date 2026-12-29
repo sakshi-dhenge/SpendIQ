@@ -12,8 +12,10 @@ import { JustDid } from '../features/JustDid.tsx';
 import { NudgeBanner } from '../features/NudgeBanner.tsx';
 import { Stage } from '../features/Stage';
 import { useNudgeTaps } from '../nudges';
+import { worldTag } from '../core/langs.ts';
 import { useAbout } from '../state/about.ts';
 import { useChats } from '../state/chats.ts';
+import { useLateWords } from '../state/language.ts';
 import { useMail } from '../state/mail.ts';
 import { useStore } from '../state/store.ts';
 import { c, wear } from '../ui/tokens.ts';
@@ -37,11 +39,12 @@ export default function Layout() {
   const fonts = useAppFonts();
   const { status, retry } = useSaved(stores);
   const ready = fonts && status === 'ready';
+  const late = useLateWords();
   useEffect(startGuardSync, []);
   useNudgeTaps(ready);
   // A screen reader on the web takes its voice from this.
   const lang = useStore((s) => s.profile.lang);
-  useEffect(() => { if (Platform.OS === 'web') document.documentElement.lang = lang; }, [lang]);
+  useEffect(() => { if (Platform.OS === 'web') document.documentElement.lang = worldTag(lang); }, [lang]);
   const shown = ready || status === 'failed';
   useEffect(() => {
     if (!shown) return;
@@ -52,7 +55,7 @@ export default function Layout() {
   if (!ready) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: c.page }}>
-      <Stage key={look}>
+      <Stage key={`${look}${late}`}>
         <StatusBar style={look === 'dark' ? 'light' : 'dark'} />
         <Stack screenOptions={{ headerShown: false, animation: Platform.OS === 'android' ? 'ios_from_right' : 'default', contentStyle: { backgroundColor: c.page } }}>
           <Stack.Screen name="ask" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
@@ -62,6 +65,7 @@ export default function Layout() {
           <Stack.Screen name="payment" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="skip" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="money" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="language" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="mail" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="how" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
           <Stack.Screen name="moment" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />

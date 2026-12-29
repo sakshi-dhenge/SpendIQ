@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import { persist, type PersistStorage } from 'zustand/middleware';
 import { choicesFrom } from '../core/apps.ts';
 import { combinePayments, dayKey, mergeSpends, todayState, meant, withIds, type Payment } from '../core/money.ts';
+import { LANGS } from '../core/langs.ts';
 import { sortedAgain } from '../core/learned.ts';
 import { READER } from '../core/messageImport.ts';
 import { remember } from '../core/accounts.ts';
@@ -13,6 +14,7 @@ import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends,
 import { paidOf, shareSpend } from '../core/share.ts';
 import { sameVisit, withoutPaid, type Price } from '../core/skips.ts';
 import type { Category, Goal, Intent, Profile, Skip, Spend, Told, Visit, Wish } from '../core/types.ts';
+import { loadWords } from '../i18n/load.ts';
 import type { NudgeLog } from '../nudges/plan.ts';
 
 type Data = {
@@ -195,7 +197,7 @@ function restore(s: Data): Data {
   const { watchedApps, ...profile } = (s.profile ?? {}) as Profile & { watchedApps?: string[] };
   const { goal, spends, categories, skips = [], wishes = [], forgotten = [], nudgeLog = [] } = s;
   if (typeof s.demo !== 'boolean' || typeof s.ready !== 'boolean' || (s.demo && !date(s.demoClock)) ||
-      !['en-IN', 'hi-IN', 'mr-IN'].includes(profile?.lang) || (watchedApps !== undefined && !strings(watchedApps)) || (profile.apps !== undefined && !switches(profile.apps)) ||
+      !LANGS.includes(profile?.lang) || (watchedApps !== undefined && !strings(watchedApps)) || (profile.apps !== undefined && !switches(profile.apps)) ||
       !Number.isFinite(profile.monthlyPay) || !Number.isFinite(profile.monthlyHours) ||
       typeof goal?.name !== 'string' || !date(goal.startedOn) || !Number.isFinite(goal.target) || !Number.isFinite(goal.planDays) ||
       !Array.isArray(categories) || !categories.length || !categories.every(c => typeof c?.id === 'string' && typeof c.name === 'string' && Number.isFinite(c.limit) && c.goal?.kind) ||
@@ -215,6 +217,13 @@ function restore(s: Data): Data {
   };
 }
 
+/** The words of the saved language come before anything is drawn or written with them, also while the app is closed. A page on a slow network opens in English, and `useLateWords` draws it again. */
+const WORDS_MS = 1500;
+const inTime = (work: Promise<unknown>, ms: number) => new Promise<void>((done) => {
+  const timer = setTimeout(done, ms);
+  void work.finally(() => { clearTimeout(timer); done(); });
+});
+
 // A failed read must leave the original bytes untouched, even when another store writes during startup.
 let writable = false;
 const saved: PersistStorage<Data> = {
@@ -226,6 +235,7 @@ const saved: PersistStorage<Data> = {
     if (![undefined, 0, version].includes(copy.version)) throw Error('Unsupported saved version');
     const state = restore(copy.state);
     writable = true;
+    await inTime(loadWords(state.profile.lang), WORDS_MS);
     return { state, version };
   },
   async setItem(key, value) {

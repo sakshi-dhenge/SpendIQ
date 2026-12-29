@@ -1,6 +1,6 @@
 import { rupees } from '../core/format.ts';
-import type { Lang } from '../core/types.ts';
 import { mr } from './words.ts';
+import { inEvery } from './every.ts';
 
 /** One card, or one part of it: what is owed, the least that can be paid, what is still free on it, and what was bought since its bill. */
 const en = {
@@ -49,4 +49,4 @@ const mrCopy: Copy = {
   afterBill: { after: 'कार्डचं बिल भरल्यावर बँकेत उरतील', bill: (n, on) => `बिल ${rupees(n)} चं आहे, ${mr(on, 'पर्यंत')}.` },
   afterCard: { after: 'पूर्ण कार्ड भरल्यावर बँकेत उरतील', bill: (n, on) => `${mr(on, 'पर्यंत')} कार्डचे फक्त ${rupees(n)} भरणं गरजेचं आहे.`, card: 'पूर्ण कार्ड' },
 };
-export const cardFactCopy: Record<Lang, Copy> = { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy };
+export const cardFactCopy = inEvery<Copy>('cardFactCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mrCopy });
