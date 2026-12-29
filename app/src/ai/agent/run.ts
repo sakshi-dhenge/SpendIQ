@@ -28,7 +28,7 @@ import { keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, typ
 import { amendIn, askedBefore, splitAgain } from './followUps.ts';
 import { numbersOf } from './numbers.ts';
 import { noticedIn, openerIn, type Noticed } from './opener.ts';
-import { limitIn, paymentIn, paymentsIn, saysUndo } from './payments.ts';
+import { limitIn, paymentIn, paymentsIn, saysUndo, tellMeIn } from './payments.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { asksPlan, hintsFor, MEANING, readStatus, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
@@ -490,9 +490,9 @@ async function answerTo(heard: string, ctx: AgentCtx, on: On, signal: AbortSigna
     await r.phone(phoneReads({ looks: [{ as: 'picked', title: agentCopy[lang].done.just, ids }] }, ''));
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []).reverse(), by: 'phone' }));
   }
-  const limit = limitIn(words, l.categories);
-  if (limit) {
-    await r.phone([acts({ what: 'limit', ...limit })]);
+  const [limit, tell] = [limitIn(words, l.categories), tellMeIn(words, l.categories)];
+  if (limit || tell) {
+    await r.phone([acts(tell ? { what: 'tell_me', ...tell } : { what: 'limit', ...limit })]);
     return finish(r, ownTurn(r, false));
   }
   const remind = remindIn(words, at);

@@ -436,6 +436,9 @@ test('a price comparison, plan, rejected charge or unfinished list is not a batc
 test('a budget is set as it was said, at once and with a way back, and never taken for a purchase', async () => {
   const { limitIn } = await import('./payments.ts');
   for (const words of ['Set my food budget to ₹10,500', 'खाने का बजट 10,500 कर दो', 'खाण्याचं बजेट 10,500 करा', 'food ka budget 10500 kar do']) assert.deepEqual(limitIn(words, seedCategories), { budget: 'food', amount: 10_500 }, words);
+  const { tellMeIn } = await import('./payments.ts');
+  for (const words of ['Tell me when food passes ₹9,000', 'alert me if food goes over 9000', 'khana 9000 cross kare to bata dena', 'खाना 9,000 पार हो तो बता देना', 'खाण्याचा खर्च 9,000 ओलांडला तर सांग']) assert.deepEqual(tellMeIn(words, seedCategories), { budget: 'food', amount: 9000 }, words);
+  for (const words of ['Tell me how much I spent on food', 'Is food over 9000?', 'tell me about food', 'food 900 bata do']) assert.equal(tellMeIn(words, seedCategories), undefined, words);
   for (const words of ['Can I set my food budget to 5000?', 'Raise the food budget by 500', 'Don’t change my food budget to 3000', 'Dinner 1200 within my food budget?', 'Set aside 500 for shoes']) assert.equal(limitIn(words, seedCategories), undefined, words);
   const food = () => useStore.getState().categories.find((c) => c.id === 'food')!.limit;
   const before = food();

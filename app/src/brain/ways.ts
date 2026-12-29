@@ -93,11 +93,17 @@ export function waysOf(l: Ledger, now: Date): Way[] {
     .sort((a, b) => Number(isSoon(b)) - Number(isSoon(a)) || b.saves - a.saves);
 }
 const LEAST_FREE = 500;
+/** "How can I spend less on food?" is about the changes to food, when there are any. */
+export function waysFor(l: Ledger, now: Date, budget?: string): Way[] {
+  const all = waysOf(l, now);
+  const own = budget ? all.filter((w) => w.budget === budget) : [];
+  return own.length ? own : all;
+}
 export const waysTotal = (ways: Way[]) => ways.reduce((n, w) => n + w.saves, 0);
 
 /** "How can I save more?" The same ways as the page, so the coach never says another number. */
-export function waysAnswer(l: Ledger, now: Date, lang: Lang): AskAnswer | undefined {
-  const ways = waysOf(l, now);
+export function waysAnswer(l: Ledger, now: Date, lang: Lang, budget?: string): AskAnswer | undefined {
+  const ways = waysFor(l, now, budget);
   if (!ways.length) return undefined;
   // With a bill the bank can't pay yet, putting money away is the second thing to do.
   const first = comesFirst(0, l, now);

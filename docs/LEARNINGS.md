@@ -234,6 +234,10 @@ holds the reasons.
   the phone had the whole list. The rows now come at once, she adds which one to start with, and a list written by a model can't leave one out.
 - **The README's picture is part of the promise.** It still said "No names. No rupees. No dates." after amounts and dates began to go. When
   what we send changes, look for every page and picture that speaks of it.
+- **Ask it the way people do at a festival or in a hurry.** "How much on Diwali?" said ₹0 because Diwali was read as a shop, "over Christmas" as
+  something called "over", and "tell me when food passes 9000" as a purchase of ₹9,000. A wrong ₹0 is worse than no answer.
+- **Don't ask the model for a fact it may not have.** It was told to close with what a usual month leaves, so without the pay it said "Your
+  usual month's pay leftover is not known".
 - **Show the best moment at any hour.** The note to yourself came up only after 9 pm, so anyone who tried the pretend food app at lunch never saw it.
 
 ## Machines and phones

@@ -150,3 +150,8 @@ test('the bank, the card and what can be saved are answered as on Home, in three
   const none = answer({ kind: 'money', of: 'bank' }, { ...held, told: [] }, NOW);
   assert.deepEqual([none.open, none.here], ['/money?of=bank', undefined]);
 });
+
+test('Diwali and Christmas are days people ask about, in their own words', () => {
+  for (const said of ['how much did I spend on Diwali', 'दिवाली पर कितना खर्च हुआ', 'दिवाळीत किती खर्च झाला']) assert.deepEqual(pastIn(said, NOW).span, { from: '2026-11-06', to: '2026-11-10' }, said);
+  assert.deepEqual(hear('how much did I spend over Christmas'), { kind: 'spent', period: 'this_month', span: { from: '2026-12-25', to: '2026-12-25' } });
+});

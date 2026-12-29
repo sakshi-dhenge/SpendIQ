@@ -70,6 +70,9 @@ const ON_DATE = /^(tarikh|tareekh|ko|la|तारीख|तारखे.*|को
 /** Months that are also everyday words need an "in" or a date beside them. */
 const DOUBTFUL = /^(may|mar|march|मे)$/;
 
+/** Diwali moves with the moon. The two days before it and after it belong to it. */
+const DIWALI = ['2027-10-29', '2026-11-08', '2025-10-20'];
+
 /** The day or the stretch somebody means when they ask what was spent, never later than today, and their words without it. */
 export function pastIn(said: string, now: Date): Past {
   const words = wordsOf(said);
@@ -87,6 +90,12 @@ export function pastIn(said: string, now: Date): Past {
 
   for (let i = 0; i < words.length; i++) {
     const [w, a = '', b = '', c = ''] = words.slice(i, i + 4);
+    if (/^(christmas|xmas|क्रिसमस|ख्रिसमस|नाताळ.*)$/.test(w)) return /^eve$/.test(a) ? day(i, 2, dated(24, 11)) : day(i, 1, dated(25, 11));
+    if (/^(diwali|deepavali|दिवाली|दीवाली|दीपावली|दिवाळी.*)$/.test(w)) {
+      const on = DIWALI.find((x) => x <= dayKey(now));
+      const near = (n: number) => { const [yy, mm, dd] = on!.split('-').map(Number); return dayKey(new Date(yy, mm - 1, dd + n)); };
+      if (on) return cut(i, 1, { span: { from: near(-2), to: near(2) < dayKey(now) ? near(2) : dayKey(now) } });
+    }
     const prev = PREV.test(w);
     const skip = prev ? 1 : 0;
     const n = numberWord(words[i + skip] ?? '');

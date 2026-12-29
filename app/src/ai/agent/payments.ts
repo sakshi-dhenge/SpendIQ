@@ -66,6 +66,14 @@ export function limitIn(heard: string, cats: CategoryHint[]): { budget: string; 
   const budget = guessCategory(heard.replace(BUDGET, ' '), cats);
   return amount && !more.length && budget ? { budget, amount } : undefined;
 }
+/** "Tell me when food passes 9,000": a budget, an amount, and nothing else to decide. */
+export function tellMeIn(heard: string, cats: CategoryHint[]): { budget: string; amount: number } | undefined {
+  const [amount, more] = saidPrices(heard);
+  const budget = guessCategory(heard, cats);
+  return amount && !more && budget && TELLS.test(heard) && PASSES.test(heard) ? { budget, amount } : undefined;
+}
+const TELLS = /\b(?:tell|notify|warn|alert|ping|remind) me\b|\balert\b|\b(?:bata|bol|batla|sang)\w*\b|बता|बोल|सांग|कळव/i;
+export const PASSES = /\b(?:pass(?:es)?|cross(?:es)?|reach(?:es)?|hits?|exceeds?|goes? (?:over|above|past)|over|above)\b|\b(?:se zyada|se upar|paar|cross)\b|(?:पार|ऊपर|ज़्यादा|ज्यादा|पहुँच|पहुंच|जास्त|ओलांड|पोहोच)/i;
 const BUDGET = /\b(?:budget|limit)\b|बजट|बजेट|लिमिट/i;
 const SETS = /\b(?:set|make|change|raise|increase|lower|reduce|bring|keep|fix|update)\b|\b(?:kar|rakh) ?(?:do|de|dijiye|dena|o)\b|\b(?:kara?|theva?)\s*$|कर (?:दो|दीजिए|देना)|करो|कीजिए|रख|ठेव|करा?(?:\s|[.।]|$)/i;
 /** "Raise it by 500" needs a sum first. */

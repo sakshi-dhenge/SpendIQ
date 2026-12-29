@@ -83,7 +83,7 @@ const currency = new Set(['rupees', 'rupee', 'rupaye', 'rs', 'inr', '₹', 'र�
 /** Words that usually sit next to a price: "for 500", "500 ka", "पाचशे ला". */
 const beforePrice = new Set(['for', 'at', 'worth', 'cost', 'costs']);
 const afterPrice = new Set(['ka', 'ki', 'ke', 'mein', 'me', 'wala', 'wali', 'wale', 'का', 'की', 'के', 'में', 'वाला', 'वाली', 'वाले', 'ला'].map(key));
-const fillers = new Set(['for', 'of', 'the', 'a', 'and', 'ka', 'ki', 'ke', 'का', 'की', 'के', '"']);
+const fillers = new Set(['for', 'over', 'during', 'of', 'the', 'a', 'and', 'ka', 'ki', 'ke', 'का', 'की', 'के', '"']);
 /** Marathi joins these to the number: हजारला, पाचशेची, हजारात, हजारांच्या. */
 const joined = /(?:ां|ा)?(ला|ची|चा|चे|चं|च्या|मध्ये|पर्यंत|त)$/;
 

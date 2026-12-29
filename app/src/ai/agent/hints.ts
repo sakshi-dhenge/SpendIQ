@@ -5,7 +5,7 @@ import type { Look, Money, Screen } from '../../core/screen.ts';
 import { asksSplit } from '../../core/sum.ts';
 import { dayIn, digits, spelled } from '../../core/when.ts';
 import { setsAside } from '../../services/paid.ts';
-import { ASKS, isLimit } from './payments.ts';
+import { ASKS, isLimit, PASSES } from './payments.ts';
 import { acts, onlyReads, phoneReads, type Read } from './phone.ts';
 import { stopIn } from './tools/stop.ts';
 import { workOutTool } from './tools/workOut.ts';
@@ -150,6 +150,7 @@ function whatIfRead(heard: string, l: World, lang: Lang): Read[] | undefined {
 }
 const FASTER = /\b(?:faster|sooner|quicker|quickly|speed up)\b|\bjaldi\b|\blavkar\b|जल्दी|लवकर/i;
 const TOO_MUCH = /\btoo much\b|\boverspen\w*|\b(?:bahut|zyada) (?:zyada )?kharch\b|बहुत (?:ज़्यादा |ज्यादा )?खर्च|ज़्यादा खर्च (?:कर|हो)|जास्त खर्च (?:कर|हो)/i;
+const ASKED_OVER = /^\s*(?:is|are|has|have|did|kya)\b|\bkya\s*\??\s*$|क्या|का\s*[?？]?\s*$/i;
 const IF_BOUGHT = /\b(?:what if|if) i\b.*\b(?:spen[dt]|buy|bought|order(?:ed)?|g[eo]t)\b|\bagar\b.*\b(?:kharch|kharid|khareed|lu|loon|le liya)\b|अगर.*(?:खर्च|खरीद|लूँ|लूं|ले लि)|जर.*(?:खर्च|घेत|विकत)/i;
 /** What a question plainly wants, whoever answers it. */
 export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now: Date, before = ''): Read[] | undefined {
@@ -169,6 +170,8 @@ export function plainly(heard: string, screen: Screen, l: World, lang: Lang, now
   if (fact) return [fact];
   if (FASTER.test(t) && aimsAt(t, heard, l) && !price) return [readStatus('ways'), readStatus('goal')];
   if (TOO_MUCH.test(t) && budget && !brandIn(heard)) return [readBudget(budget), seen({ as: 'total', period: 'this_month', budget })];
+  // "Is food over 9,000?" is about the budget, and the amount in it is nothing to buy.
+  if (price && budget && ASKED_OVER.test(t) && PASSES.test(t)) return [readBudget(budget)];
   const card = (x: string) => CARD.test(x) && WHICH.test(x);
   if (card(t) || card(before)) return [readStatus('which_card', brandIn(heard))];
   if (STILL.test(t) && !NEXT.test(t) && !brandIn(heard) && !price) return [budget ? readBudget(budget) : readStatus('left')];

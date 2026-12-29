@@ -3,7 +3,7 @@ import { chargesOf } from '../../brain/insights/look.ts';
 import { nextMonth, repeatIs, tillPayday, type RepeatIs } from '../../brain/nextMonth.ts';
 import { CHOSEN, chosenIn, isOneOff, middleOf } from '../../brain/habits.ts';
 import { asOf } from '../../core/days.ts';
-import { waysOf, waysTotal, YOUNG, type Way } from '../../brain/ways.ts';
+import { waysFor, waysOf, waysTotal, YOUNG, type Way } from '../../brain/ways.ts';
 import { minimumAdds } from '../../core/accounts.ts';
 import { bankOf } from '../../core/banks.ts';
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
@@ -198,7 +198,7 @@ function targetText(want: number, ways: Way[], ctx: ToolCtx): string {
 export function waysText(ctx: ToolCtx): string {
   const { l, now, lang } = ctx;
   const changes = changesOf(ctx);
-  const ways = waysOf(l, now);
+  const ways = waysFor(l, now, guessCategory(ctx.heard, l.categories));
   const seen = insightsOf(l, now).filter((x) => ['month', 'baskets', 'fees', 'priceUp', 'price_up', 'double'].includes(x.kind)).slice(0, 3).map((x) => insightWords(x, EN));
   const { free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const target = WANTS.test(ctx.heard) ? saidPrices(ctx.heard).find((x) => x >= 100) : undefined;
