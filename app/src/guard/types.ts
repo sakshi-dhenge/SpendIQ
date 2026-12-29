@@ -70,9 +70,11 @@ export interface Guard {
   request(p: GuardPermission): Promise<PermissionState>;
   /** Saves the config natively so the pill works while JavaScript is not running. */
   configure(c: GuardConfig): Promise<void>;
-  /** Only an explicit choice can undo Stop. */
+  /** Only `enable`, an explicit choice, undoes `stop` or a pause. */
   start(mode?: 'enable'): Promise<void>;
   stop(): Promise<void>;
+  /** False once it was switched off in the app, and for the rest of the day after "Pause for today" on the notification. */
+  isOn(): Promise<boolean>;
   isRunning(): Promise<boolean>;
   /** Shows the pill now, for testing without opening a watched app. */
   preview(categoryId: string): Promise<void>;

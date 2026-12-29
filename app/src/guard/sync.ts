@@ -51,7 +51,7 @@ function sync(resumed = false) {
 }
 
 /** Without Live Updates or our own bubble, an ordinary notification still carries the amount. */
-const canShow = (p: Awaited<ReturnType<typeof guard.permissions>>) =>
+export const canShow = (p: Awaited<ReturnType<typeof guard.permissions>>) =>
   p.usage === 'granted' && (p.live === 'granted' || p.overlay === 'granted' || (p.live !== 'unavailable' && p.notifications === 'granted'));
 
 function checkPermissions(write: Promise<void>) {

@@ -8,6 +8,7 @@ export const guard: Guard = {
   configure: async () => {},
   start: async () => {},
   stop: async () => {},
+  isOn: async () => true,
   isRunning: async () => false,
   preview: async () => {},
   closeMoment: async () => {},

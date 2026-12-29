@@ -1,6 +1,7 @@
 package com.spendiq.guard
 
 import android.app.KeyguardManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -34,7 +35,8 @@ import kotlinx.coroutines.withContext
 class GuardService : Service() {
   companion object {
     private const val CHANNEL = "budget_guard"
-    private const val STOP = "com.spendiq.guard.STOP"
+    private const val PAUSE = "com.spendiq.guard.PAUSE"
+    private const val RESUME = "com.spendiq.guard.RESUME"
     private const val LOOK_BACK_MS = 10_000L
     @Volatile var running = false
       private set
@@ -53,6 +55,7 @@ class GuardService : Service() {
   private var config: GuardConfig? = null
 
   private var lastWidget: WidgetState? = null
+  private var saidPaused = false
 
   private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
     if (key == CONFIG) {
@@ -100,11 +103,26 @@ class GuardService : Service() {
     }, ContextCompat.RECEIVER_NOT_EXPORTED)
   }
 
+  /** What the phone requires while we watch. Paused, it is also the way back. */
+  private fun notice(paused: Boolean): Notification {
+    val button = PendingIntent.getService(
+      this, 0, Intent(this, GuardService::class.java).setAction(if (paused) RESUME else PAUSE), PendingIntent.FLAG_IMMUTABLE
+    )
+    return NotificationCompat.Builder(this, CHANNEL)
+      .setSmallIcon(R.drawable.spend_guard_status)
+      .setContentTitle(if (paused) "Budget alerts are paused" else "Budget alerts are on")
+      .setContentText(if (paused) "They come back tomorrow" else "Your budget shows when a shopping app opens")
+      .setOngoing(true)
+      .setSilent(true)
+      .setPriority(NotificationCompat.PRIORITY_LOW)
+      .addAction(0, if (paused) "Turn on" else "Pause for today", button)
+      .build()
+  }
+
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-    if (intent?.action == STOP) {
-      prefs.edit().putBoolean(ENABLED, false).apply()
-      stopSelf()
-      return START_NOT_STICKY
+    when (intent?.action) {
+      PAUSE -> prefs.edit().putInt(PAUSED_ON, dayNumber()).apply()
+      RESUME -> prefs.edit().remove(PAUSED_ON).apply()
     }
     val manager = requireNotNull(getSystemService(NotificationManager::class.java))
     if (Build.VERSION.SDK_INT >= 26) {
@@ -112,18 +130,8 @@ class GuardService : Service() {
         CHANNEL, "Budget reminders", NotificationManager.IMPORTANCE_LOW
       ).apply { setShowBadge(false) })
     }
-    val stop = PendingIntent.getService(
-      this, 0, Intent(this, GuardService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE
-    )
-    val notification = NotificationCompat.Builder(this, CHANNEL)
-      .setSmallIcon(R.drawable.spend_guard_status)
-      .setContentTitle("SpendIQ budget reminders")
-      .setContentText("Watching your selected apps")
-      .setOngoing(true)
-      .setSilent(true)
-      .setPriority(NotificationCompat.PRIORITY_LOW)
-      .addAction(0, "Stop", stop)
-      .build()
+    saidPaused = prefs.isPaused()
+    val notification = notice(saidPaused)
     try {
       if (Build.VERSION.SDK_INT >= 34) {
         startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -137,17 +145,22 @@ class GuardService : Service() {
       return START_NOT_STICKY
     }
     // Checked only now: Android crashes an app whose foreground service stops before it is shown.
-    if (config == null || !prefs.getBoolean(ENABLED, true)) {
+    if (config == null || prefs.isOff()) {
       stopSelf()
       return START_NOT_STICKY
     }
     running = true
-    startPolling()
+    if (saidPaused) suspendPolling() else startPolling()
     return START_STICKY
   }
 
   private fun startPolling() {
-    if (!running || polling?.isActive == true || !power.isInteractive) return
+    if (!running || polling?.isActive == true || !power.isInteractive || prefs.isPaused()) return
+    // The clock's own tick gets here on the next day.
+    if (saidPaused) {
+      saidPaused = false
+      getSystemService(NotificationManager::class.java)?.notify(1, notice(false))
+    }
     polling = scope.launch {
       // Usage events can arrive after their timestamp. Overlap reads, but consume each resume once.
       // The first read reaches further back: after Android kills us, the watched app may open while we restart.

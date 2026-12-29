@@ -9,6 +9,7 @@ import { oneDecimal, rupees } from '../core/format.ts';
 import { monthlyPlan, dayKey, goalState, hasGoal, hoursOfWork } from '../core/money.ts';
 import { AutomationSteps, TryIt } from '../features/AutomationSteps.tsx';
 import { FirstRun } from '../features/start/FirstRun.tsx';
+import { useAlerts } from '../features/start/useAlerts.ts';
 import { usePermissions } from '../features/start/usePermissions.ts';
 import { guard } from '../guard';
 import type { GuardPermission } from '../guard/types.ts';
@@ -195,8 +196,10 @@ function Apps() {
   const s = useStore();
   const { lang, copy } = useCopy();
   const t = copy.setup;
+  const alerts = useAlerts();
   return (
     <Page title={t.apps.title} note={t.apps.note}>
+      {alerts.on === undefined ? null : <Panel><Row first icon="bell" title={t.apps.alerts} note={alerts.on ? undefined : t.apps.off} on={alerts.on} onPress={alerts.toggle} /></Panel>}
       <Panel>
         {WATCHABLE.map((a, i) => {
           const on = s.profile.watchedApps.includes(a.pkg);

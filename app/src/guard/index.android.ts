@@ -27,6 +27,7 @@ export const guard: Guard = {
   },
   start: (mode) => native.start(mode === 'enable'),
   stop: () => native.stop(),
+  isOn: () => native.isOn(),
   isRunning: () => native.isRunning(),
   preview: (categoryId) => native.preview(categoryId),
   closeMoment: () => native.closeMoment(),

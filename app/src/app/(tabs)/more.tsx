@@ -6,6 +6,7 @@ import { monthlyTotal, running } from '../../core/repeats.ts';
 import type { Lang } from '../../core/types.ts';
 import { useNudgeSettings } from '../../features/NudgeSettings.tsx';
 import { ChoicePair } from '../../features/Renewal.tsx';
+import { useAlerts } from '../../features/start/useAlerts.ts';
 import { comeBack, useVisiting, visitSample } from '../../features/start/visit.ts';
 import { usePinWidget } from '../../guard/usePinWidget.ts';
 import { factLine } from '../../i18n/about.ts';
@@ -44,6 +45,7 @@ export default function More() {
   const waiting = s.wishes.length + jobs.watches.length;
   const due = running(s.spends, t, choices);
   const nudges = useNudgeSettings();
+  const alerts = useAlerts();
   const visiting = useVisiting();
   const [tools, setTools] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -80,7 +82,7 @@ export default function More() {
         <Row first icon="language" title={say.language} below={<Segments options={LANGS} value={s.profile.lang} onPick={(id) => s.setProfile({ lang: id })} />} />
         <Row icon="cash" title={paid ? p.pay.title : p.income} note={p.pay.note} onPress={go('/setup?step=2')} />
         {pin ? <Row icon="home" {...widgetCopy[lang].pin} onPress={pin} /> : null}
-        <Row icon="phone" {...say.permissions} onPress={go('/setup?step=5')} />
+        <Row icon="phone" {...say.permissions} note={alerts.on === false ? copy.setup.apps.off : say.permissions.note} onPress={go('/setup?step=5')} />
         <Row icon="shield" title={seesCopy[lang].title} note={seesCopy[lang].more} onPress={go('/sees')} />
         <Row icon="bell" title={nudges.title} note={nudges.note} label={nudges.title} on={nudges.on} onPress={nudges.toggle} />
       </Section>

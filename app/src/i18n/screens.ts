@@ -194,7 +194,7 @@ const en = {
       worksOut: 'That works out to',
       aMonth: 'a month',
     },
-    apps: { title: 'Where should I speak up?', note: 'I’ll show your budget when one of these opens.' },
+    apps: { title: 'Where should I speak up?', note: 'I’ll show your budget when one of these opens.', alerts: 'Budget alerts', off: 'Budget alerts are off' },
     needs: {
       title: 'Four things I need',
       note: 'You can turn any of these off later.',
@@ -419,7 +419,7 @@ const hi: ScreenCopy = {
       worksOut: 'यानी हर महीने',
       aMonth: 'बचाने होंगे',
     },
-    apps: { title: 'किन ऐप पर याद दिलाऊँ?', note: 'इनमें से कोई ऐप खुलते ही आपका बजट दिखेगा।' },
+    apps: { title: 'किन ऐप पर याद दिलाऊँ?', note: 'इनमें से कोई ऐप खुलते ही आपका बजट दिखेगा।', alerts: 'बजट अलर्ट', off: 'बजट अलर्ट बंद हैं' },
     needs: {
       title: 'चार परमिशन चाहिए',
       note: 'ये बाद में कभी भी बंद हो सकती हैं।',
@@ -641,7 +641,7 @@ const mrCopy: ScreenCopy = {
       worksOut: 'म्हणजे महिन्याला',
       aMonth: 'वाचवावे लागतील',
     },
-    apps: { title: 'कुठल्या ॲपवर आठवण करू?', note: 'यातलं कुठलंही ॲप उघडलं की तुमचं बजेट दिसेल.' },
+    apps: { title: 'कुठल्या ॲपवर आठवण करू?', note: 'यातलं कुठलंही ॲप उघडलं की तुमचं बजेट दिसेल.', alerts: 'बजेट अलर्ट', off: 'बजेट अलर्ट बंद आहेत' },
     needs: {
       title: 'चार परमिशन हव्यात',
       note: 'या नंतर कधीही बंद करता येतील.',

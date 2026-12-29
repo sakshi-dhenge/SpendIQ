@@ -97,21 +97,24 @@ class SpendGuardModule : Module() {
     AsyncFunction("pinWidget") { mode: String -> BudgetWidget.pin(context, mode) }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("start") { enable: Boolean ->
-      if (!enable && !context.guardPrefs().getBoolean(ENABLED, true)) return@AsyncFunction
+      if (!enable && context.guardPrefs().isOff()) return@AsyncFunction
       check(context.hasUsageAccess() && context.canShowBudget()) { "Grant usage access and a way to show the budget first" }
       check(context.guardPrefs().contains(CONFIG)) { "Configure the guard before starting" }
+      // Saved first, because the service reads it as it starts.
+      if (enable) context.guardPrefs().edit().remove(OFF).remove(PAUSED_ON).apply()
       ContextCompat.startForegroundService(context, Intent(context, GuardService::class.java))
-      context.guardPrefs().edit().putBoolean(ENABLED, true).apply()
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("stop") {
       dismissPreview()
-      context.guardPrefs().edit().putBoolean(ENABLED, false).apply()
+      context.guardPrefs().edit().putBoolean(OFF, true).apply()
       context.stopService(Intent(context, GuardService::class.java))
       Unit
     }.runOnQueue(Queues.MAIN)
 
     AsyncFunction("isRunning") { GuardService.running }
+
+    AsyncFunction("isOn") { !context.guardPrefs().isOff() && !context.guardPrefs().isPaused() }
 
     AsyncFunction("preview") { categoryId: String ->
       check(context.canShowBudget()) { "Grant a way to show the budget first" }

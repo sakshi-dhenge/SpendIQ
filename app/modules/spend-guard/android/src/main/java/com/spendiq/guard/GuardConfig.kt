@@ -1,6 +1,7 @@
 package com.spendiq.guard
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.util.Log
 import java.util.Calendar
 import kotlin.math.roundToInt
@@ -9,10 +10,16 @@ import org.json.JSONObject
 
 internal const val MOMENT_ACTIVITY = "com.spendiq.guard.MomentActivity"
 internal const val CONFIG = "config"
-/** Whether the person left the guard on, so a restart never undoes a Stop. */
-internal const val ENABLED = "enabled"
+/** Switched off in the app. Nothing but the same switch undoes it. */
+internal const val OFF = "off"
+/** The day "Pause for today" was tapped on the notification. It undoes itself, because a tap there is easy to forget. */
+internal const val PAUSED_ON = "pausedOn"
 
 internal fun Context.guardPrefs() = getSharedPreferences("spend_guard", Context.MODE_PRIVATE)
+
+internal fun dayNumber(now: Calendar = Calendar.getInstance()) = now.get(Calendar.YEAR) * 1000 + now.get(Calendar.DAY_OF_YEAR)
+internal fun SharedPreferences.isOff() = getBoolean(OFF, false)
+internal fun SharedPreferences.isPaused() = getInt(PAUSED_ON, 0) == dayNumber()
 
 internal fun Context.readConfig() = try {
   guardPrefs().getString(CONFIG, null)?.let(::GuardConfig)

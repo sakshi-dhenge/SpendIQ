@@ -313,3 +313,8 @@ holds the reasons.
   third question stayed half way down. No browser test could show it. Ask three questions in a row on Android before calling chat done.
 - **A grey page on the emulator can be the test's own doing.** Enter sent from a computer counts as a keyboard, and Android then shades
   what has the focus. Tap the button on the screen instead.
+- **An "off" nobody can see is a bug.** One tap on Stop in the notification switched the budget alerts off for good, every permission still said
+  Allowed, and the app had no switch to bring them back. Whatever can be switched off outside the app must show as off inside it, come back with
+  one tap, and a button that is easy to hit by mistake should only pause.
+- **Build for a phone with `npm run phone`, never by hand.** A hand-made build had version number 1 and no SMS reading, and Android refused it as
+  older than the one installed. Never uninstall to get past that: it deletes their data.

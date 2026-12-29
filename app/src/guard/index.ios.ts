@@ -39,6 +39,7 @@ export const guard: Guard = {
   configure: async (config) => native?.configure(JSON.stringify(config)),
   start: async () => {},
   stop: async () => {},
+  isOn: async () => true,
   isRunning: async () => false,
   preview: async (categoryId) => native?.preview(categoryId),
   closeMoment: async () => {},
