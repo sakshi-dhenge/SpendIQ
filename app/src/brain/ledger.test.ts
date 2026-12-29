@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import { newTalk, type ToolCtx, type World } from '../ai/agent/context.ts';
 import '../ai/agent/pretend.ts';
 import { billsText, budgetsText, giftText, goalText, loansText, moneyText, monthPlan, nextMonthText, towardsText, waysText } from '../ai/agent/facts.ts';
@@ -19,7 +20,7 @@ import { monthsOf } from '../core/months.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSpends, seedTold } from '../core/seed.ts';
 import { earlierSpends } from '../core/seedEarlier.ts';
 import { outcomeOf, reachedOn, whatIfOf } from '../core/whatIf.ts';
-import { invented, key, uncertain } from './invented.ts';
+import { invented, key, reportedTwice, uncertain } from './invented.ts';
 import { nextMonth, tillPayday } from './nextMonth.ts';
 import { waysOf, waysTotal } from './ways.ts';
 
@@ -205,13 +206,8 @@ test('card purchases at midnight belong to the new month, and a bad number is un
 });
 
 test('the same bank reference on a later email still means one payment, until a reversal cancels it', async () => {
-  const now = new Date('2027-01-04T13:00:00');
   for (let i = 1; i <= 24; i++) {
-    const ref = String(700000100000 + i);
-    const text = 'Sent Rs.' + i + '.00\nFrom HDFC Bank A/C *1234\nTo SWIGGY\nOn 02/01/27\nRef ' + ref;
-    const sms = { rowId: 's', at: +now - 2 * 86400000, from: 'VM-HDFCBK-S', text };
-    const mail = { rowId: 'm', at: +now - 86400000, from: 'mail:HDFC', text: text.replace('02/01', '03/01') };
-    const reversal = { ...sms, rowId: 'r', at: +now, text: 'Rs.' + i + ' debited from A/c XX1234 has been reversed. UPI Ref ' + ref };
+    const { sms, mail, reversal, now } = reportedTwice(i);
     const single = await firstLook(async () => [mail], +now);
     assert.equal(single.spends[0]?.amount, i);
     for (const rows of [[sms, mail], [mail, sms], [sms, mail, reversal]]) {
@@ -482,4 +478,31 @@ test('movements alone reveal a missing bank, and bad card payments cannot disapp
     const l = { ...base, profile: { ...base.profile, cushion: amount } };
     assert.equal(moneyNow(l, now).free, undefined);
   }
+});
+
+// Count the five figures one can actually see, not the internal zero used when the cards are hidden.
+test('withhold only dependent totals, retaining all 26 applicable figures in the eight bundled ledgers', () => {
+  const visible = (l: World, now: Date) => {
+    const { accounts: a, free } = moneyNow({ ...l, told: l.told ?? [] }, now);
+    return [a.inBank, a.cards.length ? a.onCards : undefined, a.next?.left, free?.free, tillPayday(l, now)?.there].map((n) => Number(Number.isFinite(n)));
+  };
+  let withheld = 0;
+  for (const seed of seeds.slice(0, 64)) {
+    const { now, ...cases } = uncertain(seed);
+    for (const [kind, l] of Object.entries(cases)) {
+      const got = visible(l, now);
+      const expected = ['base', 'future'].includes(kind) ? [1, 1, 1, 1, 1] : kind === 'reading' ? [0, 0, 0, 0, 0] : kind === 'impossible' ? [1, 0, 0, 0, 0] : [0, 1, 1, 0, 0];
+      assert.deepEqual(got, expected, kind + ' ' + seed);
+      withheld += got.length - total(got);
+    }
+  }
+  assert.equal(withheld, 1152);
+  const read = (file: string) => JSON.parse(readFileSync(new URL('../../' + file, import.meta.url), 'utf8'));
+  const people = [...['student', 'emis', 'family'].map((id) => ({ saved: read('public/people/' + id + '.json') })), ...read('sim/samples.json')];
+  const counts = [0, 0, 0, 0, 0];
+  for (const { saved } of people) {
+    const l = JSON.parse(saved.spendiq).state;
+    visible(l, new Date(l.demoClock)).forEach((v, i) => counts[i] += v);
+  }
+  assert.deepEqual(counts, [8, 6, 4, 8, 0]);
 });

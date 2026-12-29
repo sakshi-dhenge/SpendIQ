@@ -80,3 +80,13 @@ export function uncertain(seed: number) {
     future: { ...base, spends: [payment, { ...payment, id: 'future', at: date + 'T23:00:00' }] },
   };
 }
+
+export function reportedTwice(i: number) {
+  const now = new Date('2027-01-04T13:00:00');
+  const ref = String(700000100000 + i);
+  const text = 'Sent Rs.' + i + '.00\nFrom HDFC Bank A/C *1234\nTo SWIGGY\nOn 02/01/27\nRef ' + ref;
+  const sms = { rowId: 's', at: +now - 2 * 86400000, from: 'VM-HDFCBK-S', text };
+  const mail = { rowId: 'm', at: +now - 86400000, from: 'mail:HDFC', text: text.replace('02/01', '03/01') };
+  const reversal = { ...sms, rowId: 'r', at: +now, text: 'Rs.' + i + ' debited from A/c XX1234 has been reversed. UPI Ref ' + ref };
+  return { now, sms, mail, reversal };
+}
