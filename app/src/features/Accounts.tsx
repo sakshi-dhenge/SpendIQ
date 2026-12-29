@@ -28,8 +28,8 @@ export function whenTold(at: string, now: Date, lang: Lang) {
 const open = (of: 'bank' | 'card') => () => router.push({ pathname: '/accounts', params: { of } });
 const sheet = (of: 'bank' | 'free') => () => router.push({ pathname: '/money', params: { of } });
 
-/** What they have and what they owe, side by side on the sky. */
-export function Accounts({ now, width, air }: { now: Date; width: number; /** More sky around the facts on a taller phone. */ air: number }) {
+/** What they have and what they owe, side by side on the backdrop. */
+export function Accounts({ now, width, air }: { now: Date; width: number; /** More air around the facts on a taller phone. */ air: number }) {
   const s = useWhenSeen(useStore());
   const { lang } = useCopy();
   const say = accountCopy[lang];

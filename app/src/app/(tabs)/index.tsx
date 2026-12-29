@@ -1,7 +1,7 @@
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, useWindowDimensions, View } from 'react-native';
-import Animated, { Easing, useAnimatedScrollHandler, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { knownOf } from '../../brain/know.ts';
 import { dayPart, homeCards } from '../../brain/now.ts';
@@ -21,7 +21,6 @@ import { lastIsNews, LastMonth, MonthArrows, titleOf } from '../../features/Mont
 import { PastMonth } from '../../features/PastMonth.tsx';
 import { StoryRow, useStoryOffer } from '../../features/story/Row.tsx';
 import { Question, useHomeQuestion } from '../../features/Question.tsx';
-import { dayPassed } from '../../features/sky.ts';
 import { useRepeatFacts } from '../../features/useRepeatFacts.ts';
 import { didCopy } from '../../i18n/did.ts';
 import { homeCopy } from '../../i18n/home.ts';
@@ -40,7 +39,7 @@ import { c, EDGE } from '../../ui/tokens.ts';
 import { Beside } from '../../ui/Unfold.tsx';
 import { useWhenSeen } from '../../ui/useWhenSeen.ts';
 
-/** The height the page was drawn for. A taller phone gets more sky, a shorter one less. */
+/** The height the page was drawn for. A taller phone gets more air, a shorter one less. */
 const DRAWN = 754;
 
 export default function Home() {
@@ -56,7 +55,6 @@ export default function Home() {
   const scroll = useSharedValue(0);
   const { ref, reveal, letGo } = usePageReveal(scroll, still);
   const onScroll = useAnimatedScrollHandler({ onScroll: (e) => { scroll.value = e.contentOffset.y; }, onBeginDrag: letGo });
-  useEffect(() => { dayPassed.value = still ? 1 : withDelay(220, withTiming(1, { duration: 1500, easing: Easing.inOut(Easing.cubic) })); }, [still]);
   const repeats = useRepeatFacts(t);
   const jobs = useJobs();
   const did = useDid();
@@ -97,7 +95,7 @@ export default function Home() {
   const mail = mailed === 'again' || all.length < room ? mailed : undefined;
   const cards = all.slice(0, mail === 'again' ? 1 : room);
   const adopt = () => justDid(didCopy[lang].budgets, andBack(useStore, () => truer!.forEach(s.saveCategory)));
-  const sky = Math.max(0, Math.min(32, (page.height - DRAWN) / 3));
+  const air = Math.max(0, Math.min(32, (page.height - DRAWN) / 3));
 
   return (
     <View style={{ flex: 1 }}>
@@ -122,7 +120,7 @@ export default function Home() {
               <Button label={say.first.action} icon="mic" onPress={() => router.push('/ask')} />
             </OnPage>
           ) : null}
-        {noPlan ? null : <Accounts now={t} width={page.width} air={sky} />}
+        {noPlan ? null : <Accounts now={t} width={page.width} air={air} />}
         {noPlan ? null : <Budgets top={<FreeRow now={t} />} categories={s.categories} spends={s.spends} now={t} width={page.width - EDGE * 2} unsure={unsure} left={pace.left} note={unsure ? say.starting(more) : undefined} />}
         {question ? <Question now={t} /> : null}
         {noPlan || truer || cards.length || mail ? (
