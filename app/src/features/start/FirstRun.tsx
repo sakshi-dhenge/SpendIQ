@@ -38,7 +38,7 @@ import { useNeedsStep } from './useNeedsStep.tsx';
 import type { StepView, Told } from './view.ts';
 
 type Scene = 'hello' | 'goal' | 'ask' | 'read' | 'truth' | 'found' | 'money' | 'needs';
-const LANGS: [Lang, string, string][] = [['hi-IN', 'हिन्दी', 'नमस्ते।'], ['en-IN', 'English', 'Hello.'], ['mr-IN', 'मराठी', 'नमस्कार.']];
+const LANGS: [Lang, string, string][] = [['en-IN', 'English', 'Hello.'], ['hi-IN', 'हिन्दी', 'नमस्ते।'], ['mr-IN', 'मराठी', 'नमस्कार.']];
 const DAY = 86_400_000;
 /** Room for the row of buttons under a field. */
 const UNDER_FIELD = 80;
@@ -184,8 +184,8 @@ export function FirstRun() {
       ),
       actions: (
         <View style={{ gap: 8 }}>
-          <Button label={t.sample} onPress={() => { setTour(true); void show(Promise.resolve(sampleLook()), storeNow()); }} />
-          <Button kind="soft" label={t.own} onPress={() => { setTour(false); setLook(undefined); go('goal'); }} />
+          <Button label={t.own} onPress={() => { setTour(false); setLook(undefined); go('goal'); }} />
+          <Button kind="soft" label={t.sample} onPress={() => { setTour(true); void show(Promise.resolve(sampleLook()), storeNow()); }} />
         </View>
       ),
     };
