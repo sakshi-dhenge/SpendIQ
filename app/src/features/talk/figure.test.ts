@@ -165,6 +165,14 @@ test('the bills he lists stand on the weeks to come, and past charges never do',
   assert.equal(figureOf(card({ ...a, lines: next.slice(0, 3).map((u) => `${u.merchant}, ${rupees(u.amount)}, on 2 December`) }), l, NOW, 'en-IN'), undefined);
 });
 
+test('a pair says how many times as much only when that is nearly true', () => {
+  const title = (more: number) => {
+    const spends = [pay('a', '2026-12-20T12:00:00', more), { ...pay('b', '2026-12-21T12:00:00', 1000), merchant: 'Zomato' }];
+    return only(figure({ as: 'versus', of: { ...MONTH, names: ['Swiggy'] }, than: { ...MONTH, names: ['Zomato'] } }, { ledger: { ...l, spends } }).f, 'pair').title;
+  };
+  assert.deepEqual([1260, 1500, 1800, 2030].map(title), ['Swiggy is higher', 'Swiggy took 1.5 times as much', 'Swiggy is higher', 'Swiggy took twice as much']);
+});
+
 test('the same money split twice is drawn once', () => {
   const cards = (['budget', 'place'] as const).map((by) => ({ id: by, is: 'look', look: split(by), drawn: draw(split(by), l, NOW)! }) as Card);
   const all = figuresOf(cards, l, NOW, 'en-IN', '');

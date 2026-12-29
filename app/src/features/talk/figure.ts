@@ -243,7 +243,10 @@ export function versus(d: Extract<Drawn, { as: 'versus' }>, { l, now, lang }: Ct
   if (!mine.size && !other.size) return undefined;
   const at = mine.size >= other.size ? 0 : 1;
   const [more, less] = [sides[at], sides[1 - at]];
-  const ratio = less.size ? Math.round((2 * more.size) / less.size) / 2 : 0;
+  const exact = less.size ? more.size / less.size : 0;
+  const half = Math.round(2 * exact) / 2;
+  // "Twice as much" has to be nearly true, so a ratio between two halves isn't named.
+  const ratio = Math.abs(half - exact) <= 0.05 * exact ? half : 0;
   const size = more.size - less.size;
   return {
     is: 'pair', sides, title: !less.size ? say.only(more.name) : more.size / less.size < 1.05 ? say.alike : ratio >= 1.5 && !d.show ? say.times(more.name, ratio) : say.higher(more.name),
