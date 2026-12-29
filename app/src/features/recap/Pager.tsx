@@ -33,6 +33,7 @@ type Props = {
   /** The pages lie under the bars. */
   bleed?: boolean;
   start?: number;
+  onRead: () => void;
   onClose: () => void;
   children: (i: number, shown: Shown) => ReactNode;
 };
@@ -73,7 +74,7 @@ const Top = ({ icon, label, onPress, on, ink, written }: TopProps) => (
 );
 
 /** Full pages that move up, each for its own time. The clock is the pager's, and what is on a page is not its business. */
-export function Pager({ seconds, words, colours, font, bleed, start = 0, onClose, children }: Props) {
+export function Pager({ onRead, seconds, words, colours, font, bleed, start = 0, onClose, children }: Props) {
   const { lang } = useCopy();
   const say = recapCopy[lang];
   const inset = useSafeAreaInsets();
@@ -84,6 +85,7 @@ export function Pager({ seconds, words, colours, font, bleed, start = 0, onClose
   const count = seconds.length;
   const [box, setBox] = useState<{ width: number; height: number }>();
   const [i, setI] = useState(Math.min(Math.max(0, start), count - 1));
+  useEffect(() => { if (i > 0) onRead(); }, [i]);
   const [paused, setPaused] = useState(false);
   const [touched, setTouched] = useState(false);
   const [dragged, setDragged] = useState(false);
@@ -103,6 +105,7 @@ export function Pager({ seconds, words, colours, font, bleed, start = 0, onClose
   const from = () => (Date.now() < moving.current.until ? moving.current.to : i);
   const go = (to: number) => {
     if (!box || to < 0 || to >= count) return;
+    onRead();
     moving.current = { to, until: Date.now() + MOVING_MS };
     list.current?.scrollTo({ y: to * box.height, animated: !still });
     // Without a movement the web sends its scroll late or not at all.
@@ -191,7 +194,7 @@ export function Pager({ seconds, words, colours, font, bleed, start = 0, onClose
           <ScrollView
             ref={list} pagingEnabled showsVerticalScrollIndicator={false} overScrollMode="never" bounces={false} scrollEventThrottle={16}
             contentOffset={opensAt}
-            onScrollBeginDrag={() => { moving.current.until = 0; setDragged(true); }} onScrollEndDrag={() => setDragged(false)}
+            onScrollBeginDrag={() => { onRead(); moving.current.until = 0; setDragged(true); }} onScrollEndDrag={() => setDragged(false)}
             onScroll={(e) => { const k = Math.round(e.nativeEvent.contentOffset.y / box.height); if (k !== i && k >= 0 && k < count) setI(k); }}>
             {seconds.map((_, k) => (
               <View key={k} ref={(v) => { pages.current[k] = v; }} accessibilityElementsHidden={k !== i} importantForAccessibility={k === i ? 'auto' : 'no-hide-descendants'} aria-hidden={k !== i} style={{ width: box.width, height: box.height, overflow: 'hidden' }}>

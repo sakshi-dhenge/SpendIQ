@@ -1,4 +1,5 @@
 import type { Claim } from '../../app/src/brain/found/types.ts';
+import type { DayRequest } from './day.ts';
 import type { NoticeRequest } from './notice.ts';
 import type { StoryRequest } from './story.ts';
 import type { UnderstoodShop } from './shopping/index.ts';
@@ -24,6 +25,9 @@ export type NewSpend = Omit<Spend, 'id'>;
 export type ReadSpends = { spends: NewSpend[]; partial?: true };
 
 export interface Provider {
+  /** What today is made of, chosen from what the phone proved. */
+  day?(request: DayRequest): Promise<object>;
+  /** Patterns for an older version of the app. */
   notice?(request: NoticeRequest): Promise<Claim[]>;
   /** A month's plain sentences in Chanakya's voice, one for each. */
   story?(request: StoryRequest): Promise<string[]>;

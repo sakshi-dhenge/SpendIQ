@@ -1,6 +1,8 @@
 import { useFonts } from 'expo-font';
 import { View } from 'react-native';
 import Svg from 'react-native-svg';
+import { dataLabel, display } from '../../../i18n/recap/features.ts';
+import { Evidence } from '../Evidence.tsx';
 import type { PageKind } from '../../../brain/recap/index.ts';
 import { rupees } from '../../../core/format.ts';
 import { insideOf, paperCopy, percentOf, saidOf, told, type PaperWords } from '../../../i18n/recap/paper.ts';
@@ -13,7 +15,7 @@ type Named = keyof PaperWords['sections'];
 /** An inside page, with its name beside the name of the paper. */
 const inside = <K extends PageKind & Named>(is: K, Page: (props: PageProps<K>) => React.ReactNode) =>
   function Inside(props: PageProps<K>) {
-    return <Leaf {...props} section={paperCopy[props.lang].sections[is]}><Page {...props} /></Leaf>;
+    return <Leaf {...props} section={('edit' in props.page && props.page.edit?.title) || paperCopy[props.lang].sections[is]}><Page {...props} /></Leaf>;
   };
 /** White words on a black strip, over what they announce. */
 const Strip = ({ children }: { children: string }) => <View style={{ minHeight: 32, backgroundColor: INK, justifyContent: 'center' }}><Kick size={20} color={PAPER} center style={OPEN}>{children}</Kick></View>;
@@ -39,6 +41,22 @@ function Front({ page, recap, lang }: PageProps<'headline'>) {
       <Line style={{ marginTop: tight ? 8 : 12 }} />
       <Words size={18} line={1.28} style={{ marginTop: 8 }}>{t.regular}</Words>
     </>
+  );
+}
+
+function Feature(props: PageProps<'feature'>) {
+  const d = display(props.page, props.recap.at, props.lang);
+  return (
+    <Leaf {...props} section={dataLabel(props.lang)}>
+      <Head size={16} short={13.6} lines={2}>{d.title}</Head>
+      <Line style={{ marginTop: 16 }} />
+      {/^[₹0-9,%]+$/.test(d.hero) ? <Figure style={{ marginVertical: 16 }}>{d.hero}</Figure> : (
+        <View style={{ flex: 1, justifyContent: 'center' }}><Head size={25} short={20} color={RED} lines={1}>{d.hero}</Head></View>
+      )}
+      <Evidence data={d} ink={RED} height={120} label={(s, amount) => amount ? <Kick>{s}</Kick> : <Words>{s}</Words>} />
+      <Rule style={{ marginVertical: 16 }} />
+      <Deck style={{ marginBottom: 12 }}>{d.line}</Deck>
+    </Leaf>
   );
 }
 
@@ -73,9 +91,9 @@ function Loyal({ page, recap, lang }: PageProps<'loyal'>) {
       </Picture>
       <Line />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingTop: tight ? 4 : 8 }}>
-        <Kick size={26}>{lines[0]}</Kick><Kick size={26}>{rupees(page.spent)}</Kick>
+        <Kick size={26}>{lines[0]}</Kick>{!page.edit?.line && <Kick size={26}>{rupees(page.spent)}</Kick>}
       </View>
-      <Words style={{ marginTop: 4, marginBottom: tight ? 0 : 8 }}>{`${lines[1]}${paperCopy[lang].end}`}</Words>
+      <Words style={{ marginTop: 4, marginBottom: tight ? 0 : 8 }}>{page.edit?.line ?? `${lines[1]}${paperCopy[lang].end}`}</Words>
     </>
   );
 }
@@ -119,7 +137,7 @@ function Goal({ page, recap, lang }: PageProps<'goal'>) {
       {hasCase ? null : <Figure style={{ marginVertical: tight ? 4 : 12 }}>{`${percentOf(page.now)}%`}</Figure>}
       <Packing was={page.was} now={page.now} hasCase={hasCase} />
       <Words size={18} line={1.3} style={{ marginTop: 4 }}>{t.began(percentOf(page.was), x)}</Words>
-      <Kick size={26} style={{ marginTop: tight ? 4 : 12 }}>{lines[0]}</Kick>
+      <Kick size={page.edit?.line ? 18 : 26} style={{ marginTop: tight ? 4 : 12 }}>{lines[0]}</Kick>
       <Words style={{ marginTop: 4, marginBottom: tight ? 0 : 8 }}>{lines[1]}</Words>
     </>
   );
@@ -170,6 +188,6 @@ export const paper: Look = {
     const [ready, failed] = useFonts(LETTERS);
     return ready || !!failed;
   },
-  pages: { headline: Headline, danger: inside('danger', Danger), loyal: inside('loyal', Loyal), leak: inside('leak', Leak), veto: inside('veto', Veto), goal: inside('goal', Goal), badge: inside('badge', Badge) },
-  say: { headline: saidOf, danger: saidOf, loyal: saidOf, leak: saidOf, veto: saidOf, goal: saidOf, badge: saidOf },
+  pages: { feature: Feature, headline: Headline, danger: inside('danger', Danger), loyal: inside('loyal', Loyal), leak: inside('leak', Leak), veto: inside('veto', Veto), goal: inside('goal', Goal), badge: inside('badge', Badge) },
+  say: { feature: saidOf, headline: saidOf, danger: saidOf, loyal: saidOf, leak: saidOf, veto: saidOf, goal: saidOf, badge: saidOf },
 };

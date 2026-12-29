@@ -218,6 +218,7 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
       return { ...back(read), heard: words };
     },
     notice: (request, signal) => post('/v1/notice', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
+    recap: (request, signal) => post('/v1/recap', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
     story: (request, signal) => post('/v1/story', jsonOut(request), AGENT_MS, (r) => r.json(), signal),
     agent: (request, signal, onLead) => {
       if (!onLead) return post('/v1/agent', jsonOut(request), AGENT_MS, (r) => r.json() as Promise<AgentReply>, signal);

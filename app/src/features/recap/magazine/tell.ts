@@ -2,6 +2,7 @@ import type { BadgePage, GoalPage, LeakPage, Page, Recap, VetoPage } from '../..
 import { monthName, rupees, weekdayName } from '../../../core/format.ts';
 import type { Lang } from '../../../core/types.ts';
 import { itemWords } from '../../../i18n/items.ts';
+import { display } from '../../../i18n/recap/features.ts';
 import { magazineCopy } from '../../../i18n/recap/magazine.ts';
 import { skipAmount, withTail } from '../../../i18n/skips.ts';
 import { beachIn } from './match.ts';
@@ -48,8 +49,18 @@ function badgeOf(p: BadgePage, r: Recap, lang: Lang): Told {
 }
 
 export function tell(p: Page, r: Recap, lang: Lang): Told {
+  const own = original(p, r, lang);
+  if (p.is === 'feature' || !('edit' in p) || !p.edit) return own;
+  return { ...own, name: p.edit.title ?? own.name, lines: p.edit.line ? [p.edit.line, ...own.lines.slice(1)] : own.lines };
+}
+
+function original(p: Page, r: Recap, lang: Lang): Told {
   const say = magazineCopy[lang];
   switch (p.is) {
+    case 'feature': {
+      const d = display(p, r.at, lang);
+      return { head: [...twoLines(d.title), d.hero], lines: [d.line] };
+    }
     case 'headline': {
       const months = { now: monthName(r.at, lang), before: monthName(new Date(r.at.getFullYear(), r.at.getMonth() - 1, 1), lang), ...(r.soFar && { till: p.till }) };
       return { picture: 'bag', head: [months.now], print: [rupees(p.total), say.payments(p.count)], lines: [say.versus(p.before, months)] };

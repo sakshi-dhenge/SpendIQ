@@ -13,6 +13,7 @@ import type { Choice } from '../Renewal.tsx';
 
 /** What each kind of page can do. A page with nothing here only tells. */
 type Doing = {
+  feature: object;
   headline: object;
   danger: object;
   loyal: object;

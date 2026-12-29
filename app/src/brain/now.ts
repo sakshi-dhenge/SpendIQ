@@ -452,12 +452,5 @@ export function ideasFor(l: Ledger, now: Date): string[] {
   ].slice(0, 3);
 }
 
-/** What she can answer once the AI is on: what is on their mind at this point of the month, where to save, and that she can also do things. */
-export function asksFor(l: Ledger, now: Date): string[] {
-  const t = coachCopy[l.profile.lang].ideas;
-  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
-  return [now.getDate() > 20 ? t.carry(monthName(next, l.profile.lang)) : t.left, t.save, t.paid];
-}
-
 /** One line that sets the scene. It changes with the hour and with how the month is going. */
 export const greeting = (now: Date, monthTone: 'ok' | 'low' | 'over', lang: Lang): string => coachCopy[lang].greeting[monthTone === 'over' ? 'over' : dayPart(now)];

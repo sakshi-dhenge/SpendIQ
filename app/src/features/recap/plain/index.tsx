@@ -36,6 +36,6 @@ export const plain: Look = {
   drawn: false,
   // The app's own colours change, so they are read while drawing.
   get colours() { return { page: c.page, ink: c.ink, track: c.track, dark: parseInt(c.page.slice(1), 16) < 0x808080 }; },
-  pages: { headline: Tells, danger: Tells, loyal: Tells, leak: Tells, veto: Tells, goal: Goal, badge: Badge },
-  say: { headline: aloud, danger: aloud, loyal: aloud, leak: aloud, veto: aloud, goal: aloud, badge: aloud },
+  pages: { feature: Tells, headline: Tells, danger: Tells, loyal: Tells, leak: Tells, veto: Tells, goal: Goal, badge: Badge },
+  say: { feature: aloud, headline: aloud, danger: aloud, loyal: aloud, leak: aloud, veto: aloud, goal: aloud, badge: aloud },
 };

@@ -1,3 +1,4 @@
+import { leadOf, worthTelling } from '../brain/found/day.ts';
 import { cantWait, insightsOf } from '../brain/insights/index.ts';
 import { habitsOn, leavingTomorrow, nowCards, type Ledger, type NowCard } from '../brain/now.ts';
 import { recapOf } from '../brain/recap/index.ts';
@@ -139,15 +140,12 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   const charge = debit && `debit-${debit.merchant}-${dayKey(debit.on)}`;
   if (debit && charge) out.push({ rank: 1, ...nudge(charge, four, talkOf(charge), t.debit(debit.merchant, debit.amount)) });
 
-  // An unseen change can wait until evening. A familiar time of day alone can wait for Home.
+  // What leads Home today, when it was chosen as worth a word and nobody has seen it yet. It can wait until evening.
   const evening = at(day, 18);
-  if (l.found?.day === dayKey(day) && !l.found.seen && l.found.claim.shape !== 'cluster') {
-    const x = insightsOf(l, evening).find(x => x.kind === 'found');
-    if (x) {
-      const { title, note } = insightWords(x, lang);
-      const about = `costs-${x.id}-notice`;
-      out.push({ rank: 2, ...nudge(about, evening, talkOf(about), { title, body: note }) });
-    }
+  const lead = l.found?.tell && !l.found.seen ? leadOf(l, evening) : undefined;
+  if (lead && worthTelling(lead)) {
+    const about = `costs-${lead.id}-notice`;
+    out.push({ rank: 2, ...nudge(about, evening, talkOf(about), { title: lead.title, body: lead.note }) });
   }
 
   // A budget comes up only just ahead of a habit of theirs.
@@ -165,7 +163,7 @@ function ourIdeas(l: Ledger, day: Date): (Nudge & { rank: number })[] {
   }
   return out;
 }
-const isOurs = (about: string) => /^(story-|month-|debit-|budget-|costs-found:)/.test(about);
+const isOurs = (about: string) => /^(story-|month-|debit-|budget-|costs-.*-notice$)/.test(about);
 
 /** The coming notifications. `sent` is what the phone has already said. Most weeks have hardly any, and none is fine. */
 export function planNudges(l: Ledger, now: Date, sent: NudgeLog[] = []): Nudge[] {

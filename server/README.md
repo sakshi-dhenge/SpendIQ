@@ -50,7 +50,7 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 |---|---|---|---|
 | `POST /v1/hear` | form with `audio` and `lang` | `{heard}` | `saaras:v4` |
 | `POST /v1/agent` | JSON `Request` with the brief, question and completed steps | `{calls}` or `{answer}` | One V2 chat round, plus at most one repair |
-| `POST /v1/notice` | JSON `{through, tables, said, useful, ignored, resting}`: counts, totals and averages for three months by known shop, kind and time of day, and which rules helped before | `{claims}`: up to three patterns for the phone to check | One `sarvam-105b` call with a strict JSON schema |
+| `POST /v1/notice` | JSON `{lang, facts, hello, asks, banners, liked}`: the day's true sentences under marks such as `f1`, without anybody's name. An app from before 29 December 2026 sends `{through, tables, …}` instead and gets `{claims}` | `{home, tell, hello, asks, banners}`: the marks it chose, with words for two of them, or `{}` | One `sarvam-105b` call with a strict JSON schema |
 | `POST /v1/story` | JSON `{lang, lines}`: three to five plain sentences of one month, people as tags | `{lines}`, one warmer sentence for each, or none | One `sarvam-105b` call with a strict JSON schema. `/v1/speak` then says them |
 | `POST /v1/search` | JSON `{query, lang}` | `{found}` with up to four pages | Google India via SerpApi, or empty when unavailable |
 | `POST /v1/purchase` | form with `text`, `lang`, `categories` | `{item, amount, categoryId, heard, confident}` | `sarvam-105b` with a JSON schema, `sarvam-prism` when the category is unclear |

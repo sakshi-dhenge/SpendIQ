@@ -55,8 +55,10 @@ The short version is in the [README](../README.md#what-leaves-the-phone-and-what
 - **A search of the web:** only the words of the search and its language go, at most 120 characters. The phone refuses a
   search that names a person, a shop you paid that you didn't bring up, or an amount of yours that you didn't say. The
   search itself is run by Google, through SerpApi, and not by Sarvam.
-- **Chanakya noticed:** at most once a day, counts, totals and averages for three months, by kind, by known shop, and by time of
-  day. No single payment, no person and no shop we don't recognise.
+- **What today is made of:** at most once a day, up to about 40 finished sentences and questions about your month, such as "10 orders this
+  month, about ₹270 each". They hold shops, amounts, your goal and the name of a card, and sometimes one large payment. A sentence that
+  names a person, a clinic or a payee we don't recognise isn't sent at all, and neither is your balance, your pay or how often you
+  opened an app. Which kinds of sentence you opened before goes along. "What AI sees" lists today's.
 - **Your month in 30 seconds:** three to five finished sentences about the month, with shops and amounts and with tags in
   place of people. Only when the story is opened, and nothing in the app leads to it now.
 - **A price search** can carry your usual pack or shoe size, and nothing else about you.

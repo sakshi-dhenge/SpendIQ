@@ -10,6 +10,8 @@ import { categoryWords } from '../i18n/words.ts';
 import { coach } from '../services/coach.ts';
 import { useAbout } from '../state/about.ts';
 import { useAI } from '../state/ai.ts';
+import { world } from '../state/did.ts';
+import { todaysOffer } from '../state/found.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Icon } from '../ui/Icon.tsx';
 import { Card, feedback, Hair, OnPage, Panel, Section, T } from '../ui/kit.tsx';
@@ -33,6 +35,7 @@ export default function Sees() {
     // When something in it can't be sent, the question isn't sent either.
     try { return { first: requestFor({ heard: mask(say.question, s.spends, names), lang, brief: briefFor(s, current(book, now), now, names), steps: [] }), hidden: [...names.real] }; } catch { return undefined; }
   }, [s, book, now.getTime(), lang]);
+  const daily = useMemo(() => { const d = todaysOffer(world(), now); return d ? [...d.facts, ...d.hello, ...d.asks, ...d.banners.flat()].map((x) => x.line) : []; }, [s, now.getTime(), lang]);
   const ai = coach.standIn?.() ? say.test : say.sarvam;
   const { budgets = [], places = [], months = [], goal, knows = [] } = sent?.first.brief ?? {};
   const list = (id: string, title: string, note: string, lines: string[], first?: boolean) => (lines.length ? (
@@ -58,6 +61,7 @@ export default function Sees() {
           {list('months', say.months, say.monthsNote(months.length), months.map((m) => say.month(monthName(new Date(`${m.month}-01T00:00:00`), lang), m.spent)))}
           {goal ? <Row title={say.goal} note={say.goalNote(goal.name ?? '', goal.saved, goal.target)} /> : null}
           {list('knows', say.knows, say.knowsNote(knows.length), knows)}
+          {list('day', say.day.title, say.day.note(daily.length), daily)}
           <Row title={say.found.title} note={say.found.note} />
           <Row title={say.bank.title} note={say.bank.note} />
           <Row title={say.read.title} note={say.read.note} open={open === 'all'} onPress={() => setOpen(open === 'all' ? undefined : 'all')}>

@@ -3,26 +3,20 @@ import { dayKey } from '../../core/money.ts';
 import type { Insight } from '../insights/types.ts';
 import type { Ledger } from '../now.ts';
 import { during, groupsOf, stats, type Group } from './tables.ts';
-import { SHAPES, WHEN, type Claim, type Feedback, type Notice, type Subject } from './types.ts';
+import { CHOSEN, SHAPES, WHEN, type Claim, type Subject } from './types.ts';
 
 const family: Record<Subject, string> = {
   food_app: 'food', eating_out: 'food', quick: 'groceries', grocery: 'groceries',
   cab: 'travel', travel: 'travel', fuel: 'travel', online: 'shopping', store: 'shopping', fun: 'fun',
 };
 
+/** What is kept on the phone may be from an older version. */
 function valid(x: unknown): x is Claim {
   if (!x || typeof x !== 'object' || Object.keys(x).length !== 4) return false;
   const { shape, subject, other, when } = x as Claim;
   return SHAPES.includes(shape) && typeof subject === 'string' && !!subject && typeof other === 'string' &&
     (shape === 'shift' ? !!other && other !== subject : other === '') &&
     (shape === 'cluster' ? when !== 'all' && WHEN.includes(when) : when === 'all');
-}
-
-/** Model output is untrusted, even when a server has checked it. A reply may only select rows actually sent. */
-export function readClaims(reply: unknown, data: Notice): Claim[] {
-  if (!reply || typeof reply !== 'object' || !('claims' in reply) || !Array.isArray(reply.claims) || reply.claims.length > 3) return [];
-  const offered = (subject: string, when: Claim['when']) => data.tables.some(r => r[0] === subject && r[2] === when);
-  return reply.claims.filter(valid).filter(c => !data.resting.includes(c.shape) && offered(c.subject, c.when) && (!c.other || offered(c.other, 'all')));
 }
 
 const amount = (rows: Entry[]) => rows.reduce((n, e) => n + e.s.amount, 0);
@@ -115,17 +109,42 @@ function prove(c: Claim, groups: Map<string, Group>, day: string, through: numbe
   return { claim: c, insight, weight };
 }
 
-/** Rank only proven findings. Prefer a change over a routine, then what the person has opened before. */
-export function verified(l: Ledger, now: Date, rules: Insight[], claims: Claim[], feedback?: Feedback, muted: string[] = []) {
+/** Two places that changed together say more than one, and a time of day says the least. */
+const RANK: Partial<Record<Claim['shape'], number>> = { shift: 0, cluster: 2 };
+const rankOf = (c: Claim) => RANK[c.shape] ?? 1;
+/** The claims that hold, the ones that say most first, and then the one that moved more. */
+export function verified(l: Ledger, now: Date, rules: Insight[], claims: Claim[], muted: string[] = []) {
   const day = dayKey(now);
   if (!claims.length || l.quiet?.includes('found') || l.quiet?.includes(`found:${day}`)) return [];
   const data = groupsOf(l, now, rules, muted);
+  return data ? proved(l, claims, data.groups, day, data.through) : [];
+}
+const proved = (l: Ledger, claims: Claim[], groups: Map<string, Group>, day: string, through: number) =>
+  claims.flatMap((c) => {
+    const result = prove(c, groups, day, through);
+    return !result || l.quiet?.includes(result.insight.about!) ? [] : [result];
+  }).sort((a, b) => rankOf(a.claim) - rankOf(b.claim) || b.weight - a.weight);
+
+/** "Mostly on weekdays" is where five of seven days are. */
+const SLICES = WHEN.filter((w) => w !== 'weekdays');
+const PATTERNS = 3;
+
+/** Every pattern the payments prove today, one for each kind of spending. There are few enough claims to try all of them. */
+export function patternsOf(l: Ledger, now: Date, rules: Insight[], muted: string[] = []) {
+  const data = l.quiet?.includes('found') ? undefined : groupsOf(l, now, rules, muted);
   if (!data) return [];
-  const found = claims.flatMap(c => {
-    const result = prove(c, data.groups, day, data.through);
-    if (!result || l.quiet?.includes(result.insight.about!) || feedback?.resting.includes(c.shape)) return [];
-    const score = (c.shape === 'cluster' ? 0 : 2) + Number(!!feedback?.useful.includes(c.shape)) - Number(!!feedback?.ignored.includes(c.shape));
-    return [{ ...result, score }];
-  });
-  return found.sort((a, b) => b.score - a.score || b.weight - a.weight);
+  const all = [...data.groups.values()];
+  const claims = all.flatMap(({ subject, kind }): Claim[] => [
+    ...(['win', 'more_for_less', 'creep'] as const).map((shape): Claim => ({ shape, subject, other: '', when: 'all' })),
+    ...(CHOSEN.includes(kind) ? SLICES.map((when): Claim => ({ shape: 'cluster', subject, other: '', when })) : []),
+    ...all.filter((x) => x.subject !== subject && family[x.kind] === family[kind]).map((x): Claim => ({ shape: 'shift', subject, other: x.subject, when: 'all' })),
+  ]);
+  const kinds = new Set<Subject | undefined>();
+  const kindOf = (subject: string) => data.groups.get(subject)?.kind;
+  return proved(l, claims, data.groups, dayKey(now), data.through).filter(({ claim: c }) => {
+    const its = [kindOf(c.subject), ...(c.other ? [kindOf(c.other)] : [])];
+    if (its.some((k) => kinds.has(k))) return false;
+    its.forEach((k) => kinds.add(k));
+    return true;
+  }).slice(0, PATTERNS);
 }

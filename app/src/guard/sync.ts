@@ -5,6 +5,7 @@ import { dayKey, dayTotals } from '../core/money.ts';
 import { nudgeFor } from '../moment/nudge.ts';
 import { pillFor } from '../moment/pillData.ts';
 import { useDid, world } from '../state/did.ts';
+import { todayFound, useFound } from '../state/found.ts';
 import { now, useStore } from '../state/store.ts';
 import { useVisits } from '../state/visits.ts';
 import { readApps } from './apps.ts';
@@ -28,7 +29,7 @@ function sync(resumed = false) {
   const t = now();
   const phone = new Date();
   const from = new Date(phone.getFullYear(), phone.getMonth(), phone.getDate()).getTime();
-  const inputs = [from, dayKey(t), ready, demo, demoClock, categories, spends, profile, skips, goal, told, pause, quiet, watched.map((a) => a.pkg).join()];
+  const inputs = [from, dayKey(t), ready, demo, demoClock, categories, spends, profile, skips, goal, told, pause, quiet, watched.map((a) => a.pkg).join(), todayFound()?.banner];
   const previous = cached;
   if (previous && inputs.every((v, i) => v === previous.inputs[i])) {
     if (ready && resumed) checkPermissions(previous.write);
@@ -106,6 +107,7 @@ export function startGuardSync() {
   syncSoon();
   useStore.subscribe(() => syncSoon());
   useDid.subscribe(() => syncSoon());
+  useFound.subscribe(() => syncSoon());
   useVisits.subscribe((a, b) => { if (a.apps !== b.apps) syncSoon(); });
   reading = readApps();
   AppState.addEventListener('change', (s) => {

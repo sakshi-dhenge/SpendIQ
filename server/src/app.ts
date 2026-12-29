@@ -9,11 +9,13 @@ import { ApiError } from './errors.ts';
 import { type Allow, type Charge, dailyLimit, overLimit } from './limit.ts';
 import { LiveProvider } from './live.ts';
 import { mockProvider } from './mock.ts';
+import { isDay, readDay } from './day.ts';
 import { readNotice } from './notice.ts';
 import { checkDocument } from './pdf.ts';
 import { NAME } from './prompts.ts';
 import type { Clip, Lang, Provider } from './provider.ts';
 import { searcher } from './search.ts';
+import { readRecap } from './recap.ts';
 import { readStory } from './story.ts';
 import { readAgent, readSearch } from './wire.ts';
 import { HEAR_COST, Sarvam } from './sarvam.ts';
@@ -196,8 +198,17 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
 
   app.post('/v1/notice', async (c) => {
     c.header('Cache-Control', 'no-store');
-    const request = readNotice(await c.req.json().catch(() => undefined));
+    const body: unknown = await c.req.json().catch(() => undefined);
+    if (isDay(body)) return c.json(await provider.day?.(readDay(body)) ?? {});
+    // A version of the app from before 29 December 2026 asks for patterns only.
+    const request = readNotice(body);
     return c.json({ claims: await provider.notice?.(request) ?? [] });
+  });
+
+  app.post('/v1/recap', async (c) => {
+    c.header('Cache-Control', 'no-store');
+    const request = readRecap(await c.req.json().catch(() => undefined));
+    return c.json({ pages: await provider.recap?.(request) ?? [] });
   });
 
   app.post('/v1/story', async (c) => {

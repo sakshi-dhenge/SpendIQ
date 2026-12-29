@@ -110,7 +110,8 @@ function hung(scene: SceneName, { star, badge }: With, k: number, top: number): 
 type Props = Pick<PageProps, 'recap' | 'width' | 'height' | 'top' | 'bottom' | 'here' | 'still'> & { page: PageProps['page']; scene: SceneName; shows?: With; /** Where the words end. */ end: number; children: ReactNode };
 /** A picture over the whole screen, darker where the bars and the words are. */
 export function Scene({ page, recap, scene, shows = {}, end, width, height, top, bottom, here, still, children }: Props) {
-  const near = useNear(recap.pages.findIndex((p) => p.is === page.is), here);
+  const index = recap.pages.indexOf(page);
+  const near = useNear(index, here);
   const colour = GROUND[scene].page;
   const { k, top: at, sky, drop } = placed(scene, width, height);
   // The foot of the picture stays at the foot of the screen, unless the words need more sky.
@@ -121,9 +122,9 @@ export function Scene({ page, recap, scene, shows = {}, end, width, height, top,
     <View style={{ width, height, overflow: 'hidden', backgroundColor: colour }}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden style={{ position: 'absolute', left: 0, top: 0, width, height }}>
         {near ? <Art layers={layersOf(scene, shows)} {...art} /> : null}
-        <Shade id={`${page.is}-top`} colour={colour} width={width} height={dark} deep={Math.max(0.5, end / dark)} end="top" />
+        <Shade id={`${index}-top`} colour={colour} width={width} height={dark} deep={Math.max(0.5, end / dark)} end="top" />
         {near ? <Art layers={hung(scene, shows, k, from)} {...art} /> : null}
-        <Shade id={`${page.is}-end`} colour={colour} width={width} height={bottom + 48} end="bottom" />
+        <Shade id={`${index}-end`} colour={colour} width={width} height={bottom + 48} end="bottom" />
       </View>
       {children}
     </View>

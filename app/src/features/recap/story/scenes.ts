@@ -16,6 +16,13 @@ function aroundShop(r: Recap): SceneName {
 /** The scene for a page. It never shows something untrue about this person, and never the one before it again. */
 export function sceneOf(p: Page, r: Recap): SceneName {
   switch (p.is) {
+    case 'feature': {
+      const i = r.pages.indexOf(p);
+      const prev = r.pages[i - 1], next = r.pages[i + 1];
+      const avoid = [prev && sceneOf(prev, r), next && next.is !== 'feature' && sceneOf(next, r)];
+      const first = p.fact.id === 'clock' ? 'dusk' : p.fact.id === 'gap' ? 'door' : 'street';
+      return ([first, 'dusk', 'street', 'city'] as SceneName[]).find(s => !avoid.includes(s))!;
+    }
     case 'headline': return 'city';
     case 'danger': return p.from < 17 ? 'street' : 'dusk';
     case 'loyal': return p.food ? 'door' : aroundShop(r);

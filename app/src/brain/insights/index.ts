@@ -66,7 +66,7 @@ export function insightsOf(l: Ledger, now: Date): Insight[] {
   const heard = all.filter((x) => ![x.about, x.id, x.kind].some((k) => k && l.quiet?.includes(k)));
   const result = heard.filter((x, i) => !heard.slice(0, i).some((y) => sameThing(x, y)));
 
-  if (l.found && l.found.day === dayKey(now)) {
+  if (l.found?.claim && l.found.day === dayKey(now)) {
     const [today] = verified(l, now, result, [l.found.claim]);
     if (today) result.push(today.insight);
   }

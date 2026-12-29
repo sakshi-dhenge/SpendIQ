@@ -139,11 +139,11 @@ useStore.subscribe((a, b) => {
 
 useDid.subscribe((a, b) => {
   const choice = todayFound();
-  if (!useDid.persist.hasHydrated() || !choice || choice.opened) return;
-  const id = `found:${choice.day}`;
+  if (!useDid.persist.hasHydrated() || !choice?.id || choice.opened) return;
+  const { id } = choice;
   const key = `talk:${id}`;
   const action = a.log.at(-1);
-  const acted = choice.seen && action && !action.undone && action.about === choice.about && action.id !== b.log.at(-1)?.id;
+  const acted = choice.seen && action && !action.undone && !!choice.about && action.about === choice.about && action.id !== b.log.at(-1)?.id;
   if (acted || (a.said[key] && !b.said[key])) reactToFound(id, 'useful');
 });
 

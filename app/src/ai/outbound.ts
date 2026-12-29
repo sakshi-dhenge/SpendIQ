@@ -1,7 +1,8 @@
-import { groupsOf, tablesOf } from '../brain/found/tables.ts';
-import { RULES, SHAPES, type Feedback, type Notice } from '../brain/found/types.ts';
-import type { Insight } from '../brain/insights/types.ts';
-import type { Ledger as HomeLedger } from '../brain/now.ts';
+import { textOf } from '../brain/found/holds.ts';
+import { MOST_OFFERED, type DayAsk, type DayFact, type Line } from '../brain/found/types.ts';
+import { offerFor } from '../brain/recap/editor.ts';
+import type { RecapAsk, Style } from '../brain/recap/wire.ts';
+import type { Recap } from '../brain/recap/types.ts';
 import type { Request, SearchRequest } from './agent/types.ts';
 import type { Fact } from '../core/about.ts';
 import type { Ledger } from '../core/ask.ts';
@@ -156,18 +157,33 @@ export function voiceOut(text: string, lang: Lang, spends: Spend[]): Out<{ text:
   return sealed({ text: words, lang });
 }
 
-/** A daily search has no free text, payment ids, personal budget labels or individual rows. */
-export function noticeFor(l: HomeLedger, now: Date, rules: Insight[], feedback: Feedback, muted: string[]): Out<Notice> | undefined {
-  const data = groupsOf(l, now, rules, muted);
-  if (!data) return;
-  const tables = tablesOf(data.groups);
-  if (!tables.length) return;
-  const said = RULES.filter(kind => rules.some(x => x.kind === kind));
-  const known = (items: Feedback['useful']) => SHAPES.filter(shape => items.includes(shape));
-  return sealed({ through: data.through, tables, said, useful: known(feedback.useful), ignored: known(feedback.ignored), resting: known(feedback.resting) });
+/**
+ * What a day can be made of, as the phone's own finished sentences. One that says who somebody is stays here, and so does a name
+ * only an email told. Each goes under a short mark, and `real` says which is which.
+ */
+export function dayOut(day: { facts: DayFact[]; hello: Line[]; asks: Line[]; banners: { budget: string; lines: Line[] }[]; liked: string[] }, lang: Lang, spends: Spend[]): { request: Out<DayAsk>; real: Map<string, string> } | undefined {
+  const real = new Map<string, string>();
+  const offered = (mark: string, lines: Line[], most: number): Line[] => lines
+    .filter(({ line }) => !PRIVATE.test(line) && maskWords(line, spends, newNames(), false) === digits(line.normalize('NFC')))
+    .slice(0, most).map(({ id, line }, i) => { real.set(`${mark}${i + 1}`, id); return { id: `${mark}${i + 1}`, line }; });
+  const kinds = new Map(day.facts.map((f) => [f.id, f.kind]));
+  const facts = offered('f', day.facts.map((f) => ({ id: f.id, line: textOf(f, lang) })), MOST_OFFERED.facts).map((x) => ({ ...x, kind: kinds.get(real.get(x.id)!)! }));
+  const hello = offered('h', day.hello, MOST_OFFERED.hello);
+  const asks = offered('q', day.asks, MOST_OFFERED.asks);
+  // With fewer than two there is nothing to choose.
+  const banners = day.banners.slice(0, MOST_OFFERED.banners).map(({ budget, lines }, i) => offered(`b${i + 1}_`, lines.map((x) => ({ id: `${budget}:${x.id}`, line: x.line })), MOST_OFFERED.lines)).filter((x) => x.length > 1);
+  if (!facts.length && !hello.length) return undefined;
+  return { request: sealed({ lang, facts, hello, asks, banners, liked: day.liked.slice(0, MOST_OFFERED.liked) }), real };
 }
 
 /** The sentences of a month's story, with everybody in them as a tag. Nothing leaves when one of them still says who somebody is. */
 export function storyOut(lines: string[], lang: Lang, spends: Spend[], names: Names): Out<StoryAsk> | undefined {
   try { return sealed({ lang, lines: lines.map((x) => resultOut(x, spends, names)) }); } catch { return undefined; }
+}
+
+/** No payment fields, free text, shop names or chart series go to the recap editor. */
+export function recapOut(recap: Recap, lang: Lang, look: Style): Out<RecapAsk> | undefined {
+  const facts = offerFor(recap, lang);
+  if (facts.length < 5) return;
+  try { return sealed({ lang, look, facts }); } catch { return undefined; }
 }

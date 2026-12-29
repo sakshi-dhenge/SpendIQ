@@ -2,7 +2,7 @@ import { bookOf } from '../core/book.ts';
 import { cardWay, platformFees } from '../core/cards.ts';
 import { asOf } from '../core/days.ts';
 import { rupees } from '../core/format.ts';
-import { placeFor, type Kind } from '../core/merchants.ts';
+import type { Kind } from '../core/merchants.ts';
 import { dayKey, daysCloser, hasGoal } from '../core/money.ts';
 import { comesFirst, moneyNow } from '../core/moneyNow.ts';
 import { mayStop, monthlyTotal, standing, upcoming, type Upcoming } from '../core/repeats.ts';
