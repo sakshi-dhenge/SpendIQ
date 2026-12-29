@@ -2,7 +2,6 @@ import type { tourCopy as Copy } from '../tour.ts';
 
 export const tourCopy: (typeof Copy)['en-IN'] = (month) => ({
   sarvam: (n) => `Sarvam નું AI ${n}\u00a0ભાષાઓમાં સાંભળે છે, જવાબ આપે છે અને બોલે છે.`,
-  next: (name) => `આગળ: ${name}`,
   tour: 'આ શું કરે છે',
   language: 'ભાષા',
   android: 'Android એપ',

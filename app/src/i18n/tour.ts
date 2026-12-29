@@ -3,12 +3,12 @@ import { inEvery } from './every.ts';
 /** The live demo on a laptop: what the app does, one feature at a time, beside a phone that does it. */
 export type StopId = 'home' | 'before' | 'ask' | 'calendar' | 'goals' | 'month' | 'sees';
 type Stop = { name: string; text: string; /** The action for this stop. */ go: string };
-type Tour = { tour: string; sarvam: (languages: number) => string; next: (name: string) => string; language: string; android: string; code: string; stops: Record<StopId, Stop> };
+type Tour = { tour: string; sarvam: (languages: number) => string; language: string; android: string; code: string; stops: Record<StopId, Stop> };
 
 /** `month` is the name of the month the demo is in. */
 export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
   'en-IN': (month) => ({
-    sarvam: (n) => `Sarvam’s AI hears, answers and speaks in ${n}\u00a0languages.`, next: (name) => `Next: ${name}`,
+    sarvam: (n) => `Sarvam’s AI hears, answers and speaks in ${n}\u00a0languages.`,
     tour: 'What it does', language: 'Language', android: 'Android app', code: 'Code on GitHub',
     stops: {
       home: { name: 'Your month, sorted', go: 'See your money', text: 'On your own phone, SpendIQ reads the bank’s texts and emails after a yes, and sorts every payment. There is nothing to type.' },
@@ -21,7 +21,7 @@ export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
     },
   }),
   'hi-IN': (month) => ({
-    sarvam: (n) => `आपकी हाँ पर Sarvam का AI ${n} भाषाओं में सुनता है, जवाब देता है और बोलता है।`, next: (name) => `आगे: ${name}`,
+    sarvam: (n) => `आपकी हाँ पर Sarvam का AI ${n} भाषाओं में सुनता है, जवाब देता है और बोलता है।`,
     tour: 'यह क्या-क्या करता है', language: 'भाषा', android: 'Android ऐप', code: 'GitHub पर कोड',
     stops: {
       home: { name: 'पूरा महीना, एक जगह', go: 'अपना हिसाब देखें', text: 'आपके अपने फ़ोन पर SpendIQ, आपकी हाँ के बाद, बैंक के मैसेज और ईमेल पढ़कर हर पेमेंट को उसकी जगह रखता है। कुछ लिखना नहीं पड़ता।' },
@@ -34,7 +34,7 @@ export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
     },
   }),
   'mr-IN': (month) => ({
-    sarvam: (n) => `तुम्ही हो म्हटल्यावर Sarvam चं AI ${n} भाषांत ऐकतं, उत्तर देतं आणि बोलतं.`, next: (name) => `पुढे: ${name}`,
+    sarvam: (n) => `तुम्ही हो म्हटल्यावर Sarvam चं AI ${n} भाषांत ऐकतं, उत्तर देतं आणि बोलतं.`,
     tour: 'हे काय काय करतं', language: 'भाषा', android: 'Android ॲप', code: 'GitHub वर कोड',
     stops: {
       home: { name: 'पूर्ण महिना, एकाच ठिकाणी', go: 'तुमचे पैसे बघा', text: 'तुमच्या स्वतःच्या फोनवर SpendIQ, तुम्ही हो म्हटल्यावर, बँकेचे मेसेज आणि ईमेल वाचून प्रत्येक पेमेंट त्याच्या जागी ठेवतं. काही लिहावं लागत नाही.' },

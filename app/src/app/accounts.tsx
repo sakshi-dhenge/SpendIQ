@@ -6,7 +6,6 @@ import { keptOf, leaving, LIMIT_GOOD, limitUsed, minimumAdds, paidFrom, type Acc
 import { bankOf, isCard } from '../core/banks.ts';
 import { longDate, rupees } from '../core/format.ts';
 import { dayKey } from '../core/money.ts';
-import { nthPayday, paydays } from '../core/pay.ts';
 import { running } from '../core/repeats.ts';
 import type { Spend } from '../core/types.ts';
 import { FreeRow, whenTold } from '../features/Accounts.tsx';
@@ -18,7 +17,6 @@ import { accountCopy } from '../i18n/accounts.ts';
 import { payeeName } from '../i18n/payee.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useRepeatChoices } from '../state/repeats.ts';
-import { world } from '../state/did.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { DayTile } from '../ui/DayTile.tsx';
 import { Amount, Badge, Cap, Card, Chip, COLUMN, Panel, T, useReducedMotion } from '../ui/kit.tsx';
@@ -88,10 +86,6 @@ function BankPart({ name, a, onBill }: { name?: string; a: AccountsNow; onBill: 
   const bank = a.banks.find((b) => b.account === name);
   const write = () => router.push({ pathname: '/money', params: { of: 'bank', account: name ?? '' } });
   const soon = name === undefined ? [] : leaving(name, a, running(s.spends, t, choices), s.told, t).filter((x, i) => i < AHEAD || x.bill);
-  // What leaves after their pay is paid from it, so the day it comes stands between the two.
-  const { payday } = world();
-  const pay = bank && (payday || paydays(s.told, t).length) ? nthPayday(1, { told: s.told, payday }, t) : undefined;
-  const payAt = pay ? soon.findIndex((x) => +x.on >= +pay) : -1;
   const paid = name === undefined ? [] : paidFrom(name, a, s.spends, t);
   const when = (x: Leaving) => (x.inDays < 0 ? say.late : say.soon[x.inDays] ?? say.inDays(x.inDays));
   return (
@@ -99,7 +93,7 @@ function BankPart({ name, a, onBill }: { name?: string; a: AccountsNow; onBill: 
       {bank ? (
         <Panel>
           <Cap>{say.next}</Cap>
-          {soon.flatMap((x, i) => [i === payAt ? <Row key="pay" first={!i} icon={<DayTile on={pay!} />} title={say.pay} /> : null, <Row key={x.key} first={!i && payAt !== 0} icon={<DayTile on={x.on} soon={x.inDays <= 1} />} title={x.bill ? say.bill(bankOf(x.name)) : payeeName(x.name, lang)} note={when(x)} right={<Amount value={x.amount} w="s" />} onPress={() => (x.bill ? onBill(x.name) : router.push('/repeats'))} />])}
+          {soon.map((x, i) => <Row key={x.key} first={!i} icon={<DayTile on={x.on} soon={x.inDays <= 1} />} title={x.bill ? say.bill(bankOf(x.name)) : payeeName(x.name, lang)} note={when(x)} right={<Amount value={x.amount} w="s" />} onPress={() => (x.bill ? onBill(x.name) : router.push('/repeats'))} />)}
           {soon.length ? null : <T color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{say.quiet}</T>}
         </Panel>
       ) : null}
@@ -147,7 +141,6 @@ function CardPart({ k, a }: { k: CardNow; a: AccountsNow }) {
       ) : (
         <Panel><Row first icon={<Badge icon={k.billed ? 'check' : 'bills'} saved={k.billed} />} title={k.billed ? say.paid : say.noBill} note={k.billed ? say.paidNote : undefined} /></Panel>
       )}
-      <CardBack account={k.account} />
       {k.bought.length ? <Paid title={k.billed ? say.onNext : say.month} sum={k.bought.reduce((n, s) => n + keptOf(s), 0)} rows={k.bought} whole /> : null}
       {k.limit !== undefined ? (
         <Card style={{ gap: 8 }}>
@@ -156,6 +149,7 @@ function CardPart({ k, a }: { k: CardNow; a: AccountsNow }) {
           <T size="small" color={high ? c.low : c.sub}>{(high ? say.high : say.good)(share)}</T>
         </Card>
       ) : null}
+      <CardBack account={k.account} />
     </>
   );
 }

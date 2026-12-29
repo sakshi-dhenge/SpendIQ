@@ -149,7 +149,7 @@ const LINKS = { android: 'https://sakshi-dhenge.github.io/SpendIQ/', code: 'http
 
 /**
  * The features, one open at a time, and the phone beside them is on its page. It works both ways: opening one moves the phone, and
- * moving around in the phone opens the one that explains where they are. The quiet link at the foot leads on.
+ * moving around in the phone opens the one that explains where they are.
  */
 function Tour() {
   const { lang } = useCopy();
@@ -178,18 +178,12 @@ function Tour() {
   };
   return (
     <Section label={say.tour}>
-      {TOUR.map((x, i) => {
-        const next = TOUR[(i + 1) % TOUR.length];
-        return (
-          <Row key={x.id} first={!i} title={<T w={on === x.id ? 's' : 'm'}>{say.stops[x.id].name}</T>} open={on === x.id} onPress={() => go(x)}>
-            <T color={c.sub}>{say.stops[x.id].text}</T>
-            <Button label={x.id === 'ask' ? question : say.stops[x.id].go} onPress={() => act(x.id)} style={{ alignSelf: 'flex-start', paddingHorizontal: 24 }} />
-            <Tap onPress={() => go(next)} style={{ alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <T size="small" color={c.sub} w="m">{say.next(say.stops[next.id].name)}</T><Icon name="next" size={14} color={c.sub} />
-            </Tap>
-          </Row>
-        );
-      })}
+      {TOUR.map((x, i) => (
+        <Row key={x.id} first={!i} title={<T w={on === x.id ? 's' : 'm'}>{say.stops[x.id].name}</T>} open={on === x.id} onPress={() => go(x)}>
+          <T color={c.sub}>{say.stops[x.id].text}</T>
+          <Button label={x.id === 'ask' ? question : say.stops[x.id].go} onPress={() => act(x.id)} style={{ alignSelf: 'flex-start', paddingHorizontal: 24 }} />
+        </Row>
+      ))}
     </Section>
   );
 }
@@ -223,7 +217,7 @@ function Around() {
         </View>
       ) : null}
       <Section>
-        <Row first title={tour.language} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} open={choosing} onPress={() => setChoosing(!choosing)}>
+        <Row first title={tour.language} note={tour.sarvam(LANGS.length)} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} open={choosing} onPress={() => setChoosing(!choosing)}>
           <Languages onDone={() => setChoosing(false)} />
         </Row>
         <StartAgain />
@@ -283,7 +277,7 @@ export function Stage({ children }: { children: ReactNode }) {
             <OnPage style={{ gap: 8 }}>
               <T size="big" w="s">SpendIQ</T>
               <T size="title" w="s" accessibilityRole="header" style={height < 760 || width < 1400 ? undefined : { fontSize: 38, lineHeight: 46, letterSpacing: -0.9 }}>{say.tagline}</T>
-              <T color={c.onSky}>{tourCopy[lang]('').sarvam(LANGS.length)}</T>
+              <T color={c.onSky}>{doorCopy[lang].what}</T>
             </OnPage>
           </Rise>
           <Rise still={still} wait={120}><Tour /></Rise>

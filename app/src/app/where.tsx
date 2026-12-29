@@ -1,5 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 import { asOf } from '../core/days.ts';
 import { monthName, rupees } from '../core/format.ts';
 import { apartOf, splitOf } from '../core/where.ts';
@@ -10,8 +11,9 @@ import { monthsCopy } from '../i18n/months.ts';
 import { whereCopy } from '../i18n/where.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { useNow, useStore } from '../state/store.ts';
+import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
-import { COLUMN, OnPage, Section, T } from '../ui/kit.tsx';
+import { COLUMN, OnPage, Panel, Section, T } from '../ui/kit.tsx';
 import { c } from '../ui/tokens.ts';
 import { Total } from '../ui/Total.tsx';
 
@@ -27,6 +29,7 @@ export default function WherePage() {
   const at = asOf(back, useNow());
   const rows = useMemo(() => splitOf(spends, categories, at), [spends, categories, at.getTime()]);
   const all = sum(rows);
+  const [open, setOpen] = useState(false);
   const budgeted = sum(rows.filter((r) => categories.some((k) => k.id === r.id)));
   const apart = useMemo(() => apartOf(spends, at), [spends, at.getTime()]);
   return (
@@ -38,9 +41,11 @@ export default function WherePage() {
       </OnPage>
       {rows.length ? <Section>{rows.map((r, i) => <SplitRow key={`${back}-${r.id}`} row={r} all={all} categories={categories} first={!i} back={back} />)}</Section> : null}
       {apart.length ? (
-        <Section label={say.apartTitle} right={<T size="small" w="s" color={c.onSky} style={COLUMN}>{rupees(sum(apart))}</T>}>
-          {apart.map((r, i) => <SplitRow key={`${back}-${r.id}`} row={r} categories={categories} first={!i} back={back} />)}
-        </Section>
+        <Panel>
+          <Row first title={say.apartTitle} note={say.apartNote} right={<T w="s" style={COLUMN}>{rupees(sum(apart))}</T>} open={open} onPress={() => setOpen(!open)}>
+            <View style={{ marginBottom: -12 }}>{apart.map((r) => <SplitRow key={`${back}-${r.id}`} row={r} categories={categories} back={back} />)}</View>
+          </Row>
+        </Panel>
       ) : null}
     </Screen>
   );

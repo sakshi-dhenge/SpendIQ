@@ -30,7 +30,9 @@ export default function SkipSheet() {
 function One({ s }: { s: Skip }) {
   const { lang, copy } = useCopy();
   const say = skipsCopy[lang];
-  const [typing, setTyping] = useState(false);
+  // An exact amount needs no ranges, only the right one in its place.
+  const exact = !!s.amount && !s.range;
+  const [typing, setTyping] = useState(exact);
   const [draft, setDraft] = useState('');
   const ranges = useMemo(() => rangesFor(useStore.getState().spends, { shop: s.shop, categoryId: s.categoryId }, now()), [s]);
   const name = itemWords(lang, s.item);
@@ -58,8 +60,8 @@ function One({ s }: { s: Skip }) {
       <T w="m">{say.ask}</T>
       {typing ? (
         <View style={{ gap: 8 }}>
-          <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={type} keyboardType="decimal-pad" placeholder={s.amount && !s.range ? rupees(s.amount) : '₹'} placeholderTextColor={c.sub} accessibilityLabel={say.ask} style={[typed(lang), { minHeight: tall.button, borderRadius: radius.inner, backgroundColor: c.soft, paddingHorizontal: PAD }]} />
-          <Pair><Button kind="soft" label={say.back} onPress={() => setTyping(false)} /><Button label={say.save} disabled={!ok} onPress={type} /></Pair>
+          <TextInput autoFocus={!exact} value={draft} onChangeText={setDraft} onSubmitEditing={type} keyboardType="decimal-pad" placeholder={s.amount && !s.range ? rupees(s.amount) : '₹'} placeholderTextColor={c.sub} accessibilityLabel={say.ask} style={[typed(lang), { minHeight: tall.button, borderRadius: radius.inner, backgroundColor: c.soft, paddingHorizontal: PAD }]} />
+          {exact ? <Button label={say.save} disabled={!ok} onPress={type} /> : <Pair><Button kind="soft" label={say.back} onPress={() => setTyping(false)} /><Button label={say.save} disabled={!ok} onPress={type} /></Pair>}
         </View>
       ) : (
         <View style={{ gap: 8 }}>
