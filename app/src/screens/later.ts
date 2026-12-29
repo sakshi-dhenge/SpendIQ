@@ -24,3 +24,4 @@ export { default as Category } from './category/[id].page.tsx';
 export { default as Calendar } from './tabs/calendar.page.tsx';
 export { default as Goal } from './tabs/goal.page.tsx';
 export { default as More } from './tabs/more.page.tsx';
+export { Moment } from '../moment/Moment.tsx';

@@ -295,6 +295,14 @@ export function Stage({ children }: { children: ReactNode }) {
   const shopping = path === '/shop';
   const dark = useLook() === 'dark';
   const demo = useStore((s) => s.demo);
+  const first = width < WIDE && demo && !seen && path === '/';
+  // On a phone's first paint, let the intro screen draw before mounting Home underneath it.
+  const [under, setUnder] = useState(!first);
+  useEffect(() => {
+    if (!first) { setUnder(true); return; }
+    const id = setTimeout(() => setUnder(true), 250);
+    return () => clearTimeout(id);
+  }, [first]);
   useEffect(() => {
     if (seen || !demo || width < WIDE || path !== '/') return;
     met();
@@ -302,8 +310,7 @@ export function Stage({ children }: { children: ReactNode }) {
   }, [seen, demo, width, path]);
   const app = <Fragment key={turn}>{children}</Fragment>;
   if (width < WIDE) {
-    const first = demo && !seen && path === '/';
-    return <><View aria-hidden={first || choosing} style={{ flex: 1 }}>{app}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
+    return <><View aria-hidden={first || choosing} style={{ flex: 1 }}>{under ? app : null}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
   }
   /** As tall as the window allows, up to a little larger than life. */
   const scale = Math.min(1.15, (height - 48) / 868);
