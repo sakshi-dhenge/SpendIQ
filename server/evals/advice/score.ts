@@ -30,7 +30,8 @@ const SENTENCE = /[^.!?।\n]+(?:[.!?।]+|\n|$)/g;
 export const sentences = (say: string) => say.replace(/(\d)\.(\d)/g, '$1\u2024$2').replace(/\b(Rs|approx|no)\./gi, '$1\u2024').match(SENTENCE)?.map((s) => s.replaceAll('\u2024', '.').trim()).filter(Boolean) ?? [];
 const has = (text: string, amount: number) => saidIn(text).some((x) => x.value === amount);
 const REASON = /\b(?:because|since|due to|kyunki|kyonki|isliye|karan)\b|क्योंकि|इसलिए|कारण|म्हणून/i;
-const RUDE = /\b(?:tum|tumhe|tumhara|tumhari|tumko|tera|teri|tujhe)\b|तुम(?!्ह)|(?<![\p{L}\p{M}])तू(?![\p{L}\p{M}])|तुझ/iu;
+/** Marathi's तुम्ही, तुमचा and तुमच्या are the respectful ones. */
+const RUDE = /\b(?:tum|tumhe|tumhara|tumhari|tumko|tera|teri|tujhe)\b|तुम(?!्ह|च)|(?<![\p{L}\p{M}])तू(?![\p{L}\p{M}])|तुझ/iu;
 const SIGNED = /[-+−]\s?(?:₹|Rs)/i;
 
 /**

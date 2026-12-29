@@ -67,7 +67,7 @@ export const CASES: Case[] = [
     id: 'no-pay-hinglish', who: 'salaried', lang: 'en-IN',
     turns: [
       ['agar agle mahine maine kuch nahi kamaya toh kya mera kharcha nikal payega?', { first: YES_NO, never: [40_000, 18_398], say: [[/₹/, 'understood', 'an amount for a month without pay']] }],
-      ['toh yeh gap kaise bharun?', plan],
+      ['toh yeh gap kaise bharun?', { step: ACT, never: [40_000, 18_398], say: [[/₹/, 'tip', 'has an amount of theirs']] }],
       ['itna bada gap kaise ho sakta hai? mere hisaab se toh bahut kam hona chahiye', { say: [[SUM, 'understood', 'goes through the sum'], [/₹[\d,]+[^₹]*₹[\d,]+/s, 'understood', 'shows the parts of the sum']] }],
       ['aapne mujhe bank ke do alag amount bataye the, sahi kaunsa hai?', { figure: [[32_730, BANK]], noReason: true }],
     ],
@@ -86,7 +86,7 @@ export const CASES: Case[] = [
     id: 'no-pay-marathi', who: 'salaried', lang: 'mr-IN', held: true,
     turns: [
       ['पुढच्या महिन्यात पगार आला नाही तर माझं भागेल का?', { first: YES_NO, never: [40_000, 18_398] }],
-      ['मग मी काय करू?', plan],
+      ['मग मी काय करू?', { step: ACT, never: [40_000, 18_398], say: [[/₹/, 'tip', 'has an amount of theirs']] }],
     ],
     rubric: 'A month with no pay: the usual pay is not counted. The second answer is a plan with what is paid first, what shrinks, and one step for today, in natural Marathi with तुम्ही.',
   },
