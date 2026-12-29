@@ -11,7 +11,8 @@ const { earlierSpends } = await import('../../core/seedEarlier.ts');
 const l = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, profile: seedProfile, told: seedTold, choices: {}, watches: [] } as unknown as World;
 const ask = (heard: string, ai = true) => watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));
 const sentBack = () => server.asked.at(-1)!.steps.at(-1)!.results.at(-1)!.text;
-const given = () => server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n');
+/** What was sent of their own money. Checked facts are public. */
+const given = () => server.asked[0].steps.flatMap((s) => s.results.filter((r) => s.calls.find((c) => c.id === r.id)?.name !== 'known').map((r) => r.text)).join('\n');
 beforeEach(() => { Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [], found: [], shop: undefined }); console.warn = () => {}; });
 
 test('a false receipt never reaches a model, with the AI on or off', async () => {

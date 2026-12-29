@@ -79,10 +79,12 @@ export function standing(l: World, now: Date): Standing {
 
   const { accounts: a, free, promised } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   if (a.reading) unknown.push({ is: ['bank', 'overdrawn', 'free', 'owed'], why: 'their bank emails are still being read', settles: 'asking again in a few minutes' });
-  else if (a.inBank === undefined) unknown.push({ is: ['bank', 'overdrawn', 'free'], why: 'no balance was told by their bank', settles: 'adding it once in the app' });
+  else if (a.inBank === undefined) unknown.push({ is: ['bank', 'overdrawn', ...(free ? [] : ['free' as const])], why: a.known ? 'the balance of one of their banks is missing or old' : 'no balance was told by their bank', settles: 'adding it once in the app' });
   if (!a.reading) {
     const old = a.banks.filter((b) => !isFresh(b, now)).map((b) => b.at).sort()[0];
     if (a.inBank !== undefined) signed(a.inBank, 'bank', 'overdrawn', { of: a.banks.length === 1 ? a.banks[0].account : ALL, names: a.banks.length === 1 ? [bankName(a.banks[0].account)] : [], ...(old && { since: old }) });
+    // One bank is missing or silent. What the others hold is still so, under their own names.
+    else if (a.known) signed(a.known.amount, 'bank', 'overdrawn', { of: a.known.banks === 1 ? a.known.account : ALL, names: a.known.banks === 1 ? [bankName(a.known.account)] : [], ...(a.known.at && { since: a.known.at }) });
     if (a.banks.length > 1) for (const b of a.banks) signed(b.amount, 'bank', 'overdrawn', { of: b.account, names: [bankName(b.account)], ...(!isFresh(b, now) && { since: b.at }) });
     for (const account of a.quiet) unknown.push({ is: ['bank'], of: account, why: `the balance of ${bankName(account)} is not known`, settles: 'adding it once in the app' });
     if (a.cards.length) add(a.onCards, 'owed', { of: 'cards' });

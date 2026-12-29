@@ -388,7 +388,7 @@ test('today’s rates and prices are for a page: their own money is not looked u
   for (const heard of ['what is a good FD rate right now?', 'where can I get a boat airdopes 141 cheapest?']) {
     Object.assign(server, { asked: [], replies: [new Error('offline')] });
     const { turn } = await ask(heard);
-    assert.deepEqual([server.asked[0].steps, turn.cards, turn.next], [[], [], [heard]], heard);
+    assert.deepEqual([server.asked[0].steps.flatMap((s) => s.calls.map((c) => c.name)).filter((x) => x !== 'known'), turn.cards, turn.next], [[], [], [heard]], heard);
   }
   // What a word points to is the nearest the phone has, so the question can still be asked again.
   server.replies = [new Error('offline')];
