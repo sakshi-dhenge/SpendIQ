@@ -400,18 +400,18 @@ export function towardsText(price: number, ctx: ToolCtx): string {
   ]);
 }
 const GIFTS = [101, 251, 501, 1100, 2100, 3100, 5100, 11_000];
-export function giftRange({ l, now }: Pick<ToolCtx, 'l' | 'now'>): [number, number] {
+export function giftRange({ l, now }: Pick<ToolCtx, 'l' | 'now'>): { from: number; to: number; fits: boolean } {
   const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free;
   const at = Math.max(1, GIFTS.findLastIndex((n) => n <= Math.max(0, free ?? 0) / 10));
-  return [GIFTS[at - 1], GIFTS[at]];
+  return { from: GIFTS[at - 1], to: GIFTS[at], fits: GIFTS[at] <= (free ?? 0) / 10 };
 }
 /** A present has no price of its own, so what is free now says how much is comfortable. */
 export function giftText(ctx: ToolCtx): string {
   const free = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).free?.free;
-  const [from, to] = giftRange(ctx);
+  const { from, to, fits } = giftRange(ctx);
   return joined([
-    `A present that suits their month: ${rupees(from)} to ${rupees(to)}, more for somebody close. ${free === undefined ? 'What is in the bank is not known, so this is a modest guess.' : free > 0 ? `${rupees(free)} is free now, so this is a small part of it.` : 'Nothing is free now, so a small one is right.'}`,
-    'Say this range as the answer, then why it suits them. Nothing about the goal.',
+    `A present that suits their month: ${rupees(from)} to ${rupees(to)}, the higher one for somebody close. ${free === undefined ? 'What is in the bank is not known, so this is a modest guess.' : free > 0 ? `${rupees(free)} is free now${fits ? ', and even the higher one is at most about a tenth of it, so nothing else has to give' : ', which is little, so a small one is right'}.` : 'Nothing is free now, so a small one is right.'}`,
+    'Say this range as the answer, with no other amount for a present, then why it suits them. Nothing about the goal.',
   ]);
 }
 /** Crisil's Roti Rice Rate for November 2026: a vegetable thali ₹31.40, one with chicken ₹59.90. */

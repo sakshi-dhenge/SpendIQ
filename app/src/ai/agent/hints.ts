@@ -28,6 +28,7 @@ import { AT_HOME_COST, giftRange, giftText, STILL, towardsText } from './facts.t
 import { PART_OF_WEEK } from './tools/whatIf.ts';
 import { factRead, reads, skippedAnswer } from './plainFacts.ts';
 import type { ToolCtx } from './context.ts';
+import { scopeCopy } from '../../i18n/scope.ts';
 import { halfHis } from './scope.ts';
 import { savesOn, whatIfIn } from './whatIf.ts';
 
@@ -329,7 +330,7 @@ export function needsIn(heard: string, l: World, lang: Lang): Read[] | undefined
   const priced = saidPrices(heard).length > 0;
   // Somebody who feels bad about money needs one figure and one step, and not the month to come.
   if (FEELS.test(heard) && !priced && !guessCategory(heard, l.categories)) return [noted(readStatus('free'), () => 'One kind sentence, then one figure that helps, then one small step for today. No other amounts and no plan.')];
-  if (GIFT.test(t) && HOW_MUCH.test(t) && !priced && !SPENT.test(t)) return [noted(readStatus('free'), giftText, (ctx) => `**${giftRange(ctx).map(rupees).join(' – ')}**`)];
+  if (GIFT.test(t) && HOW_MUCH.test(t) && !priced && !SPENT.test(t)) return [noted(readStatus('free'), giftText, (ctx) => scopeCopy[ctx.lang].gift(giftRange(ctx)))];
   const toward = pricedThing(heard);
   const goal = hasGoal(l.goal) && l.goal.name.toLowerCase().split(/\s+/).some((w) => w.length > 2 && !/^(?:trip|the|for|new)$/.test(w) && heard.toLowerCase().includes(w));
   if (toward && !goal) return [noted(readStatus('free'), (ctx) => `${towardsText(toward, ctx)}${LENDS.test(heard) ? ' It is money to lend and may not come back: choose yes, a smaller sum or no, by what is free. Then one tip: lend only what they can do without, and agree on a day in a message.' : ''}`, true)];

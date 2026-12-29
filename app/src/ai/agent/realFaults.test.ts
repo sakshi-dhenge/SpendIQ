@@ -95,6 +95,16 @@ test('a question with an answer of its own gets it in every language, with the A
     }
   }
 });
+test('the phone’s own word on a present is a whole sentence with its reason, in their language and letters', async () => {
+  for (const [heard, said] of [
+    ['how much gift should I give at my cousin’s wedding?', /₹501 to ₹1,100\*\* suits your month\. That’s at most about a tenth of what is free/],
+    ['भाई की शादी में कितना शगुन दूँ?', /₹501 से ₹1,100\*\* आपके महीने के हिसाब से ठीक है। .*दसवाँ हिस्सा/], ['लग्नात किती आहेर द्यावा?', /₹501 ते ₹1,100\*\* तुमच्या महिन्याला झेपेल\. .*दहाव्या भागाइतकं/],
+    ['cousin ki shaadi mein kitna gift dena chahiye?', /₹501 se ₹1,100\*\* aapke mahine ke hisab se theek hai\. [^\u0900-\u097F]+$/],
+  ] as const) for (const ai of [true, false]) {
+    server.replies = [];
+    assert.match((await ask(heard, ai)).turn.say, said, heard);
+  }
+});
 test('days are counted as the calendar counts them', async () => {
   server.replies = [says('You ordered food on 11 of 26 days this month.'), says('Food was bought on **20 of 26 days** this month.')];
   assert.match((await ask('Which days did I order food this month?')).turn.say, /20 of 26/);
