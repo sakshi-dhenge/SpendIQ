@@ -5,10 +5,10 @@ import Svg, { Path } from 'react-native-svg';
 import type { Ledger } from '../../core/ask.ts';
 import type { Lang } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
-import { feedback, Panel, T, Tap, useDayDrag } from '../../ui/kit.tsx';
+import { feedback, T, Tap, useDayDrag } from '../../ui/kit.tsx';
 import { Reveal } from '../../ui/Reveal.tsx';
 import { c, RING } from '../../ui/tokens.ts';
-import { Picked, Said, Title, useDraw } from './draw.tsx';
+import { Picked, Said, useDraw } from './draw.tsx';
 import type { Figure } from './figure.ts';
 
 /** The room for the lines, and over them for two names, one above the other. */
@@ -49,9 +49,8 @@ export function Climb({ figure: f, ledger, lang, still }: { figure: Extract<Figu
     return { ...before.gap, right: width - right, top: meets ? Math.min(top, name.top) - NAME : top };
   })();
   return (
-    <Panel>
-      <View style={{ paddingTop: 12, paddingBottom: 12, gap: 8 }}>
-        <Title>{f.title}</Title>
+    <View>
+      <View style={{ paddingBottom: 12, gap: 8 }}>
         <GestureDetector gesture={drag} touchAction="pan-y">
           <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
             <Tap
@@ -89,6 +88,6 @@ export function Climb({ figure: f, ledger, lang, still }: { figure: Extract<Figu
       </View>
       {day ? <Picked key={day} name={f.each[day].name} note={f.each[day].ids.length ? talkCopy[lang].payments(f.each[day].ids.length) : undefined} right={f.each[day].right} ids={f.each[day].ids} ledger={ledger} lang={lang} />
         : <Picked name={talkCopy[lang].all(f.ids.length)} ids={f.ids} ledger={ledger} lang={lang} />}
-    </Panel>
+    </View>
   );
 }
