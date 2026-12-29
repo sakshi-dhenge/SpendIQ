@@ -43,7 +43,8 @@ class ForegroundTrackerTest {
 
   @Test fun payingHidesTheAlertButReturningWithinThreeMinutesDoesNotRepeatIt() {
     tracker.resumed("food", true)
-    assertEquals(LEAVE, tracker.resumed("pay", false, payment = true, at = 1000))
+    assertEquals(PAY, tracker.resumed("pay", false, payment = true, at = 1000))
+    assertEquals("food", tracker.visiting())
     assertEquals(NONE, tracker.resumed("pay", false, payment = true, at = 90000))
     assertEquals(NONE, tracker.resumed("food", true, at = 180999))
     tracker.resumed("pay", false, payment = true, at = 200000)

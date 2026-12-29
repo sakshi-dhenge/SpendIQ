@@ -176,7 +176,7 @@ export function FirstRun() {
       card: { at: 'hello', title: <Hello lang={lang} still={still || chose} />, below: <Small>{t.about}</Small> },
       page: (
         <View style={{ gap: 12 }}>
-          <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at), lang)} line={shop.hungry(MENU[0].mins)} order={shop.order} says={t.peek} onPress={() => router.push('/shop')} />
+          <Peek data={pillFor(food, categoryState(food, spends, at), todayState(food, spends, at))} line={shop.hungry(MENU[0].mins)} order={shop.order} says={t.peek} onPress={() => router.push('/shop')} />
           <Whisper>{t.peek}</Whisper>
           <Segments options={LANGS.map(([id, name]): [Lang, string] => [id, name])} value={lang} onPick={(id) => { setChose(true); setProfile({ lang: id }); }} />
           <Whisper>{t.mix}</Whisper>

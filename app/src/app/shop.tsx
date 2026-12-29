@@ -48,7 +48,7 @@ export default function Shop() {
   const [bank, setBank] = useState<number>();
   const food = categories.find((k) => k.id === 'food') ?? categories[0];
   const { left } = categoryState(food, spends, t);
-  const pill = useMemo(() => pillFor(food, categoryState(food, spends, t), todayState(food, spends, t), profile.lang), [food, spends, t.getTime(), profile.lang]);
+  const pill = useMemo(() => pillFor(food, categoryState(food, spends, t), todayState(food, spends, t)), [food, spends, t.getTime()]);
   const items = MENU.filter((m) => cart.includes(m.id));
   const total = items.reduce((n, m) => n + m.price, 0);
   useEffect(() => {

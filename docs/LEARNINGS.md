@@ -16,6 +16,7 @@ holds the reasons.
 | "Why ask the user and burden them?" | Sort and guess first, and let them correct it. One correction covers every later payment to that place. |
 | "The more work we take off their plate the better." | Do every step except the last one. Ordering and paying stay with them. |
 | "Showing just 'Over' does not make any sense." | The live alert shows the amount spent this month, coloured green, amber or red. The limit and how far over are one tap away. A verdict without its number tells nobody anything. |
+| "Don't add Hindi in live alerts. It should be visible and nudge." | Alerts over other apps are English only. They get louder with the budget: green only sits there, amber and red also drop down with two soft buzzes, and speak once more before paying. The card a tap opens leads with the same number in the same colour. |
 | "I don't like the dark pill in the app." | Black is only for speaking over other apps: the live alert, its card and notifications. |
 | "The blue colours look bad. Use green." | Few colours, each with one meaning. Green is saved or a calm day, amber is over or nearly over. |
 | "Jars don't look rich." "The watch dial looks off." "The goal theme is biased." | No pictures standing in for data, and no theme built on one person's goal. The time of day sets the sky. |

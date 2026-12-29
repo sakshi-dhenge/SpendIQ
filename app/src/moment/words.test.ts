@@ -23,7 +23,7 @@ function lines(lang: Lang): string[] {
     ...[...Object.values(c), ...Object.values(widgetCopy[lang])].filter((x) => typeof x === 'string'),
     ...Object.values(widgetCopy[lang].pin),
     ...[340, 0].flatMap((n) => [c.leaves(n, w), c.notWas(n, 840, w), c.leftAfter(n, w), c.leftNow(n, w), c.stays(n, w)]),
-    c.spent(840), c.spentOn(840, w), c.leftFor(840, w), c.leftOf(840, 5000), c.overOf(840, 5000), c.partAt('₹840', 'Swiggy'), c.spentAndPlanned(840, 200, w), c.monthTitle(840, w), c.daysToGo(1), c.daysToGo(6), c.overBy(210, w), c.nowOver(210, w), c.kept(500, w), c.kept(500),
+    c.leftFor(840, w), c.leftOf(840, 5000), c.overOf(840, 5000), c.daysToGo(1), c.daysToGo(6), c.overBy(210, w), c.nowOver(210, w), c.kept(500, w), c.kept(500),
     ...[true, false].flatMap((fits) => [[0, 700], [0, 0], [210, -210]].map(([overBy, left]) => c.spoken({ item: 'Biryani', fits, overBy, left }, w))),
   ];
 }
@@ -36,7 +36,7 @@ test('nothing on the pill, the card, the widget or read aloud is an amount for a
         const t = new Date(date);
         for (const k of seedCategories) {
           const { month, today } = dayTotals(k, spends, t);
-          const p = pillFor(k, month, today, lang);
+          const p = pillFor(k, month, today);
           said.push(p.text, p.label, p.spent, p.title, p.detail);
         }
         const note = { id: 'n', at: date, categoryId: 'food', words: 'dal', shown: 0 };
@@ -45,6 +45,13 @@ test('nothing on the pill, the card, the widget or read aloud is an amount for a
       }
     }
     for (const x of said) assert.doesNotMatch(x, DAILY, lang);
+  }
+});
+
+test('the alert over other apps is in English, whatever the app speaks', () => {
+  for (const k of seedCategories) {
+    const { month, today } = dayTotals(k, seedSpends, new Date('2026-12-26T21:00:00'));
+    assert.doesNotMatch(JSON.stringify(pillFor(k, month, today)), /[\u0900-\u097F]/);
   }
 });
 

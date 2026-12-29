@@ -30,6 +30,9 @@ internal class LiveBudget(private val context: Context) {
   companion object {
     private const val CHANNEL = "budget_live"
     private const val ID = 2
+    private const val NUDGE_CHANNEL = "budget_nudge"
+    private const val NUDGE_ID = 3
+    private const val NUDGE_MS = 8_000L
 
     @ChecksSdkIntAtLeast(api = 36)
     fun supported() = Build.VERSION.SDK_INT >= 36
@@ -55,19 +58,6 @@ internal class LiveBudget(private val context: Context) {
         setShowBadge(false)
       }
     )
-    fun card(buying: Boolean = false) = PendingIntent.getActivity(
-      context, if (buying) 1 else 0,
-      Intent().setClassName(context, MOMENT_ACTIVITY)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
-        .putExtra("pkg", pkg).putExtra("categoryId", category).putExtra("buying", buying),
-      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-    )
-    // Each is clear on the white of the notification list and on the black beside the camera.
-    val color = when (pill.tone) {
-      "over" -> 0xffe5484d
-      "low" -> 0xffc77a00
-      else -> 0xff1f9d61
-    }.toInt()
     val midnight = Calendar.getInstance().apply {
       add(Calendar.DATE, 1)
       set(Calendar.HOUR_OF_DAY, 0)
@@ -76,25 +66,17 @@ internal class LiveBudget(private val context: Context) {
       set(Calendar.MILLISECOND, 0)
     }.timeInMillis
     val remaining = (midnight - System.currentTimeMillis()).coerceAtLeast(1L)
-    val builder = NotificationCompat.Builder(context, CHANNEL)
-      .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(pill.icon, color)))
+    val builder = base(CHANNEL, pkg, category, pill)
       .setContentTitle(coloured(pill.title, pill.tone))
       .setContentText(pill.detail)
       .setSubText(pill.aside)
       .setShortCriticalText(pill.short)
       .setOngoing(true)
       .setStyle(NotificationCompat.ProgressStyle()
-        .addProgressSegment(NotificationCompat.ProgressStyle.Segment(100).setColor(color))
+        .addProgressSegment(NotificationCompat.ProgressStyle.Segment(100).setColor(colourOf(pill)))
         .setProgress((pill.fraction * 100).roundToInt()))
-      .setColor(color)
-      .setShowWhen(false)
       .setOnlyAlertOnce(true)
       .setCategory(NotificationCompat.CATEGORY_STATUS)
-      .setContentIntent(card())
-      .addAction(0, pill.action, card(buying = true))
-      .addAction(0, pill.notNow, PendingIntent.getActivity(
-        context, 2, Intent(context, NotNowActivity::class.java), PendingIntent.FLAG_IMMUTABLE
-      ))
       .setTimeoutAfter(if (forMillis > 0) minOf(forMillis, remaining) else remaining)
     if (allowed(context)) {
       try {
@@ -109,6 +91,55 @@ internal class LiveBudget(private val context: Context) {
     showing = pkg
   }
 
+  /** Drops down over the open app with two soft buzzes and no sound, then goes by itself. The alert beside the camera stays. */
+  fun nudge(pkg: String, category: String, pill: Pill, paying: Boolean = false) {
+    if (Build.VERSION.SDK_INT < 26 || !NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+    manager.createNotificationChannel(
+      NotificationChannel(NUDGE_CHANNEL, "When a budget is low or over", NotificationManager.IMPORTANCE_HIGH).apply {
+        setSound(null, null)
+        enableVibration(true)
+        vibrationPattern = longArrayOf(0, 30, 110, 30)
+        setShowBadge(false)
+      }
+    )
+    val text = if (paying) pill.paying else pill.detail
+    manager.notify(NUDGE_ID, base(NUDGE_CHANNEL, pkg, category, pill)
+      .setContentTitle(if (paying) "Before you pay" else coloured(pill.title, pill.tone))
+      .setContentText(if (paying) coloured(text, pill.tone) else text)
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setCategory(NotificationCompat.CATEGORY_REMINDER)
+      .setAutoCancel(true)
+      .setTimeoutAfter(NUDGE_MS)
+      .build())
+  }
+
+  private fun base(channel: String, pkg: String, category: String, pill: Pill): NotificationCompat.Builder {
+    fun card(buying: Boolean = false) = PendingIntent.getActivity(
+      context, if (buying) 1 else 0,
+      Intent().setClassName(context, MOMENT_ACTIVITY)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)
+        .putExtra("pkg", pkg).putExtra("categoryId", category).putExtra("buying", buying),
+      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+    val colour = colourOf(pill)
+    return NotificationCompat.Builder(context, channel)
+      .setSmallIcon(IconCompat.createWithBitmap(iconBitmap(pill.icon, colour)))
+      .setColor(colour)
+      .setShowWhen(false)
+      .setContentIntent(card())
+      .addAction(0, pill.action, card(buying = true))
+      .addAction(0, pill.notNow, PendingIntent.getActivity(
+        context, 2, Intent(context, NotNowActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+      ))
+  }
+
+  /** Each is clear on the white of the notification list and on the black beside the camera. */
+  private fun colourOf(pill: Pill) = when (pill.tone) {
+    "over" -> 0xffe5484d
+    "low" -> 0xffc77a00
+    else -> 0xff1f9d61
+  }.toInt()
+
   /** Updates the amount in place. Once swiped away it stays away until the next visit. */
   fun refresh(config: GuardConfig?) {
     if (!supported()) return
@@ -121,11 +152,12 @@ internal class LiveBudget(private val context: Context) {
   fun hide() {
     showing = null
     manager.cancel(ID)
+    manager.cancel(NUDGE_ID)
   }
 
   /** Android 17 takes a meaning instead of a colour, and paints the amount green, amber or red itself. */
   private fun coloured(title: String, tone: String): CharSequence {
-    val amount = Regex("₹[\\d,.]+").find(title)
+    val amount = AMOUNT.find(title)
     if (Build.VERSION.SDK_INT < 37 || amount == null) return title
     val meaning = when (tone) {
       "over" -> Notification.SEMANTIC_STYLE_DANGER

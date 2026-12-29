@@ -124,7 +124,10 @@ class SpendGuardModule : Module() {
       val pill = config.livePill(categoryId, pkg) ?: return@AsyncFunction
       if (LiveBudget.available(context)) {
         // Phones hide an app's own live updates while it is open, so step aside to let the person see it.
-        LiveBudget(context).show(pkg, categoryId, pill, forMillis = 20_000)
+        LiveBudget(context).run {
+          show(pkg, categoryId, pill, forMillis = 20_000)
+          if (pill.tone != "ok") nudge(pkg, categoryId, pill)
+        }
         appContext.currentActivity?.moveTaskToBack(true)
       } else {
         preview = PillWindow(context).also { it.show(pkg, categoryId, config) }

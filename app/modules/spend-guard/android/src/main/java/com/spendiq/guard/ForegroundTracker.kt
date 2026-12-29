@@ -1,7 +1,8 @@
 package com.spendiq.guard
 
 internal class ForegroundTracker {
-  enum class Change { ENTER, LEAVE, NONE }
+  /** PAY: a payment app opened from a watched one. */
+  enum class Change { ENTER, PAY, LEAVE, NONE }
 
   private var visit: String? = null
   private var payingUntil = 0L
@@ -11,7 +12,7 @@ internal class ForegroundTracker {
     if (payment && visit != null) {
       if (payingUntil != 0L) return Change.NONE
       payingUntil = at + 180_000
-      return Change.LEAVE
+      return Change.PAY
     }
     if (payingUntil != 0L && at > payingUntil) clear()
     payingUntil = 0L
@@ -20,6 +21,9 @@ internal class ForegroundTracker {
     visit = pkg
     return Change.ENTER
   }
+
+  /** The watched app they are in, also while they pay. */
+  fun visiting() = visit
 
   fun clear(): Change {
     if (visit == null) return Change.NONE

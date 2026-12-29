@@ -37,6 +37,7 @@ import { NightButton, Rise } from '../ui/night.tsx';
 import { night, PAD, radius, tall as SIZE } from '../ui/tokens.ts';
 import { useListen } from '../voice/useListen.ts';
 import { GoalPicture } from './GoalPicture.tsx';
+import { paidIn } from './pillData.ts';
 import { Places } from './Places.tsx';
 import { Strip } from './Strip.tsx';
 import { stripHeight, type StripMode } from './strip.ts';
@@ -278,7 +279,7 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
   const saidLate = !!late && !own.note && !today.plan && !start;
   useEffect(() => { if (saidLate) useDid.getState().say('late'); }, [saidLate]);
   /** This budget for the month: what it has, and what a purchase would take of that. */
-  const ticks = (left: number, take: number, slim: boolean): StripMode => (left <= 0 ? { m: 'left', left: 1, take: 1, slim } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
+  const ticks = (left: number, take: number, slim: boolean, over = false): StripMode => (left <= 0 ? { m: 'left', left: 1, take: 1, slim, over } : { m: 'left', left: left / Math.max(1, state.limit), take: take / Math.max(1, state.limit), slim });
   const field = [typed(profile.lang), { minHeight: SIZE.button, borderRadius: radius.inner, backgroundColor: night.button, color: night.ink, paddingHorizontal: PAD }];
   const pair = (a: ReactNode, b: ReactNode) => <View style={{ flexDirection: 'row', gap: 8 }}>{a}{b}</View>;
   const exit = onLeaveApp ? <NightButton flex={1.4} label={copy.leaveApp} kind="light" onPress={() => exitCard(true)} /> : <NightButton flex={1.4} label={copy.done} kind="light" onPress={leave} />;
@@ -293,13 +294,15 @@ export function Moment({ categoryId, onClose, onLeaveApp, onNotToday, quiet = fa
     line = [named.name, copy.daysToGo(state.daysToGo)];
     title = (
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-        <Amount value={today.plan ? today.left : Math.abs(state.left)} size="hero" w="s" color={state.tone === 'ok' || today.plan ? night.ink : night.low} />
-        <T color={night.sub}>{today.plan ? copy.setAside : state.left < 0 ? copy.over : copy.thisMonth}</T>
+        {/* The same number in the same colour as the alert they tapped. */}
+        <Amount value={today.plan ? today.left : paidIn(state)} size="hero" w="s" color={state.tone === 'ok' || today.plan ? night.saved : state.tone === 'over' ? night.over : night.low} />
+        <T color={night.sub}>{today.plan ? copy.setAside : copy.spentMonth}</T>
       </View>
     );
-    if (!today.plan) strip = ticks(state.left, 0, true);
+    if (!today.plan) strip = ticks(state.left, 0, true, state.left < 0);
     below = (
       <>
+        {today.plan || state.limit <= 0 ? null : <T size="small" color={night.sub}>{state.left < 0 ? copy.overOf(-state.left, state.limit) : copy.leftOf(state.left, state.limit)}</T>}
         {own.note ? <NoteLines note={own.note} /> : today.plan ? <Note>{copy.enjoyPlan}</Note> : late ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Dot size={6} color={night.low} />

@@ -28,7 +28,7 @@ internal class PillView(context: Context, private var data: Pill) : View(context
   }
   private var icon = iconPath(data.icon)
   private val tone get() = when (data.tone) {
-    "over" -> 0xffff5a4d
+    "over" -> 0xffff6257
     "low" -> 0xfff0b45c
     else -> 0xff5fd99c
   }.toInt()
@@ -69,9 +69,15 @@ internal class PillView(context: Context, private var data: Pill) : View(context
       canvas.drawPath(icon, stroke)
       canvas.restore()
 
-      text.color = tone
-      text.alpha = alpha
-      canvas.drawText(data.text, dp(TEXT_AT).toFloat(), radius - (text.ascent() + text.descent()) / 2, text)
+      // Only the amount carries the colour. The words beside it stay quiet.
+      var x = dp(TEXT_AT).toFloat()
+      val amount = AMOUNT.find(data.text)?.range ?: IntRange.EMPTY
+      for ((part, colour) in listOf(data.text.take(maxOf(amount.first, 0)) to QUIET, data.text.slice(amount) to tone, data.text.drop(amount.last + 1) to QUIET)) {
+        text.color = colour
+        text.alpha = alpha
+        canvas.drawText(part, x, radius - (text.ascent() + text.descent()) / 2, text)
+        x += text.measureText(part)
+      }
     }
 
     if (progress > 0.65f) {
@@ -91,8 +97,11 @@ internal class PillView(context: Context, private var data: Pill) : View(context
     /** Height, in dp. */
     const val BODY = 48
     private const val TEXT_AT = 42
+    private const val QUIET = 0xfff3f5f4.toInt()
   }
 }
+
+internal val AMOUNT = Regex("₹[\\d,.]+")
 
 /** Drawn on a 24 by 24 grid. */
 internal fun iconPath(name: String) = PathParser.createPathFromPathData(when (name) {

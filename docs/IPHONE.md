@@ -41,7 +41,7 @@ If something goes wrong:
   two commands again.
 - The iPhone says the developer isn't trusted: allow it in Settings > General > VPN & Device Management.
 
-## What is left, when a food app opens
+## What you have spent, when a food app opens
 
 An iPhone never tells an app which other app is open. So you make one automation, once, in Apple's Shortcuts app:
 

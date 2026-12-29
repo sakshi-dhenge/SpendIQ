@@ -97,7 +97,8 @@ something else: the capsule, its card, the live alert and notifications.
 - **The phone draws what sits at the top:** a Live Update on Android 16 and later, the Dynamic Island on iPhone. Never
   draw around the camera ourselves. The amount there stays about six characters. Our own pill is for older phones and web.
   It shows only what this budget has already paid this month, never a word like "Over": green, amber under 20% left, red once
-  over. Opened, it gives the limit and the difference. Planned money is never called spent.
+  over. Opened, it gives the limit and the difference. Planned money is never called spent. It is in English in every language
+  of the app. It interrupts only when low or over: a banner once a day per app, and again as a payment app opens.
 - Type is Figtree, with Anek Devanagari for Hindi and Marathi. Charts, icons and ticks are hand-built. Tokens are in
   `src/ui/tokens.ts`, the icon in `assets/icon.svg`. What the coach is made of takes its colours from `useTone()`, so the same
   part works on black and on the sky.

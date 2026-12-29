@@ -25,6 +25,8 @@ export type Pill = {
   /** The Live Update once opened: "Food: ₹4,160 spent this month", then "₹840 left of your ₹5,000 budget", then a button. */
   title: string;
   detail: string;
+  /** In the banner as a payment app opens from there: "₹5,160 spent on food, ₹160 over". */
+  paying: string;
   action: string;
   /** Share of the budget used, 0 to 1, drawn as the ring or the bar. */
   fraction: number;

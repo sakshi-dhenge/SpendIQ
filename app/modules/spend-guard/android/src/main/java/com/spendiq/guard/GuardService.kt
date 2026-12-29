@@ -192,6 +192,7 @@ class GuardService : Service() {
             val category = active.watched[pkg]?.takeIf(active.pills::containsKey)
             when (tracker.resumed(pkg, category != null, moment, pkg in active.payments, event.timeStamp)) {
               ForegroundTracker.Change.ENTER -> show(pkg, requireNotNull(category), active)
+              ForegroundTracker.Change.PAY -> paying(active)
               ForegroundTracker.Change.LEAVE -> hide()
               // The card is open, so the amount above it has done its job.
               ForegroundTracker.Change.NONE -> if (moment) hide()
@@ -225,6 +226,25 @@ class GuardService : Service() {
     val pill = config.livePill(category, pkg) ?: return hide()
     if (LiveBudget.available(this) && !(inCall() && Settings.canDrawOverlays(this))) live.show(pkg, category, pill)
     else overlay.show(pkg, category, config)
+    if (pill.tone != "ok" && firstToday("$pkg ${pill.tone}")) live.nudge(pkg, category, pill)
+  }
+
+  /** The alert makes way for the payment, and a budget that is low or over gets one last word before the money goes. */
+  private fun paying(config: GuardConfig) {
+    hide()
+    val pkg = tracker.visiting() ?: return
+    val category = config.watched[pkg] ?: return
+    val pill = config.livePill(category, pkg) ?: return
+    if (pill.tone != "ok") live.nudge(pkg, category, pill, paying = true)
+  }
+
+  /** A banner each time they open the app would only teach them to swipe it away. */
+  private fun firstToday(what: String): Boolean {
+    val today = "${dayNumber()} "
+    val seen = prefs.getStringSet(NUDGED, null).orEmpty().filter { it.startsWith(today) }.toSet()
+    if (today + what in seen) return false
+    prefs.edit().putStringSet(NUDGED, seen + (today + what)).apply()
+    return true
   }
 
   /** The phone gives the place beside the camera to a call, and ours would go unseen. Our own pill sits below it. */

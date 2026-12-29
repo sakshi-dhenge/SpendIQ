@@ -3,25 +3,16 @@ import type { Category, Lang } from '../core/types.ts';
 import { categoryWords, mr, type CategoryWords } from './words.ts';
 
 type Copy = {
-  budget: (cat: string) => string;
   daysToGo: (n: number) => string;
   over: string;
-  /** "₹4,160 spent", where the budget's name is already beside it. */
-  spent: (n: number) => string;
-  /** "₹4,160 spent on food". */
-  spentOn: (n: number, w: CategoryWords) => string;
-  /** The line under it once opened: what is left or over, and of how much. */
+  /** Under the bar on the card: what is left or over, and of how much. */
   leftOf: (n: number, limit: number) => string;
   overOf: (n: number, limit: number) => string;
-  noLimit: string;
   /** On the widget, under their own words: "₹840 left for food". */
   leftFor: (n: number, w: CategoryWords) => string;
-  /** What the open app took of it. */
-  partAt: (amount: string, app: string) => string;
   /** The words alone, beside the large amount. */
   thisMonth: string;
-  monthTitle: (n: number, w: CategoryWords) => string;
-  spentAndPlanned: (n: number, planned: number, w: CategoryWords) => string;
+  spentMonth: string;
   notToday: string;
   buying: string;
   listening: string;
@@ -53,8 +44,6 @@ type Copy = {
   stays: (left: number, w: CategoryWords) => string;
   /** On a day with money set aside for something. */
   setAside: string;
-  /** The same in the bubble, where there is little room. */
-  aside: string;
   enjoyPlan: string;
   itsPlanned: (n: number) => string;
   overPlan: (n: number) => string;
@@ -102,19 +91,13 @@ export const nameIn = (lang: Lang, k: Category) => categoryWords(lang, k).owner;
 
 export const momentCopy: Record<Lang, Copy> = {
   'en-IN': {
-    budget: (x) => `${x} budget`,
     daysToGo: (n) => (n === 1 ? 'Last day' : `${n} days to go`),
     over: 'over',
-    spent: (n) => `${rupees(n)} spent`,
-    spentOn: (n, w) => `${rupees(n)} spent ${w.on}`,
     leftOf: (n, limit) => `${rupees(n)} left of your ${rupees(limit)} budget`,
     overOf: (n, limit) => `${rupees(n)} over your ${rupees(limit)} budget`,
-    noLimit: 'No budget set for this',
     leftFor: (n, w) => `${rupees(n)} left ${w.for}`,
-    partAt: (n, app) => `${n} on ${app}`,
     thisMonth: 'left this month',
-    monthTitle: (n, w) => `${w.name}: ${rupees(n)} spent this month`,
-    spentAndPlanned: (n, planned, w) => `${w.name}: ${rupees(n)} spent, ${rupees(planned)} planned`,
+    spentMonth: 'spent this month',
     notToday: 'Not today',
     buying: 'I’m buying',
     listening: 'Listening',
@@ -141,7 +124,6 @@ export const momentCopy: Record<Lang, Copy> = {
     sooner: (days, n) => (days ? `${days} ${days === 1 ? 'day' : 'days'} sooner.` : `${rupees(n)} closer.`),
     stays: (n, w) => `${rupees(n)} stays ${w.for}.`,
     setAside: 'set aside for today',
-    aside: 'set aside',
     enjoyPlan: 'You planned this, so enjoy it.',
     itsPlanned: (n) => `It’s planned. ${rupees(n)} is set aside.`,
     overPlan: (n) => `${rupees(n)} more than you set aside.`,
@@ -178,19 +160,13 @@ export const momentCopy: Record<Lang, Copy> = {
         : `${overBy > 0 ? `That’s ${overBy} rupees over your ${w.budgetOf}.` : left > 0 ? `That leaves ${left} rupees ${w.for}.` : `That uses up your ${w.budgetOf}.`} Did you plan it, or did you just feel like it?`,
   },
   'hi-IN': {
-    budget: (x) => `${x} का बजट`,
     daysToGo: (n) => (n === 1 ? 'आख़िरी दिन' : `${n} दिन बाकी`),
     over: 'ज़्यादा',
-    spent: (n) => `${rupees(n)} खर्च`,
-    spentOn: (n, w) => `${w.on} ${rupees(n)} खर्च`,
     leftOf: (n, limit) => `${rupees(limit)} के बजट में से ${rupees(n)} बाकी`,
     overOf: (n, limit) => `${rupees(limit)} के बजट से ${rupees(n)} ज़्यादा`,
-    noLimit: 'इसका बजट तय नहीं है',
     leftFor: (n, w) => `${w.for} ${rupees(n)} बाकी`,
-    partAt: (n, app) => `${app} पर ${n}`,
     thisMonth: 'इस महीने बाकी',
-    monthTitle: (n, w) => `${w.name}: इस महीने ${rupees(n)} खर्च`,
-    spentAndPlanned: (n, planned, w) => `${w.name}: ${rupees(n)} खर्च, ${rupees(planned)} पहले से तय`,
+    spentMonth: 'इस महीने खर्च',
     notToday: 'आज नहीं',
     buying: 'कुछ लेना है',
     listening: 'सुन रही हूँ',
@@ -217,7 +193,6 @@ export const momentCopy: Record<Lang, Copy> = {
     sooner: (days, n) => (days ? `${days} दिन पहले।` : `${rupees(n)} और पास।`),
     stays: (n, w) => `${w.for} ${rupees(n)} रहेंगे।`,
     setAside: 'आज के लिए अलग रखे हैं',
-    aside: 'अलग रखे हैं',
     enjoyPlan: 'यह पहले से तय था, तो मज़ा लीजिए।',
     itsPlanned: (n) => `यह पहले से तय है। ${rupees(n)} अलग रखे हैं।`,
     overPlan: (n) => `जितना अलग रखा था, उससे ${rupees(n)} ज़्यादा।`,
@@ -254,19 +229,13 @@ export const momentCopy: Record<Lang, Copy> = {
         : `${overBy > 0 ? `यह ${w.budgetOf} से ${overBy} रुपये ज़्यादा है।` : left > 0 ? `इसके बाद ${w.for} ${left} रुपये बचेंगे।` : `इससे ${w.budget} ख़त्म हो जाएगा।`} पहले से सोचा था, या अभी मन हुआ?`,
   },
   'mr-IN': {
-    budget: (x) => `${x} बजेट`,
     daysToGo: (n) => (n === 1 ? 'शेवटचा दिवस' : `${n} दिवस बाकी`),
     over: 'जास्त',
-    spent: (n) => `${rupees(n)} खर्च`,
-    spentOn: (n, w) => `${w.on} ${rupees(n)} खर्च`,
     leftOf: (n, limit) => `${rupees(limit)} च्या बजेटमधले ${rupees(n)} बाकी`,
     overOf: (n, limit) => `${rupees(limit)} च्या बजेटपेक्षा ${rupees(n)} जास्त`,
-    noLimit: 'याचं बजेट ठरलेलं नाही',
     leftFor: (n, w) => `${w.for} ${rupees(n)} बाकी`,
-    partAt: (n, app) => `${app} वर ${n}`,
     thisMonth: 'या महिन्यात बाकी',
-    monthTitle: (n, w) => `${w.name}: या महिन्यात ${rupees(n)} खर्च`,
-    spentAndPlanned: (n, planned, w) => `${w.name}: ${rupees(n)} खर्च, ${rupees(planned)} आधीच ठरलेले`,
+    spentMonth: 'या महिन्यात खर्च',
     notToday: 'आज नको',
     buying: 'घ्यायचं आहे',
     listening: 'ऐकते आहे',
@@ -293,7 +262,6 @@ export const momentCopy: Record<Lang, Copy> = {
     sooner: (days, n) => (days ? `${days} दिवस आधी.` : `${rupees(n)} आणखी जवळ.`),
     stays: (n, w) => `${w.for} ${rupees(n)} राहतील.`,
     setAside: 'आजसाठी वेगळे ठेवले आहेत',
-    aside: 'वेगळे ठेवले',
     enjoyPlan: 'हे आधीच ठरलं होतं, तेव्हा मजा करा.',
     itsPlanned: (n) => `हे आधीच ठरलं आहे. ${rupees(n)} वेगळे ठेवले आहेत.`,
     overPlan: (n) => `वेगळे ठेवले त्यापेक्षा ${rupees(n)} जास्त.`,

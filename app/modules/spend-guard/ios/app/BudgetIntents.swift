@@ -6,7 +6,7 @@ internal import SpendGuard
 @available(iOS 17.0, *)
 struct ShowBudgetIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Show my budget"
-  static let description = IntentDescription("Shows what is left at the top of the screen, without opening SpendIQ.")
+  static let description = IntentDescription("Shows what you have spent this month at the top of the screen, without opening SpendIQ.")
   static var parameterSummary: some ParameterSummary { Summary("Show my \(\.$budget)") }
 
   @Parameter(title: "Budget") var budget: BudgetChoice

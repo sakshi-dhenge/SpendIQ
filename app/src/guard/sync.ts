@@ -38,13 +38,13 @@ function sync(resumed = false) {
   const write = guard.configure({
     watched: (known ? profile.watchedApps : []).map((pkg) => {
       const app = WATCHABLE.find((a) => a.pkg === pkg);
-      return { pkg, categoryId: categoryForApp(pkg), here: app && partAt(app, spends, t, profile.lang) };
+      return { pkg, categoryId: categoryForApp(pkg), here: app && partAt(app, spends, t) };
     }),
     from,
     hereTill: demo ? from + DAYS_AHEAD * 86_400_000 : new Date(t.getFullYear(), t.getMonth() + 1, 1).getTime(),
     days: ready ? ahead((day) => Object.fromEntries(categories.map((k) => {
       const { month, today } = dayTotals(k, spends, day);
-      return [k.id, pillFor(k, month, today, profile.lang)];
+      return [k.id, pillFor(k, month, today)];
     }))) : [],
     widget: android && known ? ahead((day) => widgetOn(ledger, notes, day)) : undefined,
     collapseAfter: 4000,

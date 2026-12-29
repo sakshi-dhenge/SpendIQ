@@ -8,7 +8,7 @@ export type StripMode =
   | { m: 'voice' }
   | { m: 'think' }
   /** Shares of a budget for the month: what it has now, and what this purchase would take of that. `slim` is the quieter size beside a decision. */
-  | { m: 'left'; left: number; take: number; slim: boolean }
+  | { m: 'left'; left: number; take: number; slim: boolean; over?: boolean }
   /** A stretch of time, such as the one until a goal. */
   | { m: 'time' }
   /** Shares of the goal: what it held, and what a skip adds. */
@@ -61,7 +61,7 @@ export function barShape(s: StripMode, i: number, width: number): BarShape {
     // As wide and as far apart as the voice, so speaking turns into this by height alone.
     return {
       ...tick, h: leftHeight(s.slim),
-      colour: i < from ? 'spent' : taken ? 'low' : 'left',
+      colour: i < from ? 'spent' : taken ? (s.over ? 'over' : 'low') : 'left',
       delay: s.slim ? 0 : i * 5,
       // What is left shows first, then the purchase takes its part of it, one tick after another.
       colourDelay: taken && !s.slim ? 520 + (i - from) * 30 : i * 5,

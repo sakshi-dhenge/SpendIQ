@@ -53,6 +53,8 @@ export const night = {
   saved: '#5fd99c',
   savedInk: '#06170e',
   low: '#f0b45c',
+  /** Over budget. Only over other apps, where one colour has to say it all. */
+  over: '#ff6257',
   idle: '#454c48',
   /** A budget in ticks: on black the money that is left is lit, like a charge. */
   spent: '#454c48',
@@ -67,9 +69,7 @@ export const night = {
   lowGone: '#3d2f1a',
 } as const;
 /** What is around the black card and never inside it: the app behind it, dimmed, and the camera hole. */
-export const outside = {
-  /** Over budget, on black. Only over other apps, where one colour has to say it all. */
-  over: '#ff5a4d', veil: 'rgba(8,10,9,0.5)', lens: '#0b0d0f', lensRim: '#12161a' } as const;
+export const outside = { veil: 'rgba(8,10,9,0.5)', lens: '#0b0d0f', lensRim: '#12161a' } as const;
 
 export type Tone = Record<keyof typeof night, string>;
 /** The same coach inside the app, where it speaks from the sky. Solid where bars touch each other, or their seams would show. */
@@ -86,6 +86,7 @@ export const air: Tone = {
   saved: c.saved,
   savedInk: '#ffffff',
   low: '#7a4000',
+  over: '#a32a1f',
   idle: 'rgba(20,22,28,0.2)',
   /** As on Home, where dark ticks are money that has gone. */
   spent: 'rgba(20,22,28,0.8)',

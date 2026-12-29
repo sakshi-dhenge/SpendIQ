@@ -8,7 +8,7 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 **[Try it in your browser](https://sakshi-dhenge.github.io/SpendIQ/)**, with an invented sample month and nothing to install. The film comes before 30 December.
 
-1. Tap the food app on the first screen, and then "₹840 left" at its top.
+1. Tap the food app on the first screen, and then "₹5,160" at its top.
 2. Look around the sample month, and ask Savvy "How can I save more?" or "yaar, metro mein iss mahine kitne paise gaye?". She answers in the language and letters you use.
 3. Tap "How Sarvam does this" under an answer. This page has no server, so the phone answers alone. That line shows what each Sarvam model would do with your question.
 
@@ -20,7 +20,7 @@ It is our entry for "Save More Money" in the Sarvam AI Year-End Hackathon.
 
 Most apps tell you about a small spend after the money is gone. SpendIQ speaks up before it goes.
 
-1. **See:** open a food or shopping app, and your phone shows what is left in that budget beside its camera: "₹840 left for food".
+1. **See:** open a food or shopping app, and your phone shows what you have already spent on it this month beside its camera: "₹5,160", in green, amber or red. When the budget is low or over, a banner drops down too, and once more as you go to pay.
 2. **Hear yourself:** if you left a note for this moment ("ghar pe dal hai"), the card shows it, in your words and your voice.
 3. **Talk:** say "Biryani, paanch sau". It shows what this leaves for the rest of the month.
 4. **Decide:** it asks one thing, planned or just felt like it. Then buy it, save it for Friday, or skip it and choose where the money goes.

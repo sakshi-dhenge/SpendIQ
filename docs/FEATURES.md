@@ -4,8 +4,11 @@ The [README](../README.md) tells the one moment that matters: the moment before 
 
 ## At the moment of spending
 
-1. **See:** open a food or shopping app, and your phone shows what is left in that budget beside its camera: "₹840 left for
-   food". On an iPhone, a one-time setup in Apple's Shortcuts app does this ([IPHONE.md](IPHONE.md)).
+1. **See:** open a food or shopping app, and your phone shows what you have already spent on it this month beside its camera:
+   "₹5,160". It is green while there is room, amber when little is left and red once over. Opened, it adds the budget, how far
+   over, and what that one app took: "₹1,831 on Swiggy, 6 orders". On Android, amber and red also drop down as a banner with
+   two soft buzzes, once a day for each app, and again as a payment app opens from there: "Before you pay". Green never
+   interrupts. On an iPhone, a one-time setup in Apple's Shortcuts app does this ([IPHONE.md](IPHONE.md)).
 2. **Hear yourself:** if you left a note for this moment ("ghar pe dal hai"), the card shows it, in your words and your
    voice.
 3. **Talk:** say what you want to buy. It shows what this leaves for the rest of the month.
