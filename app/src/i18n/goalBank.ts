@@ -9,7 +9,7 @@ const en = {
   stays: 'The wallet stays in your bank. I just don’t count it as free to spend.',
   put: (n: number, goal: string) => `Put ${rupees(n)} aside for ${goal}`,
   /** Under the button, with the words for how much sooner. */
-  wins: (sooner: string) => `This goal comes ${sooner}`,
+  wins: (sooner: string) => `You’ll get there ${sooner}`,
   other: 'Put another amount aside',
   by: (date: string) => `by ${date}`,
   of: (saved: number, target: number) => `${rupees(saved)} of ${rupees(target)}`,
