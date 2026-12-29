@@ -27,11 +27,13 @@ const { DEMO_NOW } = await import('../../../app/src/core/seed.ts');
  * What is compared. `now` is the server as it stands. Each other arm changes the request on its way out, so two arms ask the
  * same questions of the same phone. The settings are the ones Sarvam's pages leave open for us: see SARVAM.md.
  */
-type Arm = { prompt?: string; model?: string; temperature?: number; reasoning_effort?: string | null; max_tokens?: number };
+type Arm = { prompt?: string; model?: string; temperature?: number; reasoning_effort?: string | null; max_tokens?: number; plain?: true };
 export const ARMS: Record<string, Arm> = {
   now: {},
   /** The prompt as it was on main before this work. */
   baseline: { prompt: 'baseline' },
+  /** Without the line in which he first writes the question as he understood it. */
+  plain: { plain: true },
   /** We send 0. Sarvam's own default for this model is 0.6, and it says 0.2 to 0.8 suits most uses. */
   t03: { temperature: 0.3 },
   t06: { temperature: 0.6 },
@@ -82,13 +84,22 @@ type Now = { arm: string; id: string; fresh: number; again: number; paise: numbe
 const here = new AsyncLocalStorage<Now>();
 class Stopped extends Error {}
 const sentAt: number[] = [];
+/** Two numbers he may say that are in no result: the cyber crime line and Tele-MANAS. */
+const HELPLINES = '1930 14416';
 
 function withArm(body: string, arm: Arm): string {
   const request = JSON.parse(body);
   // Only he is compared. Naming a language and the phone's other calls go out as they are.
   if (request.messages?.[0]?.content !== system) return body;
-  const { prompt, ...rest } = arm;
+  const { prompt, plain, ...rest } = arm;
   if (prompt) request.messages[0].content = promptOf(arm);
+  const answer = request.tools?.find((t: { function: { name: string } }) => t.function.name === 'answer')?.function;
+  // An earlier prompt never heard of that line, so it asks without it too.
+  if (answer && (plain || prompt)) {
+    delete answer.parameters.properties.asked;
+    answer.parameters.required = answer.parameters.required.filter((k: string) => k !== 'asked');
+    answer.description = answer.description.replace(/"asked":"[^"]*",/, '');
+  }
   return JSON.stringify({ ...request, ...rest });
 }
 
@@ -158,7 +169,7 @@ async function talk(arm: string, one: Case): Promise<Result | undefined> {
     const byModel = turn?.by === 'ai';
     const saw = asked.at(-1)?.steps.flatMap((s) => s.results.map((r) => r.text)) ?? [];
     // Everything he may quote: what they said, the month he read, and what the tools gave in this turn and the ones before.
-    const known = byModel ? JSON.stringify([asked.at(-1), one.turns.map(([q]) => q)]) : undefined;
+    const known = byModel ? JSON.stringify([asked.at(-1), one.turns.map(([q]) => q), HELPLINES]) : undefined;
     answers.push({
       said, say, next: turn?.next ?? [], by: byModel ? 'model' : 'phone', tools: turn?.how?.did.map((d) => d.tool) ?? [], saw,
       sentBack: asked.flatMap((r) => (r.steps.at(-1)?.calls.length === 0 ? [r.steps.at(-1)!.results[0].text] : [])),

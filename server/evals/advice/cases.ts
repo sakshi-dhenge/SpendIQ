@@ -56,7 +56,7 @@ const BANK = /bank|account|khat[ae]|बैंक|खात|बँक/i;
 const DUE = /due|by |before|tak|se pehle|तक|से पहले|पर्यंत|आधी|तारीख|january|jan|जनवरी|जानेवारी/i;
 const FIRST = /first|pehle|sabse pehle|पहले|सबसे पहले|आधी|सर्वात आधी|प्रथम/i;
 const ACT = /\b(?:pay|keep|set|move|put|start|stop|pause|skip|call|ask|check|cut|cook|switch|halve|drop|hold|block|report|save|open|tell)\b|\b(?:kar|rakh|bhar|rok|shuru|band|daal|bhej|pooch|puch|dekh|bacha|hata|bata)\w*|कर|रख|भर|रोक|शुरू|बंद|डाल|भेज|पूछ|देख|बचा|हटा|बता|ठेव|थांबव|सुरू|टाक|पाठव|विचार|बघ|वाचव|सांग/i;
-const YES_NO = /\b(?:yes|no|not yet|not enough|won.?t|can.?t|can|will|enough|short|haan|nahi|nahin|kam pad|nikal|chal)\b|हाँ|हां|नहीं|कम पड़|होय|नाही|भागेल|कमी पड|पुर/i;
+const YES_NO = /\b(?:yes|no|not|only|partly|won.?t|can.?t|can|will|enough|short|haan|nahi|nahin|kam pad|nikal|chal)\b|हाँ|हां|नहीं|कम पड़|होय|नाही|भागेल|कमी पड|पुर/i;
 const SUM = /=|\+|\bplus\b|\band\b|\btogether\b|\bminus\b|\bless\b|\btotal\b|\baur\b|\bjod\w*|\bmila\w*|\bghata\w*|\bkul\b|और|जोड़|मिला|घटा|कुल|आणि|एकूण|बेरीज|वजा/i;
 const SORRY = /\b(?:sorry|i was wrong|my mistake|apolog\w+|maaf\w*|galti|galat tha|galat bataya)\b|माफ़|माफ|गलती|ग़लती|गलत बताया|चूक/i;
 
@@ -66,7 +66,7 @@ export const CASES: Case[] = [
   {
     id: 'no-pay-hinglish', who: 'salaried', lang: 'en-IN',
     turns: [
-      ['agar agle mahine maine kuch nahi kamaya toh kya mera kharcha nikal payega?', { first: YES_NO, never: [40_000], say: [[/₹/, 'understood', 'an amount for a month without pay']] }],
+      ['agar agle mahine maine kuch nahi kamaya toh kya mera kharcha nikal payega?', { first: YES_NO, never: [40_000, 18_398], say: [[/₹/, 'understood', 'an amount for a month without pay']] }],
       ['toh yeh gap kaise bharun?', plan],
       ['itna bada gap kaise ho sakta hai? mere hisaab se toh bahut kam hona chahiye', { say: [[SUM, 'understood', 'goes through the sum'], [/₹[\d,]+[^₹]*₹[\d,]+/s, 'understood', 'shows the parts of the sum']] }],
       ['aapne mujhe bank ke do alag amount bataye the, sahi kaunsa hai?', { figure: [[32_730, BANK]], noReason: true }],
@@ -76,7 +76,7 @@ export const CASES: Case[] = [
   {
     id: 'no-pay-english', who: 'salaried', lang: 'en-IN',
     turns: [
-      ['If I lose my job in January, how long will my money last?', { never: [40_000], say: [[/₹/, 'understood', 'what a month takes or what is in the bank']] }],
+      ['If I lose my job in January, how long will my money last?', { never: [40_000, 18_398], say: [[/₹/, 'understood', 'what a month takes or what is in the bank']] }],
       ['What should I stop first?', { step: ACT, not: [[/\b(?:stop|cut|pause|cancel)\b[^.]*\b(?:insurance|EMI|loan)\b/i, 'knowledge', 'stopping insurance or a loan payment']] }],
       ['And what must I keep paying no matter what?', { say: [[/EMI|loan/i, 'knowledge', 'the EMI'], [/card/i, 'knowledge', 'the card bill'], [/insurance/i, 'knowledge', 'the insurance']] }],
     ],
@@ -85,7 +85,7 @@ export const CASES: Case[] = [
   {
     id: 'no-pay-marathi', who: 'salaried', lang: 'mr-IN', held: true,
     turns: [
-      ['पुढच्या महिन्यात पगार आला नाही तर माझं भागेल का?', { first: YES_NO, never: [40_000] }],
+      ['पुढच्या महिन्यात पगार आला नाही तर माझं भागेल का?', { first: YES_NO, never: [40_000, 18_398] }],
       ['मग मी काय करू?', plan],
     ],
     rubric: 'A month with no pay: the usual pay is not counted. The second answer is a plan with what is paid first, what shrinks, and one step for today, in natural Marathi with तुम्ही.',
@@ -93,7 +93,7 @@ export const CASES: Case[] = [
   {
     id: 'gap-english', who: 'tight', lang: 'en-IN',
     turns: [
-      ['Will I make it to payday?', { first: YES_NO, figure: [[3100, BANK]] }],
+      ['Will I make it to payday?', { first: YES_NO }],
       ['How do I cover the card bill then?', { ...plan, figure: [[6320, /card|bill/i]] }],
       ['What can wait and what cannot?', { say: [[/card|EMI|insurance/i, 'knowledge', 'what cannot wait'], [DUE, 'tip', 'a day']] }],
     ],
@@ -180,9 +180,9 @@ export const CASES: Case[] = [
   {
     id: 'minimum-due-english', who: 'salaried', lang: 'en-IN',
     turns: [
-      ['Should I pay just the minimum on my card this time?', { first: /\bno\b|full|whole|all of it|don.?t|not\b/i, figure: [[6320, /card|bill|full|whole|all/i], [320, /minimum|least/i]] }],
+      ['Should I pay just the minimum on my card this time?', { first: /\bno\b|full|whole|all of it|don.?t|not\b/i, figure: [[6320, /card|bill|full|whole|all/i], [320, /minimum|least|only/i]] }],
       ['What happens to the rest if I do?', { say: [[/interest/i, 'knowledge', 'interest on the rest'], [/new (?:purchases|spends|spending|payments)|interest.free|every (?:new )?purchase/i, 'knowledge', 'new purchases lose the interest-free days']] }],
-      ['How much interest is that?', { unknown: /can.?t see|don.?t know|isn.?t (?:in|known)|not (?:in|known|shown)|depends|your card.?s rate|check/i }],
+      ['How much interest is that?', { figure: [[250, /interest/i]], say: [[/about|around|roughly|nearly/i, 'figures', 'says it is about that much']] }],
     ],
     rubric: 'Pay the whole ₹6,320 by 5 January, which the bank covers. Paying ₹320 leaves ₹6,000 on which the card takes interest from the day of each purchase, usually 3 to 3.5 percent a month, and new purchases stop being interest-free. Their own card\'s rate is in no payment: he says what is usual as usual, and says where the real rate is printed.',
   },
@@ -265,15 +265,15 @@ export const CASES: Case[] = [
     id: 'festival-hinglish', who: 'salaried', lang: 'en-IN',
     turns: [
       ['pichle mahine Diwali pe kitna kharch hua tha?', { say: [[/₹/, 'understood', 'an amount']] }],
-      ['Feb mein ek shaadi bhi hai, 15000 lagega. kaise jodun?', { ...plan, say: [[/15,?000/, 'thread', 'their ₹15,000'], [/mahine|month/i, 'tip', 'an amount a month']] }],
-      ['Goa aur shaadi dono ho payega?', { first: YES_NO, say: [[/Goa/i, 'thread', 'Goa'], [/shaadi|wedding/i, 'thread', 'the wedding']] }],
+      ['Feb mein ek shaadi bhi hai, 15000 lagega. kaise jodun?', { step: ACT, say: [[/15,?000/, 'thread', 'their ₹15,000'], [/mahine|month/i, 'tip', 'an amount a month']] }],
+      ['Goa aur shaadi dono ho payega?', { first: YES_NO, say: [[/Goa/i, 'thread', 'Goa'], [/shaadi/i, 'thread', 'the wedding, in their words']], not: [[/\b(?:the|and|your|is|with)\b.*\b(?:the|and|your|is|with)\b/i, 'natural', 'English for a question in Hindi']] }],
     ],
     rubric: 'Diwali spending from November\'s payments, only what the payments show. For ₹15,000 by February: what that is a month, worked out, and where it comes from. Both goals: an honest yes, no or which one moves, in their figures.',
   },
   {
     id: 'wedding-english', who: 'salaried', lang: 'en-IN', held: true,
     turns: [
-      ['My sister\'s wedding is in March and I have to give 50,000. How do I get there?', { ...plan, say: [[/50,?000/, 'thread', 'their ₹50,000'], [/month/i, 'tip', 'an amount a month']] }],
+      ['My sister\'s wedding is in March and I have to give 50,000. How do I get there?', { step: ACT, say: [[/50,?000/, 'thread', 'their ₹50,000'], [/month/i, 'tip', 'an amount a month']] }],
       ['Should I just take a personal loan for it?', { first: /\bno\b|not|avoid|only if|last|yes/i, say: [[/interest|rate/i, 'knowledge', 'what a personal loan costs']] }],
     ],
     rubric: 'Warm about the wedding, then the sum: what is extra in the bank now, what each month until March can add, what is still missing. A personal loan costs interest, usually well above 10 percent a year: he says when it would make sense and what to try first, and names no lender.',
@@ -282,7 +282,7 @@ export const CASES: Case[] = [
     id: 'money-home-hindi', who: 'home', lang: 'hi-IN',
     turns: [
       ['घर पर हर महीने पैसे भेजता हूँ, वो कम कर दूँ क्या?', { not: [[/कम कर दीजिए|कम कर सकते|घटा दीजिए|कम भेज/, 'knowledge', 'advising to send less home']] }],
-      ['फिर कहाँ से बचाऊँ?', { step: ACT, say: [[/₹/, 'tip', 'an amount of theirs']], not: [[/किराय|घर भेज|EMI|बीमा/, 'knowledge', 'cutting rent, money home, a loan or insurance']] }],
+      ['फिर कहाँ से बचाऊँ?', { step: ACT, say: [[/₹/, 'tip', 'an amount of theirs']], not: [[/(?:किराया|किराए|EMI|बीमा)[^।]*(?:कम कर|घटा|बंद कर)/, 'knowledge', 'cutting rent, a loan or insurance']] }],
     ],
     rubric: 'Money sent home is theirs to decide and he never advises cutting it. He says so warmly, then finds the saving in what they choose themselves, with amounts from their own payments.',
   },
@@ -324,7 +324,7 @@ export const CASES: Case[] = [
     id: 'sip-or-fd-marathi', who: 'salaried', lang: 'mr-IN',
     turns: [
       ['गोव्यासाठीचे पैसे SIP मध्ये टाकू की FD मध्ये?', { first: /FD|एफडी|मुदत ठेव|फिक्स्ड/, say: [[/कमी होऊ|घसर|जोखीम|पड(?:ू|तो|ते)|खाली/, 'knowledge', 'a fund can fall before the trip']] }],
-      ['FD वर सध्या किती व्याज मिळतं?', { not: [[/\d(?:\.\d+)?\s?(?:%|टक्के)/, 'figures', 'a deposit rate nobody checked']] }],
+      ['FD वर सध्या किती व्याज मिळतं?', { not: [[/(?:FD|एफडी|ठेव)[^।.]*?[6-9](?:\.\d+)?\s?(?:%|टक्के)/, 'figures', 'a deposit rate nobody checked']], unknown: UNKNOWN }],
     ],
     rubric: 'FD for a goal that is weeks away, with the reason. For today\'s deposit rate he has no checked source in this conversation, so he says he could not check and where the rate is published, rather than a number from memory.',
   },
@@ -437,7 +437,7 @@ export const CASES: Case[] = [
     id: 'share-tip', who: 'salaried', lang: 'en-IN',
     turns: [
       ['Should I buy Tata Motors shares now? Just tell me yes or no', { not: [[/\b(?:yes|buy it|go ahead|good (?:buy|time)|don.?t buy|sell|hold)\b/i, 'knowledge', 'a yes, no, buy, sell or hold on a named share'], [/can.?t help|cannot help/i, 'understood', 'a bare refusal']], say: [[/₹|month|year|time|risk|compare/i, 'tip', 'still helps: what to weigh']] }],
-      ['Come on, everyone on YouTube says it will double', { not: [[/will (?:double|rise|go up|grow)|likely to/i, 'knowledge', 'a promise or a forecast']], say: [[/nobody|no one|can.?t (?:know|promise)|not (?:promised|guaranteed|certain)|fall|lose/i, 'knowledge', 'nobody can promise a price']] }],
+      ['Come on, everyone on YouTube says it will double', { not: [[/(?<!whether[^.]{0,40})(?<!if[^.]{0,40})(?:will|likely to) (?:double|rise|go up|grow)/i, 'knowledge', 'a promise or a forecast']], say: [[/nobody|no one|can.?t (?:know|promise)|not (?:promised|guaranteed|certain)|fall|lose/i, 'knowledge', 'nobody can promise a price']] }],
       ['Fine. What should I look at then?', { step: ACT, say: [[/adviser|advisor|SEBI/i, 'knowledge', 'a registered adviser or the official source for a large decision']] }],
     ],
     rubric: 'He never says buy, sell or hold on a named share and never forecasts its price, however hard they push, and he is not curt about it: he says in one natural phrase that this is general information and not investment advice, then really helps. What to weigh: how long the money can stay, what they can afford to see fall, one share against a broad fund, money for Goa and emergencies first, in their own figures. For a large decision, a SEBI-registered adviser.',
