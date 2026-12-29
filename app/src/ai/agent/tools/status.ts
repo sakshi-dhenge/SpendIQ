@@ -28,7 +28,8 @@ export const aloud = (a: AskAnswer) => [a.after ? `${a.headline} ${a.after}` : a
 const ended = (s: string, lang?: Lang) => (/[.?!।:]$/.test(s.trim()) ? s : `${s}${lang ? stopOf(lang) : '.'}`);
 const MOST = 6;
 const CAN_I = /\b(?:can|may|should) (?:i|we)\b|\b(?:mangwa|kha|le|kar) (?:sakt[aei]|lu|loon|lun)\b|सकत[ाेी]|(?:मँगवा|मंगवा|खा|ले) (?:लूँ|लूं)|शकत[ोेा]|मागवू का|घेऊ का/i;
-const MONTHLY = /\b(?:a|per|every|each) month\b|\bmonthly\b|\b(?:har|dar) mahin\w*|हर महीने|महीने के|दर महिन|महिन्याला/i;
+/** Pay that goes up does so every month. */
+const MONTHLY = /\b(?:salary|pay|income|raise|hike|pagar|tankhwah)\b|सैलरी|तनख़?्वाह|पगार|\b(?:a|per|every|each) month\b|\bmonthly\b|\b(?:har|dar) mahin\w*|हर महीने|महीने के|दर महिन|महिन्याला/i;
 
 /** Shows an answer of `core/ask.ts`. */
 export const answerCard = (a: AskAnswer, inEnglish: string, ctx: Pick<ToolCtx, 'id' | 'lang'>): Made => ({ text: inEnglish, card: { id: ctx.id, is: 'answer', a }, say: inWords(a, ctx.lang) });

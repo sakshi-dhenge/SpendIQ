@@ -26,6 +26,7 @@ import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { STILL } from './facts.ts';
 import { factRead, reads, skippedAnswer } from './plainFacts.ts';
+import { halfHis } from './scope.ts';
 import { savesOn, whatIfIn } from './whatIf.ts';
 
 /**
@@ -71,12 +72,18 @@ const SMALL = /\b(?:tiny|small|little|chh?ot[aeiy]\w*)\b.*\b(?:payments?|upi|spe
 const ODD = /\bdouble\b|\btwice\b|\bduplicate\b|\bodd\b|\bstrange\b|\bunusual\b|\bsuspicious\b|\bdo baar\b|\bdon ?da\b|दो बार|डबल|दोनदा|गड़बड़|विचित्र|अजीब/i;
 /** Money to keep for bad days is counted in months of their own spending. */
 const CUSHION = /\bemergency\b|\brainy day\b|\bcushion\b|आपातकाल|आपत्काल|इमरजेंसी|इमर्जन्सी|मुश्किल वक़?्त/i;
+/** Eating at home against ordering. */
+const COOKS = /\bcook\w*|\b(?:make|eat) (?:at home|for dinner|for lunch)\b|\bdinner\b.*\bcheap\w*|\bghar (?:ka|pe|par) (?:khan\w*|ban\w*)|घर (?:का|पर|पे) (?:खान|बन)|घरच\S* (?:जेव|खा)|स्वयंपाक/i;
+/** "Why does it never last?" asks where it goes. */
+const RUNS_OUT = /\b(?:never|doesn['’]?t|does not|not) (?:\w+ )?lasts?\b|\bruns? out\b|\bnothing (?:is |ever )?(?:left|stays|remains)\b|\b(?:kuch|paisa|paise) (?:\w+ )?nahi\w* (?:bach|tik)\w*|(?:नहीं|नही) (?:बच|टिक)त|(?:उरत|टिकत|शिल्लक राहत) नाही/i;
 const MOST = 4;
 
 const matches = (name: string, brand: string) => name.toLowerCase().includes(brand.toLowerCase());
 /** An amount to put by is no purchase. */
 const KEEPS = /\bsav(?:e|ing)\b|\bbacha\w*|\bvacha?v\w*|बचा|बचत|वाचव/i;
-const planIn = ({ looks }: Screen, heard: string) => (looks.length === 1 && looks[0].as === 'route' && looks[0].route.kind === 'plan' && !LOAN.test(heard) && !KEEPS.test(heard) && !isLimit(heard) && !(CARD.test(heard) && WHICH.test(heard)) ? looks[0] : undefined);
+/** "Help me plan a trip for 4,000" is a plan to make, and nothing they are about to buy. */
+const HELPS = /\bhelp\b|\b(?:trip|holiday|vacation|wedding|shaadi)\b.*\bplan\b|\bmadad\b|मदद|मदत/i;
+const planIn = ({ looks }: Screen, heard: string) => (!HELPS.test(heard) && looks.length === 1 && looks[0].as === 'route' && looks[0].route.kind === 'plan' && !LOAN.test(heard) && !KEEPS.test(heard) && !isLimit(heard) && !(CARD.test(heard) && WHICH.test(heard)) ? looks[0] : undefined);
 /** "I want to spend 3000 on a concert on the 31st" asks for nothing but the plan, and the phone has all of it. */
 export const plansOne = (screen: Screen, heard: string, now: Date): boolean =>
   !!planIn(screen, heard) && !ASKS.test(heard) && heard.trim().split(/\s+/).length <= LONGEST_PLAN && saidPrices(dayIn(digits(heard), now).rest).length === 1;
@@ -283,6 +290,11 @@ export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World,
   const t = `${heard} ${spelled(heard)}`;
   const change = whatIfRead(heard, l, lang);
   if (change) return change;
+  if (halfHis(heard) && !sure && !guessCategory(heard, l.categories)) return [seen({ as: 'total', period: 'this_month' })];
+  // Cooking has no price here, so what the orders take is the half that is known.
+  const orders = [...new Set(bookOf(l.spends).rows.flatMap((e) => (e.kind === 'food_app' && e.paid ? [e.name] : [])))].slice(0, 4);
+  if (COOKS.test(t) && orders.length && !saidPrices(heard).length) return [{ days: undefined }, ...(/\bweek ?days?\b/i.test(t) ? [{ days: 'weekdays' as const }] : [])].map(({ days }) => ({ ...seen({ as: 'total', period: 'this_month', names: orders, ...(days && { days }) }), guess: true as const }));
+  if (RUNS_OUT.test(t)) return [seen({ as: 'split', period: 'this_month', by: 'budget' }), { ...readStatus('next_month'), guess: true }];
   if (PUBLIC.test(t) && !OWN.test(t) && !saidPrices(heard).some((n) => n >= 100)) return [];
   if (BUY.test(t) && !sure) return [];
   // Something to do that wasn't read for sure is the model's to do, and looking around first only slows it.

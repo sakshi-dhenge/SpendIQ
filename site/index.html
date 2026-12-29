@@ -2,146 +2,178 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SpendIQ: see what a purchase does to your month, before you pay</title>
-<meta name="description" content="Try the Swiggy demo to see what a ₹500 order would leave in your food budget. Say what you want, in English or ten Indian languages, and see what it does to your month.">
-<meta name="theme-color" content="#b9d4ec">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpendIQ — Your budget speaks up before you pay.</title>
+<meta name="description" content="See your food budget as you open a delivery app. Try SpendIQ with four invented people, or ask Chanakya about your month in 11 languages.">
+<meta name="theme-color" content="#98aecf" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b254b" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="demo/favicon.ico">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sakshi-dhenge.github.io/SpendIQ/">
-<meta property="og:title" content="SpendIQ: see what a purchase does to your month, before you pay">
-<meta property="og:description" content="Try the Swiggy demo to see what a ₹500 order would leave in your food budget. Say what you want, in English or ten Indian languages.">
+<meta property="og:title" content="SpendIQ — Your budget speaks up before you pay.">
+<meta property="og:description" content="Try the Swiggy demo. Ask Chanakya how much you have left for the month.">
 <meta property="og:image" content="https://sakshi-dhenge.github.io/SpendIQ/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="SpendIQ over a simulated Swiggy screen, and Chanakya answering how to save more">
+<meta property="og:image:alt" content="SpendIQ shows the food budget over a simulated Swiggy screen.">
 <meta name="twitter:card" content="summary_large_image">
 <style>
   @font-face { font-family: Figtree; font-weight: 400; font-display: swap; src: url(fonts/Figtree_400Regular.ttf); }
   @font-face { font-family: Figtree; font-weight: 600; font-display: swap; src: url(fonts/Figtree_600SemiBold.ttf); }
-  :root { --ink: #14141c; --sub: #565b66; --page: #f3f4f8; --line: #e2e4ea; }
+  :root {
+    color-scheme: light dark;
+    --sky: url(img/evening.webp);
+    --ink: #14161c; --sub: #535863; --page: #fff;
+    --soft: #f3f4f7; --line: #d6d9e0; --green: #0a7548; --rim: #101211;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sky: url(img/night.webp);
+      --ink: #f4f1ec; --sub: #bbbcc3; --page: #111216;
+      --soft: #1c1d23; --line: #383941; --green: #6fd6a3; --rim: #292b31;
+    }
+  }
   * { box-sizing: border-box; margin: 0; }
-  body { background: var(--page); color: var(--ink); font: 400 17px/1.55 Figtree, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-  a { color: inherit; text-underline-offset: 3px; }
-  a:focus-visible, iframe:focus-visible { outline: 3px solid #0a7548; outline-offset: 3px; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
-  .sky { background: linear-gradient(rgba(243,244,248,0) 55%, var(--page)), url(img/sky.webp) center top / cover, #aebbd8; }
-  header { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; font-weight: 600; }
-  header a { font-weight: 400; min-height: 44px; display: inline-flex; align-items: center; }
-  .hero { display: grid; gap: 40px; padding: 32px 0 72px; align-items: center; }
-  h1 { font-size: clamp(38px, 9vw, 60px); line-height: 1.06; letter-spacing: -.03em; font-weight: 600; text-wrap: balance; }
-  h2 { font-size: clamp(28px, 6vw, 38px); line-height: 1.12; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
-  h3 { font-size: 20px; line-height: 1.3; letter-spacing: -.01em; font-weight: 600; }
-  .lead { font-size: 19px; margin: 20px 0 28px; max-width: 30em; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
-  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border-radius: 26px; font-weight: 600; text-decoration: none; background: var(--ink); color: #fff; }
-  .button.quiet { background: #fff; color: var(--ink); }
-  .phone { width: 320px; margin: 0 auto; }
-  .frame { position: relative; width: 320px; height: 672px; border: 9px solid var(--ink); border-radius: 48px; overflow: hidden; background: #fff; box-shadow: 0 24px 60px rgba(20, 30, 60, .18); }
-  .frame iframe { width: 390px; height: 845px; border: 0; transform: scale(.7744); transform-origin: 0 0; }
-  .phone p { text-align: center; color: var(--sub); font-size: 15px; margin-top: 16px; }
-  .try { display: grid; gap: 32px; padding: 56px 0; align-items: center; }
-  .try img { width: 100%; max-width: 340px; height: auto; display: block; margin: 0 auto; border-radius: 28px; order: 2; }
-  .try p, dd, li { color: var(--sub); }
-  .try p { margin-top: 14px; max-width: 32em; }
-  .say { color: var(--ink) !important; font-weight: 600; }
-  .sheet { background: #fff; border-radius: 28px; padding: 32px 24px; margin: 24px 0; }
-  dl { margin-top: 20px; }
-  dl div { padding: 14px 0; border-top: 1px solid var(--line); }
-  dt { font-weight: 600; }
-  .get { display: grid; gap: 32px; }
-  .get .button { margin: 18px 0 0; }
-  ol { padding-left: 20px; margin-top: 12px; }
-  li { padding-left: 4px; margin-top: 6px; }
-  .small { font-size: 15px; color: var(--sub); margin-top: 14px; }
-  footer { padding: 16px 0 64px; }
-  @media (min-width: 860px) {
-    .hero { grid-template-columns: 1fr 360px; gap: 64px; padding: 24px 0 88px; }
-    .try { grid-template-columns: 1fr 1fr; gap: 72px; padding: 72px 0; }
-    .try img { order: 0; }
-    .try.back img { order: 2; }
-    .sheet { padding: 48px; }
-    dl div { display: grid; grid-template-columns: 220px 1fr; gap: 24px; }
-    .get { grid-template-columns: 1fr 1fr; gap: 56px; }
+  body { overflow-wrap: anywhere; background: var(--page); color: var(--ink); font: 400 1.0625rem/1.5 Figtree, system-ui, sans-serif; }
+  a { color: inherit; text-underline-offset: 4px; }
+  a:hover { text-decoration-thickness: 2px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .wrap { max-width: 1120px; margin: auto; padding-inline: clamp(20px, 4vw, 48px); }
+  .sky { background: var(--sky) center top / 100% 100% no-repeat; }
+  header, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; padding-block: 16px; }
+  header, h1, h2, strong, dt, .button { font-weight: 600; }
+  header { font-size: 1.375rem; letter-spacing: -.035em; }
+  header a { font-size: 1rem; letter-spacing: 0; }
+  header a, footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
+  header a:hover, footer a:hover { text-decoration: underline; }
+  .hero { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; gap: 32px; padding-block: 24px 48px; }
+  h1, h2 { text-wrap: balance; line-height: 1.1; letter-spacing: -.035em; }
+  h1 { font-size: clamp(2.5rem, 6vw, 4.75rem); line-height: 1.02; letter-spacing: -.05em; }
+  h1 span { display: block; }
+  h2 { font-size: clamp(2rem, 3.5vw, 2.75rem); margin-bottom: 24px; }
+  .lead { font-size: 1.25rem; max-width: 25em; margin-block: 20px 28px; text-wrap: pretty; }
+  .button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 24px; border-radius: 32px; background: var(--ink); color: var(--page); text-decoration: none; text-align: center; }
+  .button:hover { background: var(--green); color: var(--page); }
+  .phone { width: min(100%, 366px); margin-inline: auto; }
+  .frame { --scale: .88; overflow: hidden; height: clamp(620px, 78svh, 760px); border: 10px solid var(--rim); border-radius: 48px; background: var(--page); box-shadow: 0 32px 72px -24px #181c3859; }
+  .frame:focus-within { outline: 3px solid var(--ink); outline-offset: 4px; }
+  iframe { display: block; border: 0; width: calc(100% / var(--scale)); height: calc(100% / var(--scale)); transform: scale(var(--scale)); transform-origin: top left; }
+  figcaption, .note, footer { font-size: .9375rem; }
+  figcaption { margin-top: 20px; text-align: center; text-wrap: balance; }
+  .note { margin-top: 16px; color: var(--sub); }
+  section { margin-block: clamp(48px, 7vw, 96px); }
+  .tour { display: flex; flex-direction: column; position: relative; }
+  .people { margin-bottom: 24px; text-wrap: pretty; }
+  .tour strong { display: block; font-size: 1.25rem; color: var(--ink); letter-spacing: -.02em; }
+  .tour span { display: block; margin-top: 4px; color: var(--sub); }
+  .tour input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .tour label { padding: 16px 40px 16px 0; border-top: 1px solid var(--line); cursor: pointer; position: relative; }
+  .tour label::after { content: ''; position: absolute; right: 8px; top: 26px; width: 9px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+  .tour input:focus-visible + label { outline: 3px solid var(--green); outline-offset: 3px; }
+  .tour input:checked + label strong, .tour label:hover strong { color: var(--green); }
+  .tour input:checked + label::after { border: 0; border-radius: 50%; background: var(--green); }
+  .tour img { display: none; width: min(100%, 306px); height: auto; margin: 8px auto 32px; border-radius: 28px; box-shadow: 0 12px 48px #14161c1a; }
+  .tour input:checked + label + img { display: block; }
+  .inside { background: var(--soft); border-radius: 24px; padding: 0 24px; }
+  summary { padding: 24px 0; font-weight: 600; cursor: pointer; }
+  .inside[open] { padding-bottom: 24px; }
+  dl > div { padding-block: 16px; border-top: 1px solid var(--line); }
+  dd, .install p, footer { color: var(--sub); }
+  .install h2 { font-size: 1.5rem; margin-bottom: 12px; }
+  .install { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .install a.button { margin-top: 20px; }
+  footer { border-top: 1px solid var(--line); padding-bottom: 32px; }
+  @media (max-width: 385px) {
+    .frame { --scale: .8; }
+  }
+  @media (max-width: 34rem) {
+    .button { width: 100%; }
+    .hero { padding-top: 8px; }
+    .lead { font-size: 1.125rem; margin-block: 16px 20px; }
+  }
+  @media (max-width: 49.99rem) {
+    .tour input:not(:checked) + label span { display: none; }
+    .tour strong { font-size: 1.125rem; }
+  }
+  @media (min-width: 50rem) {
+    .hero { grid-template-columns: 1fr clamp(350px, 40%, 390px); gap: 48px; padding-block: 0 48px; }
+    .hero > div { padding-bottom: 64px; }
+    .tour { justify-content: center; min-height: 664px; padding-left: 45%; }
+    .tour img { position: absolute; top: 50%; left: 20%; transform: translate(-50%, -50%); margin: 0; }
+    dl > div { display: grid; grid-template-columns: 13rem 1fr; gap: 24px; }
+    .install { grid-template-columns: 1fr 1fr; gap: 72px; }
   }
 </style>
 </head>
 <body>
 <div class="sky">
   <div class="wrap">
-    <header><span>SpendIQ</span><a href="https://github.com/sakshi-dhenge/SpendIQ">See the code</a></header>
+    <header>SpendIQ
+      <a href="#install">Get it for Android</a>
+    </header>
     <div class="hero">
       <div>
-        <h1>See what it does to your month, before you pay.</h1>
-        <p class="lead">Open a food app and see what you’ve already spent beside your camera. Say what you want, in English or ten Indian languages, and see what it leaves. Then buy it, or keep the money.</p>
-        <div class="buttons">
-          <a class="button" href="https://spendiq.spendiq-server.workers.dev">Try it in your browser</a>
-          <a class="button quiet" href="https://github.com/sakshi-dhenge/SpendIQ/releases/latest/download/SpendIQ.apk">Get it for Android</a>
-        </div>
+        <h1>Your budget <span>speaks up</span> before you pay.</h1>
+        <p class="lead">SpendIQ reads your bank’s messages on Android and shows what’s left in your food budget when you open Swiggy.</p>
+        <a class="button" href="https://spendiq.spendiq-server.workers.dev/">Try it in your browser</a>
       </div>
-      <div class="phone">
-        <div class="frame"><iframe src="demo/shop" title="SpendIQ over a simulated Swiggy screen" loading="lazy"></iframe></div>
-        <p>Tap the black pill to see your food budget. Only this demo knows the cart total.</p>
-      </div>
+      <figure class="phone">
+        <div class="frame"><iframe src="demo/shop" title="Interactive Swiggy demo with a sample food budget" aria-describedby="hint"></iframe></div>
+        <figcaption id="hint">Tap the amount at the top to see your food budget.</figcaption>
+      </figure>
     </div>
   </div>
 </div>
-
 <main class="wrap">
-  <section class="try back">
-    <img src="img/what-if.webp" width="640" height="1077" alt="The answer to “What if I skipped Swiggy?”: ₹1,535 kept a month, six payments standing in green, and the Goa trip 8 days sooner" loading="lazy">
-    <div>
-      <h2>Your own month, with one thing changed.</h2>
-      <p class="say">“What if I skipped Swiggy?”</p>
-      <p>Your payments step aside one by one, and the day you reach your goal moves with them. Tap a payment to put it back. If you like what you see, one tap makes it next month’s budget.</p>
-    </div>
+  <section class="tour" id="month" aria-labelledby="tour-title">
+    <h2 id="tour-title">Your month in SpendIQ</h2>
+    <p class="people">Choose one of four fictional people in the <a href="https://spendiq.spendiq-server.workers.dev/">demo</a>. The shop isn’t connected to Swiggy and never places an order.</p>
+    <input id="upi" type="radio" name="screen" checked>
+    <label for="upi"><strong>See what’s left before you pay</strong><span>The alert shows ₹840 left for food when Swiggy opens and again before you pay by UPI. SpendIQ never sees your cart.</span></label>
+    <img src="img/upi.webp" width="780" height="1688" alt="A ₹500 UPI payment to Swiggy awaits confirmation. The alert still shows ₹840 left for food." loading="lazy">
+    <input id="ask" type="radio" name="screen">
+    <label for="ask"><strong>Compare Swiggy and Zomato</strong><span>Ask Chanakya in English or ten Indian languages, by voice or text. He shows where you spent more and by how much.</span></label>
+    <img src="img/ask.webp" width="780" height="1688" alt="Chanakya compares ₹1,831 on Swiggy with ₹900 on Zomato, a difference of ₹931." loading="lazy">
+    <input id="goal" type="radio" name="screen">
+    <label for="goal"><strong>Save for a trip to Goa</strong><span>See how much to put aside each payday. Money in your virtual wallet stays in the bank but no longer counts as free to save.</span></label>
+    <img src="img/goal.webp" width="780" height="1688" alt="The Goa trip has ₹9,250 saved and ₹13,250 to go by 26 February. The plan sets aside ₹6,630 each payday." loading="lazy">
+    <input id="calendar" type="radio" name="screen">
+    <label for="calendar"><strong>Find the days that cost more</strong><span>A bigger circle means you spent more. Tap a date to see why.</span></label>
+    <img src="img/calendar.webp" width="780" height="1688" alt="December’s calendar shows ₹14,260 spent and ₹2,250 skipped, with larger circles on costlier days." loading="lazy">
+    <input id="story" type="radio" name="screen">
+    <label for="story"><strong>Read your month as a story</strong><span>Six Swiggy orders came to ₹1,831. Turn the page to see what else stood out.</span></label>
+    <img src="img/story.webp" width="780" height="1688" alt="An illustrated night delivery scene shows six Swiggy orders at about ₹305 each." loading="lazy">
   </section>
-
-  <section class="try">
-    <img src="img/ask.webp" width="640" height="1006" alt="The answer to “Where did my money go?”: ₹14,260 this month, with every payment drawn as a small block under Food, Groceries and Shopping" loading="lazy">
-    <div>
-      <h2>Ask him anything about your money.</h2>
-      <p class="say">“Split Rapido with 3 friends.” “या महिन्यात किती उरतील?” “31 ko dosto ke saath dinner, 1200.”</p>
-      <p>Chanakya answers in the language you used. The first line is the answer, and every block in the picture is a payment of yours. He can add, plan and move money between your budgets, always with an undo. He never pays, and never orders.</p>
-    </div>
-  </section>
-
-  <section class="sheet">
-    <h2>Sarvam hears and understands. Your phone counts.</h2>
+  <details class="inside">
+    <summary>What Sarvam does and what stays on your phone</summary>
     <dl>
-      <div><dt>Saaras v4</dt><dd>Writes down what you say, even when one sentence mixes two languages.</dd></div>
-      <div><dt>Sarvam 105B</dt><dd>Is Chanakya. He picks from seven tools, reads what they found and answers in a few short sentences.</dd></div>
-      <div><dt>Bulbul v4</dt><dd>Reads the answer aloud, and tells you your month in 30 seconds.</dd></div>
-      <div><dt>Document AI</dt><dd>Turns a statement, a receipt or a UPI Lite screenshot into payments.</dd></div>
-      <div><dt>Your phone</dt><dd>Works out every amount, checks each number in an answer, and keeps the names of people you pay, phone numbers and account numbers to itself.</dd></div>
+      <div><dt>Voice and language</dt><dd>Saaras writes down what you say, even when you mix languages. Language ID helps recognise a question typed in English letters. Bulbul reads the answer aloud.</dd></div>
+      <div><dt>Chanakya</dt><dd>Sarvam 105B chooses what to look up and puts the answer into words. Your phone does the sums and checks the numbers.</dd></div>
+      <div><dt>Rates and fund prices</dt><dd>Sarvam’s web search agent looks up current rates and links to its sources. Mutual fund prices come from mfapi.in and exchange rates from Frankfurter.</dd></div>
+      <div><dt>Bank statements</dt><dd>Your phone covers personal details on a copy of the statement. With AI on, you review it and tap <strong>Read it</strong> before Document AI sees the copy, including dates, known shops, amounts and balances. The original stays on your phone.</dd></div>
     </dl>
-    <p class="small">This web demo and the Android app talk to Sarvam through our own server, which keeps nothing you say. Everybody shares one small daily limit. Once it is used up, your phone or computer answers alone until 5:30 AM. Moving money to a goal is simulated, and shop prices are samples.</p>
-  </section>
-
-  <section class="sheet get">
+    <p class="note">AI answers are optional. Questions can include spending details. Sarvam receives full recordings and any receipts or UPI Lite screenshots you upload. <a href="https://github.com/sakshi-dhenge/SpendIQ/blob/main/docs/PRIVACY.md">Read what leaves your phone</a>.</p>
+    <p class="note">The Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia text was written with AI’s help. No native speaker has reviewed those eight translations yet.</p>
+  </details>
+  <section class="install" id="install" aria-label="Install SpendIQ">
     <div>
-      <h3>Android</h3>
-      <p class="small">For 64-bit phones on Android 7 or newer. About 37 MB.</p>
-      <ol>
-        <li>Open the downloaded file.</li>
-        <li>If your phone asks, allow your browser to install apps.</li>
-        <li>Tap Install, then Open.</li>
-      </ol>
+      <h2>Android</h2>
+      <p>Open the downloaded APK. If prompted, allow your browser to install it, then tap Install.</p>
       <a class="button" href="https://github.com/sakshi-dhenge/SpendIQ/releases/latest/download/SpendIQ.apk">Download for Android</a>
-      <p class="small">This is a test build from outside the Play Store, so Android may show a warning. It never asks to read your SMS. To show the amount over another app it needs two permissions, and it says why before it asks.</p>
+      <p class="note">For 64-bit phones on Android 7 or later. This test build uses bank emails or statements. Only the <a href="https://github.com/sakshi-dhenge/SpendIQ#on-android">build installed by cable</a> can read SMS.</p>
     </div>
     <div>
-      <h3>iPhone</h3>
-      <p class="small">There is no iPhone download yet. The quickest way is to put the web demo on your home screen.</p>
-      <ol>
-        <li>Open <a href="https://spendiq.spendiq-server.workers.dev">the web demo</a> in Safari.</li>
-        <li>Tap Share, then Add to Home Screen.</li>
-        <li>Open SpendIQ from its new icon.</li>
-      </ol>
-      <p class="small">With the code on a computer, the free Expo Go app runs SpendIQ on your iPhone without a Mac. <a href="https://github.com/sakshi-dhenge/SpendIQ#on-an-iphone">See the steps</a>.</p>
+      <h2>iPhone</h2>
+      <p>Open <a href="https://spendiq.spendiq-server.workers.dev/">the demo</a> in Safari. Tap Share, then Add to Home Screen.</p>
+      <p class="note">This opens the web app. There’s no App Store download yet. <a href="https://github.com/sakshi-dhenge/SpendIQ/blob/main/docs/IPHONE.md">Run the iPhone app from source</a>.</p>
     </div>
   </section>
+  <footer>Made for the Sarvam AI Year-End Hackathon · Save More Money<a href="https://github.com/sakshi-dhenge/SpendIQ">Code on GitHub</a></footer>
 </main>
-<footer class="wrap"><p class="small">Made for the Sarvam AI Year-End Hackathon, in the “Save More Money” track.</p></footer>
+<script>
+  document.querySelector('.tour').addEventListener('change', ({ target }) => {
+    if (matchMedia('(max-width: 49.99rem)').matches) target.labels[0].scrollIntoView();
+  });
+</script>
 </body>
 </html>

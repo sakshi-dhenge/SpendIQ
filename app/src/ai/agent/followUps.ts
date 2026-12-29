@@ -178,6 +178,14 @@ export function againstThat(heard: string, last: Screen | undefined): Look | und
   return { as: 'versus', of: of!, than: { ...of!, names: [brand] } };
 }
 
+const BIG_ONES = /^\s*(?:and |aur |ok(?:ay)? )?(?:(?:only|just|sirf|bas|fakt\w*|show(?: me)?|सिर्फ़?|बस|फक्त)\s+)+(?:the |me the )?(?:big|bigger|biggest|large|largest|high|costly|bad[ei]|moth[ey]|बड[़़]?े|मोठे)(?: (?:ones?|orders?|payments?|wal[ei]|वाले))?\s*[?.]?\s*$/i;
+const FEW = 3;
+/** "Only the big ones" are the largest few of what was just asked about, in the same month. */
+export function bigOnes(heard: string, last: Screen | undefined): Look | undefined {
+  const prior = last?.looks[0];
+  return prior && 'of' in prior && prior.of && BIG_ONES.test(heard) ? { as: 'list', of: prior.of, order: 'largest', top: FEW } : undefined;
+}
+
 const ASKS_DUE = /^\s*(?:(?:and|so|aur|ok) )?(?:how much|kitn[aei]|kiti)(?: (?:is|was) (?:it|that|the bill|due))?(?: (?:hai|h|ka hai|aahe))?\s*[?]*\s*$|\bdue\b|\bwhen\b|\bdate\b|\bminimum\b|\bfull\b|\bkab\b|कब|कधी|तारीख/i;
 const ASKS_MORE = /\b(?:need|left|to go|remaining|more|chahiye|baa?ki)\b|बाक|चाहिए|लागतील|उरल/i;
 const PUT_IN = /\b(?:put|add|save|keep|throw|daal\w*|dal\w*|jama)\b|डाल|जमा|टाकल|ठेवल/i;

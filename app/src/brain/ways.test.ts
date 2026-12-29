@@ -7,7 +7,8 @@ import { waysCopy, wayWords } from '../i18n/ways.ts';
 import { planNudges } from '../nudges/plan.ts';
 import { knownOf } from './know.ts';
 import { homeCards, type Ledger } from './now.ts';
-import { fewerAMonth, habitsOf } from './habits.ts';
+import type { Kind } from '../core/merchants.ts';
+import { chosenIn, fewerAMonth, habitsOf } from './habits.ts';
 import { wayKey, waysAnswer, waysOf, waysTotal } from './ways.ts';
 
 const NOW = new Date(DEMO_NOW);
@@ -31,6 +32,12 @@ test('the right card takes the place of the metro, and is told where it counts',
   assert.deepEqual(ways.map((w) => [w.kind, w.saves]), [['plan', 299], ['habit', 1040], ['habit', 900], ['habit', 680], ['card', 310]]);
   assert.deepEqual(wayWords(ways[4], 'en-IN'), { title: 'Use SBI Cashback online', why: '₹6,251 went another way in December.' });
   for (const lang of ['hi-IN', 'mr-IN'] as const) assert.doesNotMatch(Object.values(wayWords(ways[4], lang)).join(), /undefined|NaN/);
+});
+
+test('"See them" opens as many payments as the line above it counted', () => {
+  const seen = waysOf(l, NOW).filter((w) => w.kind === 'habit' || w.kind === 'cabs');
+  assert.ok(seen.length);
+  for (const w of seen) assert.equal(chosenIn(l, NOW, new URLSearchParams(w.go.split('?')[1]).get('kind') as Kind).length, w.facts.count, w.id);
 });
 
 test('the usual amount beside a habit, times how many fewer, is what it keeps', () => {

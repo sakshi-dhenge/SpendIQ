@@ -215,10 +215,10 @@ export function Pager({ onRead, seconds, words, colours, font, bleed, start = 0,
             <Icon name="up" size={20} color={ink} />
           </Tap>
         ) : null}
-        <Tap onPress={next} style={{ height: tall.button, borderRadius: radius.full, paddingHorizontal: 24, backgroundColor: ink, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T w="s" color={ground} style={written}>{last ? say.close : say.next}</T>
-          {last ? null : <Icon name="down" size={20} color={ground} />}
-        </Tap>
+        {last ? null : <Tap onPress={next} style={{ height: tall.button, borderRadius: radius.full, paddingHorizontal: 24, backgroundColor: ink, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T w="s" color={ground} style={written}>{say.next}</T>
+          <Icon name="down" size={20} color={ground} />
+        </Tap>}
       </View>
     </View>
   );

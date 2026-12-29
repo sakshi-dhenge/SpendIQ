@@ -32,6 +32,7 @@ export default function Sees() {
   const can = coach.mode === 'live';
   const { show } = useLocalSearchParams<{ show?: string }>();
   const [open, setOpen] = useState<string | undefined>(show === 'budgets' ? show : undefined);
+  const [all, setAll] = useState(show === 'budgets');
   const sent = useMemo(() => {
     const names = newNames();
     // When something in it can't be sent, the question isn't sent either.
@@ -46,26 +47,32 @@ export default function Sees() {
     </Row>
   ) : null);
   const names = budgets.map((b) => categoryWords(lang, s.categories.find((x) => x.id === b.id)!).name);
+  const goes = sent ? (
+    <>
+      {list('budgets', say.budgets, names.join(', '), budgets.map((b, i) => say.budget(names[i], b.spent, b.limit)), can && on)}
+      {list('places', say.places, say.placesNote(places.length), places.map((p) => say.place(p.who, p.now, p.times, p.last, p.lastTimes)))}
+      {list('months', say.months, say.monthsNote(months.length), months.map((m) => say.month(monthName(new Date(`${m.month}-01T00:00:00`), lang), m.spent)))}
+      {goal ? <Row title={say.goal} note={say.goalNote(goal.name ?? '', goal.saved, goal.target)} /> : null}
+      {list('knows', say.knows, say.knowsNote(knows.length), knows)}
+      {list('day', say.day.title, say.day.note(daily.length), daily)}
+      <Row title={say.found.title} note={say.found.note} />
+      <Row title={say.bank.title} note={say.bank.note} />
+      <Row title={say.read.title} note={say.read.note} open={open === 'all'} onPress={() => setOpen(open === 'all' ? undefined : 'all')}>
+        <Raw json={JSON.stringify(sent.first)} />
+      </Row>
+    </>
+  ) : null;
   return (
     <Screen title={say.title} back>
       <Panel>
         <Row first icon="shield" title={say.use(ai).title} note={!can ? say.none : on ? say.use(ai).note : say.off} label={say.use(ai).title} on={can ? on : undefined} onPress={can ? () => { feedback('tick'); (on ? notNow : turnOn)(); } : undefined} />
       </Panel>
-      <OnPage><T color={c.onSky}>{say.one}</T></OnPage>
+      {can && on ? <OnPage><T color={c.onSky}>{say.one}</T></OnPage> : null}
       {sent ? (
-        <Section label={say.goes}>
-          {list('budgets', say.budgets, names.join(', '), budgets.map((b, i) => say.budget(names[i], b.spent, b.limit)), true)}
-          {list('places', say.places, say.placesNote(places.length), places.map((p) => say.place(p.who, p.now, p.times, p.last, p.lastTimes)))}
-          {list('months', say.months, say.monthsNote(months.length), months.map((m) => say.month(monthName(new Date(`${m.month}-01T00:00:00`), lang), m.spent)))}
-          {goal ? <Row title={say.goal} note={say.goalNote(goal.name ?? '', goal.saved, goal.target)} /> : null}
-          {list('knows', say.knows, say.knowsNote(knows.length), knows)}
-          {list('day', say.day.title, say.day.note(daily.length), daily)}
-          <Row title={say.found.title} note={say.found.note} />
-          <Row title={say.bank.title} note={say.bank.note} />
-          <Row title={say.read.title} note={say.read.note} open={open === 'all'} onPress={() => setOpen(open === 'all' ? undefined : 'all')}>
-            <Raw json={JSON.stringify(sent.first)} />
-          </Row>
-        </Section>
+        can && on ? <Section label={say.goes}>{goes}</Section> : (
+          // Nothing goes while it is off, so the list waits until they want to read it.
+          <Panel><Row first title={say.goes} note={say.one} open={all} onPress={() => setAll(!all)}><View style={{ marginBottom: -12 }}>{goes}</View></Row></Panel>
+        )
       ) : null}
       {sent?.hidden.length ? (
         <Section label={say.hidden}>

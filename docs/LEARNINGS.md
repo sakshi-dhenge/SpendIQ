@@ -75,8 +75,8 @@ holds the reasons.
 | "How changing the cart can update SpendIQ's alert, that is just wrong." | We let the demo's alert follow the cart, because the demo could. A real phone never sees a cart, so everybody who knows phones saw a trick. A demo does only what the product can: the shop opened, a payment page opened, the bank's message came. |
 | "It doesn't look like a live alert or a notification. Not at all realistic to a phone." | It was a white box pushed into the shop's page, without a status bar or a name. An alert floats, comes out of the camera, says who speaks and when, and the phone around it has its time and battery. Compare with a real phone's picture before showing it. |
 | "Someone seeing this first will have no idea what this is." | The first page began with a shop's logo and three equal buttons. It starts with what the app does in one sentence now, shows it at work on a phone, and has one filled button. |
-| "The goal page is fine but very confusing." | It had seven amounts and four ideas. A page answers one question at the top, says how in one sentence, and offers one thing to do. Everything else opens from the row it belongs to. |
 | "Chanakya is he." | We had made the voice before the name. A name brings its own person, so the words, the voice and the prompts follow it in every language. |
+| "Crystal clear. Any new user should not feel too much complexity in understanding the page." | Pages had grown by adding: the limit stood three times on a budget's page, a yearly sum beside the monthly one, a second total under the first. A number appears once, history and sources wait behind a tap, and a link that says "See them" opens exactly those. |
 
 ## How we work
 

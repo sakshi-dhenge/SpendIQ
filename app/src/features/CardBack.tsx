@@ -38,14 +38,14 @@ export function CardBack({ account }: { account: string }) {
   return (
     <Panel>
       <Row first title={card ? card.name : other ? say.another(bank) : say.which(bank)} note={card ? say.gives : other ? say.unknown : say.whichNote} open={open} onPress={() => setOpen(!open)}>
+        {lines.length ? <View style={{ marginTop: -12 }}>{lines.map(({ rate, places }, i) => <Row first={!i} key={`${rate.where}${rate.percent}${places[0]}`} title={label(rate, places)} note={under(rate, places)} right={<T w="s" style={COLUMN}>{`${oneDecimal(rate.percent)}%`}</T>} />)}</View> : null}
+        {card && read ? <T size="small" color={c.sub}>{[lines.length ? '' : say.none, say.source(sourceOf(card), `${monthName(read, lang)} ${read.getFullYear()}`, !card.secondHand)].filter(Boolean).join(' ')}</T> : null}
         <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {[...known.map((k) => [k.id, k.name]), [OTHER_CARD, say.other]].map(([id, name]) => (
             <Chip key={id} pick label={name} on={card ? id === card.id : other && id === OTHER_CARD} onPress={() => { pick(account, id); setOpen(false); }} />
           ))}
         </View>
       </Row>
-      {lines.map(({ rate, places }) => <Row key={`${rate.where}${rate.percent}${places[0]}`} title={label(rate, places)} note={under(rate, places)} right={<T w="s" style={COLUMN}>{`${oneDecimal(rate.percent)}%`}</T>} />)}
-      {card && read ? <T size="small" color={c.sub} style={{ paddingTop: 4, paddingBottom: 12 }}>{[lines.length ? '' : say.none, say.source(sourceOf(card), `${monthName(read, lang)} ${read.getFullYear()}`, !card.secondHand)].filter(Boolean).join(' ')}</T> : null}
     </Panel>
   );
 }
