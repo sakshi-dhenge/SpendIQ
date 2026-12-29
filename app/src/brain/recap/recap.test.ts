@@ -5,6 +5,7 @@ import { dayKey, type Payment } from '../../core/money.ts';
 import { DEMO_NOW, seedCategories, seedGoal, seedProfile, seedSkips, seedSpends, seedTold } from '../../core/seed.ts';
 import { earlierSpends } from '../../core/seedEarlier.ts';
 import type { Skip, Spend } from '../../core/types.ts';
+import { storyOf } from '../story.ts';
 import { isDue, recapOf, type Page, type PageKind, type PageOf } from './index.ts';
 import type { Ledger } from '../now.ts';
 import { thingIn } from './things.ts';
@@ -30,6 +31,23 @@ test('cover: opens with the headphones, and no budget is over', () => {
   assert.deepEqual([c.lead.is, c.budgets], ['story', { count: 4, low: ['food', 'groceries'], over: [] }]);
   const over = page({ ...sample, categories: seedCategories.map((x) => (x.id === 'food' ? { ...x, limit: 3000 } : x)) }, 'cover')!;
   assert.deepEqual(over.budgets?.over, ['food']);
+});
+
+test('cover: how many payments there were and what they came to, as the pages and the story of the month say it', () => {
+  const c = page(sample, 'cover')!;
+  assert.deepEqual([c.count, c.total], [50, 14260]);
+  assert.equal(c.total, page(sample, 'story')!.now);
+  assert.match(storyOf(sample, NOW, 0, 'en-IN')!.parts[0].line, /\b50 payments\b.*₹14,260\b/);
+  // Investing, a loan, insurance and plans are kept apart.
+  const apart = [pay(12, 20, 'HDFC Mutual Fund', 5000), pay(12, 20, 'Bajaj Finance', 2400, { purpose: 'loan' })];
+  const more = page({ ...sample, spends: [...sample.spends, ...apart] }, 'cover')!;
+  assert.deepEqual([more.count, more.total], [50, 14260]);
+});
+
+test('cover: a month that is over counts all of it', () => {
+  const c = page(sample, 'cover', new Date('2026-12-03T10:00:00'), 1)!;
+  const nov = bookOf(sample.spends).months.get(monthOf(new Date(2026, 10, 1)))!.filter(isSpent);
+  assert.deepEqual([c.count, c.total], [nov.length, nov.reduce((n, e) => n + e.s.amount, 0)]);
 });
 
 test('cover: without one big payment it opens with the habit, and without that with what they did not buy', () => {

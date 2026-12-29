@@ -40,8 +40,8 @@ export type AheadPage = {
   ways: boolean;
 };
 export type Fact = StoryPage | HabitPage | UnboughtPage | DecidePage | AheadPage;
-/** `lead` is the fact it opens with. `budgets` is only known for the month that is still going on: how many, and the ids of the nearly used and the overspent. All are within their limits while `over` is empty. */
-export type CoverPage = { is: 'cover'; lead: Fact; budgets?: { count: number; low: string[]; over: string[] } };
+/** `lead` is the fact it opens with. `count` payments came to `total`, with the regular ones kept apart. `budgets` is only known for the month that is still going on: how many, and the ids of the nearly used and the overspent. All are within their limits while `over` is empty. */
+export type CoverPage = { is: 'cover'; lead: Fact; count: number; total: number; budgets?: { count: number; low: string[]; over: string[] } };
 export type Page = CoverPage | Fact;
 
 export type PageKind = Page['is'];

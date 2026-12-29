@@ -67,7 +67,7 @@ export type Look = {
   /** A hook that loads fonts and pictures. The recap waits for it. */
   useReady?(): boolean;
   pages: { [K in PageKind]: ComponentType<PageProps<K>> };
-  /** What Listen reads for a page, as whole sentences. */
+  /** What Listen reads for a page, as whole sentences. The cover's says how many payments there were and what they came to. */
   say: { [K in PageKind]: (page: PageOf<K>, recap: Recap, lang: Lang) => string };
 };
 

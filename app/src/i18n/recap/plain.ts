@@ -12,7 +12,7 @@ const before = (r: Recap) => monthName(new Date(r.at.getFullYear(), r.at.getMont
 
 const cover = (p: CoverPage, r: Recap): Told => ({
   title: `${month(r)}${r.soFar ? ' so far' : ''}`,
-  lines: [told(p.lead, r).title, ...(p.budgets ? [p.budgets.over.length ? `${count(p.budgets.over.length, 'budget')} over the limit` : `All ${p.budgets.count} budgets are within their limits`] : [])],
+  lines: [`${count(p.count, 'payment')}, ${rupees(p.total)} in all`, told(p.lead, r).title, ...(p.budgets ? [p.budgets.over.length ? `${count(p.budgets.over.length, 'budget')} over the limit` : `All ${p.budgets.count} budgets are within their limits`] : [])],
 });
 const story = (p: StoryPage, r: Recap): Told => ({
   title: `${month(r)} is ${rupees(p.less)} lower`,
