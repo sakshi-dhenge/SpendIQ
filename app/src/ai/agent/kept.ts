@@ -79,6 +79,23 @@ export const STOPS = word('stop\\w*', 'cancel\\w*', 'end(?:ing)?', 'band', 'ब�
 const NONE = word('skip(?:ping)? (?:every|all)(?! (?:other|second|third|week|month))(?: \\w+)?', '(?:stop|quit|end)\\w* (?:\\w+ ){0,3}(?:completely|altogether|entirely|fully)', 'no (?:\\w+ )?orders? at all', '(?:bilkul|poori tarah|puri tarah) (?:\\w+ )?band', '(?:बिल्कुल|बिलकुल|पूरी तरह|पूर्ण|पूर्णपणे) (?:\\S+ )?बंद');
 const HALF = word('half', 'halv\\w+', 'aadh\\w*', 'आध[ाेी]', 'अर्ध\\S*', 'निम्म\\S*');
 const ONE = word('one', 'an?', 'ek', 'एक');
+/** All of one week, "a week without orders", which comes once. */
+const FOR_A_WEEK = word('(?:skip\\w*|stop\\w*|no|avoid\\w*|without) [^₹.;]*(?:for )?(?:a|one|this|next|the) (?:whole |full |single )?week', '(?:a|one) week (?:without|of no|off)', '(?:ek|is|agle) haf\\w* [^₹.;]*(?:na|nahi|band|bina|skip)', '(?:एक|इस|अगले) हफ\\S* [^₹.;]*(?:न|नहीं|ना|बंद|बिना)', 'एक आठवड\\S* [^₹.;]*(?:न|नाही|बंद|शिवाय)');
+const EVERY_WEEK = word('every week', 'each week', 'per week', '(?:one|ek) (?:\\w+ ){0,2}(?:fewer|less|kam)', 'har haf\\w*', 'हर हफ\\S*', 'दर आठवड\\S*');
+/** "Skip one order this week" is one of them, and not a week of them. */
+const ONE_OF_THEM = /(?<![\p{L}\p{M}])(?:one|an?|single|two|ek|do|एक|एका|दो|दोन) (?!haf|हफ|आठवड|week)(?:[\p{L}\p{M}]+ ){0,2}(?:orders?|meals?|rides?|ऑर्डर|राइड)(?![\p{L}\p{M}])/iu;
+function oneWeek(c: Claim, p: Proof): string | false | undefined {
+  const { before, after } = around(c);
+  const [text] = [before, after].filter((x) => FOR_A_WEEK.test(x) && !EVERY_WEEK.test(x) && !ONE_OF_THEM.test(x));
+  if (!text || c.denied) return undefined;
+  // "No orders this week keeps the ₹840 in Food" is of the budget.
+  if (p.facts.some((f) => ['left', 'limit', 'free', 'to_go', 'target'].includes(f.is) && f.amount === c.said.value)) return undefined;
+  const once = p.facts.find((f) => f.is === 'keeps' && f.of === 'week');
+  const monthly = A_MONTH.test(after.split(/[,;(]/)[0]);
+  if (once && near(c, once.amount)) return monthly && `${rupees(once.amount)} is what one week of it keeps, once, and not every month.`;
+  const month = p.facts.some((f) => ['usual', 'spent', 'keeps', 'monthly'].includes(f.is) && near(c, f.amount));
+  return once || monthly || month ? `${rupees(c.said.value)} is not what one week of it keeps.${once ? ` That is about ${rupees(once.amount)}, once.` : ''}` : undefined;
+}
 /** What the change they speak of really keeps, only where it is half of them, or one a week or a month, as the figure itself was made. */
 function rightOne(kind: string, change: string, p: Proof): Fact | undefined {
   if (HALF.test(change)) return p.facts.find((f) => f.is === 'keeps' && f.of === `kind ${kind}`);
@@ -93,6 +110,8 @@ export function keptWrong(c: Claim, p: Proof, whole: string, made: (may: (f: Fac
   const later = LATER.test(c.sentence);
   if (later) return keptLater(c, p, whole);
   if (!c.is.includes('keeps') && !c.is.includes('monthly') && !(c.monthly && !c.is.length)) return undefined;
+  const week = oneWeek(c, p);
+  if (week !== undefined) return week ? { why: week } : undefined;
   const { before, after: all, last } = around(c);
   const [after] = all.split(AND);
   const change = FEWER.test(before) ? before : last && FEWER.test(after) ? after : POINTS.test(before) || THESE.test(before) ? sentenceBefore(whole, c.sentence) : '';
@@ -110,6 +129,9 @@ export function keptWrong(c: Claim, p: Proof, whole: string, made: (may: (f: Fac
   // A year of it is twelve times what a month keeps, which `worked` holds.
   if (A_YEAR.test(after) && keeps.some((f) => near(c, f.amount * 12))) return undefined;
   const many = manyIn(change);
+  const so = sure && kinds.length === 1 ? rightOne(kinds[0], change, p) : undefined;
+  // A ride costs ₹180, so one fewer of them every week keeps more than that in a month.
+  if (many === 1 && A_WEEK.test(change) && !HALF.test(change) && A_MONTH.test(before + after) && p.facts.some((f) => f.is === 'each' && (!f.of || (kinds.length ? kinds.some((k) => isKind(f.of, k)) : f.of === 'orders')) && near(c, f.amount)) && !keeps.some((f) => f.of && near(c, f.amount))) return { why: `${rupees(c.said.value)} is what one costs, so it is what one fewer keeps, once. ${so ? `One fewer a week keeps ${rupees(so.amount)} a month.` : 'No result says what one fewer a week keeps in a month.'}`, ...(so && { truth: so }) };
   const steps = keeps.filter((f) => isStep(f) && isKind(f.of, kinds[0] ?? 'food_app'));
   if (many > 1 && steps.length > 0) {
     if (steps.some((f) => near(c, f.amount * many))) return undefined;
@@ -122,7 +144,6 @@ export function keptWrong(c: Claim, p: Proof, whole: string, made: (may: (f: Fac
   if (parts?.some((n) => keeps.some((f) => f.amount === n) || p.facts.some((f) => f.amount === n && ['each', 'spent', 'usual'].includes(f.is) && !!f.of && isFor(f.of)))) return undefined;
   // The limits of a plan are cuts of their own.
   if (made((f) => !kinds.length || (!!f.of && (isFor(f.of) || c.of.includes(f.of)))) || (PLAN.test(c.sentence) && p.facts.some((f) => f.amount === c.said.value && ['diff', 'keeps', 'left', 'spent'].includes(f.is) && f.of !== 'skipped'))) return undefined;
-  const so = sure && kinds.length === 1 ? rightOne(kinds[0], change, p) : undefined;
   return { why: `No result says that this change keeps ${rupees(c.said.value)} a month${so ? `. It keeps ${rupees(so.amount)}` : ''}.`, ...(so && { truth: so }) };
 }
 

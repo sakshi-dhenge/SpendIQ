@@ -3,7 +3,7 @@ import { isKnown, saidIn, type Said } from './numbers.ts';
 import { ALL, EVERYDAY, familyOf, keyOf, told, type Fact, type Unknown } from './meaning.ts';
 import { saidPart, soManyMonths, worked, WORKED } from './worked.ts';
 import { around, FEWER, isNamedKind, reckoned, countsPay, halfOf, keptWrong, mixed, STOPS } from './kept.ts';
-import { bare, CAN_LATER, claimsIn, isName, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, type Claim, type Is, type Names } from './reader.ts';
+import { bare, CAN_LATER, claimsIn, isName, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, speaksOfLastWeek, weekSaid, type Claim, type Is, type Names } from './reader.ts';
 
 /**
  * Every amount in an answer has to be proven: it is in a figure we worked out, and the sentence says of it what that figure means.
@@ -30,6 +30,8 @@ export type Proof = {
   steady?: boolean;
   /** The days their goals are for and are reached on, as "2027-02-26". */
   days?: string[];
+  /** What single payments were, by the place, and all of them under "all". */
+  paid?: ReadonlyMap<string, ReadonlySet<number>>;
   /** What has to be paid and its day, and the day the next pay comes, as "2027-01-05". */
   dues?: { amount: number; on: string }[]; payOn?: string;
   /** They suppose that no pay comes, so nothing that counts it holds. */
@@ -100,8 +102,10 @@ function isEveryday(c: Claim, f: Fact): boolean {
   const [before, after] = [c.sentence.slice(0, c.said.at), c.sentence.slice(c.said.end)];
   // What is there or left is another thing than what goes out.
   if (c.is.some((is) => ['bank', 'free', 'saved'].includes(is)) || (c.is[0] === 'left' && !THE_REST.test(before))) return false;
-  return EVERY_DAY.test(c.sentence) || (FOR_THESE.test(after) && (after.match(/,|(?<![\p{L}])(?:and|aur)(?![\p{L}])/giu)?.length ?? 0) > 1 && c.of.length + c.group.length > 0);
+  return EVERY_DAY.test(c.sentence) || (isUsual(c.sentence) && BESIDE_FIXED.test(after)) || (FOR_THESE.test(after) && (after.match(/,|(?<![\p{L}])(?:and|aur)(?![\p{L}])/giu)?.length ?? 0) > 1 && c.of.length + c.group.length > 0);
 }
+/** "₹13,604 of spending and ₹7,998 of regular payments": the two parts of a usual month, each by its name. */
+const BESIDE_FIXED = /^\s*(?:(?:of|in|on|ka|ke|का|के) )?(?:\p{L}+ )?(?:spending|expenses|kharch\w*|खर्च\S*)[^₹]*₹\s*[\d,]+ (?:(?:of|in|on|for|ke|ka|के|का) )?(?:\p{L}+ )?(?:regular|fixed|फिक्स\S*|नियमित)/iu;
 /** "₹7,998 in fixed payments alone", of a usual month. */
 const FIXED = /(?<![\p{L}\p{M}])(?:fixed|regular)(?: \p{L}+)? (?:payments?|bills?|costs?|charges?|kharch\w*)|(?<![\p{L}\p{M}])(?:payments?|bills?) alone|(?:फिक्स|फिक्स्ड|नियमित)/iu;
 /** Two or more are taken together, so one of them alone isn't it. */
@@ -144,9 +148,11 @@ function isSum(c: Claim): boolean {
   const all = saidIn(c.sentence).filter((x) => x.money);
   return all.some((a, i) => { const b = all[i + 1]; return !!b && TAKEN.test(c.sentence.slice(a.end, b.at)) && all.some((x) => x.value === a.value - b.value) && [a.value, b.value, a.value - b.value].includes(c.said.value); });
 }
+const THAN_SPENT_IN = /(?<![\p{L}\p{M}])(?:more|less|zyada|kam|ज्यादा|कम|जास्त|कमी)(?![\p{L}\p{M}])/iu;
 /** Without a word for it, an amount is still understood in a row under a line that says it, as a part of its whole, or right beside whose it is. */
 function plainly(c: Claim, f: Fact, p: Proof, whole: string): boolean {
   if (toDo(c, f) || eightWeeks(c, f) || taxLimit(c, f) || eachOf(c, f) || (f.is === 'usual' && f.of === 'usual month' && isUsual(c.sentence))) return true;
+  if (f.week !== undefined && (weekSaid(c.sentence, c.said) === f.week || (speaksOfLastWeek(c.sentence) && THAN_SPENT_IN.test(c.sentence)))) return true;
   if (c.lead?.length) return c.lead.some((is) => FITS[is]?.includes(f.is));
   if (c.pair) return partOf(c, f, p);
   // "A weekend day takes ₹803" says whose price it is, whatever else could be had.
@@ -260,6 +266,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     if ((A_YEARS.test(around(c).after) || (IN_A_YEAR.test(around(c).before.split(/[,;]|\bwhich\b/).at(-1)!) && !c.monthly)) && mine.length > 0 && mine.every((f) => !f.year && (['bill', 'monthly', 'keeps', 'usual'].includes(f.is) || (f.is === 'spent' && !!f.month)) && f.of !== 'what if')) { wrong(`${told(mine[0])}, each month and not in a year.`); continue; }
     // Nothing here is ever added up for a year that isn't over.
     if (THIS_YEAR.test(c.clause) && mine.length > 0 && mine.every((f) => !!f.month || ['diff', 'left'].includes(f.is))) { wrong(`${told(mine[0])}, of a month and not of this year.`); continue; }
+    const week = mine.length > 0 && mine.every((f) => f.week !== undefined) ? weekSaid(c.sentence, c.said) : undefined;
+    if (week !== undefined && !mine.some((f) => f.week === week)) { wrong(`${told(mine[0])}.`); continue; }
     if (unlike(c, rows, p)) { wrong(`${n} takes what stays from what goes out, which is no amount. Leave it out.`); continue; }
     // What stays of a month with something new taken off it. That has to be said, and an amount named for it has to be the new one.
     const usual = p.facts.find((f) => f.is === 'stays' && f.of === 'usual month');

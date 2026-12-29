@@ -2,7 +2,7 @@ import { rupees } from '../../core/format.ts';
 import { EVERYDAY, told, type Fact } from './meaning.ts';
 import { isKnown, saidIn, type Said } from './numbers.ts';
 import type { Proof } from './proof.ts';
-import { bare, claimsIn } from './reader.ts';
+import { bare, claimsIn, weekSaid } from './reader.ts';
 
 /** What a sentence says of an amount by setting it beside another one, by pointing back at it, or by saying that it will be gone. */
 
@@ -184,6 +184,85 @@ function monthEnough(sentence: string, before: string, p: Proof): string | undef
   return no === x.value >= month.amount ? `${told(month)}, so ${rupees(x.value)} is ${no ? '' : 'not '}enough for one.` : undefined;
 }
 
+/** What a whole month takes is not what is still to be paid until the pay, when that is days away. */
+const PARTS = /[,;]|(?<![\p{L}\p{M}])(?:and|but|aur|lekin|और|लेकिन|आणि|पण)(?![\p{L}\p{M}])/iu;
+function dueBefore(sentence: string, p: Proof): string | undefined {
+  if (!p.payOn || !BEFORE_PAY.test(sentence) || IF.test(sentence.replace(BEFORE_PAY, ' ')) || new Date(`${p.payOn}T00:00:00`).getTime() - p.now.getTime() > 25 * 86_400_000) return undefined;
+  const all = moneyIn(sentence);
+  for (const [i, x] of all.entries()) {
+    const [head, tail] = [sentence.slice(i ? all[i - 1].end : 0, x.at), sentence.slice(x.end, all[i + 1]?.at)];
+    const cut = i ? PARTS.exec(head) : undefined;
+    if (!BEFORE_PAY.test(i ? (cut ? head.slice(cut.index + cut[0].length) : '') : head) && !BEFORE_PAY.test(tail.split(PARTS)[0])) continue;
+    const mine = p.facts.filter((f) => isKnown(x, new Set([f.amount])));
+    const month = mine.find((f) => (f.is === 'usual' && ['usual month', EVERYDAY].includes(f.of ?? '')) || (f.is === 'bill' && ['usual month', 'regular'].includes(f.of ?? '')));
+    if (month && !mine.some((f) => f.is === 'need' || f.is === 'minimum') && !p.dues?.some((d) => isKnown(x, new Set([d.amount])))) return `${rupees(x.value)} is what a whole usual month takes${month.is === 'bill' ? ' in regular payments' : ''}, and not what is still to be paid before their next pay.`;
+  }
+  return undefined;
+}
+
+const UNIT = String.raw`(?:rides?|orders?|trips?|visits?|meals?|deliver(?:y|ies)|राइड\S*|राईड\S*|ऑर्डर\S*)`;
+const ONE_AFTER = new RegExp(String.raw`^\s*(?:(?:for |ki |ka |की |का |में |mein )?(?:an?|per|each|every|one|ek|har|एक|हर|प्रति) (?:\p{L}+ )?${UNIT}|each|apiece|प्रत्येकी)${E}`, 'iu');
+const ONE_BEFORE = new RegExp(String.raw`${B}(?:an?|per|each|every|one|ek|har|एक|हर|प्रति|प्रत्येक|एका) (?:(?!fewer|less|kam)\p{L}+ )?${UNIT}(?: (?:costs?|is|was|takes?|comes? to|at|for|of|you|now|usually|about|around|roughly|only|almost|nearly|mein|ka|ki|ke|kareeb|lagbhag|की|का|के|में|पर|करीब|लगभग|साधारण|सुमारे))*\s*(?:₹\s*)?$`, 'iu');
+const OR = word('or', 'and', 'instead of', 'versus', 'vs', 'against', 'than', 'while', 'ya', 'aur', 'या', 'और', 'किंवा', 'आणि');
+/** Says itself that it is all of them. */
+const IN_ALL = /^\s*(?:(?:in|for|over|from|mein|में) (?:all|total|\d+)|together)|^[^₹,;.]*(?<![\p{L}\p{M}])(?:took|spent|went|this month|last month|so far|is mah\w*|इस मह\S*|या महि\S*)(?![\p{L}\p{M}])/iu;
+/** "Rapido at ₹121 a ride or Uber at ₹599", which is all of their Uber rides: what a place got in all, told as the price of one. */
+function totalAsOne(sentence: string, p: Proof): string | undefined {
+  if (!p.paid) return undefined;
+  const all = moneyIn(sentence);
+  let carries = false;
+  for (const [i, x] of all.entries()) {
+    const [head, tail] = [sentence.slice(i ? all[i - 1].end : 0, x.at), sentence.slice(x.end, all[i + 1]?.at)];
+    const one = ONE_AFTER.test(tail) || ONE_BEFORE.test(head);
+    const also: boolean = carries && OR.test(head) && !IN_ALL.test(tail) && !/\b(?:took|spent|went|total|in all|gaye|kharch)\b|खर्च|कुल|एकूण/iu.test(head);
+    carries = one || also;
+    if (!carries || p.given.has(x.value)) continue;
+    const mine = p.facts.filter((f) => isKnown(x, new Set([f.amount])));
+    if (!mine.some((f) => f.is === 'spent' && f.of) || mine.some((f) => ['each', 'suggested', 'target'].includes(f.is))) continue;
+    const near = [...p.names].filter(([name, of]) => of.startsWith('at ') && head.includes(name)).map(([, of]) => of);
+    const places = near.length ? near : [...p.names].filter(([name, of]) => of.startsWith('at ') && sentence.includes(name)).map(([, of]) => of);
+    if ((places.length ? places : ['all']).some((of) => [...(p.paid!.get(of) ?? [])].some((n) => isKnown(x, new Set([n]))))) continue;
+    return `${told(mine.find((f) => f.is === 'spent' && f.of)!)} in all, for several payments, and that is not the price of one.`;
+  }
+  return undefined;
+}
+
+const HOW_MUCH = /^\s*(?:rupees )?(?:(more|higher|zyada|jyada|adhik|ज्यादा|अधिक|जास्त)|less|lower|fewer|kam|कम|कमी)(?![\p{L}\p{M}])/iu;
+/** Nothing but the difference is said, so it is of the two amounts before it. */
+const ONLY_THAT = /^\s*(?:more|less|zyada|jyada|kam|ज्यादा|कम|जास्त|कमी)(?: (?:in all|overall|in total|altogether|now|hai|hua|है|आहे))*\W*$/iu;
+const BESIDE = word('against', 'than', 'versus', 'vs', 'compared (?:to|with)');
+/** "₹2,520 against ₹2,650. That is ₹130 more": the difference is right, and its direction isn't. */
+function otherWay(sentence: string, before: string): string | undefined {
+  const x = moneyIn(sentence).find((m) => HOW_MUCH.test(sentence.slice(m.end)));
+  if (!x || weekSaid(sentence, x) === 1) return undefined;
+  const text = `${before} ${sentence}`;
+  const [one, two, ...more] = moneyIn(before);
+  if (one && two && !more.length && moneyIn(sentence).length === 1 && ONLY_THAT.test(sentence.slice(x.end)) && (BESIDE.test(before.slice(one.end, two.at)) || (weekSaid(before, one) ?? 2) + (weekSaid(before, two) ?? 2) === 1) && !isKnown(x, new Set([Math.abs(one.value - two.value)]))) return `${rupees(one.value)} and ${rupees(two.value)} are ${rupees(Math.abs(one.value - two.value))} apart, and not ${rupees(x.value)}.`;
+  const all = moneyIn(text).filter((m) => m.value !== x.value);
+  for (const [i, b] of all.entries()) {
+    const a = all[i - 1];
+    if (!a || !isKnown(x, new Set([Math.abs(a.value - b.value)]))) continue;
+    const [first, second] = [weekSaid(text, a), weekSaid(text, b)];
+    const now = first === 0 || second === 1 ? a : first === 1 || second === 0 ? b : BESIDE.test(text.slice(a.end, b.at)) ? a : undefined;
+    if (!now) continue;
+    const more = !!HOW_MUCH.exec(sentence.slice(x.end))![1];
+    if (more !== now.value > (now === a ? b : a).value) return `${rupees(now.value)} is ${more ? 'less' : 'more'} than ${rupees((now === a ? b : a).value)}, and you said it the other way round.`;
+  }
+  return undefined;
+}
+
+const SPARE = 'extra|spare|surplus|free';
+const NONE_FREE = new RegExp(String.raw`${B}(?:(?:no|(?:do|does|is|are|has|have)n['’]t (?:have |got )?any|not any) (?:${SPARE})(?: (?:money|cash|amount|funds?|balance|left|there|shown|showing|now|today|right|in|at|the|your|bank|account))*(?=\W*$| (?:to|for|and|so|but|because)${E}|[,;.])|(?:nothing|not (?:a rupee|anything|much)) (?:is |left |that is )*(?:${SPARE})(?=\W*$|[,;.]| (?:is (?:left|there|free|in)|left|in|there|shown|now|right|today|at the moment|to|for|and|so|but)${E})|no money (?:is |left )?(?:${SPARE})|(?:kuch(?: bhi)?|koi) (?:extra|free|faa?ltu|khali)(?: (?:paisa|paise|rakam))? (?:nahi|nahin|nhi)|(?:extra|faa?ltu|khali) (?:paisa|paise|rakam) (?:nahi|nahin|nhi)|(?:कुछ(?: भी)?|कोई) (?:एक्स्ट्रा|फ्री|अतिरिक्त|खाली|फालतू)(?: (?:पैसा|पैसे|रकम))? (?:नहीं|नही)|(?:एक्स्ट्रा|अतिरिक्त|फालतू) (?:पैसा|पैसे|रकम) (?:नहीं|नही)|काही(?:ही|च)? (?:मोकळ\S*|अतिरिक्त|जास्तीच\S*|एक्स्ट्रा|फ्री)(?: (?:पैसे|रक्कम))?(?: \S+)? ?(?:नाही\S*)|(?:मोकळ\S*|अतिरिक्त|जास्तीच\S*) (?:पैसे|रक्कम) (?:नाही\S*))${E}`, 'iu');
+/** After something that hasn't happened, or in a month to come. */
+const COSTS = /(?:cost|pay|paid|charg|add|tak|ow|need|go|spen[dt])(?:s|es|ing|ed)? (?:you |up )?(?:nothing|no|not)(?![\p{L}])|(?:nahi|nahin|नहीं|नाही) (?:lag|den|de|kat|pad|bhar|लग|दे|कट|पड|लाग|भर)/iu;
+const NOT_NOW = word('then', 'after', 'will', 'would', 'could', 'leav(?:es?|ing)', 'both', 'once', 'when', 'until', 'next', 'usual', 'budgets?', 'cards?', 'without', 'toh?', 'baad', 'phir', 'agl\\w*', 'तो', 'तब', 'बाद', 'फिर', 'अगल\\S*', 'बजट', 'मग', 'तर', 'नंतर', 'पुढ\\S*', 'बजेट\\S*');
+/** Nothing extra in the bank, while something is free now. */
+function nothingFree(sentence: string, before: string, p: Proof): string | undefined {
+  if (!NONE_FREE.test(sentence) || COSTS.test(sentence) || moneyIn(sentence).length || /\?\s*$/.test(sentence) || [sentence, before].some((x) => IF.test(x)) || NOT_NOW.test(sentence) || word('would', 'then', 'will', 'toh', 'तो', 'तर').test(before)) return undefined;
+  const free = p.facts.find((f) => f.is === 'free' && !f.of);
+  return free && free.amount >= 100 && !p.unknown.some((u) => u.is.includes('free')) && !p.noPay ? `${told(free)}, so never say that nothing is.` : undefined;
+}
+
 const AFTER_THAT = word('after (?:all )?(?:of )?(?:that|this|it)', '(?:is|us)ke baad', '(?:इस|उस)के बाद', '(?:त्या|या)नंतर', '(?:त्या|या)च्यानंतर');
 const LEAVES_THEN = /^\W*(?:and )?(?:that|this|it|which) (?:still )?(?:leaves|would leave|will leave)(?![\p{L}])/iu;
 /** "₹250, ₹150 and ₹100. That leaves ₹3,040 free": what is free now, told as what is free once they have spent some of it. Bills are out of it already. */
@@ -200,4 +279,4 @@ function stillThere(sentence: string, before: string, last: Fact[], factsOf: (x:
 const DUE = word('bills?', 'due', 'cards?', 'emis?', 'budgets?', 'owed?', 'बिल\\S*', 'कार्ड\\S*', 'बजट', 'बजेट\\S*', 'ईएमआ[ईय]');
 
 /** `before` is the sentence before it, and `last` what the last amount told was. */
-export const compared = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [wrongWay(bare(sentence), bare(before), p), gone(sentence, last, factsOf, results), pointed(sentence, before, last, p), notThere(bare(sentence), p), wentTo(bare(sentence), p), grown(bare(sentence), last, factsOf, p), chained(bare(sentence), bare(before), last), tooMuch(bare(sentence), p), stillThere(bare(sentence), bare(before), last, factsOf, p), wrongSide(bare(sentence), p), monthEnough(bare(sentence), bare(before), p)];
+export const compared = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [wrongWay(bare(sentence), bare(before), p), gone(sentence, last, factsOf, results), pointed(sentence, before, last, p), notThere(bare(sentence), p), wentTo(bare(sentence), p), grown(bare(sentence), last, factsOf, p), chained(bare(sentence), bare(before), last), tooMuch(bare(sentence), p), stillThere(bare(sentence), bare(before), last, factsOf, p), wrongSide(bare(sentence), p), dueBefore(bare(sentence), p), totalAsOne(bare(sentence), p), otherWay(bare(sentence), bare(before)), nothingFree(bare(sentence), bare(before), p), monthEnough(bare(sentence), bare(before), p)];

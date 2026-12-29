@@ -161,6 +161,17 @@ const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padSta
 export const monthKey = (now: Date, ago = 0) => keyOf(new Date(now.getFullYear(), now.getMonth() - ago, 1));
 /** Whether a text speaks of that month at all, by its name or as "last month". */
 export const speaksOf = (text: string, month: string, now: Date) => AGO.some(([is, ago]) => monthKey(now, ago) === month && is.test(bare(text))) || monthWords[Number(month.slice(5)) - 1].test(bare(text));
+const THIS_WEEK = /(?<![\p{L}\p{M}])(?:this week|is+ haf\w*|इस (?:हफ|सप्ताह)\S*|(?:या|ह्या) आठवड\S*)(?![\p{L}\p{M}])/iu;
+const LAST_WEEK = /(?<![\p{L}\p{M}])(?:(?:the )?week before(?! (?:last|that))|(?:last|previous|past) week|pich\w* haf\w*|पिछले (?:हफ|सप्ताह)\S*|(?:मागच्या|गेल्या|आधीच्या) आठवड\S*)(?![\p{L}\p{M}])/iu;
+const THAN_WEEK = /than (?:in |the |your )*(?:last week|previous week|week before)|(?:pich\w* haf\w*|पिछले हफ\S*) (?:se|ke|से|के)(?![\p{L}\p{M}])|(?:मागच्या|गेल्या) आठवड\S*पेक्षा/giu;
+/** Which week the words right after an amount give it, or else the ones before it. What it is compared with is another amount's. */
+export function weekSaid(sentence: string, said: Said): 0 | 1 | undefined {
+  const all = saidIn(sentence).filter((x) => x.money && x.at >= 0);
+  const [next, last] = [all.find((x) => x.at >= said.end)?.at, all.filter((x) => x.end <= said.at).at(-1)?.end ?? 0];
+  const week = (text: string) => { const x = text.replace(THAN_WEEK, ' '); const [a, b] = [THIS_WEEK.test(x), LAST_WEEK.test(x)]; return a === b ? undefined : a ? 0 : 1; };
+  return week(sentence.slice(said.end, next).split(/,|;|(?<![\p{L}])(?:against|than|versus)(?![\p{L}])/iu)[0]) ?? week(sentence.slice(last, said.at).split(/,|;|(?<![\p{L}\p{M}])(?:and|aur|against|versus|और|आणि)(?![\p{L}\p{M}])/iu).at(-1)!);
+}
+export const speaksOfLastWeek = (text: string) => LAST_WEEK.test(text);
 /** Two months in one breath are compared, so neither is this amount's for sure. */
 function monthIn(text: string, now: Date): string | undefined {
   const found = new Set([
@@ -309,7 +320,7 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
       // What a month to come leaves in the bank is not what is there now.
       if (x.is.includes('bank') && x.month === monthKey(now, -1) && WILL_STAY.test(sentence)) x.is = ['stays', 'left', 'keeps'];
     }
-    for (const x of found.values()) if (!x.is.length && x.usual && !x.pair) x.is = ['usual', 'bill', 'stays', 'keeps', 'monthly'];
+    for (const x of found.values()) if (!x.is.length && x.usual && !x.pair) x.is = ours && /^\s*(?:each|apiece)(?![\p{L}])/iu.test(sentence.slice(x.said.end)) ? ['each'] : ['usual', 'bill', 'stays', 'keeps', 'monthly'];
     // "₹2,400 on 7 Jan" in a row of bills says what it is only at the start of the row.
     if (ours) for (const x of found.values()) if (!x.is.length) x.is = /^ of the ₹[\d,]+ left/.test(sentence.slice(x.said.end)) ? ['keeps'] : [...new Set(cuesIn(sentence).flatMap((c) => c.is))];
     return [...found.values()];

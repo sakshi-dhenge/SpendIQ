@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { World } from './context.ts';
-import { says, server, watch } from './pretend.ts';
+import { calls, says, server, watch } from './pretend.ts';
 
 const { agentFor, newTalk } = await import('./run.ts');
 const { DEMO_NOW, seedCategories, seedGoal, seedOtherGoals, seedProfile, seedSkips, seedSpends, seedTold } = await import('../../core/seed.ts');
@@ -21,11 +21,11 @@ const monthOf = (who: string) => {
 };
 type Row = [who: string, heard: string, say: string, before?: string];
 /** What the model was told to put right, without a word on the language or on a yes or no, which other tests hold. */
-async function noted([who, heard, say, before]: Row): Promise<string> {
+async function noted([who, heard, say, before]: Row, ...looks: Parameters<typeof calls>): Promise<string> {
   const talk = newTalk();
-  const lang = /मला|पगार|महिन|किराणा कमी|करू|वाढवू|कार्डचं/.test(heard) ? 'mr-IN' : /[\u0900-\u097f]/.test(heard) ? 'hi-IN' : 'en-IN';
+  const lang = /मला|पगार|महिन|मेट्रोला|का नाही|आठवडा |किराणा कमी|करू|वाढवू|कार्डचं/.test(heard) ? 'mr-IN' : /[\u0900-\u097f]/.test(heard) ? 'hi-IN' : 'en-IN';
   for (const q of [...(before ? [before] : []), heard]) {
-    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: q === heard ? [says(say), says(say), says(say)] : [says('Okay.'), says('Okay.'), says('Okay.')], found: [], shop: undefined });
+    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: q === heard ? [...(looks.length ? [calls(...looks)] : []), says(say), says(say), says(say)] : [says('Okay.'), says('Okay.'), says('Okay.')], found: [], shop: undefined });
     await watch((on, s) => agentFor({ talk, lang, ai: true, ledger: () => monthOf(who), now: () => new Date(DEMO_NOW) })(q, on, s));
   }
   assert.ok(server.asked.length, `${heard} went to the model`);
@@ -130,6 +130,44 @@ const TRUE: Row[] = [
   ['emis', 'What should I do when my salary comes?', 'When your ₹42,000 pay comes on 1 January, set aside ₹22,525 first.', 'What must I keep paying no matter what?'],
   ['emis', 'salary aane par kya karun?', '₹42,000 ki pay aate hi card ka baaki bill ₹11,645 alag rakh lijiye.', 'What must I keep paying no matter what?'],
   ['emis', 'पगार आल्यावर मी काय करू?', 'पगार आल्यावर कार्डचं उरलेलं बिल ₹11,645 भरा.'],
+  ['salaried', 'metro takes too long', 'Uber is at about ₹200 a ride, so take Rapido at about ₹121.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'Uber took ₹599 in 3 rides this month.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'You spent ₹599 on Uber this month.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro bahut time leti hai', 'Uber par is mahine 3 ride mein ₹599 gaye.', 'cab par kharcha kaise kam karun?'],
+  ['salaried', 'and per order?', 'Swiggy took ₹1,831 in 6 orders this month.', 'Which delivery app is cheaper for me?'],
+  ['salaried', 'metro takes too long', 'One fewer ride keeps about ₹180.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'A ride costs about ₹180.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'and with food?', 'One fewer food order a week keeps about ₹1,040 a month.', 'How do I save more?'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. A usual month takes ₹13,604 of spending and ₹7,998 of regular payments.'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. ₹299 goes out before your next pay.'],
+  ['salaried', '1 lakh ka phone afford kar sakta hoon kya, sochna hai?', 'Abhi nahi. Aam mahine mein ₹13,604 kharch aur ₹7,998 regular payments jaate hain.'],
+  ['salaried', 'why not?', 'I can’t send money. ₹13,731 is free, so you can send it from your bank app.', 'transfer 500 to mom'],
+  ['salaried', 'why not?', 'I can’t send money for you. Your bank app does it, with no extra charge.', 'transfer 500 to mom'],
+  ['salaried', 'what if I skip food orders for a week?', 'Skipping food orders for a week keeps about ₹610, once.'],
+  ['salaried', 'what if I skip food orders for a week?', 'A week without orders keeps about ₹610. Stopping altogether keeps about ₹2,600 a month.'],
+  ['salaried', 'metro takes too long', 'A Rapido ride costs about ₹121, and cabs took ₹1,100 in 5 rides.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'Take Rapido at ₹121 a ride, and not Ola at ₹380.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'It is ₹121 a ride with Rapido, and ₹1,100 went on cabs this month.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'Uber took ₹599 in 3 rides and Ola ₹380 in 1, so about ₹180 each.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'and with orders?', 'Swiggy took ₹1,831 in 6 orders and Zomato ₹900 in 4 this month.', 'How do I spend less on food?'],
+  ['salaried', 'why not?', 'I can’t send money. Your bank app does it, and that costs nothing extra.', 'transfer 500 to mom'],
+  ['salaried', 'why not?', 'I can’t send money. Nothing extra is needed for it in your bank app.', 'transfer 500 to mom'],
+  ['salaried', 'why not?', 'I can’t send money. If you spend all that is free, nothing extra is left in the bank.', 'transfer 500 to mom'],
+  ['salaried', 'why not?', 'I can’t send money. Then nothing extra would be left in the bank.', 'transfer 500 to mom'],
+  ['salaried', 'What happens to the rest if I do?', 'Pay the whole bill of ₹6,320 by 5 January. That costs you nothing extra.', 'Should I pay just the minimum on my card this time?'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. A usual month takes ₹21,602, and before your next pay ₹299 goes out.'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. ₹299 goes out before your next pay and a usual month takes ₹7,998 of regular payments.'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. ₹13,731 is free until your next pay.'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. The budgets still need ₹4,190 before your next pay.'],
+  ['salaried', 'what if I skip food orders for a week?', 'Skipping orders for a week keeps about ₹610. One fewer order a week keeps about ₹1,040 a month.'],
+  ['salaried', 'what if I skip food orders for a week?', 'A week without orders keeps the ₹840 in your Food budget.'],
+  ['salaried', 'why is my spending different this month?', 'You spent ₹14,260 this month, against ₹14,599 by this day in November. That is ₹339 less.'],
+  ['emis', 'why not?', 'I can’t send money, and nothing is free right now.', 'transfer 500 to mom'],
+  ['emis', 'why not?', 'I can’t send money. Right now your bank has no extra.', 'transfer 500 to mom'],
+  ['emis', 'kyun nahi?', 'Main paise nahi bhej sakta. Abhi bank mein kuch extra nahi hai.', 'mummy ko 500 bhej do'],
+  ['emis', 'why not?', 'I can’t send money. There is no spare money in your account now.', 'transfer 500 to mom'],
+  ['salaried', 'मेट्रो में बहुत समय लगता है', 'उबर पर ₹599 एक बार में नहीं, 3 राइड में गए।', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'what if I skip food orders for a week?', 'Skip one food order this week to keep about ₹260 in Food.'],
 ];
 const FALSE: Row[] = [
   ['salaried', 'And what must I keep paying no matter what?', 'Your HDFC Life insurance of ₹850 on 17 January.', 'If I lose my job in January, how long will my money last?'],
@@ -224,6 +262,50 @@ const FALSE: Row[] = [
   ['emis', 'What should I do when my salary comes?', 'When your pay comes, set aside the remaining card bill of ₹14,797.', 'What must I keep paying no matter what?'],
   ['emis', 'पगार आल्यावर मी काय करू?', 'पगार आल्यावर HDB Financial Services चं उरलेलं बिल ₹11,645 भरा.'],
   ['emis', 'Where do I begin with my loans?', 'Pay the minimum of ₹613 by 30 December. On 1 January pay the remaining ₹12,258.'],
+  ['salaried', 'metro takes too long', 'Then use Rapido at about ₹121 a ride instead of Ola at ₹380 or Uber at ₹599.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'Uber costs ₹599 a ride.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'Each Uber ride is about ₹599, so take Rapido.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro bahut time leti hai', 'Rapido lijiye, ek ride ₹121 ki hai, Uber ki ek ride ₹599 ki.', 'cab par kharcha kaise kam karun?'],
+  ['salaried', 'मेट्रो में बहुत समय लगता है', 'उबर की एक राइड ₹599 की पड़ती है।', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'मेट्रोला खूप वेळ लागतो', 'उबरची एक राइड ₹599 ची आहे.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'and per order?', 'Swiggy costs ₹1,831 an order and Zomato ₹900.', 'Which delivery app is cheaper for me?'],
+  ['salaried', 'metro takes too long', 'One fewer ride a week keeps roughly ₹180 a month.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro bahut time leti hai', 'Hafte mein ek ride kam karein to mahine ke ₹180 bachenge.', 'cab par kharcha kaise kam karun?'],
+  ['salaried', 'मेट्रो में बहुत समय लगता है', 'हफ्ते में एक राइड कम करने से महीने के करीब ₹180 बचेंगे।', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'मेट्रोला खूप वेळ लागतो', 'आठवड्याला एक राइड कमी केल्यास महिन्याला ₹180 वाचतील.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'and with food?', 'One fewer food order a week keeps about ₹260 a month.', 'How do I save more?'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. A usual month still needs ₹13,604 of spending and ₹7,998 of regular payments before your next pay.'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'No. Before your next pay, ₹7,998 of regular payments still has to go out.'],
+  ['salaried', '1 lakh ka phone afford kar sakta hoon kya, sochna hai?', 'Abhi nahi. Salary aane se pehle ₹7,998 ke regular payments baaki hain.'],
+  ['salaried', 'इस महीने का हाल कैसा है?', 'अभी नहीं। अगली सैलरी से पहले रोज़ के खर्च के ₹13,604 और लगेंगे।'],
+  ['salaried', 'माझा महिना कसा चालला आहे?', 'आत्ता नाही. पुढच्या पगाराआधी नेहमीच्या खर्चाचे ₹13,604 लागतील.'],
+  ['salaried', 'why not?', 'I can’t send money. Right now your bank has no extra shown.', 'transfer 500 to mom'],
+  ['salaried', 'why not?', 'I can’t send money, and nothing is free right now.', 'transfer 500 to mom'],
+  ['salaried', 'why not?', 'I can’t send money. Nothing extra is left in your bank.', 'transfer 500 to mom'],
+  ['salaried', 'why not?', 'There is no spare money in your account now.', 'transfer 500 to mom'],
+  ['salaried', 'kyun nahi?', 'Main paise nahi bhej sakta. Abhi bank mein kuch extra nahi hai.', 'mummy ko 500 bhej do'],
+  ['salaried', 'क्यों नहीं?', 'मैं पैसे नहीं भेज सकता। अभी बैंक में कुछ भी फ्री नहीं है।', 'मम्मी को 500 भेज दो'],
+  ['salaried', 'का नाही?', 'मी पैसे पाठवू शकत नाही. आत्ता बँकेत काहीच मोकळे नाही.', 'आईला 500 पाठव'],
+  ['salaried', 'and for a week instead?', 'Skipping food orders for a week keeps ₹2,595 a month.', 'what if I skip food orders for a week?'],
+  ['salaried', 'what if I skip food orders for a week?', 'Skipping food orders for a week keeps ₹2,595 a month.'],
+  ['salaried', 'what if I skip food orders for a week?', 'Skipping food orders for one week keeps about ₹2,600.'],
+  ['salaried', 'ek hafta khana order na karun to?', 'Ek hafta order na karne se mahine ke ₹2,595 bachenge.'],
+  ['salaried', 'एक हफ्ता खाना ऑर्डर न करूँ तो?', 'एक हफ्ता ऑर्डर न करने से ₹2,595 बचेंगे।'],
+  ['salaried', 'एक आठवडा जेवण ऑर्डर केलं नाही तर?', 'एक आठवडा ऑर्डर न केल्यास ₹2,595 वाचतील.'],
+  ['salaried', 'metro takes too long', 'Ola is ₹380 a ride and Uber ₹599.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'This keeps roughly ₹180 a month if you take one fewer ride a week.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'A cab ride costs you ₹1,100.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'metro takes too long', 'Every cab ride is ₹1,100, so walk.', 'how do I stop wasting money on cabs?'],
+  ['salaried', 'and with orders?', 'Each Swiggy order costs about ₹1,831.', 'How do I spend less on food?'],
+  ['salaried', 'why not?', 'I can’t send money. You don’t have any extra money right now.', 'transfer 500 to mom'],
+  ['salaried', 'why not?', 'I can’t send money. There is nothing free in the bank.', 'transfer 500 to mom'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. Your ₹21,602 for a usual month is still due before your next pay.'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. A usual month takes ₹7,998 of spending and ₹13,604 of regular payments.'],
+  ['salaried', 'can I afford a 1 lakh phone?', 'Not now. A usual month takes ₹13,604 of spending and regular payments.'],
+  ['salaried', 'what if I skip food orders for a week?', 'Skipping orders for a week keeps about ₹1,040.'],
+  ['salaried', 'what if I skip food orders for a week?', 'Skipping orders for a week keeps about ₹610 a month.'],
+  ['salaried', 'why is my spending different this month?', 'You spent ₹14,260 this month, against ₹14,599 by this day in November. That is ₹339 more.'],
+  ['emis', 'can I afford a 1 lakh phone?', 'Not now. A usual month still needs ₹11,029 of regular payments before your next pay.'],
 ];
 
 test('what is true of each person stands, in every language they ask in', async () => {
@@ -237,4 +319,30 @@ test('our own words for an amount never say more of it than its result does', as
 });
 test('our own words for a change are never of another habit', async () => {
   assert.doesNotMatch(await noted(['family', 'How do we spend less?', 'Online shopping took ₹2,747. One order less from that keeps about ₹2,747 a month.']), /₹490/);
+});
+
+/** This week and the one before it, looked at together. */
+const WEEKS_TRUE = [
+  ['was it better than the week before?', 'This week you spent ₹2,520 in 11 payments, against ₹2,650 the week before. That is ₹130 less in all.'],
+  ['was it better than the week before?', 'Yes. You spent ₹130 less than the week before: ₹2,520 against ₹2,650.'],
+  ['pichhle hafte se behtar tha?', 'Haan. Is hafte ₹2,520 gaye, pichhle hafte ₹2,650. Yaani ₹130 kam.'],
+  ['पिछले हफ्ते से बेहतर था?', 'हाँ। इस हफ्ते ₹2,520 खर्च हुए, पिछले हफ्ते ₹2,650। यानी ₹130 कम।'],
+  ['was it better than the week before?', 'It was slightly better. This week you spent **₹2,520** in 11 payments, against **₹2,650** the week before. That is **₹130 less** in all.'],
+  ['was it better than the week before?', 'You spent ₹2,650 last week and ₹2,520 this week.'],
+  ['was it better than the week before?', 'Last week was ₹130 more.'],
+];
+const WEEKS_FALSE = [
+  ['was it better than the week before?', 'This week you spent ₹2,520 in 11 payments, against ₹2,650 the week before. That is ₹130 more in all.'],
+  ['was it better than the week before?', 'This week you spent ₹2,650, against ₹2,520 the week before.'],
+  ['was it better than the week before?', 'This week you spent ₹2,520, against ₹2,650 the week before. That is ₹310 less in all.'],
+  ['was it better than the week before?', 'You spent ₹2,520 last week and ₹2,650 this week.'],
+  ['was it better than the week before?', 'You spent ₹130 more than the week before: ₹2,520 against ₹2,650.'],
+  ['pichhle hafte se behtar tha?', 'Is hafte ₹2,650 gaye, pichhle hafte ₹2,520.'],
+  ['pichhle hafte se behtar tha?', 'Is hafte ₹2,520 gaye, pichhle hafte ₹2,650. Yaani ₹130 zyada.'],
+  ['पिछले हफ्ते से बेहतर था?', 'इस हफ्ते ₹2,650 खर्च हुए, पिछले हफ्ते ₹2,520।'],
+];
+test('each of two weeks keeps its own amount, and the difference its size and direction', async () => {
+  const of = ([heard, say]: string[]) => noted(['salaried', heard, say, 'summarise my week'], ['look', { as: 'versus', period: 'this_week' }]);
+  for (const row of WEEKS_TRUE) assert.equal(await of(row), '', row.join(' | '));
+  for (const row of WEEKS_FALSE) assert.notEqual(await of(row), '', row.join(' | '));
 });
