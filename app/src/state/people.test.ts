@@ -28,7 +28,7 @@ const STUB: Record<string, string> = {
 };
 registerHooks({ resolve: (name, context, next) => (STUB[name] ? { url: `data:text/javascript,${encodeURIComponent(STUB[name])}`, shortCircuit: true } : next(name, context)) });
 await import('./room.ts');
-const { openPerson, personNow, putAside, usePerson } = await import('./people.ts');
+const { foodLeft, openPerson, personNow, putAside, usePerson } = await import('./people.ts');
 const { now, useStore } = await import('./store.ts');
 const { useAI } = await import('./ai.ts');
 const { useChats } = await import('./chats.ts');
@@ -273,4 +273,23 @@ test('an order after a skip takes that skip and its wallet money back, also when
   await openPerson('student');
   await openPerson('sample');
   assert.deepEqual([orders(), useStore.getState().skips.length, wallet()], [1, skips, had]);
+});
+
+test('what is said of a person is about their month as it was left', async () => {
+  const left = () => usePerson.getState().left;
+  await openPerson('student', true);
+  await openPerson('sample', true);
+  await openPerson('student');
+  assert.deepEqual(left(), {}, 'nothing was changed');
+  await openPerson('sample');
+  const before = foodLeft()!.amount;
+  pay();
+  await openPerson('student');
+  assert.deepEqual(left().sample, { amount: before - 500, name: 'Food' });
+  assert.equal(JSON.parse(saved.get('spendiq-person')!).state.left.sample.amount, before - 500, 'also after a refresh');
+  await openPerson('sample');
+  assert.deepEqual([left().sample, foodLeft()!.amount], [undefined, before - 500]);
+  await openPerson('sample', true);
+  await openPerson('student');
+  assert.equal(left().sample, undefined);
 });

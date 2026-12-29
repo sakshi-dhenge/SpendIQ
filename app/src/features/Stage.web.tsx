@@ -6,7 +6,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { monthName } from '../core/format.ts';
 import { keepCopy } from '../i18n/keep.ts';
 import { languageCopy } from '../i18n/language.ts';
-import { categoryState, dayTotals } from '../core/money.ts';
+import { dayTotals } from '../core/money.ts';
 import { momentCopy } from '../i18n/moment.ts';
 import { categoryWords } from '../i18n/words.ts';
 import { placesCopy } from '../i18n/places.ts';
@@ -22,7 +22,7 @@ import { LANGS, LANGUAGES } from '../core/langs.ts';
 import { talkCopy } from '../i18n/talk.ts';
 import { tourCopy, type StopId } from '../i18n/tour.ts';
 import { useCopy } from '../i18n/useCopy.ts';
-import { openPerson, usePerson } from '../state/people.ts';
+import { foodLeft, openPerson, useChanged, usePerson } from '../state/people.ts';
 import { useNow, useStore } from '../state/store.ts';
 import { Languages } from './Languages.tsx';
 import { StartAgain } from './person.web.tsx';
@@ -35,6 +35,7 @@ import { Row } from '../ui/Row.tsx';
 import { c, EDGE } from '../ui/tokens.ts';
 import { useLook } from '../ui/useLook.ts';
 import { useStageState, WIDE } from './stageState.ts';
+import { useStepBackOver } from './useStepBack.ts';
 
 const INSETS = { top: PHONE_BAR, bottom: 14, left: 0, right: 0 };
 
@@ -47,8 +48,65 @@ const met = () => { usePerson.setState({ met: true }); useStageState.setState({ 
 
 function usePick() {
   const [failed, setFailed] = useState(false);
-  const pick = async (id: PersonId) => { const opened = await openPerson(id); setFailed(!opened); if (opened) met(); };
+  const pick = async (id: PersonId) => { const opened = await openPerson(id); setFailed(!opened); if (opened) met(); return opened; };
   return { failed, pick };
+}
+
+/** One true thing about each person. In a month the visitor has changed, that is what its food budget has left now. */
+function useLines(): (id: PersonId) => string | undefined {
+  const { lang } = useCopy();
+  const { id: open, left } = usePerson();
+  const demo = useStore((s) => s.demo);
+  const changed = useChanged();
+  return (id) => {
+    const now = demo && id === open ? (changed ? foodLeft() : undefined) : left[id];
+    if (now === undefined) return peopleCopy[lang][id].line;
+    if (!now) return undefined;
+    const words = categoryWords(lang, { id: 'food', name: now.name });
+    const said = now.amount < 0 ? momentCopy[lang].nowOver(-now.amount, words) : momentCopy[lang].leftNow(now.amount, words);
+    // Like the lines beside it, which end without a stop.
+    return said.replace(/[.।]$/, '');
+  };
+}
+
+function People({ label, onPick }: { label?: string; onPick: (id: PersonId) => void }) {
+  const { lang, copy } = useCopy();
+  const open = usePerson((s) => s.id);
+  const demo = useStore((s) => s.demo);
+  const lineOf = useLines();
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={copy.stage.whose}>
+      <Section label={label}>
+        {PEOPLE.map(({ id }, i) => {
+          const on = demo && id === open;
+          return <Row key={id} first={!i} title={<T w={on ? 's' : 'm'}>{peopleCopy[lang][id].name}</T>} note={lineOf(id)} arrow="none" right={on ? <Icon name="check" size={20} /> : null} onPress={() => onPick(id)} />;
+        })}
+      </Section>
+    </View>
+  );
+}
+
+/** "Change person", on a phone. It lies over the page it was asked from, and Back shows that page again. */
+function Choose() {
+  const { lang, copy } = useCopy();
+  const say = copy.stage;
+  const { pick, failed } = usePick();
+  const goTo = useStepBackOver(() => useStageState.setState({ choosing: false }));
+  return (
+    <View style={{ position: 'absolute', inset: 0, backgroundColor: c.page }}>
+      <Backdrop />
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, gap: 16, paddingTop: 12, paddingBottom: 24, paddingHorizontal: EDGE }}>
+        <OnPage>
+          <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center' }}>
+            <Tap accessibilityLabel={copy.back} onPress={() => goTo(() => useStageState.setState({ choosing: false }))} style={{ width: 44, height: 44, marginLeft: -19, alignItems: 'center', justifyContent: 'center' }}><Icon name="back" size={24} /></Tap>
+            <T size="h1" w="s" accessibilityRole="header" style={{ flex: 1 }}>{say.whose}</T>
+          </View>
+        </OnPage>
+        <People onPick={(id) => goTo(() => pick(id))} />
+        <OnPage><T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : `${say.foot} ${keepCopy[lang].line}`}</T></OnPage>
+      </ScrollView>
+    </View>
+  );
 }
 
 const nothing = () => {};
@@ -58,8 +116,8 @@ const PEEK = 306;
 const BEZEL = 9;
 const FADE = { maskImage: 'linear-gradient(#000 74%, transparent)' } as object;
 
-/** The top of a phone with Swiggy open, just as it is a tap later: the pill around the camera, and what SpendIQ says of the budget. */
-function PhoneTop({ onPress }: { onPress: () => void }) {
+/** The top of a phone with Swiggy open, just as it is a tap later: the pill around the camera, and what SpendIQ says of the budget. Its Skip it does what it says. */
+function PhoneTop({ onPress, onSkip }: { onPress: () => void; onSkip: () => void }) {
   const swiggy = useSwiggy();
   const { lang } = useCopy();
   const { categories, spends } = useStore();
@@ -70,18 +128,21 @@ function PhoneTop({ onPress }: { onPress: () => void }) {
   const nudge = nudgeFor(world(), food, t);
   const scale = (useWindowDimensions().width - 2 * EDGE) / PHONE;
   return (
-    <Tap accessibilityLabel={doorCopy[lang].tryIt} onPress={onPress} style={[{ height: PEEK * scale, overflow: 'hidden' }, FADE]}>
-      <View {...hidden} pointerEvents="none" style={{ width: PHONE, height: PEEK * 2, transformOrigin: '0 0', transform: [{ scale }], borderRadius: 52, borderWidth: BEZEL, borderColor: '#101211', backgroundColor: swiggy.paper, overflow: 'hidden' }}>
-        <View style={{ backgroundColor: swiggy.warm }}><PhoneBar at={t} ink={swiggy.ink}><Pill data={pill} startSmall onPress={nothing} /></PhoneBar></View>
-        <ShopHeader leave={nothing} />
-        <SwiggyHome visit={nothing} />
-        {nudge ? (
-          <View style={{ position: 'absolute', top: PHONE_BAR + 4, left: 8, right: 8 }}>
-            <Banner said={{ fraction: pill.fraction, over: pill.over, tone: pill.tone, icon: pill.icon, title: nudge.title, detail: nudge.detail }} onPress={nothing} onSkip={nothing} />
-          </View>
-        ) : null}
-      </View>
-    </Tap>
+    <View>
+      <Tap accessibilityLabel={doorCopy[lang].tryIt} onPress={onPress} style={[{ height: PEEK * scale, overflow: 'hidden' }, FADE]}>
+        <View {...hidden} pointerEvents="none" style={{ width: PHONE, height: PEEK * 2, transformOrigin: '0 0', transform: [{ scale }], borderRadius: 52, borderWidth: BEZEL, borderColor: '#101211', backgroundColor: swiggy.paper, overflow: 'hidden' }}>
+          <View style={{ backgroundColor: swiggy.warm }}><PhoneBar at={t} ink={swiggy.ink}><Pill data={pill} startSmall onPress={nothing} /></PhoneBar></View>
+          <ShopHeader leave={nothing} />
+          <SwiggyHome visit={nothing} />
+          {nudge ? (
+            <View style={{ position: 'absolute', top: PHONE_BAR + 4, left: 8, right: 8 }}>
+              <Banner said={{ fraction: pill.fraction, over: pill.over, tone: pill.tone, icon: pill.icon, title: nudge.title, detail: nudge.detail }} onPress={nothing} onSkip={nothing} />
+            </View>
+          ) : null}
+        </View>
+      </Tap>
+      {nudge ? <Tap accessibilityLabel={momentCopy['en-IN'].skipIt} onPress={onSkip} style={{ position: 'absolute', top: (BEZEL + PHONE_BAR + 8) * scale, right: (BEZEL + 8) * scale, width: 112 * scale, height: 52 * scale }} /> : null}
+    </View>
   );
 }
 
@@ -113,7 +174,7 @@ function First() {
             <T size="title" w="s" accessibilityRole="header">{say.tagline}</T>
             <T color={c.onSky}>{door.what}</T>
           </OnPage>
-          <PhoneTop onPress={go('/shop')} />
+          <PhoneTop onPress={go('/shop')} onSkip={go('/shop?show=skip')} />
           <Button label={door.tryIt} onPress={go('/shop')} />
         </View>
         <Section>
@@ -122,9 +183,7 @@ function First() {
           <Row title={say.look} onPress={() => { met(); router.replace('/'); }} />
         </Section>
         {PEOPLE.length > 1 ? (
-          <Section label={say.whose}>
-            {PEOPLE.map(({ id }, i) => <Row key={id} first={!i} title={peopleCopy[lang][id].name} note={peopleCopy[lang][id].line} onPress={() => void pick(id)} />)}
-          </Section>
+          <People label={say.whose} onPick={(id) => void pick(id)} />
         ) : null}
         <OnPage style={{ gap: 8 }}>
           <T size="small" color={c.onSky} accessibilityLiveRegion="polite">{failed ? say.failed : `${say.foot} ${keepCopy[lang].line}`}</T>
@@ -193,28 +252,12 @@ function Around() {
   const { lang, copy } = useCopy();
   const say = copy.stage;
   const tour = tourCopy[lang]('');
-  const id = usePerson((x) => x.id);
-  const demo = useStore((x) => x.demo);
   const [choosing, setChoosing] = useState(false);
-  const food = useStore((s) => s.categories.find((k) => k.id === 'food'));
-  const spends = useStore((s) => s.spends);
-  const at = useNow();
-  const left = food && categoryState(food, spends, at).left;
-  const words = food && categoryWords(lang, food);
-  const balance = words && left !== undefined ? (left < 0 ? momentCopy[lang].nowOver(-left, words) : momentCopy[lang].leftNow(left, words)) : undefined;
   const { pick, failed } = usePick();
   return (
     <View style={{ gap: 12 }}>
       {PEOPLE.length > 1 ? (
-        <View accessibilityRole="radiogroup" accessibilityLabel={say.whose}>
-          <Section label={say.whose}>
-            {PEOPLE.map((x, i) => {
-              const on = demo && x.id === id;
-              const who = peopleCopy[lang][x.id];
-              return <Row key={x.id} first={!i} title={<T w={on ? 's' : 'm'}>{who.name}</T>} note={on && id === 'sample' && balance ? balance : who.line} arrow="none" right={on ? <Icon name="check" size={20} /> : null} onPress={() => void pick(x.id)} />;
-            })}
-          </Section>
-        </View>
+        <People label={say.whose} onPick={(id) => void pick(id)} />
       ) : null}
       <Section>
         <Row first title={tour.language} note={tour.sarvam(LANGS.length)} right={<T color={c.sub}>{LANGUAGES[lang].name}</T>} open={choosing} onPress={() => setChoosing(!choosing)}>
@@ -259,8 +302,8 @@ export function Stage({ children }: { children: ReactNode }) {
   }, [seen, demo, width, path]);
   const app = <Fragment key={turn}>{children}</Fragment>;
   if (width < WIDE) {
-    const first = choosing || (demo && !seen && path === '/');
-    return <><View aria-hidden={first} style={{ flex: 1 }}>{app}</View>{first ? <First /> : null}</>;
+    const first = demo && !seen && path === '/';
+    return <><View aria-hidden={first || choosing} style={{ flex: 1 }}>{app}</View>{choosing ? <Choose /> : first ? <First /> : null}</>;
   }
   /** As tall as the window allows, up to a little larger than life. */
   const scale = Math.min(1.15, (height - 48) / 868);

@@ -14,7 +14,7 @@ import { c } from '../ui/tokens.ts';
 import { ChoicePair } from './Renewal.tsx';
 import { useStageState, WIDE } from './stageState.ts';
 
-/** The way back to the first page, on a phone. On a laptop the same rows are always beside the app. */
+/** The way to the other people, on a phone. On a laptop the same rows are always beside the app. */
 export function ChangePerson() {
   const { lang, copy } = useCopy();
   const id = usePerson((x) => x.id);
