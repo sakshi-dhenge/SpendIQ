@@ -2,9 +2,8 @@ import { createContext, useContext, useEffect, useId, useState, type ReactNode }
 import { Image, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { ClipPath, Defs, G, Path } from 'react-native-svg';
-import type { Thing } from '../../../brain/recap/index.ts';
 import type { Lang } from '../../../core/types.ts';
-import { monthName } from '../../../core/format.ts';
+import { insideOf, paperCopy } from '../../../i18n/recap/paper.ts';
 import type { Recap } from '../../../brain/recap/index.ts';
 import { Tap } from '../../../ui/kit.tsx';
 import { dots } from './dots.ts';
@@ -68,9 +67,6 @@ export function Rule({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 export const Line = ({ thick = 1.5, style }: { thick?: number; style?: StyleProp<ViewStyle> }) => <View style={[{ height: thick, backgroundColor: INK }, style]} />;
 
-/** The paper is named after its month. */
-export const nameOf = (recap: Recap, lang: Lang) => { const month = monthName(recap.at, lang); return lang === 'en-IN' ? `The ${month}` : month; };
-
 export function Mast({ children }: { children: string }) {
   const { room } = useSheet();
   const own = isDeva(children);
@@ -88,7 +84,7 @@ export function Leaf({ width, height, here, still, recap, lang, section, childre
         {section ? (
           <>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 32 }}>
-              <Letters font={FONTS.mast} deva={FONTS.mast} size={21} line={1.42} tall={1.42} color={RED}>{nameOf(recap, lang)}</Letters>
+              <Letters font={FONTS.mast} deva={FONTS.mast} size={21} line={1.42} tall={1.42} color={RED}>{paperCopy[lang].paper(insideOf(recap, lang).month)}</Letters>
               <Letters font={FONTS.text} deva={FONTS.textDeva} size={18} line={1.6} tall={1.6} lines={1}>{section}</Letters>
             </View>
             <Rule style={{ marginBottom: sheet.tight ? 8 : 12 }} />
@@ -100,33 +96,40 @@ export function Leaf({ width, height, here, still, recap, lang, section, childre
   );
 }
 
-/** A picture takes the room the words leave. */
-export function Picture({ thing, style, right }: { thing: Thing; style?: StyleProp<ViewStyle>; right?: boolean }) {
-  return <Land style={[{ flex: 1, minHeight: 56 }, style]}><Shot {...PICTURES[thing]} right={right} /></Land>;
+/** The largest room of this shape that the words leave, in the middle. `children` get its width. */
+export function Fit({ shape, style, children }: { shape: number; style?: StyleProp<ViewStyle>; children: (width: number) => ReactNode }) {
+  const [box, setBox] = useState<{ width: number; height: number }>();
+  const wide = box ? Math.min(box.width, box.height * shape) : 0;
+  return (
+    <View style={[{ flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center' }, style]} onLayout={(e) => setBox(e.nativeEvent.layout)}>
+      {wide > 20 ? <View style={{ width: wide, height: wide / shape }}>{children(wide)}</View> : null}
+    </View>
+  );
 }
+export const Shot = ({ name, wide, faint }: { name: keyof typeof PICTURES; wide: number; faint?: boolean }) => (
+  <Image source={PICTURES[name].source} fadeDuration={0} accessible={false} style={{ width: wide, height: wide / PICTURES[name].shape, opacity: faint ? 0.2 : 1 }} />
+);
+/** A picture, and what is printed over it at the same size. */
+export const Picture = ({ name, style, children }: { name: keyof typeof PICTURES; style?: StyleProp<ViewStyle>; children?: (width: number) => ReactNode }) => (
+  <Fit shape={PICTURES[name].shape} style={style}>{(w) => <Land><Shot name={name} wide={w} />{children?.(w)}</Land>}</Fit>
+);
 export function Land({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const p = useArrival(500);
   const landed = useAnimatedStyle(() => ({ opacity: Math.min(1, p.value * 1.4), transform: [{ translateY: (1 - p.value) * 18 }, { rotate: `${(1 - p.value) * 1.6}deg` }] }));
   return <Animated.View style={[landed, style]}>{children}</Animated.View>;
 }
-/** `right` puts it in the lower right corner of its room, where a contained picture would float. */
-function Shot({ source, shape, right }: { source: number; shape: number; right?: boolean }) {
-  const [box, setBox] = useState<{ width: number; height: number }>();
-  if (!right) return <Image source={source} resizeMode="contain" fadeDuration={0} accessible={false} style={{ position: 'absolute', width: '100%', height: '100%' }} />;
-  const wide = box ? Math.min(box.width, box.height * shape) : 0;
-  return (
-    <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'flex-end' }} onLayout={(e) => setBox(e.nativeEvent.layout)}>
-      <Image source={source} fadeDuration={0} accessible={false} style={{ width: wide, height: wide / shape }} />
-    </View>
-  );
-}
-
 const CAP = 720;
 /** Outlines of the digits side by side, and how wide they are, 1000 to the size. */
 export function outline(words: string) {
   let x = 0;
   const marks = [...words].flatMap((ch) => { const f = FIGURES[ch]; if (!f) return []; const at = x; x += f.w - 14; return [{ at, d: f.d }]; });
   return { marks, wide: x };
+}
+/** A number printed on something in a picture. `at` is a transform to its middle, where it takes `width` by `height` at most. */
+export function Engraved({ children, at, width, height }: { children: string; at: string; width: number; height: number }) {
+  const { marks, wide } = outline(children);
+  const k = Math.min(width / wide, height / CAP);
+  return <G transform={at}><G transform={`scale(${k}) translate(${-wide / 2} ${CAP / 2})`} fill={RED}>{marks.map((m, i) => <Path key={i} d={m.d} transform={`translate(${m.at} 0)`} />)}</G></G>;
 }
 /** A price as large as its room, printed twice: dots first, and red a little off them. */
 export function Figure({ children, most = 1.3, style }: { children: string; most?: number; style?: StyleProp<ViewStyle> }) {
@@ -169,21 +172,6 @@ function moved(d: string, x: number, y: number, kx: number, ky: number) {
   });
 }
 
-/** Two things in one place, the second over the first once `on`. The room fits the taller one. */
-export function Swap({ on, first, second, style }: { on: boolean; first: ReactNode; second: ReactNode; style?: StyleProp<ViewStyle> }) {
-  const { still } = useSheet();
-  const p = useSharedValue(on ? 1 : 0);
-  useEffect(() => { p.value = still ? Number(on) : withTiming(Number(on), { duration: 250 }); }, [on, still]);
-  const [a, b] = [useAnimatedStyle(() => ({ opacity: 1 - p.value })), useAnimatedStyle(() => ({ opacity: p.value }))];
-  const hidden = (is: boolean) => ({ accessibilityElementsHidden: is, 'aria-hidden': is, importantForAccessibility: is ? 'no-hide-descendants' : 'auto', pointerEvents: is ? 'none' : 'auto' }) as const;
-  return (
-    <View style={[{ flexDirection: 'row' }, style]}>
-      <Animated.View {...hidden(on)} style={[{ width: '100%' }, a]}>{first}</Animated.View>
-      <Animated.View {...hidden(!on)} style={[{ width: '100%', marginLeft: '-100%' }, b]}>{second}</Animated.View>
-    </View>
-  );
-}
-
 export function Press({ label, onPress, dark, style }: { label: string; onPress: () => void; dark?: boolean; style?: StyleProp<ViewStyle> }) {
   const { tight } = useSheet();
   const high = tight ? 48 : 54;
@@ -193,4 +181,3 @@ export function Press({ label, onPress, dark, style }: { label: string; onPress:
     </Tap>
   );
 }
-export const Pair = ({ children }: { children: ReactNode }) => <View style={{ flexDirection: 'row', gap: 8 }}>{children}</View>;
