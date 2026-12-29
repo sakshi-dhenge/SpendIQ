@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SpendIQ — Your budget speaks up before you pay.</title>
-<meta name="description" content="See what a ₹500 order would leave in your food budget. Try SpendIQ with four invented people, or ask Chanakya about your month in 11 languages.">
-<meta name="theme-color" content="#98aecf">
+<meta name="description" content="See your food budget as you open a delivery app. Try SpendIQ with four invented people, or ask Chanakya about your month in 11 languages.">
+<meta name="theme-color" content="#98aecf" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b254b" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="demo/favicon.ico">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sakshi-dhenge.github.io/SpendIQ/">
 <meta property="og:title" content="SpendIQ — Your budget speaks up before you pay.">
-<meta property="og:description" content="Try a ₹500 order in the Swiggy demo. Ask Chanakya what it leaves for the month.">
+<meta property="og:description" content="Try the Swiggy demo. Ask Chanakya how much you have left for the month.">
 <meta property="og:image" content="https://sakshi-dhenge.github.io/SpendIQ/img/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="SpendIQ shows ₹340 left for food after a ₹500 order in the Swiggy demo.">
+<meta property="og:image:alt" content="SpendIQ shows the food budget over a simulated Swiggy screen.">
 <meta name="twitter:card" content="summary_large_image">
 <style>
   @font-face { font-family: Figtree; font-weight: 400; font-display: swap; src: url(fonts/Figtree_400Regular.ttf); }
@@ -42,16 +42,15 @@
   .sky { background: var(--sky) center top / 100% 100% no-repeat; }
   header, nav, .actions, footer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   header, footer { justify-content: space-between; padding-block: 16px; }
-  header, h1, h2, h3, strong, dt, .button { font-weight: 600; }
+  header, h1, h2, strong, dt, .button { font-weight: 600; }
   header { font-size: 1.375rem; letter-spacing: -.035em; }
   nav { gap: 24px; font-size: 1rem; letter-spacing: 0; }
   nav a, footer a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: none; }
   nav a:hover, footer a:hover { text-decoration: underline; }
   .hero { display: grid; align-items: center; gap: 32px; padding-block: 24px 48px; }
-  h1, h2, h3 { text-wrap: balance; line-height: 1.1; letter-spacing: -.035em; }
+  h1, h2 { text-wrap: balance; line-height: 1.1; letter-spacing: -.035em; }
   h1 { font-size: clamp(2.5rem, 6vw, 4.75rem); line-height: 1.02; letter-spacing: -.05em; }
   h2 { font-size: clamp(2rem, 3.5vw, 2.75rem); margin-bottom: 24px; }
-  h3 { font-size: 1.5rem; margin-bottom: 12px; }
   .lead { font-size: 1.25rem; max-width: 25em; margin-block: 20px 28px; text-wrap: pretty; }
   .button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 24px; border-radius: 32px; background: var(--ink); color: var(--page); text-decoration: none; text-align: center; }
   .button.quiet { background: var(--card); color: var(--ink); }
@@ -61,8 +60,10 @@
   figcaption, .note, footer { font-size: .9375rem; }
   figcaption { margin-top: 20px; text-align: center; text-wrap: balance; }
   .note { margin-top: 16px; color: var(--sub); }
+  .hero .note { color: inherit; max-width: 30em; text-wrap: pretty; }
   section { margin-block: clamp(48px, 7vw, 96px); }
   .tour { position: relative; }
+  .people { margin-bottom: 24px; text-wrap: pretty; }
   .tour input { display: none; }
   .tour label { display: block; color: var(--sub); }
   .tour strong { display: block; font-size: 1.25rem; color: var(--ink); letter-spacing: -.02em; margin-bottom: 4px; }
@@ -70,6 +71,7 @@
   .inside { background: var(--soft); border-radius: 28px; padding: clamp(24px, 4vw, 48px); }
   dl > div { padding-block: 16px; border-top: 1px solid var(--line); }
   dd, .install p, footer { color: var(--sub); }
+  .install h2 { font-size: 1.5rem; margin-bottom: 12px; }
   .install { display: grid; gap: 40px; }
   .install a.button { margin-top: 20px; }
   footer { border-top: 1px solid var(--line); padding-bottom: 32px; }
@@ -105,16 +107,16 @@
     <div class="hero">
       <div>
         <h1>Your budget speaks up before you pay.</h1>
-        <p class="lead">You have ₹840 left for food this month. A ₹500 order would leave ₹340. SpendIQ shows you while you can still change your mind.</p>
+        <p class="lead">SpendIQ is an Android app that reads your bank’s messages and shows what’s left in your budget just as you’re about to spend.</p>
         <div class="actions">
           <a class="button" href="https://spendiq.spendiq-server.workers.dev/">Try it in your browser</a>
           <a class="button quiet" href="https://github.com/sakshi-dhenge/SpendIQ/releases/latest/download/SpendIQ.apk">Get it for Android</a>
         </div>
-        <p class="note" style="color:inherit">Try four invented lives, from a first job to a family of three.</p>
+        <p class="note">SMS access is only in the <a href="https://github.com/sakshi-dhenge/SpendIQ#on-android">build installed by cable</a>. The download works with bank emails and statements.</p>
       </div>
       <figure class="phone">
         <iframe src="demo/shop" title="Interactive Swiggy demo with a sample food budget" aria-describedby="hint"></iframe>
-        <figcaption id="hint">Tap the black pill for the food budget, or change the order in the cart. Only this demo sees the cart. It has no connection to Swiggy and orders nothing.</figcaption>
+        <figcaption id="hint">Tap the amount at the top to see the food budget. This demo isn’t connected to Swiggy. Nothing is ordered or paid.</figcaption>
       </figure>
     </div>
   </div>
@@ -122,14 +124,15 @@
 <main class="wrap">
   <section class="tour" id="month" aria-labelledby="tour-title">
     <h2 id="tour-title">Inside one December</h2>
+    <p class="people">The <a href="https://spendiq.spendiq-server.workers.dev/">browser demo</a> has four invented people. Try a first job, student life, loan repayments or a family of three.</p>
     <input id="ask" type="radio" name="screen" checked>
-    <label for="ask"><strong>Ask Chanakya where it went</strong>Speak or type in English or ten Indian languages. Ask “Where did my money go?” and open Food to see the payments behind the answer.</label>
+    <label for="ask"><strong>Ask Chanakya where it went</strong>Speak or type in one of 11 languages, including English, Hindi and Marathi. Ask “Where did my money go?” and open Food to see the payments behind the answer.</label>
     <img src="img/ask.webp" width="780" height="1688" alt="Chanakya breaks down ₹14,260 across 50 payments. Food took the largest share at 36%." loading="lazy">
     <input id="goal" type="radio" name="screen">
-    <label for="goal"><strong>Set money aside for Goa</strong>The virtual wallet keeps track of ₹6,050 for the trip. It stays in the bank, but SpendIQ leaves it out of what’s free to save.</label>
+    <label for="goal"><strong>Set money aside for Goa</strong>The ₹6,050 in your virtual wallet stays in the bank. SpendIQ subtracts it along with bills, budgets and your cushion to show what’s free to save.</label>
     <img src="img/goal.webp" width="780" height="1688" alt="Of the ₹22,500 Goa goal, ₹3,200 is already paid and ₹6,050 is in the virtual wallet." loading="lazy">
     <input id="calendar" type="radio" name="screen">
-    <label for="calendar"><strong>Find the days that cost more</strong>Larger green circles mark days you spent more. Tap a date to see the payments, what you skipped and charges coming up.</label>
+    <label for="calendar"><strong>Find the days that cost more</strong>Larger green circles mark days you spent more. Tap a date to see that day’s payments or an upcoming charge.</label>
     <img src="img/calendar.webp" width="780" height="1688" alt="December’s calendar shows ₹14,260 spent and ₹2,250 skipped, with larger circles on costlier days." loading="lazy">
     <input id="story" type="radio" name="screen">
     <label for="story"><strong>Read your month as a story</strong>Six Swiggy orders came to ₹1,831. Turn the page to see another pattern in your payments.</label>
@@ -148,13 +151,13 @@
   </section>
   <section class="install" id="install" aria-label="Install SpendIQ">
     <div>
-      <h3>Android</h3>
+      <h2>Android</h2>
       <p>Open the APK, allow your browser to install it if prompted, then tap Install and Open.</p>
       <a class="button" href="https://github.com/sakshi-dhenge/SpendIQ/releases/latest/download/SpendIQ.apk">Download for Android</a>
       <p class="note">Test build for 64-bit phones with Android 7 or later. It’s outside the Play Store and asks for no SMS access.</p>
     </div>
     <div>
-      <h3>iPhone</h3>
+      <h2>iPhone</h2>
       <p>Open <a href="https://spendiq.spendiq-server.workers.dev/">the demo</a> in Safari. Tap Share, then Add to Home Screen.</p>
       <p class="note">This opens the web app. There’s no App Store download yet. <a href="https://github.com/sakshi-dhenge/SpendIQ/blob/main/docs/IPHONE.md">Run the iPhone app from source</a>.</p>
     </div>
