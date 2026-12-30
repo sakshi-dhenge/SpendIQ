@@ -2,6 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { newNames } from '../ai/names.ts';
+import { newTalk, type ToolCtx } from '../ai/agent/context.ts';
+import { moneyOut, sheetOf } from '../ai/agent/sheet.ts';
 import { briefFor, mask, requestFor } from '../ai/outbound.ts';
 import { current } from '../core/about.ts';
 import { monthName } from '../core/format.ts';
@@ -36,11 +38,14 @@ export default function Sees() {
   const sent = useMemo(() => {
     const names = newNames();
     // When something in it can't be sent, the question isn't sent either.
-    try { return { first: requestFor({ heard: mask(say.question, s.spends, names), lang, brief: briefFor(s, current(book, now), now, names), steps: [] }), hidden: [...names.real] }; } catch { return undefined; }
+    try {
+      const money = moneyOut(sheetOf({ l: s, now, talk: newTalk(), heard: '', lang: 'en-IN' } as unknown as ToolCtx).lines, s.spends, names);
+      return { first: requestFor({ heard: mask(say.question, s.spends, names), lang, brief: { ...briefFor(s, current(book, now), now, names), ...(money.length && { money }) }, steps: [] }), hidden: [...names.real] };
+    } catch { return undefined; }
   }, [s, book, now.getTime(), lang]);
   const daily = useMemo(() => { const d = todaysOffer(world(), now); return d ? [...d.facts, ...d.hello, ...d.asks, ...d.banners.flat(), ...(d.goal ?? [])].map((x) => x.line) : []; }, [s, now.getTime(), lang]);
   const ai = coach.standIn?.() ? say.test : say.sarvam;
-  const { budgets = [], places = [], months = [], goal, knows = [] } = sent?.first.brief ?? {};
+  const { budgets = [], places = [], months = [], goal, knows = [], money = [] } = sent?.first.brief ?? {};
   const list = (id: string, title: string, note: string, lines: string[], first?: boolean) => (lines.length ? (
     <Row first={first} title={title} note={note} open={open === id} onPress={() => setOpen(open === id ? undefined : id)}>
       <View style={{ gap: 8 }}>{lines.map((x, i) => <T key={i} size="small">{x}</T>)}</View>
@@ -56,7 +61,7 @@ export default function Sees() {
       {list('knows', say.knows, say.knowsNote(knows.length), knows)}
       {list('day', say.day.title, say.day.note(daily.length), daily)}
       <Row title={say.found.title} note={say.found.note} />
-      <Row title={say.bank.title} note={say.bank.note} />
+      {list('bank', say.bank.title, say.bank.note, money)}
       <Row title={say.read.title} note={say.read.note} open={open === 'all'} onPress={() => setOpen(open === 'all' ? undefined : 'all')}>
         <Raw json={JSON.stringify(sent.first)} />
       </Row>
@@ -88,7 +93,7 @@ export default function Sees() {
 }
 
 /** The same characters, with each entry on a line of its own. */
-const inLines = (json: string) => json.replace(/\},\{|,(?="(?:brief|steps|budgets|places|months|goal|knows)")/g, (x) => (x === ',' ? ',\n' : '},\n{'));
+const inLines = (json: string) => json.replace(/\},\{|,(?="(?:brief|steps|budgets|places|months|goal|knows|money)")/g, (x) => (x === ',' ? ',\n' : '},\n{'));
 const Raw = ({ json }: { json: string }) => <View style={{ backgroundColor: c.soft, borderRadius: radius.inner, padding: 12 }}><T size="small" selectable>{inLines(json)}</T></View>;
 
 /** One name as it is on the phone, and what stands in its place. The first is the heading of both. */

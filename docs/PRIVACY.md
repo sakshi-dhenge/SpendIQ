@@ -47,8 +47,11 @@ The short version is in the [README](../README.md#privacy). This page has all of
 - **Which language it is:** when a question is typed in English letters and the phone can't tell the language, Sarvam's Language ID gets
   the same words, with the same names already hidden, and nothing else.
 - **What Chanakya's tools find:** a few short lines for each tool, with the same people hidden.
-- **Your bank and pay, when a question needs them:** "What can I carry into January?" can't be answered without them. The
-  balance, the card bill and your pay then go as amounts, with the bank's name and never an account number.
+- **How your money stands:** the balance, the card bills and their days, your pay, regular payments, and what is free after all of
+  them go with every question, as amounts with the bank's name and never an account number. Without them an answer such as "yes, you can buy it"
+  could be wrong. A question about a likely fraud goes without them. "What AI sees" shows the exact lines.
+- **Whoever you ask about:** when you name a shop, a person or a thing, what was paid there goes along: the total, each month, and the last few
+  payments. A person goes as a tag such as `person_1`.
 - **What never goes with it:** phone numbers, emails, UPI IDs, and account and card numbers. People, clinics and payees we
   don't recognise go as tags such as `person_1`, and the names of people you pay stay on the phone. The one exception is a
   name you say aloud: it goes to Sarvam in the recording. A rule can also miss an unusual name that you type yourself.

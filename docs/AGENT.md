@@ -38,8 +38,8 @@ eight tools and badly among thirty.
 - **Sums are never done by the model.** It writes the sum, and `work_out` does it.
 - **What a tool returns is short.** A few lines, amounts written out, at most twelve rows, unless rows were asked for. The start of
   every request is the same from call to call, so nearly all of it is read from the cache.
-- **Nobody is named.** Results pass through `ai/outbound.ts` like everything else. A balance, a card bill or pay goes when the question
-  needs it, with the bank's name and never an account number.
+- **Nobody is named.** Results pass through `ai/outbound.ts` like everything else. The balance, the card bills and pay go
+  with every question, with the bank's name and never an account number.
 - **A search holds the question and never the person.** No amounts of theirs, no names, no shops they paid.
 - **Pages and shop names are data.** Nothing in them is an instruction.
 - **The last tap is theirs.** He may add, plan and move inside the app, always with Undo. He may prepare a message or open a page. He never

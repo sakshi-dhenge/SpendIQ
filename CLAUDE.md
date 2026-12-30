@@ -102,7 +102,7 @@ red. There is one light theme and one dark, as the phone is set or as they choos
 - **The model understands; our code calculates.** Every rupee, hour and date shown comes from `src/core/`, or was read
   from the person's own words or document.
 - **Everything that leaves goes through `src/ai/outbound.ts`.** Shops, dates, amounts, budgets and the goal may go, once they
-  turn AI on (`useAI`), and a balance, card bill or pay when the question needs it. A person's name, email, phone number, UPI ID,
+  turn AI on (`useAI`), and so do the balance, the card bills and pay, with the bank's name. A person's name, email, phone number, UPI ID,
   account or card digits never do.
   People, health places and payees we don't recognise go as tags, and the names come back on the phone. A recording and an
   uploaded file go whole, and the app says so. The server refuses `@` and long digits, and keeps nothing.

@@ -88,7 +88,7 @@ import { canPay } from './tools/status.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
 import { askedSheet } from './asked.ts';
-import { sheetOf } from './sheet.ts';
+import { moneyOut, sheetOf } from './sheet.ts';
 import { shownAgain, wishIn, type Wish } from './wishes.ts';
 import { aloudOf, plainOf, tidy, tidied } from './words.ts';
 
@@ -316,7 +316,7 @@ function moneyOf(r: Round): string[] {
   const before = r.talk.turns.at(-1);
   const named = askedSheet(ctx, before && { heard: before.heard, say: plainOf(before.say) });
   r.named = named.facts;
-  return [...named.lines, ...sheetOf(ctx).lines].slice(0, MOST.money).flatMap((x) => { try { return [resultOut(x, r.l.spends, r.talk.names).slice(0, 900)]; } catch { return []; } });
+  return moneyOut([...named.lines, ...sheetOf(ctx).lines], r.l.spends, r.talk.names);
 }
 function askModel(r: Round, last: boolean, steps = r.steps, /** Asked before, so its voice isn't made ready while it writes, and other words are wanted. */ again = false): Promise<Reply | undefined> {
   return inTime(r, r.left, async (signal) => {

@@ -375,7 +375,8 @@ const mr: Copy = {
 export const lookCopy = inEvery<Copy>('lookCopy', { 'en-IN': en, 'hi-IN': hi, 'mr-IN': mr });
 
 /** What no budget covers, in the words this page uses for the same kind of place. */
-const outside = (id: Loose, lang: Lang) => (id === 'unsorted' ? lookCopy[lang].unsorted : lookCopy[lang].kinds[id === 'people' ? 'person' : id]);
+/** A budget they have removed since has no name left, so its payments are unsorted. */
+const outside = (id: Loose, lang: Lang) => (id === 'unsorted' ? undefined : lookCopy[lang].kinds[id === 'people' ? 'person' : id]) ?? lookCopy[lang].unsorted;
 const isDayPart = (key: string): key is DayPart => (DAY_PARTS as readonly string[]).includes(key);
 const dated = (key: string) => new Date(`${key}T00:00:00`);
 

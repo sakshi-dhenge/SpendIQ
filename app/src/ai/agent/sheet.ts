@@ -7,6 +7,10 @@ import { isFresh, moneyNow, rentWaits } from '../../core/moneyNow.ts';
 import { moneyLasts, paydays } from '../../core/pay.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import { monthsSheet, paidBill, usedLately } from './asked.ts';
+import type { Spend } from '../../core/types.ts';
+import type { Names } from '../names.ts';
+import { resultOut } from '../outbound.ts';
+import { MOST } from '../wire.ts';
 import type { ToolCtx } from './context.ts';
 import { withoutPay, nextPayday, bank, cardLines, cardName, day, held, lateBill, listed, nextPay, partOf, payee, whyQuiet } from './facts.ts';
 import { outsideBudgets, type Fact } from './meaning.ts';
@@ -119,3 +123,6 @@ export function sheetOf(ctx: ToolCtx): Sheet {
   else for (const { goal, g } of goalsNow(l, now)) lines.push(`goal ${goal.name}: ${g.left <= 0 ? `all ${rupees(goal.target)} is there` : `${rupees(goal.target)} in all, ${rupees(g.saved)} saved, ${rupees(g.left)} to go by ${day(g.by)}${goal.paused ? ', paused' : g.checked !== 'now' ? '. The bank can\'t be checked, so give no day for it' : `, which takes ${rupees(g.monthly)} a month. ${g.fits ? 'It is on time' : `That is more than a month leaves${g.arrivesOn ? `, so it is reached on ${day(g.arrivesOn)} ${g.arrivesOn.getFullYear()}` : ''}`}`}`}.`);
   return { lines: lines.filter((x): x is string => !!x), facts };
 }
+
+/** The lines as they leave the phone. */
+export const moneyOut = (lines: string[], spends: Spend[], names: Names) => lines.slice(0, MOST.money).flatMap((x) => { try { return [resultOut(x, spends, names).slice(0, 900)]; } catch { return []; } });

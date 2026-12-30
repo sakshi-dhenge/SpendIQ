@@ -92,7 +92,7 @@ Seven tools in [`app/src/ai/agent/tools.ts`](app/src/ai/agent/tools.ts): `look` 
 ## Privacy
 
 - **AI is off until switched on.** Payments stay on your phone (or browser in the demo).
-- **Sent with a question:** Masked question, budget totals, top places, past month totals, goal, and up to 40 single payments or bank/card balances only when needed.
+- **Sent with a question:** Masked question, budget totals, top places, past month totals, goal, and how your money stands: bank balance, card bills, pay, regular payments and what is free, with the bank's name. Payments to whoever you name, and up to 40 single payments when they are needed.
 - **Never sent:** Phone numbers, emails, UPI IDs, account/card digits, and bank message or email text. People, clinics and unrecognised payees become tags like `person_1` on the phone and are restored locally.
 - **Exceptions:** Voice clips go whole to Sarvam (including spoken names); speaking on the price card or during first setup sends that clip even with AI off. Receipts and UPI Lite screenshots go whole. Statements are redrawn locally as a new PDF with personal details covered by grey bars; Document AI reads that copy only after you preview and tap **Read it**.
 - **One gate:** Everything outbound passes through [`app/src/ai/outbound.ts`](app/src/ai/outbound.ts), blocking `@` and six consecutive digits (enforced by the server too). [`canary.test.ts`](app/src/ai/canary.test.ts) tests every endpoint with invented personal data. **What AI sees** in **More** shows the live payload.

@@ -25,7 +25,8 @@ import { MOST, type Brief, type Out, type StoryAsk } from './wire.ts';
 /**
  * The only door to our server. Everything that leaves the phone is made here, and `services/live.ts` takes nothing else.
  * Shops, dates, amounts, budgets and the goal may go. People, health places and payees we don't recognise go as tags.
- * A balance, a card bill and pay go when a question needs them, with the bank's name.
+ * The balance, the card bills, pay and what is left after them go with a question, with the bank's name.
+ * Whoever a question names goes with it too, with all that was paid there: a person as a tag.
  * Email addresses, phone numbers, UPI IDs and account digits never go.
  */
 

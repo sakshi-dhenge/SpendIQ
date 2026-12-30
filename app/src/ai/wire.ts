@@ -23,7 +23,7 @@ export type Brief = {
   /** Whole months, the latest first. */
   months: { month: string; spent: number }[];
   goal?: { name?: string; target: number; saved: number; by?: string };
-  /** What they have, owe and wait for at this moment, one line each, and why something isn't known. Only a question about money takes it along. */
+  /** What they have, owe and wait for at this moment, one line each, and why something isn't known. Every question takes it along, except one about a fraud and one that isn't his to answer. */
   money?: string[];
   /** What they told us that changes advice, as short lines: "keeps the gym", "shares groceries with 3". */
   knows: string[];

@@ -1,5 +1,6 @@
 import { categoryState, dayKey } from './money.ts';
 import type { Watch } from './jobs.ts';
+import { budgetFor } from './ask.ts';
 import { comesFirst, type First } from './moneyNow.ts';
 import type { Choices } from './repeats.ts';
 import type { Category, Spend, Told } from './types.ts';
@@ -88,7 +89,7 @@ const LEND = { from: 0.2, keep: 0.1 };
  */
 export function makeRoom(want: Want, w: World, now: Date): Plan {
   const { amount, categoryId, on } = want;
-  const own = w.categories.find((c) => c.id === categoryId) ?? w.categories[0];
+  const own = budgetFor(categoryId, w.categories);
   const later = on >= nextMonth(now);
   const aside: Step = { do: 'set_aside', item: want.item, amount, categoryId: own.id, on: dayKey(on) };
   const from = later ? new Date(on.getFullYear(), on.getMonth(), 1) : now;
