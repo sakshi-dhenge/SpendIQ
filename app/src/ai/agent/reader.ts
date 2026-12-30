@@ -26,6 +26,8 @@ export const CAN_LATER = /খরচ (?:করতে|করা) (?:পার\S*|�
 const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts when nothing else is said of the amount. */ weak?: true }[] = [
   // "Keep the bill under ₹840" names how far it may go, which is mostly what is left.
   { is: ['left', 'free', 'limit', 'suggested', 'stays', 'keeps', 'usual', 'each', 'need'], at: /(?<![\p{L}\p{M}])(?:keep|stay|spend|remain)(?: [\p{L}']+){0,3} (?:under|below|within|up to)(?=\s+(?:about |the |your )*₹)/giu, near: 0 },
+  // "Food mein sirf ₹840 hai" says what is in there now: what is left of a budget, or what is put aside for a goal.
+  { is: ['left', 'saved'], at: /(?<![\p{L}\p{M}])(?<!(?:bank|account|khate|khaate|बैंक|खाते|अकाउंट) )(?:mein|me|में) (?:sirf|bas|keval|abhi|ab|सिर्फ़|सिर्फ|बस|केवल|अभी|अब)(?=\s+(?:sirf |bas |सिर्फ )?\*{0,2}₹\s?[\d,]+\*{0,2} (?:hai|hain|है|हैं)(?![\p{L}\p{M}]| (?:kharch|खर्च)))/giu, near: 0 },
   { is: ['free'], at: word('free (?:amount|money)(?: (?:left|still))? to (?:save|spend|use)') },
   { is: ['bank'], at: word('bank (?:mein|me) bach[aei]', 'बैंक में बच[ाेी](?: हुए)?'), noun: true },
   { is: ['to_go'], at: word('still to (?:save|go|find|reach)', '(?:left|remaining|more) to (?:save|go|find|collect)', 'to go', 'still needs?(?: to be saved)?', 'aur (?:chahiye|bachan[ae]|jod\\w*)', '(?:jod|bacha)n[ae] (?:baa?ki|hai|hain)', 'ajun (?:have|lagtil|jamv\\w*|sathv\\w*)', 'और (?:चाहिए|जोड़ने|जोडने|बचाने|जमा करने)(?: हैं| है)?', '(?:जोडने|बचाने) (?:बाकी|हैं)', '(?:अजून|आणखी) (?:हवे\\S*|लाग\\S*|साठव\\S*|जमव\\S*|जमा करा\\S*)') },

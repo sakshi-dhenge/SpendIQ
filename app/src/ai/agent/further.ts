@@ -494,7 +494,7 @@ export function feesText(ctx: ToolCtx): Told {
   const orders = monthSoFar(ctx).filter((e) => e.kind === 'food_app' || e.kind === 'quick').length;
   return {
     text: joined([
-      'Say this first: you can\'t see that. The messages carry only the total of an order, and the fee is inside it. The last screen in the app and the bill there show it.',
+      'Say this first, as "I": "I can\'t see that." The messages carry only the total of an order, and the fee is inside it. The last screen in the app and the bill there show it.',
       orders > 0 && `What is known: ${orders} food and grocery deliveries this month, so a fee could come ${orders} times.`,
       'What helps: two things in one order pay it once. Three sentences, and no amount for a fee.',
     ]),
@@ -555,5 +555,87 @@ export function weekendRoomText(ctx: ToolCtx): Told | undefined {
       'The step: pick one thing for the weekend and leave the rest for the other days. Two or three sentences.',
     ]),
     facts: [],
+  };
+}
+
+const TODAY_ROOM = /\bhow much (?:money )?(?:can|may|should|could) i (?:still |safely )?spend (?:today|tonight|now|right now)\b|\b(?:aaj|abhi) (?:main |mai )?kitna (?:aur )?kharch kar sak\w*|आज (?:मैं |और )*कितना (?:और )?खर्च कर सक|आज (?:मी |अजून )*किती खर्च करू शक/i;
+/** "How much can I spend today?" is about the budgets. What is free in the bank is for saving. */
+export const asksTodayRoom = (heard: string) => TODAY_ROOM.test(heard) && !saidPrices(heard).length && !brandIn(heard);
+export function todayRoomText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const free = freeOf(ctx);
+  const rooms = l.categories.filter((c) => c.limit > 0).map((c) => ({ name: partOf(c.id, ctx), left: Math.round(categoryState(c, l.spends, now).left), share: categoryState(c, l.spends, now).left / c.limit }));
+  if (!rooms.length) return undefined;
+  const ends = longDate(new Date(now.getFullYear(), now.getMonth() + 1, 0), 'en-IN');
+  const all = rooms.reduce((n, x) => n + x.left, 0);
+  const over = rooms.filter((x) => x.left < 0);
+  const tight = [...rooms].filter((x) => x.left >= 0).sort((a, b) => a.share - b.share)[0];
+  if (free !== undefined && free < 0) return { text: `Say this first, kindly: only what can't wait today, because ${rupees(-free)} is missing for what is due before the pay.${tight ? ` In the budgets ${rupees(Math.max(0, all))} is left until ${ends}, but the bank doesn't have it.` : ''}\nTwo sentences.`, facts: [] };
+  return {
+    text: joined([
+      `Say this first: there is no daily limit. ${all > 0 ? `${rupees(all)} is left in the budgets, and it has to last until ${ends}` : `Nothing is left in the budgets until ${ends}`}.`,
+      over.length > 0 && `${over.map((x) => `${x.name} is ${rupees(-x.left)} over`).join(', ')}, so nothing more there.`,
+      tight && `The one to be careful with: ${tight.name}, with ${rupees(tight.left)}.`,
+      'Two sentences. Name nothing that is free in the bank: that money is for saving.',
+    ]),
+    facts: [],
+  };
+}
+
+const STOPS_IT = /\bhow (?:do|can|should) i (?:stop|avoid|reduce|lower|get rid of|not pay)\b|\b(?:kaise|kase) (?:rok\w*|bach\w*|kam)\b|कैसे (?:रोक|बच|कम)/i;
+/** "How do I stop paying it?", after what interest costs them. */
+export const asksStopInterest = (heard: string, last: Last) => STOPS_IT.test(heard) && words(heard) <= 10 && plain(heard) && (/\binterest\b|\bbyaa?j\b|ब्याज|व्याज/i.test(heard) || (!!last && asksMyInterest(last.heard)));
+export function stopInterestText(ctx: ToolCtx): Told {
+  const { accounts: a } = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices);
+  const bill = a.cards.flatMap((k) => (k.bill ? [k.bill] : []))[0];
+  const loan = nextMonth(ctx.l, ctx.now)?.apartOf.find((x) => x.is === 'loan')?.amount;
+  return {
+    text: joined([
+      `Say this first: on the card, pay the whole bill every month and never only the minimum${bill ? `. Now that is ${rupees(bill.left)} by ${longDate(new Date(`${bill.due}T00:00:00`), 'en-IN')}` : ''}. An autopay set to the full amount does it by itself.`,
+      loan ? `On the loan with the ${rupees(loan)} EMI, interest ends only when it is closed. Ask the bank two things: what closing it costs today, and its fee. It is worth it once a reserve is there, because money paid into a loan doesn't come back.` : undefined,
+      'Three sentences.',
+    ]),
+    facts: loan ? (['monthly', 'bill'] as const).map((is): Fact => ({ amount: loan, is, of: 'loan', names: ['EMI', 'loan'] })) : [],
+  };
+}
+
+const MEANS = /^\s*(?:(?:and|so|ok|but)[\s,]+)*(?:what does (?:that|this|it) mean(?: for me)?|so what|why does (?:that|it) matter|is that bad|toh kya|matlab)\s*[?.!]*\s*$/i;
+/** "What does that mean for me?", after what adds up unseen. */
+export const asksMeans = (heard: string, last: Last) => !!last && MEANS.test(heard) && asksUnseen(last.heard);
+export function meansText(ctx: ToolCtx): Told | undefined {
+  const small = monthSoFar(ctx).filter((e) => e.s.amount < 200);
+  const sum = Math.round(small.reduce((n, e) => n + e.s.amount, 0));
+  if (small.length < 6) return undefined;
+  const half = Math.round(sum / 200) * 100;
+  return {
+    text: `Say this first: about ${rupees(sum)} a month goes without ever being decided, in ${small.length} payments under ₹200. Half as many would leave about ${rupees(half)} with them every month.\nThe step: put the small things on two days of the week, so that each one is a choice. Three sentences.`,
+    facts: [{ amount: sum, is: 'spent', of: 'small' }, { amount: sum, is: 'monthly', of: 'small' }, ...(['keeps', 'suggested', 'monthly', 'left'] as const).map((is): Fact => ({ amount: half, is, of: 'half' })), { amount: 200, is: 'each', of: 'small' }],
+  };
+}
+
+const THEN_CHANGE = /^\s*(?:(?:and|so|ok|then)[\s,]+)*(?:what (?:should|do|can|must) i (?:change|do|do about (?:it|them|that))|how (?:do|can|should) i (?:avoid|stop|reduce|cut|skip) (?:them|those|that|it|these))(?: (?:next month|now|from now on|in january|this month))?\s*[?.!]*\s*$/i;
+/** "So what should I change?", after what went unseen or wasn't needed. */
+export const thenChange = (heard: string, last: Last) => !!last && THEN_CHANGE.test(heard) && (asksUnseen(last.heard) || /\bunnecessary\b|\bwast\w*|\bavoidable\b|\bnot needed\b|\bfaltu\b|\bfizool\b/i.test(last.heard));
+
+const RISKS = /\b(?:risk|danger|go wrong|worry|careful|watch out|problem)\b|जोखिम|खतरा|धोका/i;
+/** "Where is the risk?", after how the next month looks. */
+export const asksNextRisk = (heard: string, last: Last, now: Date) => !!last && RISKS.test(heard) && words(heard) <= 9 && plain(heard) && asksNextLooks(last.heard, now);
+export function nextRiskText(ctx: ToolCtx): Told | undefined {
+  const n = nextMonth(ctx.l, ctx.now);
+  const free = freeOf(ctx);
+  if (n?.over === undefined) return undefined;
+  const over = Math.round(n.over);
+  const pay = nextPay(ctx);
+  const each = down(Math.max(0, spareOf(ctx) ?? 0));
+  const [last, before] = monthsOf(ctx.l.spends, ctx.now).filter((m) => m.whole).map((m) => Math.round(m.spent));
+  if (free !== undefined && free < 0) return { text: `Say this first: that the month begins behind. ${rupees(-free)} is missing now, and the pay has to close it first.\nThe step: bills first on ${pay ? longDate(pay.on, 'en-IN') : 'payday'}, and nothing new on the card until then. Two or three sentences.`, facts: [] };
+  return {
+    text: joined([
+      over > 0 ? `Say this first: the risk isn't the bills, they are covered. It is that the ${rupees(over)} that should stay gets spent little by little, because it sits beside the spending money.` : `Say this first: the risk is that the month takes ${over < 0 ? `${rupees(-over)} more than` : 'all of'} the pay, before anything unplanned comes.`,
+      !!last && !!before && last > before * 1.15 && `How fast that goes: the last whole month took ${rupees(last - before)} more than the one before.`,
+      each >= 500 && `The step: on ${pay ? longDate(pay.on, 'en-IN') : 'payday'}, move up to ${rupees(each)} away first${goalOf(ctx) ? `, once ${ctx.l.goal.name} has had its part` : ''}.`,
+      'Three sentences.',
+    ]),
+    facts: [...(last && before && last > before ? [{ amount: last - before, is: 'diff' } as Fact] : []), ...(each >= 500 ? [{ amount: each, is: 'suggested', of: 'reserve' } as Fact, { amount: each, is: 'stays', of: 'reserve' } as Fact] : []), ...(over < 0 ? [{ amount: -over, is: 'short' } as Fact] : [])],
   };
 }

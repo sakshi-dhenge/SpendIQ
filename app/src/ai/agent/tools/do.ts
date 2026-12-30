@@ -30,6 +30,7 @@ import type { Tap } from '../types.ts';
 import { undoWith } from '../undo.ts';
 import { placeSaid } from '../which.ts';
 import { aloud, answerCard } from './status.ts';
+import type { Fact } from '../meaning.ts';
 
 /**
  * Changes something in the app, at once and with a way back, or gets something ready for one tap of theirs. Paying, ordering
@@ -145,7 +146,8 @@ function plan(a: DoArgs, ctx: ToolCtx): Made {
     const id = useDid.getState().doIt(budgetFor(full.categoryId, l.categories).id, shown.plan.steps);
     return done(ctx, agentCopy[lang].done.aside(full.amount, full.item ?? nameOf(budgetFor(full.categoryId, l.categories).id, l, lang)), () => void useDid.getState().undo(id), text);
   }
-  return answerCard(shown, `The card under your words says this, so say the same: ${text}${shown.plan?.steps.length ? ' Nothing is changed yet. A button on their screen does it.' : ''}`, ctx);
+  const moved = (shown.plan?.steps ?? []).flatMap((x) => (x.do === 'move' ? (['need', 'suggested', 'to_go', 'keeps'] as const).flatMap((is): Fact[] => [{ amount: Math.round(x.amount), is, of: x.from }, { amount: Math.round(x.amount), is, of: 'move' }]) : []));
+  return { ...answerCard(shown, `The card under your words says this, so say the same: ${text}${shown.plan?.steps.length ? ' Nothing is changed yet. A button on their screen does it.' : ''}`, ctx), ...(moved.length && { facts: moved }) };
 }
 
 function limit(a: DoArgs, k: Category, ctx: ToolCtx): Made {

@@ -38,7 +38,7 @@ export function unnoticedText(ctx: ToolCtx): Told | undefined {
   const ends = weekendText(ctx);
   const seen = insightsOf(l, now).filter((x) => ['fees', 'priceUp', 'price_up', 'double', 'baskets'].includes(x.kind)).slice(0, 1).map((x) => insightWords(x, EN));
   const lines = [
-    small.length >= 6 && `${small.length} of the ${rows.length} payments this month were under ${rupees(SMALL)}, and together they took ${rupees(smalls)}. Each one is too small to notice.`,
+    small.length >= 6 && `${small.length} of the ${rows.length} payments this month were under ${rupees(SMALL)}, and together they took ${rupees(smalls)}, ${Math.round((100 * smalls) / all)}% of all spending. Each one is too small to notice.`,
     ends?.text.startsWith('Say first: yes') && ends.text.split('\n')[0].replace(/^Say first: yes, more at weekends\. /, ''),
     top && g && g.checked === 'now' && g.left > 0 && top.amount < g.left && `${top.what} took ${rupees(top.amount)} this month, which is ${Math.round((100 * top.amount) / g.left)}% of all that is still to save for ${l.goal.name}.`,
     ...seen.map((x) => [x.title, x.note].filter(Boolean).join('. ')),
@@ -46,7 +46,7 @@ export function unnoticedText(ctx: ToolCtx): Told | undefined {
   if (!lines.length) return undefined;
   return {
     text: joined([
-      'They want to hear what they haven\'t noticed. Where most of it went is no news, so leave that out. Choose the one below that surprises the most, say it with its figure, then in a sentence why it matters, and one small thing to try:',
+      'They want to hear what they haven\'t noticed. Where most of it went is no news, so leave that out. Choose the one below that surprises the most and say it first with all its figures, as it stands there. Then in a sentence why it matters, and one small thing to try:',
       ...lines.map((x) => `- ${x}`),
     ]),
     facts: [{ amount: smalls, is: 'spent', of: 'small', month }, { amount: SMALL, is: 'each', of: 'small' }, { amount: all, is: 'spent', of: ALL, month }, ...(ends?.facts ?? [])],

@@ -39,7 +39,7 @@ import { briefFor, mask, monthFor, requestFor, resultOut, type Month } from '../
 import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
-import { andWeekend, asksUnseen, newGoalIn, saysPayCame } from './further.ts';
+import { andWeekend, asksNextRisk, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
 import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
@@ -970,7 +970,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   }
   const calendar = weekdayLook(words, l, at, lang);
   // Without the AI, the phone asks for the price itself.
-  const prepared = deciding || (!ctx.ai && asksItsCost(words)) ? undefined : needsIn(ctx.ai && asksUnseen(heard) ? heard : words, l, at, lang, talk);
+  const prepared = deciding || (!ctx.ai && (asksItsCost(words) || asksTodayRoom(words))) ? undefined : needsIn(ctx.ai && (asksUnseen(heard) || saysPayCame(heard, previous) || asksNextRisk(heard, previous, at) || thenChange(heard, previous)) ? heard : words, l, at, lang, talk);
   const wish = tap || deciding || isScam(heard) ? undefined : wishIn(heard, talk.turns.at(-1), l, at);
   // "Reach Goa faster" sounds like a pace to draw. Unless they name a picture, what was worked out for the question comes first.
   r.wish = prepared && !wish?.named ? undefined : wish;

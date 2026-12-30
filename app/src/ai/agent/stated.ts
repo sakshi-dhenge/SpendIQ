@@ -142,6 +142,13 @@ const DEPOSIT = /\b(?:fd|fixed deposits?|deposits?)\b|एफ ?डी/i;
 const NO_COST = /\b(?:without (?:a |any )?(?:penalty|charge|cost|fee|loss)|no (?:penalty|charge)|penalty[- ]free)\b|\b(?:bina|koi) penalty\b|बिना (?:किसी )?(?:पेनल्टी|शुल्क)/i;
 /** Most fixed deposits cost something when they are broken early. */
 const freeToBreak = (sentence: string, before: string) => (DEPOSIT.test(`${before} ${sentence}`) && NO_COST.test(sentence) && !/\b(?:sweep|savings account|loan|card|emi)\b/i.test(sentence) ? 'Breaking a fixed deposit early costs a small penalty at most banks. Say that, or leave the penalty out.' : undefined);
+const MONTH_NEEDS = /\b(?:usual|normal|typical|whole) month\b[^.₹]{0,18}\b(?:needs?|takes?|costs?|uses?|requires?)\b[^.₹]{0,14}₹([\d,]+)|\baam mah?in\w* (?:mein|me)\b[^.₹]{0,14}₹([\d,]+)[^.₹]{0,8}\b(?:kharch|lagte|lagta|chahiye)\b/i;
+/** "A usual month needs ₹18,398", of what a usual month leaves. */
+function monthNeeds(sentence: string, p: Proof): string | undefined {
+  const n = Number(MONTH_NEEDS.exec(bare(sentence))?.slice(1).find(Boolean)?.replace(/,/g, ''));
+  const as = (is: Fact['is'][]) => p.facts.some((f) => is.includes(f.is) && f.amount === n);
+  return n && as(['stays', 'keeps', 'free', 'pay']) && !as(['usual', 'spent', 'limit', 'bill', 'monthly', 'suggested']) ? `${rupees(n)} is what a usual month leaves, and not what it takes.` : undefined;
+}
 const FUND = /\b(?:sips?|mutual funds?|index funds?)\b|एस ?आई ?पी|म्यूचुअल|म्युच्युअल/i;
 const LOCKED = /\block(?:ed|s|[- ]?in)?\b|लॉक/i;
 /** Money in an ordinary fund can be taken out on any day. */
@@ -155,4 +162,4 @@ function policyRate(sentence: string, results: string): string | undefined {
   const own = [...results.matchAll(/(?:fixed deposit|\bFDs?\b)[^.%\n]{0,60}?(\d+(?:\.\d+)?) ?%/gi)].map((m) => Number(m[1]));
   return said.some((n) => policy.includes(n) && !own.includes(n)) ? 'That is a rate between RBI and the banks, and not what a fixed deposit pays. Say that it differs by bank and by how long, and that the bank\'s own website has today\'s. Give no figure.' : undefined;
 }
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];

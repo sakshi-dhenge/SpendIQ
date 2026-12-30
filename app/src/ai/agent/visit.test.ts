@@ -30,7 +30,14 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['a goal sooner, right after it', /13,250/, ['गोवा ट्रिप कब तक हो जाएगी?', '26 फरवरी तक।'], ['और जल्दी कैसे करें?', 'आज **₹13,250** डालें, तो आज ही पूरी हो जाएगी।']],
   ['the pay that never lasts', /it does reach.*A usual month leaves ₹18,398/, ['why do I always run out of money before month end?', 'From what I can see it does reach: a usual month leaves **₹18,398**. It feels short because ₹7,998 of regular payments leaves soon after the pay.']],
   ['room for a weekend', /it has to last until 31 December: Food ₹840, Shopping ₹1,650, Travel ₹800|it has to last until 31 December/, ['how much can I spend today?', '₹4,190 is left this month.'], ['and this weekend?', 'What your budgets still have, and it has to last until 31 December: Food **₹840**, Shopping ₹1,650 and Travel ₹800. Pick one thing for the weekend and leave the rest for the other days.']],
-  ['something interesting', /22 of the 50 payments this month were under ₹200/, ['tell me something interesting about my spending', '**22** of your 50 payments this month were under ₹200, and together they took **₹2,291**. Each one is too small to notice.']],
+  ['something interesting', /22 of the 50 payments this month were under ₹200, and together they took ₹2,291, 16% of all spending/, ['tell me something interesting about my spending', '**22** of your 50 payments this month were under ₹200, and together they took **₹2,291**. Each one is too small to notice.']],
+  ['what may be spent today', /₹4,190 is left in the budgets, and it has to last until 31 December/, ['how much can I spend today?', '**₹4,190** is left in your budgets, and it has to last until 31 December. Be careful with Food, which has only **₹840**.']],
+  ['today, in Hinglish', /₹4,190 is left in the budgets/, ['aaj kitna kharch kar sakta hoon?', 'Budget mein **₹4,190** bache hain, aur yeh 31 December tak chalane hain. Food mein sirf ₹840 hai, wahan dhyan rakhiye.']],
+  ['the risk in it', /the ₹18,398 that should stay gets spent little by little/, ['what will my january look like?', 'Calm.'], ['where is the risk?', 'Not the bills, they are covered. The **₹18,398** that should stay can go little by little, because it sits beside your spending money. On 1 January, move up to ₹11,700 away first.']],
+  ['interest to stop', /pay the whole bill every month and never only the minimum/, ['how much interest am I paying?', 'None on the card.'], ['how do I stop paying it?', 'On the card, pay the whole bill every month: now that is **₹6,320** by 5 January. On the loan with the ₹2,400 EMI, interest ends only when it is closed, so ask the bank what that costs today.']],
+  ['what it means', /goes without ever being decided/, ['tell me something interesting about my spending', '22 small payments.'], ['what does that mean for me?', 'About **₹2,291** a month goes without ever being decided. Half as many would leave about ₹1,100 with you every month. Put the small things on two days of the week.']],
+  ['then one change', /They ask what to change first\. One thing only/, ['which payments were unnecessary?', 'Only you know.'], ['how do I avoid them next month?', 'Start with one: one fewer food order a week keeps about **₹1,040** a month.']],
+  ['a gift with a move', /₹350 moves from travel/, ['can I gift my mom something for 2000?', 'Yes, if **₹350** moves from Travel. That uses up your Shopping budget for this month.']],
   ['one rule', /on payday, first move what is for later, and live on the rest/, ['what one rule should I follow?', 'On payday, first move what is for later, and live on the rest. For you that is up to **₹11,700** on 1 January.']],
   ['a membership, and not what was spent', /./, ['is swiggy one worth it?', 'Only if it saves more in fees than it costs.']],
   ['fees nobody sees', /The messages carry only the total of an order/, ['how much do I pay in delivery fees?', 'I can\'t see that: your messages carry only the total of an order. You had 10 orders this month, so a fee came 10 times. The last screen in the app shows it.']],
@@ -227,6 +234,12 @@ test('a deposit that can be broken for nothing goes back', async () => {
   Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('The FD. You can take it out early without a penalty.'), says('The FD. Breaking it early costs a small penalty.')], found: [], shop: undefined });
   const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('I have 13000 extra, FD or SIP?', on, s));
   assert.doesNotMatch(turn.say, /without a penalty/);
+});
+
+test('what a month leaves is not what it needs', async () => {
+  Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('Regular payments leave early. A usual month needs ₹18,398, but only ₹13,731 is free.'), says('It does reach: a usual month leaves ₹18,398.')], found: [], shop: undefined });
+  const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('why do I always run out of money before month end?', on, s));
+  assert.doesNotMatch(turn.say, /needs ₹18,398/);
 });
 
 test('no fund is locked, and what RBI pays the banks is no deposit rate', () => {
