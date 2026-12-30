@@ -22,7 +22,7 @@ import { rupees } from '../../core/format.ts';
 import { useAI } from '../../state/ai.ts';
 import { useChats } from '../../state/chats.ts';
 import { Icon } from '../../ui/Icon.tsx';
-import { Button, CategoryBadge, Chip, Dot, Hair, Panel, SavedBadge, T, Tap, Wide } from '../../ui/kit.tsx';
+import { Button, CategoryBadge, Chip, Dot, Hair, lifted, Panel, SavedBadge, T, Tap, Wide, type Words } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
 import { SplitCard, type SplitDrawn } from './SplitCard.tsx';
 import { Voice } from './Voice.tsx';
@@ -61,15 +61,19 @@ function useComing(all: number, still: boolean) {
   return n >= all ? Infinity : n;
 }
 
-/** What they asked, on their side of the page. */
+/** What they asked, on their side of the page and in the blue of the sky. The one corner that isn't round points at them. */
 export const Bubble = ({ children, spoken }: { children: string; spoken?: boolean }) => (
   <Wide>
-    <View accessibilityRole="header" style={{ alignSelf: 'flex-end', maxWidth: '86%', flexDirection: 'row', gap: 8, borderRadius: radius.card, backgroundColor: c.soft, paddingHorizontal: PAD, paddingVertical: 8 }}>
-      {spoken ? <View style={{ height: 20, justifyContent: 'center' }}><Icon name="mic" size={16} color={c.sub} /></View> : null}
-      <T size="small" color={c.onSky} style={{ flexShrink: 1 }}>{children}</T>
+    <View accessibilityRole="header" style={{ alignSelf: 'flex-end', maxWidth: '86%', flexDirection: 'row', gap: 8, marginBottom: 8, borderRadius: radius.card, borderBottomRightRadius: radius.mark, backgroundColor: c.mine, paddingHorizontal: PAD, paddingVertical: 8 }}>
+      {spoken ? <View style={{ height: 24, justifyContent: 'center' }}><Icon name="mic" size={16} color={c.sub} /></View> : null}
+      <T style={{ flexShrink: 1 }}>{children}</T>
     </View>
   </Wide>
 );
+
+/** An amount in a sentence stands out a little, so the eye finds it without reading. */
+const AMOUNT = /(₹\s?\d+(?:,\d+)*(?:\.\d+)?(?:\s?(?:lakh|crore|लाख|करोड़|कोटी))?)/;
+const standing = (text: string): Words[] => text.split(AMOUNT).flatMap((x, i) => (x ? [{ text: x, stands: i % 2 === 1 }] : []));
 
 /** His words in the order they matter: the amount or the sentence that is the answer, then the reason, small and quiet, then lists. An amount in the reason opens what it was made of. */
 function Said({ turn, categories, still, quiet, listed, held, onProof }: { turn: Turn; categories: Category[]; still: boolean; /** A card under it leads with the amount, so his words are the quiet line over it. */ quiet: boolean; /** The picture has every line of his list, so the list waits. */ listed: boolean; /** The amounts that stand in the rows of a card under his words. */ held: ReadonlySet<string>; onProof: (card: string) => void }) {
@@ -105,7 +109,7 @@ function Said({ turn, categories, still, quiet, listed, held, onProof }: { turn:
   const fold = <Fold label={all ? homeCopy[turn.lang].less : accountCopy[turn.lang].page.more} open={all} onPress={() => setAll(!all)} />;
   let said = 0;
   return (
-    <View accessibilityLiveRegion="polite" style={{ gap: 8 }}>
+    <View accessibilityLiveRegion="polite" style={{ gap: 12 }}>
       {parts.map(({ block: b, rows }, i) => {
         if (waits && !all && b.is === 'item') return null;
         const about = rows?.flatMap((r) => categories.find((k) => { const w = categoryWords(turn.lang, k); return [w.name, w.owner].some((x) => r.name.toLowerCase().startsWith(x.toLowerCase())); }) ?? []);
@@ -140,18 +144,18 @@ function Said({ turn, categories, still, quiet, listed, held, onProof }: { turn:
               <T selectable size={amount.length > WIDEST ? 'title' : 'lead'} w="s" color={tone === 'saved' ? c.saved : tone === 'over' ? c.over : c.ink} words={[{ text: amount, ...open }]} shown={shown} />
               <T selectable w="m" words={lead.spans} shown={shown - 1} />
             </View>
-          ) : <T key={i} selectable accessibilityRole="header" size={lead.long ? 'say' : 'h1'} w="s" words={lead.spans} shown={shown} />;
+          ) : <T key={i} selectable accessibilityRole="header" size={lead.long ? 'say' : 'h1'} w="s" words={lead.spans} shown={shown} style={{ marginBottom: -4 }} />;
         }
         const at = reasons.findIndex((x) => x.block === b);
         if (folds && !all && at >= fits) return null;
         const item = b.is === 'item';
         // Weight is for the answer. An amount in the reason still opens what it was made of.
-        const words = b.spans.map(({ text, bold }) => { const link = bold && linkOf(text); return { text, ...(link && { onPress: () => onProof(link) }) }; });
+        const words = b.spans.flatMap(({ text, bold }) => { const link = bold && linkOf(text); return link ? [{ text, stands: true, onPress: () => onProof(link) }] : standing(text); });
         return (
           <View key={i}>
             <View style={{ flexDirection: 'row', gap: 12 }}>
               {item ? <View style={{ height: 24, justifyContent: 'center' }}><Dot size={4} /></View> : null}
-              <T selectable color={quiet ? c.sub : c.onSky} words={words} shown={shown} style={{ flexShrink: 1 }} />
+              <T selectable color={quiet ? c.sub : c.told} words={words} shown={shown} style={{ flexShrink: 1 }} />
             </View>
             {folds && !waits && at === (all ? reasons.length : fits) - 1 ? fold : null}
           </View>
@@ -304,7 +308,7 @@ function Source({ turn, onPress, onAloud }: { turn: Turn; onPress: () => void; o
 const Asks = ({ next, onAsk }: { next: string[]; onAsk: (q: string) => void }) => (
   <Wide style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
     {next.map((q) => (
-      <Tap key={q} onPress={() => onAsk(q)} style={{ maxWidth: '100%', minHeight: 44, borderRadius: radius.card, paddingHorizontal: PAD, paddingVertical: 12, justifyContent: 'center', backgroundColor: c.panel }}><T size="small" w="m">{q}</T></Tap>
+      <Tap key={q} onPress={() => onAsk(q)} style={{ maxWidth: '100%', minHeight: 44, borderRadius: radius.card, paddingHorizontal: PAD, paddingVertical: 12, justifyContent: 'center', ...lifted('near') }}><T size="small" w="m">{q}</T></Tap>
     ))}
   </Wide>
 );

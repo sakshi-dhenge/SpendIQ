@@ -13,6 +13,9 @@ const JOBS: [job: string, plans: RegExp][] = [
   ['ai', /chatgpt|openai|claude|anthropic|perplexity|gemini/i],
 ];
 
+/** What a plan is for, when its name says so. */
+export const jobOf = (name: string) => JOBS.find(([, plans]) => plans.test(name))?.[0];
+
 /** Two or more running plans for one job. */
 export const twice: Rule = {
   kind: 'twice',

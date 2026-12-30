@@ -2,16 +2,16 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import type { Ledger } from '../../core/ask.ts';
-import { daysShort, longDate } from '../../core/format.ts';
+import { daysShort, longDate, shortDate } from '../../core/format.ts';
 import { dayKey } from '../../core/money.ts';
 import type { Lang } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import { feedback, T, Tap } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
-import { c, radius, RING } from '../../ui/tokens.ts';
+import { c, categoryColour, radius, RING } from '../../ui/tokens.ts';
 import { hidden, Picked, Said, useDraw, type At } from './draw.tsx';
 import type { Figure } from './figure.ts';
-import { LineRows, opens } from './Rows.tsx';
+import { LineRows, opens, type Tile } from './Rows.tsx';
 
 const TILE = 28;
 /** Rows under the weeks before the rest are folded away. */
@@ -33,6 +33,8 @@ function Grid({ cells, at, lang }: { cells: ReactNode[]; at: At; lang: Lang }) {
     </View>
   );
 }
+/** A day on which something leaves, and its row in the list: amber within two days, and otherwise the blue of the sky. */
+const dayTile = (soon: boolean): Tile => (soon ? { bg: c.lowBar[0], fg: c.low } : { bg: c.mine, fg: categoryColour.bills.fg });
 const tile = { flex: 1, borderRadius: radius.mark, alignItems: 'center', justifyContent: 'center' } as const;
 
 /** The days as on a calendar, a costlier one deeper. The costliest is on show until another is touched. */
@@ -67,23 +69,27 @@ export function Coming({ figure: f, ledger, lang, still }: { figure: Extract<Fig
     const key = dayKey(date);
     const it = f.on[key];
     if (key < f.today) return null;
-    const words = <T size="small" w={it ? 's' : 'r'} color={it ? c.ink : c.sub}>{date.getDate()}</T>;
-    const today = key === f.today ? <View style={{ position: 'absolute', bottom: 4, width: 12, height: 2, backgroundColor: c.ink }} /> : null;
+    const now = key === f.today;
+    // Where a month begins its name is said, or "1" after "31" would be a riddle.
+    const words = <T size="small" w={it || now ? 's' : 'r'} color={it ? dayTile(it.soon).fg : now ? c.ink : c.sub}>{date.getDate() === 1 ? shortDate(date, lang) : date.getDate()}</T>;
+    const today = now ? <View style={{ position: 'absolute', bottom: 2, width: 12, height: 2, borderRadius: radius.full, backgroundColor: c.ink }} /> : null;
     if (!it) return <View key={key} style={tile}>{words}{today}</View>;
     const line = f.lines[it.line];
     return (
       <Tap key={key} accessibilityLabel={`${longDate(date, lang)}, ${line.title}, ${line.right}`} accessibilityState={f.told ? { selected: on === it.line } : undefined} onPress={() => { const to = opens(line); if (!f.told) return to && router.push(to); feedback('tick'); setOn(it.line); }}
-        style={[tile, { backgroundColor: it.soon ? c.lowBar[0] : c.step }, f.told && on === it.line && { borderWidth: RING, borderColor: c.ink }]}>
+        style={[tile, { backgroundColor: dayTile(it.soon).bg }, f.told && on === it.line && { borderWidth: RING, borderColor: c.ink }]}>
         {words}{today}
       </Tap>
     );
   });
+  const soon = new Map(Object.values(f.on).map((x) => [x.line, x.soon]));
+  const rows = f.told ? [on] : shown.map((_, i) => i);
   return (
     <View>
       <View style={{ paddingTop: 4, paddingBottom: 12 }}>
         <Grid at={at} lang={lang} cells={cells} />
       </View>
-      <LineRows lines={f.told ? [f.lines[on]] : shown} ledger={ledger} lang={lang} />
+      <LineRows lines={rows.map((i) => f.lines[i])} tiles={rows.map((i) => dayTile(!!soon.get(i)))} ledger={ledger} lang={lang} />
       {!f.told && shown.length < f.lines.length ? <Row compact title={talkCopy[lang].more(f.lines.length - shown.length)} arrow="open" onPress={() => setAll(true)} /> : null}
     </View>
   );

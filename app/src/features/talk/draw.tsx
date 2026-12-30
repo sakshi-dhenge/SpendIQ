@@ -7,12 +7,14 @@ import type { Ledger } from '../../core/ask.ts';
 import type { Lang } from '../../core/types.ts';
 import { COLUMN, T, Tap } from '../../ui/kit.tsx';
 import { Row } from '../../ui/Row.tsx';
-import { c, tall } from '../../ui/tokens.ts';
+import { c, radius, tall } from '../../ui/tokens.ts';
 import { Turn } from '../../ui/Unfold.tsx';
 import { Payments } from './Rows.tsx';
 
 /** How thick a bar is on a picture of its own, under its title. */
 export const BAR = 12;
+/** The pieces of one bar read as one: only its two ends are round, and the cuts between them are straight. */
+export const ends = (i: number, of: number) => { const [out, cut] = [radius.mark, radius.mark / 4]; const [l, r] = [i ? cut : out, i < of - 1 ? cut : out]; return { borderTopLeftRadius: l, borderBottomLeftRadius: l, borderTopRightRadius: r, borderBottomRightRadius: r }; };
 export const hidden = { accessible: false, importantForAccessibility: 'no-hide-descendants', 'aria-hidden': true } as const;
 
 /** A picture draws itself once, in the order it is read, after its card has come in. Everything on it moves with this one value. */
@@ -45,9 +47,9 @@ export function Said({ at, from, touch, style, children }: { at: At; from: numbe
 /** What the picture found, on top of it. The answer over the card leads, so this is quieter. */
 export const Title = ({ children }: { children: string }) => <T w="m" accessibilityRole="header">{children}</T>;
 
-/** A name and an amount in a list. All names are one size, so they stand in line and on one line. The first one, the largest or the best, has the weight, and its amount is a step larger. */
+/** A name and an amount in a list. All names are one size, so they stand in line and on one line. All amounts are one size too, so they stand under each other. The first one, the largest or the best, has the weight. */
 export const Named = ({ first, children }: { first?: boolean; children: string }) => <T w={first ? 's' : 'r'} numberOfLines={2} style={{ flexShrink: 1 }}>{children}</T>;
-export const Worth = ({ first, color, children }: { first?: boolean; color?: string; children: string }) => <T size={first ? 'big' : 'body'} w={first ? 's' : 'm'} color={color ?? (first ? c.ink : c.sub)} style={COLUMN}>{children}</T>;
+export const Worth = ({ first, color, children }: { first?: boolean; color?: string; children: string }) => <T w={first ? 's' : 'm'} color={color ?? c.ink} style={COLUMN}>{children}</T>;
 /** "Show 2 more", the same small line as on Home. */
 export const Fold = ({ label, open, onPress }: { label: string; open: boolean; onPress: () => void }) => (
   <Tap onPress={onPress} hitSlop={4} accessibilityState={{ expanded: open }} aria-expanded={open} style={{ minHeight: tall.small, flexDirection: 'row', alignItems: 'center', gap: 4 }}>

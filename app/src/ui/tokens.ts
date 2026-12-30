@@ -8,6 +8,16 @@ const light = {
   chat: '#faf7f4',
   /** Every group of things sits on one of these, over the backdrop. */
   panel: 'rgba(255,255,255,0.8)',
+  /** The same card in a chat, where the ground is one calm colour: solid, with a thin rim and a soft shade under it. */
+  card: '#ffffff',
+  rim: 'rgba(28,38,68,0.14)',
+  cast: 'rgba(36,48,84,0.07)',
+  /** Between the rows of such a card. */
+  line: '#e9ebf0',
+  /** The one accent of a chat, the blue of the sky: their own words, and the days on which something leaves. */
+  mine: '#d5e2f8',
+  /** The reason under an answer, a step quieter than the answer and than the amounts in it. */
+  told: '#3a3f4b',
   /** A quiet button or field, on the backdrop and on a card. */
   soft: 'rgba(20,22,28,0.06)',
   /** Around the microphone while someone speaks. */
@@ -49,6 +59,12 @@ const dark: Colours = {
   sky: ['#1b254b', '#35253f', '#111216'],
   chat: '#15151b',
   panel: 'rgba(28,29,35,0.84)',
+  card: '#1f2027',
+  rim: 'rgba(244,241,236,0.16)',
+  cast: 'rgba(0,0,0,0.28)',
+  line: '#2f3038',
+  mine: '#29334f',
+  told: '#cbc8c6',
   soft: 'rgba(244,241,236,0.09)',
   halo: 'rgba(244,241,236,0.16)',
   ink: '#f4f1ec',
