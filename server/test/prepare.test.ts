@@ -46,6 +46,8 @@ test('what the question names is looked up where it is known, and nowhere else',
   const all = { look: 'find', of: ['all'], when: 'ever' };
   assert.deepEqual(await looks({ question: 'How many subscriptions do I have?', kind: 'fact', looks: [all] }), [{ name: 'read', topic: 'regular' }]);
   assert.deepEqual(await looks({ question: 'Has my salary come yet?', kind: 'fact', looks: [{ look: 'find', of: ['pay'], when: 'ever' }] }), [{ name: 'read', topic: 'pay' }]);
+  assert.deepEqual(await looks({ question: 'Did I get a salary of ₹52,000 this month?', kind: 'fact', looks: [{ look: 'find', of: ['pay'], when: 'this_month' }] }), [{ name: 'read', topic: 'pay' }]);
+  assert.deepEqual((await looks({ question: 'If I pay only ₹5,000 on my SBI Card by 9 January, what happens?', kind: 'learn', looks: [{ look: 'ahead', on: '2027-01-09' }] }, 'only 5000 by 9th?')).map((x) => x.topic ?? x.name), ['ahead', 'cards']);
   assert.deepEqual(await looks({ question: 'How much did I spend by budget?', kind: 'fact', looks: [{ ...all, by: 'budget' }] }), [{ name: 'find', of: ['all'], when: 'ever', by: 'budget' }]);
   assert.deepEqual(await looks({ question: 'What if my salary comes late?', kind: 'afford', looks: [{ look: 'ahead' }] }), [{ name: 'ahead' }]);
 });
@@ -57,9 +59,20 @@ test('a month nobody named is no part of the question', async () => {
   assert.equal((await ready({ meant: 'and last month', question: 'How much did I spend in November?', kind: 'fact', looks: [{ look: 'read', topic: 'budgets' }] }, 'aur pichle mahine')).got.question, 'How much did I spend in November?');
 });
 
+test('an amount that is theirs already is no price, and before the pay is now', async () => {
+  const [ahead] = await looks({ question: 'What can I do until my next pay of ₹46,500 comes?', kind: 'afford', looks: [{ look: 'ahead' }] }, 'pay is far');
+  assert.deepEqual(ahead, { name: 'ahead' });
+  const [gift] = await looks({ question: 'Can I afford a ₹5,000 gift before my next pay on 7 January 2027?', kind: 'afford', looks: [{ look: 'ahead', spend: 5000, on: '2027-01-07' }] }, 'gift for 5000?');
+  assert.deepEqual(gift, { name: 'ahead', spend: 5000 });
+});
+
 test('days are counted here, with today', async () => {
   const [three] = await looks({ question: 'How much did I spend in the last 3 days?', kind: 'fact', looks: [{ look: 'find', of: ['all'], when: '2026-12-28 to 2026-12-29' }] });
   assert.equal((three as { when?: string }).when, '2026-12-27 to 2026-12-29');
+  const [petrol] = await looks({ question: 'How much am I spending on petrol per month?', kind: 'fact', looks: [{ look: 'find', of: ['petrol'], when: 'this_month' }] });
+  assert.deepEqual(petrol, { name: 'find', of: ['petrol'], when: 'ever', by: 'month' });
+  const [year] = await looks({ question: 'What is my largest payment this year?', kind: 'fact', looks: [{ look: 'find', of: ['all'], when: 'today' }] });
+  assert.equal((year as { when?: string }).when, '2026-01-01 to 2026-12-29');
   const [weeks] = await looks({ question: 'How much went on food in the past two weeks?', kind: 'fact', looks: [{ look: 'find', of: ['food'], when: 'last_week' }] });
   assert.equal((weeks as { when?: string }).when, '2026-12-16 to 2026-12-29');
 });

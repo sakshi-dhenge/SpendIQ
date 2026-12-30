@@ -132,6 +132,8 @@ const alike = (a: string, b: string) => a === b || (a.length > 3 && b.length > 3
 const BUYS = /\b(?:buy|afford|go|book|get|give|lend|send|take|pay for|fit|do) (?:it|that|this|the|a|an|on|him|her|them|to|person_\d+|for)\b/i;
 /** Daily costs are no single extra. */
 const DAILY = /\b(?:daily|everyday|day-to-day|living|household|running|regular) (?:costs?|expenses?|spending|needs|use)\b/i;
+/** "My next pay of ₹46,500", "I only have ₹5,230": an amount that is there or comes, and no price of anything. */
+const THEIRS = /\b(?:pay|salary|income|balance|have|has|left|limit|budget)\b (?:only |just |is |was |of |about |around )*(?:₹|rs\.? ?)?[\d,]{3,}/gi;
 const EACH_MONTH = /₹? ?(\d{3,})\s*(?:(?:a|per|every|each) month|monthly)/i;
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 /** "By 3 January": the day until which it has to do. */
@@ -150,21 +152,23 @@ function dayIn(question: string, today: string): string | undefined {
 const KNOWS: { says: RegExp; topic: (typeof TOPICS)[number]; also?: RegExp }[] = [
   { says: /\bsubscriptions?\b|\bauto-?(?:pay|debit)|\brenews?\b/i, topic: 'regular', also: /subscription/i },
   { says: /\b(?:salary|pay|wages?|pension|stipend|payday)\b(?=[^.?]*\b(?:come|came|arrived?|credited|received|expected|due|next)\b)|\b(?:next|last) (?:salary|pay|payday)\b/i, topic: 'pay' },
-  { says: /\b(?:minimum|total) due\b|\bcard(?:'s)? (?:bill|dues?|payment)\b|\bbills? (?:for|of|on) (?:my |the )?[\w ]{0,24}\bcard\b/i, topic: 'cards' },
+  { says: /\b(?:minimum|total) due\b|\bcard(?:'s)? (?:bill|dues?|payment)\b|\bpay\w*\b(?=[^.?]*₹)[^.?]*\bon (?:my |the )?[\w ]{0,24}\bcard\b|\bbills? (?:for|of|on) (?:my |the )?[\w ]{0,24}\bcard\b/i, topic: 'cards' },
   { says: /\b(?:bank|account) balances?\b|\bbalances?\b(?=[^.?]*\b(?:bank|account)\b)/i, topic: 'bank' },
 ];
 const wide = (x: Look) => x.name === 'find' && [x.args.of].flat().every((of) => /^(?:all|pay|salary|income|wages?|cards?|bills?|balance|bank)$/i.test(String(of))) && !x.args.by && !x.args.account && !x.args.above && !x.args.below;
+const PAY_ONLY = /^(?:pay|salary|income|wages?|pension|stipend)$/i;
 function cover(looks: Look[], question: string) {
-  // What they suppose about the pay is for the days ahead, which know it.
-  if (looks.some((x) => x.name === 'ahead' || x.name === 'month')) return;
+  // The days ahead know the pay and the bank already, with what they suppose about them.
+  const ahead = looks.some((x) => x.name === 'ahead' || x.name === 'month');
   for (const { says, topic, also } of KNOWS) {
+    if (ahead && (topic === 'pay' || topic === 'bank')) continue;
     if (!says.test(question) || looks.some((x) => (x.name === 'read' && x.args.topic === topic) || (also && x.name === 'find' && also.test(String(x.args.of))))) continue;
     const at = looks.findIndex(wide);
     looks.splice(at < 0 ? looks.length : at, at < 0 ? 0 : 1, { name: 'read', args: { topic } });
   }
   // Nobody is called "salary", so a search among those they paid only says that it never came.
-  const pay = looks.some((x) => x.name === 'read' && x.args.topic === 'pay') ? looks.findIndex((x) => x.name === 'find' && [x.args.of].flat().every((of) => /^(?:pay|salary|income|wages?)$/i.test(String(of)))) : -1;
-  if (pay >= 0) looks.splice(pay, 1);
+  const pay = looks.findIndex((x) => x.name === 'find' && [x.args.of].flat().every((of) => PAY_ONLY.test(String(of))));
+  if (pay >= 0) looks.splice(pay, 1, ...(looks.some((x) => x.name === 'read' && x.args.topic === 'pay') ? [] : [{ name: 'read' as const, args: { topic: 'pay' } }]));
 }
 /** "Has my salary come?" is about the last one. A month that only the step here put in makes it another question. */
 const MONTH_IN = /\s*\b(?:for|in|of|during) (?:the month of )?(january|february|march|april|may|june|july|august|september|october|november|december)\b(?: 20\d\d)?/gi;
@@ -177,6 +181,7 @@ function withoutMonth(question: string, meant: string): string {
 const COUNTS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 function daysIn(question: string, today: string): string | undefined {
   const all = [...question.matchAll(/\b(?:last|past|previous) (\d{1,2}|two|three|four|five|six|seven|eight|nine|ten) (day|week)s\b/gi)];
+  if (!all.length && /\bthis year\b/i.test(question)) return `${today.slice(0, 4)}-01-01 to ${today}`;
   if (all.length !== 1) return undefined;
   const n = (Number(all[0][1]) || COUNTS.indexOf(all[0][1].toLowerCase()) + 1) * (/week/i.test(all[0][2]) ? 7 : 1);
   return n > 1 && n < 99 ? `${day(new Date(Date.parse(today) - (n - 1) * 86_400_000))} to ${today}` : undefined;
@@ -233,7 +238,9 @@ function readReady(written: string, { payees, said, told, next, today, was }: { 
   cover(looks, question ?? '');
   const days = daysIn(question ?? '', today);
   if (days) for (const x of looks) if (x.name === 'find') x.args.when = days;
-  const one = [...saidIn(question ?? '')].filter((x) => x.money && x.value >= 100).map((x) => x.value);
+  // "How much goes on petrol a month" is about the months they had, and not about this one.
+  if (/\bhow (?:much|many)\b/i.test(question ?? '') && /\b(?:per|a|each|every) month\b|\bmonthly\b/i.test(question ?? '') && !/\b(?:this|last) month\b/i.test(question ?? '')) for (const x of looks) if (x.name === 'find' && x.args.when === 'this_month') Object.assign(x.args, { when: 'ever', by: 'month' });
+  const one = [...saidIn((question ?? '').replace(THEIRS, ''))].filter((x) => x.money && x.value >= 100).map((x) => x.value);
   if (kind === 'afford' && !looks.some((x) => x.name === 'ahead' || x.name === 'month')) looks.unshift({ name: 'ahead', args: one.length === 1 && !/how (?:much|long)/i.test(question ?? '') ? { spend: one[0] } : {} });
   for (const { name, args } of [...looks]) {
     if (name === 'month' && args.extra && args.everyday === undefined && DAILY.test(question ?? '')) { args.everyday = args.extra; delete args.extra; }
@@ -245,6 +252,8 @@ function readReady(written: string, { payees, said, told, next, today, was }: { 
     // Going on about the same thing, they don't say its price again.
     if (kind === 'afford' && args.spend === undefined && was && BUYS.test(question ?? '') && !/how (?:much|long)/i.test(question ?? '')) { args.spend = was.spend; if (was.what) args.what ??= was.what; }
     if (args.pay_on && !args.get && !PAY_MOVES.test(whole)) { if (args.pay_on !== 'never' && !args.on && args.pay_on !== next) args.on = args.pay_on; delete args.pay_on; }
+    // Before the pay is now, and its day would mean after it.
+    if (args.on && args.on === next && args.spend !== undefined && /\b(?:before|until|till)\b[^.?]*\b(?:pay|salary|payday)\b/i.test(question ?? '')) delete args.on;
     // Money from somebody else comes on its own day, and their pay stays where it is.
     if (args.get && args.pay_on && !args.get_on && !/\b(?:pay|salary)\b/i.test((question ?? '').replace(/\bpays?\b(?= me)/gi, ''))) { if (args.pay_on !== 'never') args.get_on = args.pay_on; delete args.pay_on; }
     // The price is in the question and in no look-up.
