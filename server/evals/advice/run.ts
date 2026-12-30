@@ -22,6 +22,7 @@ import { FRESH, LATER, MORE, OTHERS, STRANGERS, VISITORS, OPENS, TRIES } from '.
 import { UNSEEN } from './unseen.ts';
 import { AT, GRID } from './lives.ts';
 import { BLIND } from './blind.ts';
+import { TAPPED } from './tapped.ts';
 import { atMost, check, GST, paid, Purse, sunk, THINGS, type Check, type Prices } from './score.ts';
 
 const { agentFor, newTalk } = await import('../../../app/src/ai/agent/run.ts');
@@ -56,8 +57,8 @@ const arms = flags.arms.split(',');
 for (const a of arms) if (!ARMS[a]) throw new Error(`No arm "${a}". There are: ${Object.keys(ARMS).join(', ')}`);
 if (!['dev', 'held', 'unseen', 'strangers', 'grid', 'blind', 'all'].includes(flags.part)) throw new Error('--part is dev, held, unseen, strangers, grid, blind or all');
 // "all" is dev and held. The never-seen ones are asked once, so they run only when named.
-const chosen = [...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES, ...GRID, ...BLIND].filter((c) => (flags.part === 'all' ? !c.unseen && !c.stranger && !c.grid && !c.blind : partOf(c) === flags.part)).filter((c) => !positionals.length || positionals.includes(c.id));
-for (const id of positionals) if (![...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES, ...GRID, ...BLIND].some((c) => c.id === id)) throw new Error(`No conversation "${id}"`);
+const chosen = [...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES, ...TAPPED, ...GRID, ...BLIND].filter((c) => (flags.part === 'all' ? !c.unseen && !c.stranger && !c.grid && !c.blind : partOf(c) === flags.part)).filter((c) => !positionals.length || positionals.includes(c.id));
+for (const id of positionals) if (![...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES, ...TAPPED, ...GRID, ...BLIND].some((c) => c.id === id)) throw new Error(`No conversation "${id}"`);
 const folder = new URL(`../../../outputs/advice/${flags.run ?? (real ? 'sarvam' : 'stand-in')}/`, import.meta.url).pathname;
 mkdirSync(folder, { recursive: true });
 
