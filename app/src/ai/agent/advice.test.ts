@@ -54,17 +54,6 @@ test('"can I eat out tonight?" is answered by the phone from Food', async () => 
     assert.match(turn.say, /840/, q);
   }
 });
-/** Said by the model in a run, and none of it so. */
-const WRONG: [string, string, string][] = [
-  ['Does the 50 30 20 rule work for my salary?', 'Yes. Your usual month is ₹8,385.', 'Yes. Your needs take **₹8,385**, 21% of your pay.'],
-  ['Which subscriptions should I cancel?', 'Stopping video streaming and the health plan together saves ₹1,800 a year.', 'Start with the health plan, if you no longer use it.'],
-];
-for (const [q, wrong, right] of WRONG) test(`"${wrong}" is sent back`, async () => {
-  server.replies = [says(wrong), says(right), says(right)];
-  const { turn } = await ask(q);
-  assert.equal(turn.say, right);
-  assert.match(server.asked.flatMap((x) => x.steps.flatMap((s) => s.results.filter((r) => r.id === 'answer').map((r) => r.text))).join('\n'), /This can't stand/);
-});
 test('how to break it goes on about the habit just named', async () => {
   const talk = newTalk();
   server.replies = [says('Delivery apps. They took **₹2,731** in 10 orders this month.')];

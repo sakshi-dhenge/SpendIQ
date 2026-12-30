@@ -41,17 +41,19 @@ The short version is in the [README](../README.md#privacy). This page has all of
 
 **AI is off until you turn it on**, with one switch. A yes in the sample month doesn't count for your own money.
 
-- **What goes with a question:** your words, your budgets, the places where most money went, the totals of earlier
-  months, your goal, and a few things you told it, such as rent or a gym you want to keep. Shops, dates and amounts are in
-  it. If a question needs single payments, up to 40 at a time go: day, time, place and amount.
+- **What goes with a question:** your words, the last three questions and answers of that chat, and the names of what there is to look
+  up: your budgets, banks, cards and goals, the day your next pay is expected, and up to 90 places you paid. With them go your budgets with
+  what was spent, the places where most money went, the totals of earlier months, and a few things you told it, such as rent or a gym you want
+  to keep. The names are what Sarvam reads to understand the question, and what you told it goes to Sarvam only when you ask for
+  advice. The other amounts beside them reach only our server, which keeps nothing.
+- **What is looked up for it:** the AI says what it needs, your phone looks that up, and only those lines go to Sarvam. "What did food take
+  this month?" sends that total, how many payments it was, the largest, the month before and the limit. Up to 12 single payments can be
+  in it: day, place, bank and amount.
 - **Which language it is:** when a question is typed in English letters and the phone can't tell the language, Sarvam's Language ID gets
   the same words, with the same names already hidden, and nothing else.
-- **What Chanakya's tools find:** a few short lines for each tool, with the same people hidden.
 - **How your money stands:** the balance, the card bills and their days, your pay, regular payments, and what is free after all of
-  them go with every question, as amounts with the bank's name and never an account number. Without them an answer such as "yes, you can buy it"
-  could be wrong. A question about a likely fraud goes without them. "What AI sees" shows the exact lines.
-- **Whoever you ask about:** when you name a shop, a person or a thing, what was paid there goes along: the total, each month, and the last few
-  payments. A person goes as a tag such as `person_1`.
+  them go when a question needs them, such as "can I buy it?", as amounts with the bank's name and never an account number. "What AI sees" shows
+  the exact lines.
 - **What never goes with it:** phone numbers, emails, UPI IDs, and account and card numbers. People, clinics and payees we
   don't recognise go as tags such as `person_1`, and the names of people you pay stay on the phone. The one exception is a
   name you say aloud: it goes to Sarvam in the recording. A rule can also miss an unusual name that you type yourself.

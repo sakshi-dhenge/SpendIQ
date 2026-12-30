@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MOST, type Brief } from '../../app/src/ai/wire.ts';
-import { TOOLS, type Request, type SearchRequest } from '../../app/src/ai/agent/types.ts';
+import { KINDS, TOOLS, type Request, type SearchRequest } from '../../app/src/ai/agent/types.ts';
 import { checkArgs } from '../../app/src/ai/agent/tools.ts';
 import { ApiError } from './errors.ts';
 import { lang } from './languages.ts';
@@ -24,7 +24,7 @@ const brief = z.strictObject({
   months: z.array(z.strictObject({ month: z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/), spent: amount })).max(MOST.months),
   goal: z.strictObject({ name: text(100).optional(), target: amount, saved: amount, by: z.iso.date().optional() }).optional(),
   knows: z.array(text(160)).max(MOST.knows),
-  money: z.array(text(900)).max(MOST.money).optional(),
+  money: z.array(text(900)).max(MOST.money).optional(), map: z.array(text(900)).max(20).optional(),
 });
 
 function reject(field: string): never {
@@ -64,7 +64,7 @@ const step = z.strictObject({ calls: z.array(call).max(4), results: z.array(resu
 const past = z.strictObject({ heard: z.string().max(MOST.heard), say: z.string().max(800), saw: z.array(result.extend({ text: text(600) })).max(16).optional() });
 const agent = z.strictObject({
   heard: text(MOST.heard), lang, brief, before: z.array(past).max(4).optional(),
-  steps: z.array(step).max(6), last: z.literal(true).optional(), again: z.literal(true).optional(), typed: lang.optional(),
+  steps: z.array(step).max(6), last: z.literal(true).optional(), again: z.literal(true).optional(), typed: lang.optional(), full: z.string().max(500).optional(), kind: z.enum(KINDS).optional(),
 });
 
 export function readAgent(raw: unknown): Request {
@@ -74,7 +74,7 @@ export function readAgent(raw: unknown): Request {
   for (const s of data.steps) {
     if (!s.calls.length) {
       // Only the phone can send back an unsupported number for a final correction.
-      if (!data.last || s !== data.steps.at(-1) || s.results.length !== 1 || s.results[0].id !== 'answer') reject('steps');
+      if (s.results.length !== 1 || s.results[0].id !== 'answer' || (!data.brief.map && (!data.last || s !== data.steps.at(-1)))) reject('steps');
       continue;
     }
     const pending = new Set(s.calls.map(c => c.id));

@@ -116,7 +116,7 @@ const FEELS = /\b(?:i (?:feel|am feeling)|i['’]?m (?:feeling|so|very|really)) 
 const AND = /\b(?:and|also|aur|ani|plus)\b|(?<![\p{L}\p{M}])(?:और|आणि|व|तथा)(?![\p{L}\p{M}])/iu;
 export const asksBoth = (heard: string, l: World) => AND.test(heard) && (aimsAt(heard, heard, l) || (heard.match(/\b(?:how|when|what|which|where|who|kitn\w*|kab|kahan?|kiti|kadhi)\b|कितन|कब|कहा|किती|कधी|कुठ/gi) ?? []).length > 1);
 /** The phone's own look at something, with a line for him that no card says. `own` leaves only the note, without the card, and may bring the phone's own words. */
-const noted = (read: Read, note: (ctx: ToolCtx) => string, own?: true | ((ctx: ToolCtx) => string), means?: (ctx: ToolCtx) => Fact[]): Read => ({ ...read, worked: true, run: async (ctx) => {
+const noted = (read: Read, note: (ctx: ToolCtx) => string, own?: true | ((ctx: ToolCtx) => string), means?: (ctx: ToolCtx) => Fact[]): Read => ({ ...read, run: async (ctx) => {
   const made = await read.run(ctx);
   if (made.failed) return made;
   if (own) { const text = note(ctx); return { text, say: own === true ? made.say : own(ctx), facts: [...(means?.(ctx) ?? []), ...stepFacts(ctx, text)] }; }
@@ -169,7 +169,7 @@ export const plansOne = (screen: Screen, heard: string, now: Date): boolean =>
 
 export const readStatus = (of: StatusArgs['of'], place?: string): Read => { const args = { of, ...(place && { place }) }; return { name: 'status', args, run: (ctx) => status.run(args as never, ctx) }; };
 /** Every budget, with the one that has the most left as the answer. */
-export const mostLeft = (): Read => { const read = readStatus('left'); return { ...read, worked: true, run: async (ctx) => {
+export const mostLeft = (): Read => { const read = readStatus('left'); return { ...read, run: async (ctx) => {
   const made = await read.run(ctx);
   const [top] = ctx.l.categories.filter((c) => c.limit > 0).map((c) => ({ c, left: categoryState(c, ctx.l.spends, ctx.now).left })).sort((a, b) => b.left - a.left);
   return top && top.left > 0 ? { ...made, say: formCopy[ctx.lang].mostLeftSay(categoryWords(ctx.lang, top.c).name, rupees(top.left)) } : made;
@@ -380,7 +380,7 @@ export const aimsAt = (t: string, heard: string, l: World) => hasGoal(l.goal) &&
  * loans, a feeling, a present, a trip with a price, "save or cut first?" and cooking. With nobody to ask, the phone says its part.
  */
 /** A read whose text for the model is worked out by `make`, with what each amount in it is. */
-const worked = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[]; /** The phone's own words for it, when the read's are of something wider. */ say?: string } | undefined): Read => ({ ...read, worked: true, run: async (ctx) => {
+const worked = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[]; /** The phone's own words for it, when the read's are of something wider. */ say?: string } | undefined): Read => ({ ...read, run: async (ctx) => {
   const made = await read.run(ctx);
   const own = made.failed ? undefined : make(ctx);
   // {c1} is the first amount of what he reads, so it changes with the words.
@@ -454,14 +454,14 @@ function furtherIn(heard: string, l: World, now: Date, lang: Lang, last?: { hear
   if (earns) return [spoken(readStatus('left'), (ctx) => earnsText(ctx, earns))];
   if (asksFixWeekend(heard, last)) return [spoken(readStatus('left'), fixWeekendText)];
   const cushion = last && asksCushionTime(heard, last) ? factRead(last.heard, l, now, lang) : undefined;
-  if (cushion) return [{ ...cushion, worked: true, run: async (ctx: ToolCtx) => {
+  if (cushion) return [{ ...cushion, run: async (ctx: ToolCtx) => {
     const made = await cushion.run(ctx);
     const first = Number(/The first ₹([\d,]+) is there/.exec(made.text)?.[1].replace(/,/g, ''));
     const each = Number(/so ₹([\d,]+) is left for this/.exec(made.text)?.[1].replace(/,/g, ''));
     return { ...made, text: `${made.text}\nThey ask only how long it takes, so say the months first, and then what goes in each month. Two sentences.`, facts: [...(made.facts ?? []), ...(first ? (['suggested', 'target', 'to_go', 'need', 'saved'] as const).map((is): Fact => ({ amount: first, is, of: 'fund', names: ['reserve', 'emergency fund'] })) : []), ...(each ? [{ amount: each, is: 'stays', of: 'every month' } as Fact, { amount: each, is: 'monthly' } as Fact, { amount: each, is: 'suggested' } as Fact] : [])] };
   } }];
   const agreed = last && agrees(heard) ? whatIfRead(last.heard, l, lang) : undefined;
-  if (agreed) return agreed.map((x) => ({ ...x, worked: true, run: async (ctx: ToolCtx) => {
+  if (agreed) return agreed.map((x) => ({ ...x, run: async (ctx: ToolCtx) => {
     const made = await x.run(ctx);
     const [, name, next] = /a button that sets (.+?) to ₹[\d,]+ for (\p{L}+)/u.exec(made.text) ?? [];
     return { ...made, text: `${made.text}\nThey agree to do it. Say this first: good step. ${name ? `One tap on the button below sets the ${name} budget for it in ${next}. The button has the amount, so don't name it.` : 'It is theirs to do, and they can ask any time how it goes.'} Nothing is done yet, so don't say that it is, and ask nothing back. One or two sentences.` };
@@ -560,7 +560,7 @@ export const tellsSpending = (heard: string) => SPENT.test(heard) && !/\b(?:shou
 function whySo(before: string, reads: Read[] | undefined): Read[] | undefined {
   const stood = reads?.filter((x) => !x.guess);
   if (!stood?.length) return undefined;
-  return stood.map((read, i) => ({ ...read, worked: true, run: async (ctx) => {
+  return stood.map((read, i) => ({ ...read, run: async (ctx) => {
     const { card: _, ...made } = await read.run({ ...ctx, heard: before });
     return made.failed || i ? made : { ...made, text: made.text.startsWith(REASON_ONLY) ? made.text : `${REASON_ONLY}\n${made.text.replace(/Say (?:this )?first:/, 'It was:')}` };
   } }));

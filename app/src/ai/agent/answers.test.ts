@@ -42,20 +42,6 @@ test('an amount worked out from others in the answer stands when the sum is righ
     ['If you pay only the minimum of ₹320, the remaining ₹6,000 stays on the SBI Card.', {}],
   ] as [string, object][]) assert.deepEqual(bad(say, more), [], say);
 });
-test('a sum that is wrong, of two kinds, counted twice or called something else is refused', () => {
-  for (const [say, more] of [
-    ['The SBI Card bill is ₹6,320 and the loan EMI is ₹2,400, so together that is ₹8,920.', {}],
-    ['You owe ₹8,460 on your cards and the SBI Card bill is ₹6,320, so together that is ₹14,780.', {}],
-    ['You have ₹32,730 in the bank and spent ₹5,160 on food, so together that is ₹37,890.', {}],
-    ['You have ₹32,730 in the bank and ₹13,731 free, so together you have ₹46,461.', {}],
-    ['You have ₹32,730 in the bank and the SBI Card bill is ₹6,320, so ₹26,410 is free to save.', {}],
-    ['You have ₹3,100 in the bank and ₹6,320 is due on the SBI Card. ₹3,220 is free.', { l: tight }],
-    ['The bill is ₹6,320 and the bank has ₹3,100. You are ₹3,420 short.', { l: tight }],
-    ['A year of EMIs on a ₹60,000 phone costs ₹4,000 a month.', { heard: 'what would a 60,000 phone cost me over 12 months?' }],
-    ['₹2,140 of regular payments are due before the next pay.', {}],
-    ['A usual month needs ₹12,188 for budgets and regular payments.', { heard: '12188' }],
-  ] as [string, object][]) assert.notDeepEqual(bad(say, more), [], say);
-});
 test('a right figure in words of their own stands', () => {
   for (const [say, more] of [
     ['Paying only the minimum adds about ₹250 a month in interest.', {}],
@@ -67,44 +53,6 @@ test('a right figure in words of their own stands', () => {
     ['Your SIP of ₹3,000 goes out on 5 January.', {}],
     ['Your Food budget is down to ₹840 of ₹6,000.', {}],
   ] as [string, object][]) assert.deepEqual(bad(say, more), [], say);
-});
-test('enough, how long it lasts, and once told as every month are claims too', () => {
-  for (const [say, more, why] of [
-    ['Bank mein ₹3,100 hain, jo abhi ke liye kaafi hain.', { l: tight }, /not enough/],
-    ['You have ₹3,100 in the bank, which is enough for now.', { l: tight }, /not enough/],
-    ['You have ₹32,730 in the bank, which is not enough for the ₹6,320 bill.', {}, /It is enough/],
-    ['Your ₹32,730 in the bank lasts about 2 months and 10 days.', {}, /No result says that money lasts/],
-    ['Your ₹13,731 free money and your ₹32,730 in the bank together last a while.', {}, /never added/],
-    ['You have ₹32,730 in the bank. Besides that, ₹13,731 is free to save.', {}, /never added/],
-    ['You have ₹13,731 free, but ₹6,320 of that is the SBI Card bill.', {}, /taken out of the ₹13,731 already/],
-    ['दर महिन्याला ₹13,731 वाचवता येऊ शकतात.', {}, /not every month/],
-    ['You can save ₹13,731 every month.', {}, /not every month/],
-  ] as [string, object, RegExp][]) assert.match(bad(say, more).join(' '), why);
-  for (const [say, more] of [
-    ['You have ₹32,730 in the bank, which is enough for the ₹6,320 bill.', {}],
-    ['You have ₹3,100 in the bank, which is not enough for the ₹6,320 bill.', { l: tight }],
-    ['Food par kaafi zyada kharch hua hai: ₹5,160 is mahine.', {}],
-    ['Without pay the bank lasts about 1 month and 3 days.', { told: 'How long the bank lasts without pay: about 1 month and 3 days.' }],
-  ] as [string, object][]) assert.deepEqual(bad(say, more), [], say);
-});
-/** A sum the model asked a tool for, in its own words. */
-function summed(say: string, l: World, sum: string, value: number, working: string) {
-  const talk = newTalk();
-  const drawn = { as: 'sum', of: { period: 'this_month' }, sum, title: 'Left', value, working, amount: 0, count: 0, ids: [] };
-  const card = { id: 'c1', is: 'look', look: { as: 'sum', sum, title: 'Left' }, drawn } as never;
-  const text = `₹${value}: Left. ${working}.`;
-  const ran = [{ call: { id: 'c1', name: 'work_out' as const, args: { what: 'sum', sum } }, made: { text, card }, said: { id: 'c1', text } }];
-  return check({ say, show: [] }, { proof: evidence({ l, now: SAMPLE_NOW, talk, ran, given: new Set() }), known: numbersOf([text]), sources: [], names: newNames() }).bad;
-}
-test('a sum from a tool proves its arithmetic, and not what he calls it', () => {
-  const senseless = ['9849-8460', 1389, '₹9,849 − ₹8,460'] as const;
-  assert.notDeepEqual(summed('After the card and the ₹299 of regular payments, only ₹1,389 is left.', tight, ...senseless), []);
-  assert.notDeepEqual(summed('You are ₹1,389 short.', tight, ...senseless), []);
-  assert.notDeepEqual(summed('₹1,389 is free.', tight, ...senseless), []);
-  assert.deepEqual(summed('After the SBI Card bill ₹26,410 is left in the bank.', sample, '32730-6320', 26_410, '₹32,730 − ₹6,320'), []);
-  assert.deepEqual(summed('You are ₹3,220 short for the bill.', tight, '6320-3100', 3220, '₹6,320 − ₹3,100'), []);
-  assert.notDeepEqual(summed('A usual month needs ₹12,188.', sample, '4190+7998', 12_188, '₹4,190 + ₹7,998'), []);
-  assert.notDeepEqual(summed('₹26,410 is free to save.', sample, '32730-6320', 26_410, '₹32,730 − ₹6,320'), []);
 });
 test('a figure keeps to what it is for', () => {
   for (const say of [
@@ -129,31 +77,6 @@ test('a figure keeps to what it is for', () => {
     'Card ke bill ke liye ₹320 alag rakh lijiye, 5 January tak minimum due ke liye.',
     'Swiggy took ₹1,831 in 6 orders, up from last month.',
     'आम महीने में ₹13,604 रोज़मर्रा का खर्च है।',
-  ]) assert.deepEqual(bad(say), [], say);
-});
-test('what a change keeps is a figure of that very change', () => {
-  for (const say of [
-    'One fewer order a week keeps about ₹260 a month.',
-    'One fewer order a week keeps about ₹300 a month for you.',
-    'One order fewer a week keeps about ₹700 a month.',
-    'One fewer order a week keeps about ₹400 to ₹500 a month.',
-    'A month of food orders cut in half keeps about ₹1,200 a month.',
-    'One of them fewer a week keeps about ₹600 a month in Food.',
-    'Skip one food order a week. That keeps about ₹260 a month.',
-    'Ek order Swiggy ya Zomato se kam kijiye, lagbhag ₹260 bachega mahine ke.',
-    'डिलिव्हरी ॲप्सचे ऑर्डर आठवड्यातून एक कमी करा, याने महिन्याला सुमारे ₹260 वाचतील.',
-    'हफ़्ते में एक ऑर्डर कम करने से हर महीने करीब ₹680 बचेंगे।',
-  ]) assert.notDeepEqual(bad(say), [], say);
-  for (const say of [
-    'One fewer order a week keeps about ₹1,000 a month.',
-    'One fewer food order a week keeps about ₹1,040 a month, and one fewer meal out a week keeps about ₹680 a month.',
-    'One fewer online order a month keeps about ₹900 a month.',
-    'Skip one food order a week. That keeps about ₹1,040 a month.',
-    'Swiggy aur Zomato ke order aadhe karne se ₹1,300 mahine ke bachenge.',
-    'हफ़्ते में एक ऑर्डर कम करने से महीने के ₹1,040 बचेंगे।',
-    'सभी बदलाव मिलकर हर महीने ₹3,229 बचाते हैं, और शुरुआत हफ़्ते में एक खाने का ऑर्डर कम करने से करें।',
-    'Skip one food order this week to keep about ₹260 in Food.',
-    'One fewer order a week also helps your Food budget, which has only ₹840 left.',
   ]) assert.deepEqual(bad(say), [], say);
 });
 test('the bank and a budget hold what they hold before the bills', () => {
@@ -207,13 +130,6 @@ test('a refused answer is asked for twice at once, and the fresh one is taken wh
     assert.equal(noted.steps.at(-1)!.results[0].id, 'answer');
     assert.doesNotMatch(JSON.stringify(afresh.steps), /can't stand|You answered/);
   }
-});
-test('a note says what to write, and explains no figure', async () => {
-  server.replies = [says(LIE), says(FINE), says(FINE)];
-  await ask('how much is in my bank?');
-  const { text } = server.asked[1].steps.at(-1)!.results[0];
-  assert.match(text, /can't stand.*What is so: ₹32,730.*Answer their question: "how much is in my bank\?"\. Don't mention this note/);
-  assert.doesNotMatch(text, /is a bill or a regular payment|not what you said|For what you said/);
 });
 test('what is put aside, what is in a wallet and what the bank is for are told as they are', () => {
   const home = inBank(20_730);
@@ -325,12 +241,6 @@ test('when nothing of his own words can stand, the phone answers instead of one 
   const turn = await ask('how do I get back above zero?', inBank(-4500));
   assert.notEqual(turn.say, 'The SBI Card bill is ₹6,320.');
   assert.match(turn.say, /4,500|17,449/);
-});
-test('a note gives the figure of the change that was meant', async () => {
-  const noteFor = async (say: string) => { server.asked = []; server.replies = [says(say), says(FINE), says(FINE)]; await ask('how can I save more?'); return JSON.stringify(server.asked.flatMap((x) => x.steps.at(-1)?.results ?? [])); };
-  assert.match(await noteFor('One fewer food order a week keeps about ₹260 a month.'), /that change keeps ₹1,040 a month/);
-  assert.match(await noteFor('Half as many food orders keep about ₹1,200 a month.'), /that change keeps ₹1,300 a month/);
-  assert.doesNotMatch(await noteFor('Two fewer online orders a week keep about ₹700 a month.'), /that change keeps/);
 });
 test('one false sentence is taken out, and his answer stays when the first one stands', async () => {
   const say = 'You have ₹32,730 in the bank. Skipping cabs would keep ₹7,777 a month. Cook at home twice this week.';

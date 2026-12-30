@@ -5,7 +5,7 @@ import { CHOSEN, chosenIn, isOneOff, middleOf } from '../../brain/habits.ts';
 import { asOf } from '../../core/days.ts';
 import { waysFor, waysOf, waysTotal, YOUNG, type Way } from '../../brain/ways.ts';
 import { minimumAdds } from '../../core/accounts.ts';
-import { bankOf } from '../../core/banks.ts';
+import { bankOf, isCard } from '../../core/banks.ts';
 import { accountsNow, FRESH_BALANCE } from '../../core/accounts.ts';
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
 import { longDate, monthName, rupees, shortDate } from '../../core/format.ts';
@@ -111,13 +111,20 @@ export function budgetsText(ctx: ToolCtx): string {
 }
 
 export const cardName = (account: string) => { const name = bank(account); return /card$/i.test(name) ? name : `${name} card`; };
+/** What they spend on, whether or not it has a budget: food, health, money to people. By its id, with the name it has in the app. */
+export function groupsOf(ctx: ToolCtx): Map<string, string> {
+  const ids = [...ctx.l.categories.map((c) => c.id), ...bookOf(ctx.l.spends).rows.flatMap((e) => (isSpent(e) ? [groupOf(e, ctx.l.categories)] : []))];
+  return new Map([...new Set(ids)].map((id) => [id, partOf(id, ctx)]));
+}
+/** A bank and its card share a name, so each is always said with what it is. */
+export const accountName = (account: string) => (isCard(account) ? cardName(account) : /bank/i.test(bank(account)) ? bank(account) : `${bank(account)} bank account`);
 /** A bill whose day has passed. Whether it was paid some other way nobody can see, so both are said. */
 export const lateBill = (b: { left: number; due: string; least?: number }, now: Date) => `of ${rupees(b.left)}${b.least ? `, minimum ${rupees(b.least)},` : ''} was due on ${day(b.due)}, ${Math.round((Date.parse(dayKey(now)) - Date.parse(b.due)) / 86_400_000)} days ago, and no payment for it was seen. If it isn't paid, it is paid today, because a late fee and interest are added. If it is, nothing more is needed`;
 /** Why a bank's balance isn't known, so that nobody has to make up a reason. */
 export function whyQuiet({ l, now }: Pick<ToolCtx, 'l' | 'now'>, accounts: string[]): string {
   const why = accounts.map((account) => {
     const last = (l.told ?? []).filter((r) => r.kind === 'balance' && r.account === account && Date.parse(r.at) <= +now).sort((a, b) => b.at.localeCompare(a.at))[0];
-    return `${bank(account)}: ${!last ? 'none of its messages says a balance' : +now - Date.parse(last.at) > FRESH_BALANCE ? `the last one it told is from ${day(last.at)}, too old to count on` : 'its last messages don\'t add up to one balance'}`;
+    return `${bank(account)}: ${!last ? 'its messages come, for payments and pay, but none of them says a balance' : +now - Date.parse(last.at) > FRESH_BALANCE ? `the last one it told is from ${day(last.at)}, too old to count on` : 'its last messages don\'t add up to one balance'}`;
   });
   return `Why it isn't known: ${why.join('; ')}. Nothing is being read now, and waiting changes nothing. They tap "Your bank" on Home and add today's balance once, and it is counted on from there.`;
 }
@@ -552,10 +559,10 @@ export function loansText(ctx: ToolCtx): string {
   ]);
   if (free !== undefined && free > 0) steps.push(`what is extra, ${rupees(free)} now after the card, the bills, the budgets and the goal: to the loan with the highest rate`);
   return joined([
-    loans.length ? `${rupees(emi)} a month goes to ${loans.length} loan${loans.length > 1 ? 's' : ''}.` : 'No loan payment is seen in their payments.',
-    steps.length > 0 && `The plan, in the order of the days. Keep this order and write each as a row: ${steps.map((x, i) => `${i + 1}. ${x}`).join('; ')}.`,
+    loans.length ? `EMIs: ${loans.length}, ${rupees(emi)} a month in all. ${loans.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}, next on ${day(u.on)}`).join('; ')}.${cards.length ? ' A card bill is no EMI and isn\'t in that sum.' : ''}` : 'No loan payment is seen in their payments.',
+    steps.length > 0 && `When they ask for a plan to get out of them, in the order of the days, each as a row: ${steps.map((x, i) => `${i + 1}. ${x}`).join('; ')}.`,
     free === undefined ? 'What is in the bank is not known, so what is extra is not known.' : free === 0 ? 'Nothing is extra now.' : free < 0 && `Nothing is extra now: ${rupees(-free)} is missing.${order ? ` ${order.text}` : ` ${WHEN_SHORT}`}`,
-    loans.length > 0 && 'How much of each loan is left and its rate are in no payment, and nor is any interest. After the plan, ask for those two in one short question.',
+    loans.length > 0 && 'How much of each loan is left and its rate are in no payment, and nor is any interest. After a plan, ask for those two in one short question.',
   ]);
 }
 const GIFTS = [101, 251, 501, 1100, 2100, 3100, 5100, 11_000];

@@ -14,6 +14,7 @@ import { mockProvider } from './mock.ts';
 import { isDay, readDay } from './day.ts';
 import { readNotice } from './notice.ts';
 import { readPlain } from './plain.ts';
+import { readPrepare } from './prepare.ts';
 import { checkDocument } from './pdf.ts';
 import { NAME } from './prompts.ts';
 import type { Clip, Lang, Provider } from './provider.ts';
@@ -233,6 +234,13 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
     const request = readPlain(await c.req.json().catch(() => undefined));
     c.header('Cache-Control', 'no-store');
     return c.json(await provider.plain?.(request) ?? {});
+  });
+
+  // What they mean and what has to be looked up for it. The phone looks it up, and only that is answered from.
+  app.post('/v1/prepare', async (c) => {
+    const request = readPrepare(await c.req.json().catch(() => undefined));
+    c.header('Cache-Control', 'no-store');
+    return c.json(await provider.prepare?.(request) ?? { looks: [] });
   });
 
   app.post('/v1/notice', async (c) => {

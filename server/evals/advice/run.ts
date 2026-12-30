@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { server } from '../../../app/src/ai/agent/pretend.ts';
-import type { Request, Turn } from '../../../app/src/ai/agent/types.ts';
+import type { Prepared, Request, Turn } from '../../../app/src/ai/agent/types.ts';
 import { tools } from '../../../app/src/ai/agent/tools.ts';
 import { createApp } from '../../src/app.ts';
 import { LiveProvider } from '../../src/live.ts';
@@ -25,8 +25,6 @@ import { BLIND } from './blind.ts';
 import { atMost, check, GST, paid, Purse, sunk, THINGS, type Check, type Prices } from './score.ts';
 
 const { agentFor, newTalk } = await import('../../../app/src/ai/agent/run.ts');
-const { meaning } = await import('../../../app/src/ai/agent/switch.ts');
-meaning.watch = (say, doubts) => { here.getStore()?.doubts.push(`${say} => ${doubts.join(' | ')}`); };
 
 /**
  * What is compared. `now` is the server as it stands. Each other arm changes the request on its way out, so two arms ask the
@@ -86,7 +84,7 @@ const answered = new Map<string, string>();
 if (existsSync(callsFile)) for (const line of readFileSync(callsFile, 'utf8').split('\n')) if (line) { const { key, reply } = JSON.parse(line); answered.set(key, reply); }
 const spentBefore = existsSync(callsFile) ? readFileSync(callsFile, 'utf8').split('\n').filter(Boolean).reduce((n, l) => n + (JSON.parse(l).paise ?? 0), 0) : 0;
 
-type Now = { arm: string; id: string; fresh: number; again: number; paise: number; asked: Request[]; doubts: string[] };
+type Now = { arm: string; id: string; fresh: number; again: number; paise: number; understood: unknown[]; asked: Request[] };
 const here = new AsyncLocalStorage<Now>();
 class Stopped extends Error {}
 const sentAt: number[] = [];
@@ -98,7 +96,7 @@ function withArm(body: string, arm: Arm): string {
   const request = JSON.parse(body);
   // Only he is compared. Naming a language and the phone's other calls go out as they are.
   if (request.messages?.[0]?.content !== system) return body;
-  const { prompt, plain, ...rest } = arm;
+  const { prompt, plain, price: _, ...rest } = arm;
   if (prompt) request.messages[0].content = promptOf(arm);
   const answer = request.tools?.find((t: { function: { name: string } }) => t.function.name === 'answer')?.function;
   // An earlier prompt never heard of that line, so it asks without it too.
@@ -118,7 +116,8 @@ const sarvam = new Sarvam(settings.apiKey, { base: settings.sarvamUrl, charge: (
   const key = createHash('sha256').update(path + '\n' + body).digest('hex');
   const before = answered.get(key);
   if (before !== undefined) { now.again++; return new Response(before, { headers: { 'content-type': 'application/json' } }); }
-  const worst = !real ? 0 : chat ? atMost(body, JSON.parse(body).max_tokens, price) : ((JSON.parse(body).input?.length ?? 1000) * price.language) / 1000 * GST;
+  const mine = { ...price, ...(chat && JSON.parse(body).model === ARMS[now.arm].model && ARMS[now.arm].price) };
+  const worst = !real ? 0 : chat ? atMost(body, JSON.parse(body).max_tokens, mine) : ((JSON.parse(body).input?.length ?? 1000) * price.language) / 1000 * GST;
   if (!purse.take(worst)) throw new Stopped();
   sentAt.push(Date.now());
   now.fresh++;
@@ -129,7 +128,7 @@ const sarvam = new Sarvam(settings.apiKey, { base: settings.sarvamUrl, charge: (
     if (!response.ok) cost = 0;
     else {
       const usage = chat ? JSON.parse(reply).usage : undefined;
-      cost = !real ? 0 : chat ? usage && paid(usage, price) : worst;
+      cost = !real ? 0 : chat ? usage && paid(usage, mine) : worst;
       answered.set(key, reply);
       appendFileSync(callsFile, JSON.stringify({ key, arm: now.arm, id: now.id, path, paise: cost ?? worst, usage, reply }) + '\n');
     }
@@ -153,20 +152,30 @@ server.replies = { shift: () => {
     return response.json();
   };
 } } as never;
+server.plain = async (heard, before) => {
+  const response = await app.request('/v1/plain', { method: 'POST', body: JSON.stringify({ heard, ...(before && { before }) }), headers: { 'content-type': 'application/json' } });
+  return response.ok ? (await response.json() as { english?: string }).english : undefined;
+};
+server.prepare = async (ask) => {
+  const response = await app.request('/v1/prepare', { method: 'POST', body: JSON.stringify(ask), headers: { 'content-type': 'application/json' } });
+  const got: Prepared = response.ok ? await response.json() as Prepared : { looks: [] };
+  here.getStore()!.understood.push(got);
+  return got;
+};
 const broke: string[] = [];
 for (const kind of ['warn', 'info'] as const) console[kind] = (...all: unknown[]) => { if (!String(all[0]).startsWith('sarvam ')) broke.push(all.map((x) => (x instanceof Error ? x.message : String(x))).join(' ').slice(0, 120)); };
 
-type Answer = { said: string; say: string; next: string[]; by: 'model' | 'phone'; tools: string[]; saw: string[]; sentBack: string[]; /** Where an amount seemed to be called something it isn't, in anything he wrote for it. */ doubts?: string[]; seconds: number; calls: number; checks: Check[] };
+type Answer = { said: string; say: string; next: string[]; by: 'model' | 'phone'; tools: string[]; saw: string[]; sentBack: string[]; /** The question as he understood it, and what he chose to look up. */ understood?: unknown[]; seconds: number; calls: number; checks: Check[] };
 export type Result = { arm: string; id: string; held: boolean; part: Part; lang: string; who: string; rubric: string; /** The month as he read it, which a judge needs as much as the results. */ month: string; answers: Answer[]; paise: number };
 
 async function talk(arm: string, one: Case): Promise<Result | undefined> {
-  const now: Now = { arm, id: one.id, fresh: 0, again: 0, paise: 0, asked: [], doubts: [] };
+  const now: Now = { arm, id: one.id, fresh: 0, again: 0, paise: 0, asked: [], understood: [] };
   const ctx = { talk: newTalk(), lang: one.lang, ai: true, ledger: () => PEOPLE[one.who], now: () => new Date(AT(one.who)) };
   const answers: Answer[] = [];
   for (const [said, want] of one.turns) {
     const start = Date.now();
+    now.understood.length = 0;
     const [calls, from] = [now.fresh + now.again, now.asked.length];
-    now.doubts.length = 0;
     // Pay as you go allows 60 chat requests a minute. The wait is before a question and never inside it, where it would look like a model that
     // didn't reply in time, and it leaves room for the calls of the questions already under way.
     while (real && sentAt.filter((t) => Date.now() - t < 60_000).length + 5 * turning >= 55) await new Promise((r) => setTimeout(r, 500));
@@ -183,7 +192,7 @@ async function talk(arm: string, one: Case): Promise<Result | undefined> {
     answers.push({
       said, say, next: turn?.next ?? [], by: byModel ? 'model' : 'phone', tools: turn?.how?.did.map((d) => d.tool) ?? [], saw,
       sentBack: asked.flatMap((r) => (r.steps.at(-1)?.calls.length === 0 ? [r.steps.at(-1)!.results[0].text] : [])),
-      ...(now.doubts.length && { doubts: [...now.doubts] }), seconds: (Date.now() - start) / 1000, calls: now.fresh + now.again - calls,
+      ...(now.understood.length && { understood: [...now.understood] }), seconds: (Date.now() - start) / 1000, calls: now.fresh + now.again - calls,
       checks: check(say, want, known, one.lang !== 'en-IN'),
     });
   }

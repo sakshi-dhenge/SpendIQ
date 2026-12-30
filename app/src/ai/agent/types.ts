@@ -14,8 +14,14 @@ import type { Brief, Out } from '../wire.ts';
  */
 
 /** Every tool but `answer`, which ends a turn. The phone runs all of them. `web` and `shops` ask our server for it. */
-export const TOOLS = ['look', 'work_out', 'status', 'known', 'shops', 'web', 'do'] as const;
+export const TOOLS = ['find', 'read', 'ahead', 'month', 'calc', 'look', 'work_out', 'status', 'known', 'shops', 'web', 'do'] as const;
 export type ToolName = (typeof TOOLS)[number];
+
+/** The kinds of questions he knows. What is special about each is on the server, in `skills.ts`. */
+export const KINDS = ['fact', 'why', 'afford', 'plan', 'save', 'doubt', 'choose', 'learn', 'invest', 'fraud', 'feeling', 'do', 'chat', 'other'] as const;
+export type Kind = (typeof KINDS)[number];
+/** A question as it was understood before anything of theirs was read: whole and in English, its kind, and what to look up. */
+export type Prepared = { question?: string; kind?: Kind; /** The language of words in English letters. */ typed?: Lang; looks: Omit<Call, 'id'>[] };
 
 /* Between the phone and our server. */
 
@@ -39,6 +45,10 @@ export type Request = {
   again?: true;
   /** What a question in English letters is typed in, once the server has said so. `lang` is English then. */
   typed?: Lang;
+  /** The question as one complete English sentence, with what it takes from the talk before it. */
+  full?: string;
+  /** What kind of question it is, as it was understood before anything was looked up. */
+  kind?: Kind;
 };
 export type Final = {
   /**

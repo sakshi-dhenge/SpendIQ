@@ -75,7 +75,7 @@ function connected(url: string): Coach {
 
 /** Before a yes nothing is asked of the server. An invented month then gets what it gets without one, and anything else fails, as with no connection. */
 function afterYes(coach: Coach): Coach {
-  const { listen, notice, story, plain } = coach;
+  const { listen, notice, story, plain, prepare } = coach;
   const yes = () => { if (waitsForYes()) throw new Error('AI is off'); };
   const from = () => { if (!waitsForYes()) return coach; if (useStore.getState().demo) return mock; throw new Error('AI is off'); };
   return {
@@ -86,6 +86,7 @@ function afterYes(coach: Coach): Coach {
     // The made-up sentence of the sample voice is for a copy of the app that says it has no server.
     hear: async (...all) => { yes(); return coach.hear(...all); },
     ...(plain && { plain: async (...all: Parameters<typeof plain>) => { yes(); return plain(...all); } }),
+    ...(prepare && { prepare: async (...all: Parameters<typeof prepare>) => { yes(); return prepare(...all); } }),
     agent: async (...all) => { yes(); return coach.agent(...all); },
     search: async (...all) => { yes(); return coach.search(...all); },
     answer: async (...all) => { yes(); return coach.answer(...all); },

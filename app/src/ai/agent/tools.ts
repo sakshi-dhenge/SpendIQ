@@ -38,7 +38,33 @@ const fact: Schema = { anyOf: [
 const tool = (name: ToolName | 'answer', description: string, parameters: Schema) =>
   ({ type: 'function', function: { name, description, parameters } });
 
+export const GROUPED = ['month', 'place', 'budget', 'day', 'weekday', 'account'] as const;
+export const TOPICS = ['bank', 'cards', 'bills', 'pay', 'regular', 'budgets', 'goals', 'cut_back', 'loans', 'small_payments', 'best_card'] as const;
+/** Stretches with a name. Any other is a month, "2026-11", or two days, "2026-11-03 to 2026-11-09". */
+export const WHEN = ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'ever'] as const;
+/** What a payment can be for when it is neither a budget nor somebody. */
+export const SORTS = ['all', 'loans', 'investing', 'insurance', 'subscriptions', 'cash', 'refunds', 'money_in'] as const;
+
 export const tools = [
+  tool('find', 'Payments that were made: whose, when, how grouped. The result has the total, the count, the average, the largest, the month before beside it, each month or part, and the payments. One call for each person, place or stretch.\nEverything ever paid to Rohit: {"of":["Rohit"],"when":"ever"}. Why food went up: {"of":["food"],"when":"this_month","by":"place"}. Petrol month on month: {"of":["petrol"],"when":"ever","by":"month"}. Everything paid with a card in November: {"of":["all"],"when":"2026-11","account":"SBI card"}', object({
+    of: { ...names, description: `A budget id, the name of a shop or person, a thing such as petrol, rent or coffee, or one of ${SORTS.join(', ')}. all is everything that was spent` },
+    when: words(30, `${WHEN.join(', ')}, a month as 2026-11, or two days as 2026-11-03 to 2026-11-09`),
+    without: { ...names, description: 'What to leave out, named as in of' },
+    by: one(...GROUPED), account: words(40, 'Only what was paid from this bank or card'), above: money, below: money,
+    days: one('weekdays', 'weekends'), time: one('morning', 'afternoon', 'evening', 'night'), each: { ...one('yes'), description: 'List every payment, when they ask for the payments themselves' },
+  }, ['of', 'when'])),
+  tool('read', 'How they stand now, one topic. bank: what is in it and what is free of it. cards: owed, bill, minimum, day. bills: late, due before the pay, due after. pay: the last and the next. regular: subscriptions, EMIs, rent, insurance, investing. budgets: each limit, spent and left. goals: saved, to go, pace. cut_back: what they could spend less on and what it keeps. loans: in what order to pay. small_payments. best_card: for a place.\n{"topic":"bank"}', object({ topic: one(...TOPICS), place: words(60, 'Only for best_card') }, ['topic'])),
+  tool('ahead', 'Walks the days ahead with what they suppose: what is free, what is due and when, what the pay changes. For "can I buy, give or lend it", "will it last", "what if the pay is late", "after my salary", "what if I get 40,000". Give only what they said.\n{"spend":8000,"what":"trip","on":"2027-01-26"}. Pay late: {"pay_on":"2027-01-10"}. No pay at all: {"pay_on":"never"}', object({
+    spend: { ...money, description: 'An amount they want to spend, give, lend or put in' }, what: words(60), on: { ...date, description: 'The day of it, when they named one' }, budget: words(100, 'The budget it clearly comes out of'),
+    get: { ...money, description: 'Money they may get besides the pay' }, get_on: date, pay_on: words(10, 'Only when they suppose it: the day the pay comes instead, or never'), skip: { ...list(words(100), 6), description: 'Budgets they say they would spend nothing on, by id' },
+  }, [])),
+  tool('month', 'Adds up one month with what they suppose: the pay, less what leaves by itself, less everyday spending, less anything else, and what stays. For a plan or a budget of a month, "how much can I save", "what if my rent goes up". Give only what they said, the rest is theirs as it is.\n{"everyday":20000}. {"pay":18000,"save":3000}', object({
+    pay: { ...money, description: 'Another pay than theirs' }, everyday: { ...money, description: 'What they want to live on instead of what is usual' }, save: { ...money, description: 'What they want to put aside' },
+    extra: { ...money, description: 'One more cost in that month' }, what: words(60, 'What the extra is'), months: { ...whole(60, 2), description: 'To see it over this many months' },
+  }, [])),
+  tool('calc', 'Your calculator, for every number that no result has. Write the steps of the sum as formulas, and each comes back worked out. In a formula: amounts from a result or from their words, + - * / ( ), s1 for what step one gave, min, max, round, ceil, floor, months_for(needed, monthly), and with a yearly rate they or a page gave: emi(amount, rate, months), sip(monthly, rate, months), grow(amount, rate, months), loan_left(emi, rate, months).\n{"steps":[{"what":"still to save","sum":"62000-20000"},{"what":"needed a month until March","sum":"s1/3"},{"what":"missing each month","sum":"s2-9800"}]}', object({
+    steps: list(object({ what: words(80, 'What this number is, in a few words'), sum: words(200), unit: one('rupees', 'number', 'percent') }, ['what', 'sum']), 6),
+  }, ['steps'])),
   tool('look', 'Read past payments, including what changed. Use status for what is left, shops for new prices.\nWhere did it go? {"as":"split","period":"this_month","by":"budget"}. Month on month on food? {"as":"months","period":"this_month","budget":"food"}. Typical ride? {"as":"total","names":["Rapido"],"period":"this_month","show":"average"}', object({
     as: one('total', 'split', 'versus', 'list', 'rows', 'months', 'repeats', 'odd', 'forecast'),
     period, from: date, to: date, budget, names: theirs, without: names, above: money, below: money, days: one('weekdays', 'weekends'),
@@ -128,6 +154,7 @@ function validSum(expression: string) {
 /** Puts right what a model gets nearly right, so that a round isn't spent on it. The phone and the server both use it, and so agree on what was asked. */
 /** Now and then the model ends a good answer and goes on with "।  ।  ।" until its room is used up. What came before that is the answer, when it ends a sentence. */
 export const unlooped = (say: string) => say.replace(/([\s\S]{1,24}?)\1{5,}/gu, (all, unit: string, at: number, whole: string) => (/[।.!?]\**$/.test(`${whole.slice(0, at)}${unit}`.trimEnd()) ? unit : all)).replace(/([।.!?])(?:\s*[।.])+\s*$/u, '$1').trimEnd();
+const grouped = (sum: string) => sum.replace(/(?<![\d,.])\d{6,8}(?!\d)/g, (n) => Number(n).toLocaleString('en-IN'));
 export function mended(name: string, args: unknown): unknown {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
   const a = { ...args } as Record<string, unknown>;
@@ -149,7 +176,8 @@ export function mended(name: string, args: unknown): unknown {
   if (name === 'answer') { const draw = readSpec(a.draw); if (draw) a.draw = draw; else delete a.draw; }
   if (name === 'answer' && typeof a.say === 'string') a.say = unlooped(a.say);
   // "540000/12" is a year's pay by the month. With its commas it can't be taken for an account number, which is never let through.
-  if (name === 'work_out' && typeof a.sum === 'string') a.sum = a.sum.replace(/(?<![\d,.])\d{6,8}(?!\d)/g, (n) => Number(n).toLocaleString('en-IN'));
+  if (name === 'work_out' && typeof a.sum === 'string') a.sum = grouped(a.sum);
+  if (name === 'calc' && Array.isArray(a.steps)) a.steps = a.steps.map((x: { sum?: unknown }) => (typeof x?.sum === 'string' ? { ...x, sum: grouped(x.sum) } : x));
   if (name === 'work_out' && a.what !== 'what_if') for (const k of ['names', 'budget', 'keep', 'fewer']) delete a[k];
   if (typeof a.title === 'string') a.title = a.title.replace(/[\p{N}₹{}]+/gu, '').trim().split(/\s+/).slice(0, 5).join(' ') || 'Result';
   return a;
@@ -186,6 +214,7 @@ export function argsProblem(name: string, args: unknown): string | undefined {
       if (a.rate === undefined && ['emi', 'loan_left', 'deposit', 'sip', 'inflation'].includes(String(a.what))) return 'Supply the yearly rate';
     }
   }
+  if (name === 'ahead' && a.pay_on && !/^(?:never|\d{4}-\d\d-\d\d)$/.test(String(a.pay_on))) return 'ahead.pay_on must be a date like 2027-01-10, or never';
   if (name === 'web' && /(?:person|payee|health)_\d+/i.test(String(a.query))) return 'Remove private tags from the search';
   if (name === 'web' && !asksMoney(String(a.query))) return NOT_MONEY;
   if (name === 'status' && a.of === 'budget' && !a.budget) return 'Supply the budget id';

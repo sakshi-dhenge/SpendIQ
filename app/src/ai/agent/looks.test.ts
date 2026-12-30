@@ -1,0 +1,115 @@
+import assert from 'node:assert/strict';
+import { beforeEach, test } from 'node:test';
+import type { Spend } from '../../core/types.ts';
+import type { World } from './context.ts';
+import type { AgentCtx } from './run.ts';
+import type { Prepared } from './types.ts';
+process.env.EXPO_PUBLIC_LOOKS = 'on';
+import { calls, says, server, watch } from './pretend.ts';
+
+const { agentFor, newTalk } = await import('./run.ts');
+const { TOOL } = await import('./tools/index.ts');
+const { argsProblem } = await import('./tools.ts');
+const { DEMO_NOW, seedCategories, seedGoal, seedSpends, seedTold } = await import('../../core/seed.ts');
+const { earlierSpends } = await import('../../core/seedEarlier.ts');
+const { moneyNow } = await import('../../core/moneyNow.ts');
+const { rupees } = await import('../../core/format.ts');
+
+const NOW = new Date(DEMO_NOW);
+const friend: Spend = { id: 'f1', at: '2026-12-20T19:00:00', merchant: 'Fatima Demowala', amount: 9000, categoryId: 'other', source: 'sms', place: { name: 'Fatima Demowala', kind: 'person', by: 'you' } };
+const world = (more = {}) => ({ categories: seedCategories, spends: [...earlierSpends, ...seedSpends, friend], told: seedTold, skips: [], wishes: [], goal: seedGoal, profile: { lang: 'en-IN' }, watches: [], ...more }) as unknown as World;
+const l = world();
+const ctxOf = (more: Partial<AgentCtx> = {}): AgentCtx => ({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => NOW, ...more });
+const ask = (heard: string, ctx = ctxOf()) => watch((on, s) => agentFor(ctx)(heard, on, s));
+const ready = (question: string, looks: Prepared['looks'], kind: Prepared['kind'] = 'fact') => { server.prepare = async (x) => { asks.push(x); return { question, kind, looks }; }; };
+let asks: unknown[] = [];
+/** A look-up by itself, for what it says. */
+async function look(name: 'find' | 'read' | 'ahead' | 'month' | 'calc', args: object, heard = '', of = l, known: number[] = []) {
+  assert.equal(argsProblem(name, args), undefined);
+  return TOOL[name].run(args as never, { id: 'c1', l: of, now: NOW, lang: 'en-IN', heard, earlier: '', talk: newTalk(), signal: new AbortController().signal, given: new Set(known), known: new Set(known), done: new Set() } as never);
+}
+beforeEach(() => { asks = []; Object.assign(server, { mode: 'live', standIn: false, asked: [], replies: [], prepare: undefined }); console.warn = () => {}; });
+
+test('the question is understood with names only, and he answers with what was looked up for it', async () => {
+  ready('How much did I give person_1 this month?', [{ name: 'find', args: { of: ['person_1'], when: 'this_month' } }]);
+  server.replies = [says('You gave person_1 ₹9,000 this month, on 20 December.')];
+  const { turn } = await ask('hmm so what went to Fatima Demowala, zigzag');
+  const sent = JSON.stringify(asks[0]);
+  assert.ok(!/Fatima/.test(sent + JSON.stringify(server.asked)), 'no name leaves the phone');
+  assert.ok(!/₹/.test(sent), 'and no amount goes to whoever only has to understand the question');
+  assert.equal(server.asked[0].brief.money, undefined, 'he isn’t handed a sheet of figures either');
+  assert.match(server.asked[0].steps[0].results[0].text, /^Paid to person_1 in December, 1 to 26 Dec: ₹9,000 in 1 payment\./);
+  assert.equal(turn.say, 'You gave Fatima Demowala ₹9,000 this month, on 20 December.');
+});
+
+test('a right answer is never thrown away, however long it is or whatever it is called', async () => {
+  ready('What would stopping Netflix keep in a year?', [{ name: 'read', args: { topic: 'regular' } }], 'save');
+  const long = `Stopping it keeps **₹600** over three months. ${'It is one of the few that renew by themselves. '.repeat(14)}`;
+  server.replies = [calls(['calc', { steps: [{ what: 'three months of it', sum: '200 * 3', unit: 'rupees' }] }]), says(long)];
+  const { turn } = await ask('zigzag what if 200 a month stops');
+  assert.equal(turn.by, 'ai');
+  assert.match(turn.say, /^Stopping it keeps \*\*₹600\*\*/);
+  assert.ok(turn.say.split(/\s+/).length <= 130, 'only its end is cut');
+});
+
+test('an amount that stands nowhere goes back once with every tool still there, and is never said', async () => {
+  ready('How much went on food this month?', [{ name: 'find', args: { of: ['food'], when: 'this_month' } }]);
+  server.replies = [says('Food took ₹7,777 this month.'), says('Food took ₹5,160 this month.')];
+  assert.equal((await ask('zigzag food thing')).turn.say, 'Food took ₹5,160 this month.');
+  assert.match(server.asked[1].steps.at(-1)!.results[0].text, /7,777/);
+  assert.equal(server.asked[1].last, undefined);
+
+  server.replies = [says('Food took ₹7,777 this month.'), says('Food took ₹8,888 this month.')];
+  const { turn } = await ask('zigzag food thing');
+  assert.equal(turn.by, 'phone');
+  assert.match(turn.say, /5,160/, 'what was asked for first still answers');
+});
+
+test('without any answer nothing else is told in its place', async () => {
+  ready('How much is a three month stash of rent?', [{ name: 'month', args: { months: 3 } }, { name: 'read', args: { topic: 'goals' } }], 'plan');
+  server.replies = [new Error('offline')];
+  const { turn } = await ask('zigzag stash of three months');
+  assert.deepEqual([turn.by, turn.cards.length, /₹/.test(turn.say), turn.next], ['phone', 0, false, ['zigzag stash of three months']]);
+});
+
+test('a follow-up says what is new, and speaks of no results', async () => {
+  const ctx = ctxOf();
+  ready('How much went on food this month?', [{ name: 'find', args: { of: ['food'], when: 'this_month' } }]);
+  server.replies = [says('Food took ₹5,160 this month. That is 20 payments.')];
+  await ask('zigzag food thing', ctx);
+  ready('And how many payments was it?', [{ name: 'find', args: { of: ['food'], when: 'this_month', by: 'place' } }]);
+  server.replies = [says('The results show that it was 20 payments. Food took ₹5,160 this month.')];
+  assert.equal((await ask('zigzag how many', ctx)).turn.say, 'It was 20 payments.');
+  const before = (asks[1] as { before: { means: string; looked: string }[] }).before[0];
+  assert.equal(before.means, 'How much went on food this month?');
+  assert.match(before.looked, /"look":"find"/);
+});
+
+test('find tells never seen, not then and nothing apart', async () => {
+  assert.match((await look('find', { of: ['food'], when: 'this_month' })).text, /^Spent on Food in December, 1 to 26 Dec: ₹5,160 in 20 payments\./);
+  assert.match((await look('find', { of: ['zanzibar cruises'], when: 'ever' })).text, /^No payment to "zanzibar cruises" was ever seen/);
+  assert.match((await look('find', { of: ['all'], when: '2024-01' })).text, /^Not known: .*Never say that it was ₹0/);
+  assert.equal((await look('find', { of: ['food'], when: '2027-03' })).failed, true, 'what is to come was never paid');
+  assert.match((await look('find', { of: ['Fatima Demowala'], when: 'ever' }, 'Did she pay me back?')).text, /^RESULT: it can't be told whether any of it was given back/);
+});
+
+test('ahead begins with the same free as Home, and takes off what they suppose', async () => {
+  const free = Math.round(moneyNow({ ...l, told: l.told ?? [] }, NOW, l.choices).free!.free);
+  assert.match((await look('ahead', {})).text, new RegExp(`^RESULT: ${rupees(free).replace(/[₹,]/g, '.')} is free to spend before the pay`));
+  assert.match((await look('ahead', { spend: 1000 })).text, new RegExp(`^VERDICT: yes, ₹1,000 fits now\\. ${rupees(free - 1000).replace(/[₹,]/g, '.')} is still free`));
+  assert.match((await look('ahead', { spend: free + 500 })).text, /^VERDICT: no, .* so ₹500 is missing/);
+  assert.match((await look('ahead', { spend: 1000 }, '', world({ told: [] }))).text, /^VERDICT: it can't be told, neither yes nor no/, 'an unknown balance is no yes');
+});
+
+test('month adds up a month with what they name', async () => {
+  const { text } = await look('month', { pay: 50000, everyday: 10000, save: 5000 });
+  const [pay, apart, , there] = text.match(/₹[\d,]+/g)!.map((x) => Number(x.replace(/\D/g, '')));
+  assert.deepEqual([pay, there], [50000, 50000 - apart - 5000]);
+  assert.match(text, new RegExp(`With ₹10,000 for everyday spending .${(there - 10000).toLocaleString('en-IN')} stays`));
+});
+
+test('calc works out his own formula, and only from amounts that are known', async () => {
+  const steps = [{ what: 'still to save', sum: '62000 - 20000', unit: 'rupees' }, { what: 'a month for it', sum: 's1 / 3', unit: 'rupees' }];
+  assert.match((await look('calc', { steps }, '', l, [62000, 20000])).text, /₹42,000[^]*₹14,000/);
+  assert.equal((await look('calc', { steps }, '', l, [62000])).failed, true, 'an amount nobody gave is made up');
+});

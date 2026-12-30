@@ -61,7 +61,7 @@ const jobResult = z.object({ status: z.string(), result: z.unknown(), annotation
 type Call = { cost: number; method?: 'GET' | 'POST'; body?: BodyInit; headers?: Record<string, string>; timeoutMs: number; deadline?: number; retry?: boolean | '429' };
 
 export type Message =
-  | { role: 'system' | 'user'; content: string }
+  | { role: 'system' | 'user' | 'assistant'; content: string }
   | { role: 'assistant'; content: null; tool_calls: { id: string; type: 'function'; function: { name: string; arguments: string } }[] }
   | { role: 'tool'; tool_call_id: string; content: string };
 

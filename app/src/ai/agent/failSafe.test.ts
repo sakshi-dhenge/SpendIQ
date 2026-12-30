@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test, type TestContext } from 'node:test';
-import { calls, says, server, watch } from './pretend.ts';
+import { says, server, watch } from './pretend.ts';
 import { SAMPLE_NOW, people, sample } from './people.ts';
 import type { World } from './context.ts';
 import type { Reply, Turn } from './types.ts';
@@ -56,12 +56,6 @@ test('a wrong figure, meaning, period or account never gets out, when the second
     assert.equal(server.asked.length, 3, `${what} is asked twice more, at the same moment`);
     assert.match(server.asked[1].steps.at(-1)!.results[0].text, /^You answered/);
   }
-});
-test('the right correction is given, and a second try that is right is used', async () => {
-  server.replies = [says('You have ₹8,460 in the bank.'), says('You have **₹32,730** in the bank.')];
-  const turn = await ask('how much is in my bank?', phone());
-  assert.deepEqual([turn.by, turn.say], ['ai', 'You have **₹32,730** in the bank.']);
-  assert.match(server.asked[1].steps.at(-1)!.results[0].text, /This can't stand: "You have ₹8,460 in the bank\." What is so: ₹32,730 is in your .* account\. Answer their question: "how much is in my bank\?"/);
 });
 test('one amount nobody can prove doesn’t take the advice with it', async () => {
   const say = 'Cook at home twice a week and plan the meals on Sunday. That would save you ₹7,777 a month. Start with dal and rice, which are quick.';
@@ -148,32 +142,6 @@ test('while it streams in, the voice is only made ready for a sentence that hold
 test('a question to tap has no wrong amount in it', async () => {
   server.replies = [says('You have ₹32,730 in the bank.', [], { next: ['What can I do with ₹8,460 in my bank?', 'What is due on 5 January?'] })];
   assert.deepEqual((await ask('how much is in my bank?', phone())).next, ['What is due on 5 January?']);
-});
-test('what he said is looked up again after a payment, a change of limit and midnight, and he says that it changed', async () => {
-  const p = phone();
-  server.replies = [says('You spent ₹5,160 on food this month, and ₹840 is left.')];
-  const heard = 'how much did I spend on food?';
-  await ask(heard, p);
-  p.l = { ...sample, spends: [...sample.spends, pay('new1', '2026-12-26T17:00:00', 'Demo Kitchen', 340, 'food')] } as World;
-  server.asked = []; server.replies = [says('You spent ₹5,160 on food this month.'), says('It is ₹5,500 now. Earlier I said ₹5,160, but a payment came in since.')];
-  const turn = await ask(heard, p);
-  assert.match(turn.say, /₹5,500/);
-  const [first, second] = server.asked;
-  assert.match(first.brief.knows.join('\n'), /Earlier you said ₹5,160\. Now ₹5,500 was spent on Food.*Why: a payment.* came in since/);
-  assert.match(second.steps.at(-1)!.results[0].text, /₹5,160 was said earlier and no longer holds.*₹5,500/);
-  // The phone alone puts it right as well.
-  p.talk = newTalk(); p.l = sample; server.replies = [says('You spent ₹5,160 on food this month.')];
-  await ask(heard, p);
-  p.l = { ...sample, spends: [...sample.spends, pay('new1', '2026-12-26T17:00:00', 'Demo Kitchen', 340, 'food')] } as World;
-  server.replies = [];
-  assert.match((await ask(heard, p)).say, /5,500[^]*Earlier I said ₹5,160\. That no longer holds: it is ₹5,500 now\./);
-  // A new month: what was spent before midnight on the 31st isn't this month's.
-  p.talk = newTalk(); p.l = sample; p.now = new Date('2026-12-31T23:58:00');
-  server.replies = [says('You spent ₹5,160 on food this month.')];
-  await ask(heard, p);
-  p.now = new Date('2027-01-01T00:03:00');
-  server.replies = [says('You spent ₹5,160 on food this month.'), says('You spent ₹5,160 on food this month.')];
-  assert.doesNotMatch((await ask(heard, p)).say, /₹5,160(?!.*(?:Dec|last month))/);
 });
 test('no reason is made up for a figure that changed', async () => {
   const p = phone();

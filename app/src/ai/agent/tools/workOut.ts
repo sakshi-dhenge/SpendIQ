@@ -24,8 +24,8 @@ export type WorkArgs = {
 /** Days in a week, a month or a year, weeks and months in a year, and a whole in percent. */
 const CALENDAR = [7, 30, 31, 52, 100, 365];
 /** A small count needs no source, "with three friends" is four people, and twelve months are a year. */
-const counts = (n: number, known: ReadonlySet<number>) => (Number.isInteger(n) && n >= 0 && n <= 12) || CALENDAR.includes(n) || known.has(n - 1) || (n % 12 === 0 && (n <= 144 || known.has(n / 12)));
-const isSaid = (n: number, known: ReadonlySet<number>) => isKnown({ value: n, text: '', about: false, slack: 0.5 }, known) && (n > 12 || known.has(n) || n === 0);
+export const counts = (n: number, known: ReadonlySet<number>) => (Number.isInteger(n) && n >= 0 && n <= 12) || CALENDAR.includes(n) || known.has(n - 1) || (n % 12 === 0 && (n <= 144 || known.has(n / 12)));
+export const isSaid = (n: number, known: ReadonlySet<number>) => isKnown({ value: n, text: '', about: false, slack: 0.5 }, known) && (n > 12 || known.has(n) || n === 0);
 const unsaid = (n: number, what: string) => failed(`${what} ${n} is in no result and they never said it. Use a number from a result or from their words, look it up, or ask them.`);
 
 /** A bill shared with friends has a card of its own. Any other division is only a number. */

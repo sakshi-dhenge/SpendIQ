@@ -8,6 +8,7 @@ import { digits } from '../../app/src/core/when.ts';
 import { numberWord } from '../../app/src/services/parse.ts';
 import type { Settings } from './settings.ts';
 import { ApiError } from './errors.ts';
+import { ADVISER, closing, opening } from './adviser.ts';
 import { agent, briefLines } from './prompts.ts';
 import type { Message, Sarvam } from './sarvam.ts';
 
@@ -30,6 +31,16 @@ const forModel = tools.map(t => {
     parameters: { ...shape, required: ['asked', ...shape.required],
       properties: { asked: { type: 'string', maxLength: 300, description: 'Before say: the whole question in one line, with what they suppose, what earlier turns set, its kind, and what is new against your last answer' }, ...shape.properties } } } };
 });
+/** The way before had `look` and `status` for what `find`, `read`, `ahead` and `month` do. */
+const LOOKING = ['find', 'read', 'ahead', 'month', 'calc'];
+const TOOLS_BEFORE = forModel.filter((t) => !LOOKING.includes(t.function.name));
+const ANSWER = { type: 'function' as const, function: { name: 'answer', description: 'The answer, once the results have all it needs. Never beside another call.', parameters: { type: 'object', additionalProperties: false, required: ['work', 'say', 'show', 'next'], properties: {
+  work: { type: 'string', maxLength: 900, description: 'Seen by nobody: what is asked, the lines that answer it copied with their amounts and what each is, and any sum with its parts' },
+  say: { type: 'string', maxLength: 1200, description: 'The whole answer in their language, the first sentence answering alone' },
+  show: { type: 'array', maxItems: 1, items: { type: 'string' }, description: 'The id of the result to draw under it, or []' },
+  next: { type: 'array', maxItems: 2, items: { type: 'string', maxLength: 120 }, description: 'What they may ask next, in their words and language' },
+} } } };
+const TOOLS_NOW = [...tools.filter((t) => !['look', 'status', 'work_out', 'answer'].includes(t.function.name)), ANSWER];
 const clip = (s: string) => s.length <= 3000 ? s : s.slice(0, 2999) + '…';
 
 function languageOf(lang: Request['lang'], typed?: Request['lang']) {
@@ -53,14 +64,16 @@ async function typedLanguage(sarvam: Sarvam, { lang, heard, before, brief, typed
   }
 }
 
-function history({ brief, before, lang, heard, steps }: Request, typed?: Request['lang']): Message[] {
-  const content = [
+function history(request: Request, typed?: Request['lang']): Message[] {
+  const { brief, before, lang, heard, full, steps } = request;
+  const content = brief.map ? opening(request) : [
     briefLines(brief),
     ...(before ?? []).map(turn => 'before ' + JSON.stringify(turn)),
     'now ' + JSON.stringify(heard),
+    ...(full ? ['which means ' + JSON.stringify(full)] : []),
     'Answer in ' + languageOf(lang, typed) + '.',
   ].join('\n');
-  const messages: Message[] = [{ role: 'system', content: prompt }, { role: 'user', content }];
+  const messages: Message[] = [{ role: 'system', content: brief.map ? ADVISER : prompt }, { role: 'user', content }];
   for (const { calls, results } of steps) {
     if (!calls.length) {
       messages.push({ role: 'user', content: 'Correction from phone: ' + JSON.stringify(clip(results[0].text)) });
@@ -71,10 +84,11 @@ function history({ brief, before, lang, heard, steps }: Request, typed?: Request
     for (const { id, text } of results) {
       const args = calls.find(c => c.id === id)?.args as { as?: string };
       const lines = text.split('\n');
-      const summary = args.as === 'rows' || lines.length <= MOST_LINES ? text : lines.slice(0, MOST_LINES).join('\n') + '…';
+      const summary = brief.map || args.as === 'rows' || lines.length <= MOST_LINES ? text : lines.slice(0, MOST_LINES).join('\n') + '…';
       messages.push({ role: 'tool', tool_call_id: id, content: id + ' ' + clip(summary) });
     }
   }
+  if (brief.map) messages.push({ role: 'user', content: closing(request, languageOf(lang, typed)) });
   return messages;
 }
 
@@ -90,7 +104,7 @@ function namedRate(heard: string, rate: number) {
 /** A picture that isn't there or a suggestion too many is dropped. Asking again for that would cost them three seconds. */
 function eased(args: unknown, current: Set<string>): unknown {
   if (!args || typeof args !== 'object') return args;
-  const { show, next, pick, told, asked, ...rest } = args as Partial<Final> & { asked?: unknown };
+  const { show, next, pick, told, asked, work, ...rest } = args as Partial<Final> & { asked?: unknown; work?: unknown };
   const shown = Array.isArray(show) ? [...new Set(show)].filter(id => current.has(id)).slice(0, 3) : [];
   const asks = Array.isArray(next) ? next.filter(x => typeof x === 'string' && x.trim() && x.length <= 120).slice(0, 3) : [];
   return { ...rest, show: shown, ...(asks.length && { next: asks }), ...(pick?.rows?.length && { pick }), ...(Array.isArray(told) && told.length && { told }) };
@@ -105,10 +119,11 @@ function eased(args: unknown, current: Set<string>): unknown {
 function ownAmounts(say: string, request: Request): string[] {
   const known = new Set(saidIn(JSON.stringify(request)).map(x => x.value));
   // What can be worked out from the amounts beside it is right when they are, and the phone checks it again.
-  const made = madeFrom(`${say} ${request.heard}`, known);
+  // With a calculator at hand he is sent to it once, and after that what plainly follows from the amounts beside it stands.
+  const made = request.brief.map && !request.again ? () => false : madeFrom(`${say} ${request.heard}`, known);
   return [...new Set(saidIn(say).filter(x => !made(x) && new RegExp('₹\\s?' + x.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(say) && !isKnown(x, known)).map(x => '₹' + x.text))];
 }
-const OWN = ' written nowhere: not in a result, not in the lines, not in their words. Never work an amount out yourself. Call work_out now with what "sum" over amounts that are written, such as "{c1}-{c2}" or two of them with a minus between, or the status that reads it, and answer after that. Or answer at once without ';
+const notWritten = (tool: string) => ` written nowhere: not in a result, not in the lines, not in their words. Work it out with ${tool} from amounts that are written, or make the look-up that reads it, and answer after that. Or answer at once without `;
 
 function check(choice: Choice, request: Request, current: Set<string>, earlier: Set<string>, mayLook = false) {
   const { name } = choice;
@@ -116,13 +131,14 @@ function check(choice: Choice, request: Request, current: Set<string>, earlier: 
   let args: unknown;
   try { args = readArgs(choice.arguments); } catch { return { error: 'Arguments must be a JSON object.' }; }
   args = name === 'answer' ? eased(mended(name, args), current) : inTheirIds(mended(name, args), request.brief);
-  const error = argsProblem(name, args);
+  // What is too long is cut at the end of a sentence on the phone. A right answer was once lost for eight words too many.
+  const error = argsProblem(name, name === 'answer' && request.brief.map ? { ...args as Final, say: 'x' } : args);
   if (error) return { error };
   if (name === 'answer') {
     const answer = args as Final;
     if (answer.pick && !current.has(answer.pick.id)) return { error: answer.pick.id + ' is not a result of this turn. Pick from a current one or leave pick out.' };
     const own = mayLook ? ownAmounts(answer.say, request) : [];
-    if (own.length) return { error: own.join(', ') + (own.length > 1 ? ' are' : ' is') + OWN + (own.length > 1 ? 'them' : 'it') };
+    if (own.length) return { error: own.join(', ') + (own.length > 1 ? ' are' : ' is') + notWritten(request.brief.map ? 'calc' : 'work_out') + (own.length > 1 ? 'them' : 'it') };
     return { answer };
   }
   if (name === 'work_out') {
@@ -217,7 +233,7 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
   let finish = !!request.last;
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const chatReq = {
-      model, reasoning_effort: null, tools: forModel, messages,
+      model, reasoning_effort: null, tools: request.brief.map ? TOOLS_NOW : TOOLS_BEFORE, messages,
       tool_choice: finish ? { type: 'function', function: { name: 'answer' } } : 'required',
       parallel_tool_calls: true, temperature: request.again ? 0.5 : 0, max_tokens: 1400,
     };

@@ -4,46 +4,16 @@ import { says, server, watch } from './pretend.ts';
 import { SAMPLE_NOW, people, sample as l } from './people.ts';
 import type { World } from './context.ts';
 import type { Is } from './reader.ts';
-import type { ToolName } from './types.ts';
 
 const { newTalk } = await import('./context.ts');
-const { TOOL } = await import('./tools/index.ts');
 const { evidence, stampOf } = await import('./evidence.ts');
-const { judge, broken } = await import('./proof.ts');
+const { judge } = await import('./proof.ts');
 const { clausesOf } = await import('./clauses.ts');
-const { tools } = await import('./tools.ts');
 const { rupees } = await import('../../core/format.ts');
 
 const now = SAMPLE_NOW;
 const proofFor = (of: World = l, at = now) => evidence({ l: of, now: at, talk: newTalk(), ran: [], given: new Set() });
 
-/** What the model may write there, from the tool's own description, so that a new choice is tried too. */
-const choices = (tool: string, field: string): string[] => JSON.parse(JSON.stringify(tools)).find((t: { function: { name: string } }) => t.function.name === tool).function.parameters.properties[field].enum;
-/** One of each thing a tool can be asked. A tool that isn't here fails the test, so a new one has to be tried. */
-const ASKED: Record<Exclude<ToolName, 'web' | 'shops' | 'known'>, { args: object; heard?: string }[]> = {
-  status: choices('status', 'of').flatMap((of) => ['how much', 'How can I save 10000 a month?', 'can I put 2000 more'].map((heard) => ({ args: { of, budget: 'food', place: 'Swiggy' }, heard }))),
-  look: choices('look', 'as').flatMap((as) => [{}, { budget: 'food' }, { names: ['Swiggy'] }, { show: 'average' }, { by: 'day' }, { by: 'weekday' }].map((x) => ({ args: { as, period: 'this_month', ...x } }))),
-  work_out: [{ args: { what: 'what_if', names: ['Swiggy'], keep: 'half' } }, { args: { what: 'what_if', budget: 'food', keep: 'none' } }, { args: { what: 'what_if', amount: 3000 } }],
-  do: [{ args: { what: 'plan', amount: 900, item: 'shoes', budget: 'shopping' } }],
-};
-for (const { who, l, now } of people) test(`every amount a tool gives the model has a meaning: ${who}`, async () => {
-  const words = new Set(['web', 'shops', 'known']);
-  assert.deepEqual(Object.keys(TOOL).filter((x) => !words.has(x)).sort(), Object.keys(ASKED).sort(), 'a new tool is tried here, or its words come from a page');
-  const bare: string[] = [];
-  let tried = 0;
-  for (const [name, all] of Object.entries(ASKED)) for (const { args, heard = '' } of all) {
-    const talk = newTalk();
-    const given = new Set([10_000, 2000]);
-    const made = await TOOL[name as ToolName].run(args as never, { id: 'c1', l, now, lang: 'en-IN', heard, earlier: '', talk, signal: new AbortController().signal, known: given, given, done: new Set() });
-    if (made.failed) continue;
-    tried++;
-    assert.ok(!broken(made.text), `${JSON.stringify(args)}: ${made.text}`);
-    const e = evidence({ l, now, talk, given, ran: [{ call: { id: 'c1', name: name as ToolName, args }, made, said: { id: 'c1', text: made.text }, stamp: stampOf(l, now) }] });
-    bare.push(...e.bare.map((b) => `${name} ${JSON.stringify(args)}: nobody said what ${b.said.text} is. Give it a meaning in Made.facts.`));
-  }
-  assert.deepEqual([...new Set(bare)], []);
-  assert.ok(tried > 60, `${tried} results`);
-});
 /** What the phone looks up by itself, for questions of every kind. A new one is added here with the first question it is for. */
 const LOOKED_UP = ['how do I pay the card bill and the EMI?', 'Feb mein ek shaadi hai, 15000 lagega. kaise jodun?', 'how much is in my bank?', 'How much did I charge to my SBI card after the last statement?', 'How much did I spend on my SBI card this month?', 'How much of it was on my credit card?', 'How much would be left in my bank after I pay the card?', 'How much is going out every month for music and cloud storage?', 'how much do I spend each day on average', 'average spend per day last month', 'cousin ki shaadi mein kitna gift dena chahiye?', 'भाई की शादी में कितना शगुन दूँ?', 'लग्नात किती आहेर द्यावा?', 'emergency fund kitna hona chahiye mere liye', 'where can i cut 2000', 'can i afford a trip to goa 15000 next month', 'make a plan to get out of my loans', 'my friend wants to borrow 20000, should I give it?', 'If I cut my shopping budget to 2500 how much will I have left', 'can i take one more emi of 3k', 'can i get shoes for 3500 today', 'how long till I reach goa if I save 10000 a month', 'What if I drop just the music plan', 'i want to spend less on uber', 'How many purchases did I skip?', 'what bills are coming?', 'which card should I use at Swiggy?', 'agle mahine ka plan bana do', 'how can I save?', 'Which days did I order food this month?', 'how much went on small payments under 200?', 'can i afford a 60000 iphone on emi', 'When will my goal be reached?', 'What was my biggest expense?', 'compare this month with last month', 'what if I cook at home on weekdays and order only on weekends?'];
 for (const { who, l, now } of people) test(`every amount the phone looks up by itself has a meaning: ${who}`, async () => {

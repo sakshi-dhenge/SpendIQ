@@ -18,7 +18,7 @@ console.warn = () => {};
 
 /** Each row is a talk: what they say and what he answers. The last answer has to reach them as it is, from what was worked out for it. */
 const TALKS: [string, RegExp, ...[string, string][]][] = [
-  ['why, after advice', /They ask why you said that.*₹2,400 a month goes to 1 loan/s, ['should I use my savings to close my loan or keep them?', 'Keep them for now.'], ['Why?', 'A card costs more in interest than anything else you owe.']],
+  ['why, after advice', /They ask why you said that.*EMIs: 1, ₹2,400 a month in all/s, ['should I use my savings to close my loan or keep them?', 'Keep them for now.'], ['Why?', 'A card costs more in interest than anything else you owe.']],
   ['why, after a purchase that is too large', /They ask why you said that.*It was: no, not today\. ₹80,000 is more than the ₹13,731/s, ['should I buy an iphone for 80000?', 'No, not today.'], ['why?', 'It costs more than the **₹13,731** that is free.']],
   ['what to do instead, after why', /save for it, and buy it paid: the ₹13,731 that is free put aside today, and ₹11,100 on every payday, has ₹80,000 there on 1 June, in about 6 months/, ['should I buy an iphone for 80000?', 'No, not today.'], ['why?', 'It costs more than the **₹13,731** that is free.'], ['ok what can I do instead?', 'Save for it: put the free **₹13,731** aside today and **₹11,100** on every payday, and ₹80,000 is there on 1 June 2027.']],
   ['why, after one that fits', /They ask why you said that.*₹840 is left before it/s, ['can I spend 300 on dinner?', 'Yes.'], ['why?', 'Your food budget still has **₹840**.']],

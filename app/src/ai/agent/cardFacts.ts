@@ -126,7 +126,7 @@ export function cardRead(heard: string, before: { heard: string; say: string }, 
   const named = mine.length ? mine : short ? earlier : [];
   const answer = (x: Lang) => (ask ? cardAnswer(ask, named, l, now, x) : undefined);
   const result = answer(lang);
-  return result && { name: 'status', args: { of: 'card' }, worked: true, run: async (ctx) => {
+  return result && { name: 'status', args: { of: 'card' }, run: async (ctx) => {
     const least = ask === 'only_minimum' && a.cards.map((k) => k.bill).find((b) => b?.least);
     // The question is whether to, so the figures alone don't answer it.
     const first = least && a.inBank !== undefined ? ` Say this first: no, not only the minimum. ${a.inBank >= least.left ? `The bank has the whole bill, ${rupees(least.left)}, so pay all of it by ${longDate(new Date(`${least.due.slice(0, 10)}T00:00:00`), 'en-IN')}` : `The whole bill is ${rupees(least.left)}. Pay as far above the minimum as they can, and the rest when pay comes`}.` : '';

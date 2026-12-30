@@ -16,6 +16,8 @@ const NUMBERS = ['9876543210', '98765 43210', '4111111111111111', '123456789012'
 
 /** What the server says next in a question. */
 const replies: Reply[] = [];
+/** What a question is understood as, and looked up for it. */
+let ready: object | undefined;
 const sent: { path: string; body: string }[] = [];
 const spoken: string[] = [];
 const read = async (body: unknown): Promise<string> => body instanceof FormData
@@ -23,6 +25,7 @@ const read = async (body: unknown): Promise<string> => body instanceof FormData
   : String(body);
 const answer = async (url: string, init: { body: unknown }) => {
   sent.push({ path: new URL(url).pathname, body: await read(init.body) });
+  if (url.endsWith('/v1/prepare')) return new Response(JSON.stringify(ready ?? { looks: [] }));
   if (url.endsWith('/v1/agent')) return new Response(JSON.stringify(replies.shift() ?? { answer: { say: 'Fine.', show: [] } }));
   if (url.endsWith('/v1/search')) return new Response(JSON.stringify({ found: [] }));
   if (url.endsWith('/v1/speak')) return new Response(new Uint8Array([1]));
@@ -114,7 +117,10 @@ test('a whole conversation with him, with every tool, says nobody’s name and n
   const named = ['Fatima Demowala', 'Zoravia', 'person_1', 'Smilecraft'].map((n) => ({ name: 'look', args: { as: 'total', period: 'this_month', names: [n] } }));
   const others = [{ name: 'web', args: { query: 'Fatima Demowala FD rate' } }, { name: 'web', args: { query: 'where to put 23456 rupees' } }, { name: 'web', args: { query: 'SBI one year FD rate' } }, { name: 'shops', args: { kind: 'product', items: [{ query: 'gift for Fatima' }] } },
     { name: 'shops', args: { kind: 'food', items: [{ query: 'biryani' }] } }, { name: 'do', args: { what: 'share', item: 'dinner with Fatima', text: 'x' } }, { name: 'do', args: { what: 'remind', text: 'Pay Fatima', on: '2027-01-03' } }, { name: 'work_out', args: { what: 'sum', sum: '{c1}/2', title: 'Half', unit: 'rupees' } }];
-  const all = [...looks, ...states, ...named, ...others].map((x, i) => ({ ...x, id: `c${i + 1}` })) as never[];
+  const people = ['Fatima Demowala', 'person_1', 'Smilecraft', 'all', 'money_in', 'loans', 'dinner with fatima'].flatMap((n) => ['this_month', 'ever'].map((when) => ({ name: 'find', args: { of: [n], when, by: 'place', each: 'yes' } })));
+  const topics = ['bank', 'cards', 'bills', 'pay', 'regular', 'budgets', 'goals', 'cut_back', 'loans', 'small_payments', 'best_card'].map((topic) => ({ name: 'read', args: { topic } }));
+  const later = [{ name: 'ahead', args: {} }, { name: 'ahead', args: { spend: 1009, what: 'gift for Fatima Demowala' } }, { name: 'month', args: { save: 1009, what: 'Fatima' } }, { name: 'calc', args: { steps: [{ what: 'half for Fatima Demowala', sum: '1009 / 2', unit: 'rupees' }] } }];
+  const all = [...looks, ...states, ...named, ...others, ...people, ...topics, ...later].map((x, i) => ({ ...x, id: `c${i + 1}` })) as never[];
   sent.length = 0;
   const talk = newTalk();
   const ctx = { talk, lang: 'en-IN' as const, ai: true, ledger: () => l, now: () => NOW };
@@ -123,7 +129,8 @@ test('a whole conversation with him, with every tool, says nobody’s name and n
   for (const [i, heard] of words.entries()) {
     const four = all.slice((i * 4) % all.length, ((i * 4) % all.length) + 4);
     // He quotes a name back, as a tag or, by mistake, as it is.
-    replies.push({ calls: four }, { answer: { say: 'person_1 and Fatima Demowala, Fatima.', show: [] } });
+    ready = { question: heard.replace(/Fatima Demowala/g, 'person_1'), kind: 'fact', looks: four.slice(2) };
+    replies.push({ calls: four.slice(0, 2) }, { answer: { say: 'person_1 and Fatima Demowala, Fatima.', show: [] } });
     await agentFor(ctx)(heard, quiet, new AbortController().signal);
     replies.length = 0;
   }

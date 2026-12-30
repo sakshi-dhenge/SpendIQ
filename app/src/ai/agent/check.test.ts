@@ -16,7 +16,7 @@ test('an amount may be said as it is, in Devanagari, short, or honestly rounded,
 });
 test('a number from nowhere is caught however it is written, and so is a rounding that isn’t called one', () => {
   wrong('Rapido took ₹1,680.', 'रैपिडो पर ₹१,६८० गए।', 'You spent ₹1,600.', 'That is about ₹2,500.', 'It is two thousand five hundred rupees.', 'पाँच सौ रुपये बचेंगे।', 'It gives 9.5% a year.', 'That is 62% of it.');
-  assert.match(read('It was ₹1,680 and ₹1,608.').bad[0], /^₹?1,680 is in no result/);
+  assert.match(read('It was ₹1,680 and ₹1,608.').bad[0], /^₹?1,680 is in no line/);
 });
 test('blame, an address nobody gave and an unfilled slot are caught, and stars, dashes and a minus are tidied away', () => {
   wrong('Allow ₹1,608 a day.', 'रोज़ ₹1,608', 'दररोज ₹1,608', 'That was careless.', 'यह फ़िज़ूलखर्ची है।', 'See https://example.com/x', 'It is {c1}.', '');

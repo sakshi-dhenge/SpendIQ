@@ -51,7 +51,7 @@ export function monthlyRead(heard: string, l: World, now: Date, lang: Lang): Rea
   if (today || DAILY.test(heard) || (STILL.test(heard) && /\b(?:today|aaj)\b|आज/i.test(heard))) {
     const route = budget ? { kind: 'category_left' as const, categoryId: budget } : { kind: 'today' as const };
     const args = budget ? { of: 'budget', budget } : { of: 'left' };
-    return [{ name: 'status', args, worked: true, run: async (ctx) => {
+    return [{ name: 'status', args, run: async (ctx) => {
       const text = monthlyCopy['en-IN'].noDaily + ' ' + aloud(answer(route, l, now, 'en-IN'));
       const made = answerCard(answer(route, l, now, lang), text, ctx);
       return { ...made, say: monthlyCopy[lang].noDaily + ' ' + made.say };

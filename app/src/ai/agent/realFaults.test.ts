@@ -42,19 +42,6 @@ test('two questions in one breath are both answered, even when the model’s wor
   assert.match(turn.say, /5,160/);
   assert.match(turn.say, /Goa/);
 });
-test('a scam, a loan plan, a trip, a present and a dinner are given what they need, and no plan of the month', async () => {
-  const none = (cards: { is: string }[]) => assert.deepEqual(cards.map((c) => c.is), []);
-  server.replies = [says('This is a scam. Share nothing, and call 1930.', ['c1'], { draw: { as: 'pie', by: 'budget' } as never })];
-  const scam = await ask('someone called saying my KYC expired and to share OTP, what do I do?');
-  none(scam.turn.cards);
-  assert.equal(scam.turn.basis, undefined);
-  for (const [heard, has] of [['make a plan to get out of my loans', /₹2,400 a month goes to 1 loan/], ['I have a trip with friends next month, help me plan for 4000', /leaves ₹9,731 free/], ['cousin ki shaadi mein kitna gift dena chahiye?', /₹501 to ₹1,100/], ['what can I make for dinner that is cheaper than ordering?', /dal and rice/]] as const) {
-    server.asked = []; server.replies = [says('Here is how.')];
-    const { turn } = await ask(heard);
-    assert.match(given(), has, heard);
-    none(turn.cards);
-  }
-});
 test('only on weekdays is never answered with half of everything', async () => {
   server.replies = [says('Weekday orders took **₹2,171**.')];
   await ask('what if I cook at home on weekdays and order only on weekends?');

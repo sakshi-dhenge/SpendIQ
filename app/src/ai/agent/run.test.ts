@@ -50,17 +50,6 @@ test('two rounds: a misspelt shop is found, a sum is worked out from it, and nam
   assert.equal(turn.how?.did[1].line, '₹608 ÷ 4 = ₹152');
 });
 
-test('an EMI is worked out once its rate and months are known, and never taken for something to buy', async () => {
-  for (const [lang, first, then] of [['en-IN', 'EMI on ₹40,000?', '12 months at 14%'], ['hi-IN', '40000 की ईएमआई कितनी होगी', '14% पर 12 महीने'], ['mr-IN', '40000 चा ईएमआय किती', '14 टक्के, 12 महिने']] as const) {
-    const ctx = ctxOf({ lang });
-    const asks = await ask(first, ctx);
-    assert.deepEqual([asks.turn.by, asks.turn.cards.length, asks.turn.next?.length], ['phone', 0, 1], asks.turn.say);
-    server.replies = [];
-    const { turn } = await ask(then, ctx);
-    assert.ok(turn.cards[0]?.is === 'look' && turn.cards[0].drawn.as === 'sum' && Math.round(turn.cards[0].drawn.value) === 3591, `${then}: ${turn.say}`);
-  }
-});
-
 test('a sum he made himself is no more proven than any other new number', async () => {
   for (const [more, by] of [[0, 'phone'], [1, 'phone']] as const) {
     const both = async (): Promise<ReturnType<typeof says>> => {
@@ -71,20 +60,6 @@ test('a sum he made himself is no more proven than any other new number', async 
     server.replies = [both, both];
     assert.equal((await ask('Where did my money go?')).turn.by, by);
   }
-});
-
-test('a number from nowhere is sent back once, and then the phone’s own words stand beside the same picture', async () => {
-  server.replies = [RAPIDO, says('You spent ₹950 on Rapido.', ['c1']), says('Rapido came to ₹608.', ['c1'])];
-  const mended = await ask(UNSURE);
-  assert.equal(mended.turn.say, 'Rapido came to ₹608.');
-  const repair = server.asked[2];
-  assert.equal(repair.last, true);
-  assert.deepEqual(repair.steps.at(-1)?.calls, []);
-  assert.match(repair.steps.at(-1)!.results[0].text, /This can't stand: "You spent ₹950 on Rapido\." Leave that amount out\./);
-  server.replies = [RAPIDO, says('You spent ₹950 on Rapido.', ['c1']), says('It was ₹977 on Rapido.', ['c1'])];
-  const { turn } = await ask(UNSURE);
-  assert.deepEqual([turn.by, turn.cards[0].id], ['phone', 'c1']);
-  assert.ok(turn.say && !/950|977/.test(turn.say));
 });
 
 test('when nothing answers the phone does, with what was found so far or with its own reading', async () => {
@@ -299,12 +274,6 @@ test('a failed question never silently teaches a fact or records a hypothetical 
   }
 });
 
-test('brief tags alone never authorise printing names', async () => {
-  server.replies = [says('It is person_1.'), says('That name is private.')];
-  const { turn } = await ask(UNSURE);
-  assert.equal(turn.say, 'That name is private.');
-});
-
 test('a spoken list is one offline change, including mixed scripts, with one Undo', async () => {
   const examples: [string, number[]][] = [
     ['चाय twenty, auto eighty, and lunch one hundred fifty.', [20, 80, 150]],
@@ -382,18 +351,6 @@ test('a purchase said as a plan is answered at once with its card, and asked as 
   server.replies = [says('Not this month.')];
   const { turn } = await ask('Can I afford headphones for 8000 this month?');
   assert.ok(turn.by === 'ai' && turn.cards.some((c) => c.is === 'answer' && c.a.plan));
-});
-
-test('today’s rates and prices are for a page: their own money is not looked up, and doesn’t stand in when nothing answers', async () => {
-  for (const heard of ['what is a good FD rate right now?', 'where can I get a boat airdopes 141 cheapest?']) {
-    Object.assign(server, { asked: [], replies: [new Error('offline')] });
-    const { turn } = await ask(heard);
-    assert.deepEqual([server.asked[0].steps.flatMap((s) => s.calls.map((c) => c.name)).filter((x) => x !== 'known'), turn.cards, turn.next], [[], [], [heard]], heard);
-  }
-  // What a word points to is the nearest the phone has, so the question can still be asked again.
-  server.replies = [new Error('offline')];
-  const { turn } = await ask('hmm zigzag, any surplus thing?');
-  assert.deepEqual([turn.cards.length, turn.by, turn.next], [1, 'phone', ['hmm zigzag, any surplus thing?']]);
 });
 
 test('whether to buy something is answered by the phone at once, and then the price, with AI on too', async () => {

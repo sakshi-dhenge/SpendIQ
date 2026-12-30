@@ -117,8 +117,12 @@ export function seenOut(kind: SeenKind, app: 'web' | 'android', referrer?: strin
   const from = app === 'android' ? undefined : host ? (SITES.find(([, r]) => r.test(host))?.[0] ?? 'other') : 'direct';
   return jsonOut(sealed({ kind, app, ...(from && { from }) }));
 }
-/** A question that isn't in English, to have it in plain English. */
-export const plainOut = (heard: Out<string>): Out<string> => jsonOut(sealed({ heard }));
+/** A question that isn't in English or goes on from the talk before it, to have it as one complete English sentence. */
+export type PlainAsk = { heard: string; before?: { heard: string; say: string }[] };
+export const plainOut = (ask: PlainAsk): Out<string> => jsonOut(sealed(ask));
+/** What they asked with the names of what there is, to have it understood and to be told what to look up. */
+export type PrepareAsk = { heard: string; today: string; map: string[]; before?: { heard: string; /** What that question was understood as, and what was looked up for it. */ means?: string; looked?: string; say: string }[] };
+export const prepareOut = (ask: PrepareAsk): Out<string> => jsonOut(sealed(ask));
 export const placesOut = (names: Out<string>[]): Out<string> => jsonOut(sealed({ names: [...new Set(names)] }));
 type Upload = Blob | { uri: string };
 function form(fields: Record<string, unknown>, file?: { name: string; part: Upload }): Out<FormData> {

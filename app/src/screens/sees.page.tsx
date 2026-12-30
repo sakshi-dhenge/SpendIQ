@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { newNames } from '../ai/names.ts';
 import { newTalk, type ToolCtx } from '../ai/agent/context.ts';
+import { mapOf } from '../ai/agent/map.ts';
 import { moneyOut, sheetOf } from '../ai/agent/sheet.ts';
 import { briefFor, mask, requestFor } from '../ai/outbound.ts';
 import { current } from '../core/about.ts';
@@ -39,13 +40,16 @@ export default function Sees() {
     const names = newNames();
     // When something in it can't be sent, the question isn't sent either.
     try {
-      const money = moneyOut(sheetOf({ l: s, now, talk: newTalk(), heard: '', lang: 'en-IN' } as unknown as ToolCtx).lines, s.spends, names);
-      return { first: requestFor({ heard: mask(say.question, s.spends, names), lang, brief: { ...briefFor(s, current(book, now), now, names), ...(money.length && { money }) }, steps: [] }), hidden: [...names.real] };
+      const ctx = { l: s, now, talk: { ...newTalk(), names }, heard: '', lang: 'en-IN' } as unknown as ToolCtx;
+      const money = moneyOut(sheetOf(ctx).lines, s.spends, names);
+      return { first: requestFor({ heard: mask(say.question, s.spends, names), lang, brief: { ...briefFor(s, current(book, now), now, names), ...(money.length && { money }), map: moneyOut(mapOf(ctx), s.spends, names) }, steps: [] }), hidden: [...names.real] };
     } catch { return undefined; }
   }, [s, book, now.getTime(), lang]);
   const daily = useMemo(() => { const d = todaysOffer(world(), now); return d ? [...d.facts, ...d.hello, ...d.asks, ...d.banners.flat(), ...(d.goal ?? [])].map((x) => x.line) : []; }, [s, now.getTime(), lang]);
   const ai = coach.standIn?.() ? say.test : say.sarvam;
-  const { budgets = [], places = [], months = [], goal, knows = [], money = [] } = sent?.first.brief ?? {};
+  const { budgets = [], places = [], months = [], goal, knows = [], money = [], map = [] } = sent?.first.brief ?? {};
+  // Every other place goes by its name alone, so that a question about it is understood.
+  const others = map.filter((x) => x.startsWith('paid to: ')).flatMap((x) => x.slice(9).split(', ')).filter((x) => !places.some((p) => p.who === x));
   const list = (id: string, title: string, note: string, lines: string[], first?: boolean) => (lines.length ? (
     <Row first={first} title={title} note={note} open={open === id} onPress={() => setOpen(open === id ? undefined : id)}>
       <View style={{ gap: 8 }}>{lines.map((x, i) => <T key={i} size="small">{x}</T>)}</View>
@@ -55,7 +59,7 @@ export default function Sees() {
   const goes = sent ? (
     <>
       {list('budgets', say.budgets, names.join(', '), budgets.map((b, i) => say.budget(names[i], b.spent, b.limit)), can && on)}
-      {list('places', say.places, say.placesNote(places.length), places.map((p) => say.place(p.who, p.now, p.times, p.last, p.lastTimes)))}
+      {list('places', say.places, say.placesNote(places.length), [...places.map((p) => say.place(p.who, p.now, p.times, p.last, p.lastTimes)), ...(others.length ? [others.join(', ')] : [])])}
       {list('months', say.months, say.monthsNote(months.length), months.map((m) => say.month(monthName(new Date(`${m.month}-01T00:00:00`), lang), m.spent)))}
       {goal ? <Row title={say.goal} note={say.goalNote(goal.name ?? '', goal.saved, goal.target)} /> : null}
       {list('knows', say.knows, say.knowsNote(knows.length), knows)}

@@ -1,6 +1,7 @@
 import type { DayAsk } from '../brain/found/types.ts';
-import type { Found, Reply as AgentReply, Request, SearchRequest } from '../ai/agent/types.ts';
+import type { Found, Prepared, Reply as AgentReply, Request, SearchRequest } from '../ai/agent/types.ts';
 import type { RecapAsk } from '../brain/recap/wire.ts';
+import type { PlainAsk, PrepareAsk } from '../ai/outbound.ts';
 import type { Out, StoryAsk } from '../ai/wire.ts';
 import type { Answered } from '../core/aboutAnswer.ts';
 import { placeOf, type Kind } from '../core/merchants.ts';
@@ -64,8 +65,10 @@ export interface Coach {
   story?(request: Out<StoryAsk>, signal: AbortSignal): Promise<unknown>;
   /** One round of a question: the tools it wants the phone to run next, or the answer. `onLead` fires with the first sentence while streaming. */
   agent(request: Out<Request>, signal: AbortSignal, onLead?: (text: string) => void): Promise<AgentReply>;
-  /** What they asked in another language, in plain English. Only the phone reads it, and the answer is still made from their own words. */
-  plain?(heard: Out<string>, signal: AbortSignal): Promise<{ english?: string }>;
+  /** What they asked, as one complete English sentence: in another language, or going on from the talk before it. */
+  plain?(ask: PlainAsk, signal: AbortSignal): Promise<{ english?: string }>;
+  /** The whole question, and what has to be looked up on the phone to answer it. */
+  prepare?(ask: PrepareAsk, signal: AbortSignal): Promise<Prepared>;
   /** Looks something public up. The question is all that goes, never who asks. */
   search(request: Out<SearchRequest>, signal: AbortSignal): Promise<{ found: Found[] }>;
   /** Opens the way to our server ahead of time, so the first words don't wait for it. */

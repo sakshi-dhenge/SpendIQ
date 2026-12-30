@@ -25,6 +25,8 @@ export type Brief = {
   goal?: { name?: string; target: number; saved: number; by?: string };
   /** What they have, owe and wait for at this moment, one line each, and why something isn't known. Every question takes it along, except one about a fraud and one that isn't his to answer. */
   money?: string[];
+  /** What there is to look up, by name and without a figure. With it he reads no figures before he asks for them. */
+  map?: string[];
   /** What they told us that changes advice, as short lines: "keeps the gym", "shares groceries with 3". */
   knows: string[];
 };
