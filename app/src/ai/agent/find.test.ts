@@ -27,15 +27,18 @@ const find = (l: World, args: Partial<FindArgs> = {}, heard = '') => {
 
 test('all splits partition the same payments, including regular charges exactly once', () => {
   const other = person([paid('12-05', 'Home EMI', 2000), paid('12-07', 'Music plan', 100), paid('12-08', 'Uber', 400, 'travel', 'SBI Card 12')]);
-  for (const [l, sum, count] of [[sample, 21959, 56], [other, 2500, 3]] as const) {
+  for (const [l, sum, count, everyday, few] of [[sample, 21959, 56, 14260, 50], [other, 2500, 3, 500, 2]] as const) {
     for (const by of ['budget', 'weekday', 'account', 'day', 'place'] as const) {
       const { text, value, card } = find(l, { of: ['all', 'loans', 'investing', 'subscriptions'], by });
       assert.equal(value, sum, text);
-      assert.ok(card?.is === 'look' && 'amount' in card.drawn && card.drawn.amount === sum, text);
-      const split = text.split('\n').find((x) => x.startsWith(`By ${by}`))!;
+      assert.ok(text.includes(`₹${everyday.toLocaleString('en-IN')} of everyday spending`), text);
+      assert.ok(card?.is === 'look' && 'amount' in card.drawn && card.drawn.amount === (by === 'account' ? sum : everyday), text);
+      const split = text.split('\n').find((x) => x.startsWith(`By ${by}`));
+      if (!split) continue;
       const parts = [...split.matchAll(/(₹[\d,]+) in (\d+)/g)];
-      assert.equal(parts.reduce((n, x) => n + amount(x[1]), 0), sum, split);
-      assert.equal(parts.reduce((n, x) => n + Number(x[2]), 0), count, split);
+      const all = by === 'budget' || by === 'account';
+      assert.equal(parts.reduce((n, x) => n + amount(x[1]), 0), all ? sum : everyday, split);
+      assert.equal(parts.reduce((n, x) => n + Number(x[2]), 0), all ? count : few, split);
     }
   }
   assert.match(find(sample, {}, 'biggest payment').text, /^RESULT: .*₹3,000.*₹392.*₹30 /);
