@@ -1,8 +1,8 @@
 # SpendIQ server
 
-The server transcribes recordings, runs the model behind Chanakya and reads uploads. For a question the phone sends masked words,
-a summary of the month and what its own tools found, which can hold single payments, up to 40 for each look. These can include
-shops, dates and exact rupee amounts. The phone replaces personal names, health providers and unknown payees with tags. The recording itself
+The server transcribes recordings, runs the model behind Chanakya and reads uploads. For a question the phone first sends the
+masked words and the names of what can be looked up, and then what its own tools found for it, which can hold single payments, up to 12 at a
+time. These can include shops, dates and exact rupee amounts. The phone replaces personal names, health providers and unknown payees with tags. The recording itself
 goes to the transcription service before the phone can do this. The server keeps usage counters and a short-lived
 cache of public product results. It does not store conversations or log what people said.
 
@@ -49,6 +49,7 @@ HTTP and the corresponding WebSocket, sends no subscription key, uses sample sho
 | Endpoint | Send | Returns | Sarvam products in live mode |
 |---|---|---|---|
 | `POST /v1/hear` | form with `audio` and `lang` | `{heard}` | `saaras:v4` |
+| `POST /v1/prepare` | JSON `{heard, before, today, map}`: the masked question, the talk before it and the names of what can be looked up | `{question, kind, looks, sum}`: the question in plain English, its kind, what the phone looks up first and the sum it needs | One V2 chat call with a forced tool |
 | `POST /v1/agent` | JSON `Request` with the brief, question and completed steps | `{calls}` or `{answer}`, with `typed` when Language ID was asked | One V2 chat round, plus at most one repair. `/text-lid` first, for a question typed in English letters whose language the phone can't tell |
 | `POST /v1/notice` | JSON `{facts, hello, asks, banners, liked, goal?}`: the day's true sentences under marks such as `f1`, without anybody's name. An app from before 29 December 2026 sends `{through, tables, …}` instead and gets `{claims}` | `{home, tell, hello, asks, banners, goal?}`: the marks it chose, or `{}` | One `sarvam-105b` call with a strict JSON schema |
 | `POST /v1/recap` | JSON `{facts}`: 5 to 15 pages the phone could draw of a month, each with fixed words, figures and a weight | `{pages}`: 5 to 8 of their ids in the order to show them, or none | One `sarvam-105b` call with a strict JSON schema |

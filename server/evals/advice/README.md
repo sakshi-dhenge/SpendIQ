@@ -10,6 +10,7 @@ figure that is challenged, a plan that is asked for and not given.
 | [cases.ts](cases.ts) | The conversations, the seven invented people they are had with, and what each answer must do |
 | [score.ts](score.ts) | What a program can score in an answer, and the purse that stops a paid run before its limit |
 | [run.ts](run.ts) | The runner, and the arms it can compare |
+| [peek.ts](peek.ts) | What one tool says about one of the invented people, without a model |
 | [prompts/](prompts) | Earlier prompts, kept as text so that an arm can ask with one of them |
 | [SARVAM.md](SARVAM.md) | What Sarvam's own pages say about the model, and which of our settings follow them |
 

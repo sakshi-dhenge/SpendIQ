@@ -47,7 +47,7 @@ Only our Cloudflare Worker calls Sarvam; the key stays there. Every call has a t
 | Sarvam product | What it does here | If it fails |
 |---|---|---|
 | Saaras v4 (`codemix`) | Transcribes 11 languages or mixed speech, live or from a clip; budget and usual shop names go with clips for spelling | Type; phone's reader answers |
-| `sarvam-105b-conversations` | Runs Chanakya: picks tools (often in parallel) and writes his reply | Phone's reader answers with the same sums |
+| `sarvam-105b-conversations` | Runs Chanakya: understands the question, picks what to look up and writes his reply | Phone's reader answers with the same sums |
 | `sarvam-105b` (JSON schema) | Parses spoken purchases and setup answers, sorts unplaced card-paid shops, picks daily notices, orders recap pages | Phone's rules (best in English, Hindi, Marathi) |
 | `sarvam-105b` (tools) | Turns a shopping ask into a basket to compare | Phone reads the basket |
 | `sarvam-prism` | Classifies unclear purchases and uploads with a confidence score; asks you when unsure | Phone's guess, with a check prompt |
@@ -66,25 +66,34 @@ Endpoints, limits, cost caps and evals: [`server/README.md`](server/README.md).
 
 ## How Chanakya works
 
-The model picks tools, the phone runs them on local data, and the loop ends when he calls `answer`.
+Four steps, each with one job. The model understands and explains. The phone looks up and does every sum.
 
 ```mermaid
 flowchart TD
-    Q["Spoken or typed question"] --> P["Phone reads it first<br/>(draws early if sure)"]
-    P --> M["Sarvam 105B picks tools<br/>(via stateless server)"]
-    M --> T["Phone runs tools in parallel"]
-    T -->|"short results, people as tags"| M
-    M -->|"up to 3 rounds"| A["answer: text, chart spec, next asks"]
-    A --> C["Phone checks every number and claim"]
-    C --> S["Screen, voice, and chat"]
+    Q["Spoken or typed question"] --> U["1. Understand<br/>Sarvam 105B sees names only, no payments:<br/>what is asked, what to look up, which sum"]
+    U --> L["2. Look up<br/>the phone reads its own data"]
+    L -->|"a few lines, people as tags"| A["3. Answer<br/>Sarvam 105B, with a guide for this kind of question"]
+    A -->|"something is missing: up to 3 rounds"| L
+    A --> C["4. Check<br/>every amount must stand in a result,<br/>in the calculator or in your words"]
+    C --> S["Screen, voice and chat"]
 ```
 
-Seven tools in [`app/src/ai/agent/tools.ts`](app/src/ai/agent/tools.ts): `look` (past payments, splits, comparisons, repeats), `work_out` (sums, EMIs, deposits, goal timelines, what-ifs), `status` (budgets, balances, bills, saving options), `shops` (server basket prices), `web` (server public rates), `do` (log, plan, move budgets, reminders, each with Undo), and `answer`. Full design: [`docs/AGENT.md`](docs/AGENT.md).
+| Tool | What it answers |
+|---|---|
+| `find` | Payments you made: to whom, for what, when, from which bank, grouped any way |
+| `read` | How you stand now: bank, cards, bills, pay, budgets, goals, loans, what can be cut |
+| `ahead` | The days to come with what you suppose: a price, a late salary, a SIP you stop |
+| `month` | One month added up with what you want to earn, spend or put aside |
+| `calc` | Any other sum, written as steps by him and worked out by the phone |
+| `known`, `web`, `shops` | Checked money facts, live public rates, shop prices |
+| `do` | Add, plan, set a limit or a goal, remind: each with Undo |
+
+Full design: [`docs/AGENT.md`](docs/AGENT.md).
 
 ## How numbers stay right
 
-- **Phone does every sum.** Chanakya writes an expression such as `{c1}/4`; `work_out` computes it locally.
-- **Grounded before display.** The phone checks every number in his sentence against tool results, your month and your words, plus checks for overstated comparisons, miscounted days and overdrawn balances. An ungrounded number retries once; if still wrong, the phone's own sentence shows.
+- **Phone does every sum.** Chanakya writes the steps, such as `62000 - 20000`, then `s1 / 3`, and the phone works them out. Every number in them has to be known already.
+- **Grounded before display.** The server and then the phone look for every amount of his answer in the results and in your words. One that stands nowhere goes back once, and if it is still there its sentence is left out.
 - **One-tap trace.** Tap **How Sarvam does this** under any reply to inspect speech, tools and sums.
 - **Last tap is yours.** He never pays, orders, sends messages or moves bank money. A skipped order is counted as money not spent, not saved.
 - **General information, not investment advice.** Not a SEBI-registered adviser; never recommends a specific fund, share or policy. See [`docs/TERMS.md`](docs/TERMS.md).
@@ -135,7 +144,7 @@ npm run dev            # http://localhost:8787
 
 | Document | Contents |
 |---|---|
-| [`docs/AGENT.md`](docs/AGENT.md) | Chanakya's loop, eight tools, scope and charts |
+| [`docs/AGENT.md`](docs/AGENT.md) | Chanakya's four steps, his tools, scope and charts |
 | [`docs/DATA.md`](docs/DATA.md) | Five-layer pipeline from bank alerts to AI |
 | [`docs/PRIVACY.md`](docs/PRIVACY.md) | Full record of what is read, stored and sent |
 | [`docs/TERMS.md`](docs/TERMS.md) | General information, not investment advice |
