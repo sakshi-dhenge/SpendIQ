@@ -8,7 +8,7 @@ import { monthsOf } from '../../core/months.ts';
 import { monthlyCost as costOf, running } from '../../core/repeats.ts';
 import { numberWord, saidPrices } from '../../services/parse.ts';
 import { monthSoFar } from './aware.ts';
-import { payeeOf, type ToolCtx } from './context.ts';
+import { payeeOf, type Talk, type ToolCtx } from './context.ts';
 import { paymentFacts } from './evidence.ts';
 import { changesOf, day, joined, listed, nextPay, orderText, partOf, payee } from './facts.ts';
 import { healthText } from './insight.ts';
@@ -160,4 +160,71 @@ export function skipMattersText(ctx: ToolCtx): Told | undefined {
     ]),
     facts: (['keeps', 'saved', 'spent'] as const).map((is): Fact => ({ amount: total, is, of: 'skipped' })),
   };
+}
+
+const GOES_WHERE = /\bwhere (?:should|do|can|could|would|must) (?:it|that|this|i (?:put|keep|move|invest|park) (?:it|that|this))\b|\bwhat (?:should|do|can) i do with (?:it|that|this)\b|\b(?:to )?(?:kahan?|kidhar) (?:rakh\w*|daal\w*|lagau\w*|jaaye|jana)\b|कहाँ (?:रख|डाल|लगा)|कहां (?:रख|डाल|लगा)|कुठे (?:ठेव|टाक|लाव)/i;
+const IS_FREE = /\b(?:idle|extra|spare|free|unused|surplus|left ?over|faltu|lying)\b|फालतू|अतिरिक्त|खाली पड/i;
+/** "So where should it go?", after what lies idle. */
+export const asksWhereItGoes = (heard: string, last?: { heard: string }) => !!last && GOES_WHERE.test(heard) && IS_FREE.test(last.heard) && !saidPrices(heard).length;
+
+const ELSE_DONE = /\bwhat (?:else )?(?:could|would) (?:i|we) have (?:done|got|gotten|bought|saved|had)\b|\b(?:us|un|itne|utne|in) pais\w* (?:se|me|mein) (?:aur )?(?:kya|kuch)\b|(?:उस|उन|इतने|उतने) पैस\S* (?:से|में) (?:और )?क्या|त्या पैशा\S* (?:अजून )?काय/i;
+/** "What else could I have done with that money?", with the sum the last answer named. */
+export const asksElse = (heard: string, last?: { say: string }) => {
+  if (!last || !ELSE_DONE.test(heard) || saidPrices(heard).length) return undefined;
+  const sum = Number(/₹([\d,]+)/.exec(last.say)?.[1].replace(/,/g, '') ?? 0);
+  return sum >= 100 ? sum : undefined;
+};
+export function elseText(ctx: ToolCtx, sum: number): Told | undefined {
+  const [g, n] = [goalOf(ctx), nextMonth(ctx.l, ctx.now)];
+  const takes = n ? Math.round(n.usual + n.apart) : 0;
+  const share = g ? Math.round((sum / g.left) * 100) : 0;
+  const days = takes ? Math.round(sum / (takes / 30)) : 0;
+  if (!g && !days) return undefined;
+  const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  return {
+    text: joined([
+      `They ask what else that ${rupees(sum)} could have done. Say this first: ${g ? (share >= 100 ? `it would have finished ${ctx.l.goal.name}, which still needs ${rupees(g.left)}` : `it is about ${share}% of the ${rupees(g.left)} that ${ctx.l.goal.name} still needs`) : `it is what about ${days} days of a usual month cost`}.`,
+      g && days >= 2 && `Or it is what about ${days} days of a usual month cost, kept as a reserve.`,
+      `It is spent, so no blame and no "if only". What counts is from now on${top ? `: ${top.step}` : ''}.`,
+      'Two or three sentences.',
+    ]),
+    facts: [{ amount: sum, is: 'spent', of: 'that' }],
+  };
+}
+
+const CUT_FOR = /\b(?:where|what|how) (?:do|can|should|could|would) i (?:cut|save|adjust|cover|make room|manage|get)\b|\b(?:kahan?|kaise|kidhar) (?:se )?(?:kam|cut|adjust|manage|bacha\w*|kat\w*)\b|(?:कहाँ|कहां|कैसे) (?:से )?(?:कम|काट|कट|एडजस्ट|बचा)|(?:कुठे|कुठून|कसे) (?:कमी|वाचव)/i;
+/** "Where do I cut for it?", after a price that goes over its budget: how much is over, and in which one. */
+export function cutsFor(heard: string, talk: Pick<Talk, 'turns'> | undefined, l: ToolCtx['l'], now: Date) {
+  const want = talk?.turns.at(-1)?.cards.flatMap((c) => (c.is === 'answer' && c.a.plan ? [c.a.plan.want] : []))[0];
+  const c = want && CUT_FOR.test(heard) && !saidPrices(heard).length ? l.categories.find((x) => x.id === want.categoryId) : undefined;
+  if (!want || !c) return undefined;
+  const over = Math.round(want.amount - Math.max(0, categoryState(c, l.spends, now).left));
+  return over > 0 ? { over, id: c.id, item: want.item } : undefined;
+}
+export function cutsForText(ctx: ToolCtx, { over, id }: { over: number; id: string }): Told | undefined {
+  const mine = changesOf(ctx).filter((x) => x.budget !== id && x.kind !== 'quick' && x.each > 0).map((x) => ({ ...x, n: Math.ceil(over / x.each) })).filter((x) => x.n <= 6);
+  const c = ctx.l.categories.find((x) => x.id === id)!;
+  const next = longDate(new Date(ctx.now.getFullYear(), ctx.now.getMonth() + 1, 1), EN);
+  const word = { food_app: ['food order', 'food orders'], eating_out: ['meal out', 'meals out'], cab: ['cab ride', 'cab rides'] } as Record<string, [string, string]>;
+  const said = (x: (typeof mine)[number]) => `${x.n} ${(word[x.kind] ?? ['payment', 'payments'])[x.n === 1 ? 0 : 1]} fewer, at about ${rupees(x.each)} each`;
+  const waits = `it waits until ${next}, when the ${partOf(id, ctx)} budget begins again with ${rupees(c.limit)}`;
+  return {
+    text: joined([
+      `They ask where the ${rupees(over)} comes from that is over the ${partOf(id, ctx)} budget. Say this first: ${mine[0] ? `${said(mine[0])}, ${mine[0].n === 1 ? 'covers' : 'cover'} it this month` : waits}.`,
+      mine[1] && `Or: ${said(mine[1])}.`,
+      mine[0] && `Or ${waits}.`,
+      'Two sentences. Nothing about what a change keeps every month, because this is needed once.',
+    ]),
+    facts: [...(['over', 'need', 'short'] as const).map((is): Fact => ({ amount: over, is, of: id })), ...mine.slice(0, 2).flatMap((x): Fact[] => [{ amount: x.each, is: 'each', of: x.kind }, { amount: x.each * x.n, is: 'keeps', of: x.kind }]), { amount: c.limit, is: 'limit', of: id }],
+  };
+}
+
+/** What a plate at home keeps against one of their orders, and in a month. */
+export function cookText(ctx: ToolCtx, month?: true): Told | undefined {
+  const way = changesOf(ctx).find((x) => x.kind === 'food_app');
+  if (!way || way.each <= 100) return undefined;
+  const [low, high] = [way.each - 60, way.each - 30];
+  const facts: Fact[] = [low, high].map((amount) => ({ amount, is: 'keeps', of: 'a plate at home' }));
+  if (!month) return { text: `One order usually costs ${rupees(way.each)}, so a plate cooked at home keeps about ${rupees(low)} to ${rupees(high)} each time. Say that for one order, never for a month.`, facts };
+  return { text: joined([`They ask what cooking keeps in a month. Say this first: ${way.step.replace(/^./, (x) => x.toLowerCase())}, when that meal is cooked at home instead.`, 'The food for it comes off that, ₹30 to ₹60 a plate.', 'Two sentences.']), facts: [...facts, ...[30, 60].map((amount): Fact => ({ amount, is: 'each', of: 'a plate at home' }))] };
 }

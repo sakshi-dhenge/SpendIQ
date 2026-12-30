@@ -12,7 +12,7 @@ import { asksLast, lastOf } from './followUps.ts';
 import { ASKS, isLimit, PASSES } from './payments.ts';
 import { asksToPayBill } from './plainWords.ts';
 import { lastLimit } from './payments.ts';
-import { asksDayWhy, asksStrict, asksTrouble, dayWhyText, quitsIn, quitsText, skipMattersText, stopsPlans, stopsPlansText, strictText, troubleText } from './sudden.ts';
+import { asksDayWhy, asksElse, asksStrict, asksTrouble, asksWhereItGoes, cookText, cutsFor, cutsForText, dayWhyText, elseText, quitsIn, quitsText, skipMattersText, stopsPlans, stopsPlansText, strictText, troubleText } from './sudden.ts';
 import { acts, onlyReads, phoneReads, type Read } from './phone.ts';
 import { stopIn } from './tools/stop.ts';
 import { workOutTool } from './tools/workOut.ts';
@@ -465,6 +465,7 @@ function furtherIn(heard: string, l: World, now: Date, lang: Lang, last?: { hear
   } }));
   return undefined;
 }
+const KEPT_IN = /\b(?:sav\w*|keep\w*|bach\w*|kept)\b|बच|वाच/i;
 const MATTERS = /\b(?:does|do|did|will) (?:it|that|this|they|any of (?:it|that))\b.{0,16}\b(?:matter|help|count|make (?:a|any) difference)\b|\bis (?:it|that) worth it\b|\b(?:isse|us ?se|is ?se) (?:kuch |koi )?(?:fa?rk|fayda)\w*\b|(?:इससे|उससे) .*(?:फ़र्क|फर्क|फ़ायदा|फायदा)|(?:याने|त्याने) .*फरक/i;
 const SKIPPED_ANY = /\bskip\w*|\bdid(?:n['’]?t| not) (?:order|buy)\b|\bnot (?:ordering|buying)\b|छोड़|टाळ/i;
 const TILL_THEN = /\b(?:till|until|by|before) then\b|\bwhat (?:should|do|can) i do\b|\b(?:tab tak|toh? kya kar\w*|kya kar\w*)\b|तब तक|क्या कर|तोपर्यंत|काय कर/i;
@@ -485,6 +486,12 @@ function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard
   const leaves = last && !saidPrices(heard).length && TILL_THEN.test(heard) ? quitsIn(last.heard) : undefined;
   if (leaves) return [spoken(readStatus('next_month'), (ctx) => quitsText(ctx, leaves.months, true))];
   if (last && MATTERS.test(heard) && SKIPPED_ANY.test(last.heard)) return [spoken(readStatus('goal'), skipMattersText)];
+  if (asksWhereItGoes(heard, last)) return [spoken(readStatus('free'), todayText)];
+  const other = asksElse(heard, last);
+  if (other) return [spoken(readStatus('goal'), (ctx) => elseText(ctx, other))];
+  const cuts = cutsFor(heard, talk, l, now);
+  if (cuts) return [spoken(readStatus('ways'), (ctx) => cutsForText(ctx, cuts))];
+  if (last && COOKS.test(last.heard) && KEPT_IN.test(heard) && !saidPrices(heard).length) return [spoken(readStatus('ways'), (ctx) => cookText(ctx, true))];
   const strict = talk && asksStrict(heard) ? lastLimit(talk.turns.map((x) => x.heard), l.categories) : undefined;
   if (strict) return [spoken(readBudget(strict.budget), (ctx) => strictText(ctx, strict.budget, strict.amount))];
   const then = last && asksDayWhy(heard) && !before.length ? pastIn(last.heard, now) : undefined;
@@ -741,8 +748,8 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   const days = WEEKDAYS.test(t) ? 'weekdays' as const : undefined;
   return [noted(seen({ as: 'total', period: 'this_month', names: orders, ...(days && { days }) }), (ctx) => {
     const kept = days && draw({ as: 'total', of: { period: 'this_month', names: orders, days } }, ctx.l, ctx.now);
-    return `${kept ? `Say first what it would have changed: about ${rupees(leading(kept))} kept so far this month, all of the weekday orders and never half, before what the cooking costs. ` : /\bcheap\w*|\bsast\w*|सस्त|स्वस्त/i.test(heard) ? 'Say this first: cooking is cheaper. ' : ''}${AT_HOME_COST}`;
-  }, undefined, () => (['each', 'usual', 'spent'] as const).flatMap((is): Fact[] => [30, 60].map((amount) => ({ amount, is, of: 'a plate at home' }))))];
+    return `${kept ? `Say first what it would have changed: about ${rupees(leading(kept))} kept so far this month, all of the weekday orders and never half, before what the cooking costs. ` : /\bcheap\w*|\bsast\w*|सस्त|स्वस्त/i.test(heard) ? 'Say this first: cooking is cheaper. ' : ''}${AT_HOME_COST}${days ? '' : ` ${cookText(ctx)?.text ?? ''}`}`;
+  }, undefined, (ctx) => [...(cookText(ctx)?.facts ?? []), ...(['each', 'usual', 'spent'] as const).flatMap((is): Fact[] => [30, 60].map((amount) => ({ amount, is, of: 'a plate at home' })))])];
 }
 
 /** `screen` is the phone's own reading, `sure` or not. */

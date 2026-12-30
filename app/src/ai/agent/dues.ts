@@ -129,7 +129,7 @@ export function putsByText(each: number, ctx: ToolCtx): Told | undefined {
   return {
     text: joined([
       `They want to put ${rupees(each)} aside every month. Say this first: ${stays < 0 ? `not yet, because a usual month leaves ${rupees(Math.max(0, Math.round(over)))}` : `yes, it is there. A usual month leaves ${rupees(Math.round(over))} of the pay`}.`,
-      stays >= 0 && pace > 0 && (beside >= 0 ? `${l.goal.name} takes ${rupees(pace)} of that, and ${rupees(beside)} still stays after both.` : `${l.goal.name} takes ${rupees(pace)} of that, so both together are ${rupees(-beside)} too much. One of the two has to be smaller.`),
+      stays >= 0 && pace > 0 && (beside >= 0 ? `${l.goal.name} takes ${rupees(pace)} of that, and ${rupees(beside)} still stays after both.` : over >= pace ? `${l.goal.name} takes ${rupees(pace)} of that, so both together are ${rupees(-beside)} too much. One of the two has to be smaller.` : `It is the same money that ${l.goal.name} waits for, which needs ${rupees(pace)} a month, so the ${rupees(each)} goes there first and not beside it. Give no new day for it.`),
       stays >= 0 && pay && `How: move ${rupees(each)} away on ${day(pay.on)}, when the pay comes, by a standing order, before anything is spent. What is left for the end of the month gets spent.`,
       free !== undefined && free < 0 && `Begin after what is due is paid: ${rupees(-free)} is missing for that now.`,
       stays < 0 && top && `What makes room: ${top.text}.`,

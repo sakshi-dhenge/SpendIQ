@@ -184,7 +184,7 @@ function usualText({ l, now }: ToolCtx): string | undefined {
   return n.over < 0 ? `A usual month is ${rupees(-n.over)} short: ${how}. ${name} starts that way too, before anything new is added, and a new EMI makes it worse.` : `${name}, if it goes like a usual month: ${how}. ${rupees(n.over)} of that month's pay stays over.`;
 }
 
-type Change = { kind: Kind; text: string; /** The change alone, with what it keeps. */ step: string; keeps: number; amount: number; what: string; budget: string };
+type Change = { kind: Kind; text: string; /** The change alone, with what it keeps. */ step: string; keeps: number; amount: number; /** What one payment of it usually costs. */ each: number; what: string; budget: string };
 /** What they choose most, the largest first, and what a little less of each would keep. A plan for a month its pay doesn't cover needs more than a little. */
 export function changesOf(ctx: ToolCtx, plan?: { short: boolean }, most = 4): Change[] {
   const { l, now } = ctx;
@@ -209,7 +209,7 @@ export function changesOf(ctx: ToolCtx, plan?: { short: boolean }, most = 4): Ch
       : kind === 'quick' ? 'These are things they need, so the change is fewer and larger orders. It saves the fee each order carries, and how much that is isn\'t known'
       : halve ? `Half as many keep about ${rupees(half)} a month`
         : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month${half > keeps ? `, half as many about ${rupees(half)}` : ''}` : '';
-    return [{ kind, what, amount, keeps, step: halve ? `Half as many keep about ${rupees(half)} a month` : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month` : '', budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : kind === 'eating_out' ? ', delivery not counted' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)})${keep && `. ${keep}`}` }];
+    return [{ kind, what, amount, keeps, each, step: halve ? `Half as many keep about ${rupees(half)} a month` : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month` : '', budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : kind === 'eating_out' ? ', delivery not counted' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)})${keep && `. ${keep}`}` }];
   }).sort((a, b) => b.amount - a.amount).slice(0, most);
 }
 /** Single large purchases of this month, which explain it and don't come back by themselves. */
@@ -401,6 +401,7 @@ const checkedText = (g: GoalState) => ({
   old: `The last balance is from ${g.told ? longDate(new Date(g.told), EN) : 'some time ago'}, so what is there today is not known.`,
   part: `${rupees(g.away ?? 0)} went to another account of theirs whose balance is not known, so only a part can be checked.`,
 })[g.checked];
+const WHEN = /\bwhen\b|\bhow (?:long|soon|many (?:months|weeks))\b|\bkab\b|कब|कधी|कितने (?:दिन|महीने)/i;
 const ON_TIME = /\b(?:on|in) time\b|\bwill i (?:reach|make|get|manage)\b|\bon track\b|\btime (?:pe|par|se)\b|\bpah?unch\w*|\bho (?:paa?yega|jaa?yega)\b|समय पर|वक़्त पर|टाइम पर|पहुँच|पूरा हो|वेळेत|वेळेवर|पोहोच|पूर्ण होईल/i;
 /** The goal: what is really there, what gets them to it, and what putting in more would change. */
 export function goalText({ l, now, heard }: ToolCtx): string {
@@ -434,11 +435,11 @@ export function goalText({ l, now, heard }: ToolCtx): string {
     checkedText(g),
     ON_TIME.test(heard) && (g.fits && !passed ? `Say this first: yes, on time, because it takes ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : ` and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}.` : `Say this first: not on time as things are${on ? `, on ${date(on)}` : ''}.`),
     passed ? `Their target date, ${date(g.by)}, has passed. ${rupees(g.left)} is still to save.` : `${rupees(g.left)} is still to save, by ${date(g.by)}.`,
-    passed ? (on ? `At ${rupees(g.each)} a month the new estimate is ${date(on)}.` : 'No new date is known.') : g.fits ? `${rupees(g.monthly)} a month gets them there on time, on ${date(g.by)}. That day is the answer to when.` : `That day needs ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : `, and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}. ${on ? `At what a month leaves it is reached on ${date(on)}.` : 'At what a month leaves it is never reached.'}${g.smaller ? ` By their day ${rupees(g.smaller)} would fit.` : ''}`,
+    passed ? (on ? `At ${rupees(g.each)} a month the new estimate is ${date(on)}.` : 'No new date is known.') : g.fits ? `${rupees(g.monthly)} a month gets them there on time, on ${date(g.by)}. That day is the answer to when.` : `That day needs ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : `, and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}. ${on ? `${WHEN.test(heard) && !ON_TIME.test(heard) ? 'Say this first' : 'So'}: at what a month leaves it is reached on ${date(on)}${g.leaves ? `, with ${rupees(g.leaves)} a month and not ${rupees(g.monthly)}` : ''}.` : 'At what a month leaves it is never reached.'}${g.smaller ? ` By their day ${rupees(g.smaller)} would fit.` : ''}`,
     can >= g.left ? `They can finish it today: ${rupees(Math.max(can, Math.floor(moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? can)))} is free in the bank now, and ${rupees(g.left)} is all that is still to save.` : can > 0 ? `${rupees(can)} is free now and can go in the virtual wallet, with one tap on the goal page.` : g.checked === 'now' && 'Nothing is free to add now.',
     // What isn't free is never offered, only worked out when they named it. "Will I make it?" needs a yes, and no second plan.
     !!once && (!!said || (can >= extra && !(ON_TIME.test(heard) && g.fits && !passed))) && extra < g.left && `${rupees(extra)} put in only once, now, with the monthly saving as it is: ${rupees(g.left - extra)} left to save, reached on ${date(once)}, ${sooner(once)}.`,
-    monthly && !!said && `${rupees(extra)} more every month: reached on ${date(monthly)}, ${sooner(monthly)}.`,
+    monthly && !!said && (g.leaves !== undefined && g.leaves < g.perDay * 30 + extra - 50 ? `${rupees(extra)} more every month, on top of that, is more than a usual month leaves. Give no day for it.` : `${rupees(extra)} more every month: reached on ${date(monthly)}, ${sooner(monthly)}.`),
     fed, ...others,
   ]);
 }

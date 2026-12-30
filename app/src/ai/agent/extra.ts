@@ -271,7 +271,7 @@ export function savingsRateText(ctx: ToolCtx): Told | undefined {
       `Say this first: 20% of the pay is a common aim, ${rupees(fifth)} for them, and today their month has no room for it, because it costs ${rupees(-n.over)} more than the pay. So begin with the one change that keeps the most, and move just that much on payday.`,
     ]) : joined([
       `Say this first: 20% of the pay is a common aim, ${rupees(fifth)} for them.${n.over >= fifth ? ` They can do more: a usual month leaves ${rupees(n.over)}, ${Math.round((n.over / n.pay) * 100)}% of it.` : ` A usual month leaves ${rupees(n.over)}, so begin below it.`}`,
-      `The sum to set: ${rupees(move)} on payday, before spending anything. That is ${move === half ? 'half of what stays, so they can keep it up in a lean month too' : 'what they can keep up in a lean month too'}.`,
+      `The sum to set: ${rupees(move)} on payday, before spending anything. That is ${move === half ? `half of the ${rupees(Math.round(n.over))} that stays and not all of it, so they can keep it up in a lean month too` : 'what they can keep up in a lean month too'}.`,
       'Two or three sentences. Nothing about this month\'s budgets.',
     ]),
     facts: [{ amount: fifth, is: 'suggested', of: 'rate' }, { amount: move, is: 'suggested', of: 'move' }, { amount: move, is: 'monthly', of: 'move' }, { amount: Math.abs(n.over), is: n.over < 0 ? 'short' : 'stays' }],
