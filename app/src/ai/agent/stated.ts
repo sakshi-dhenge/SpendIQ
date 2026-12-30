@@ -154,10 +154,14 @@ const LOCKED = /\block(?:ed|s|[- ]?in)?\b|लॉक/i;
 /** Money in an ordinary fund can be taken out on any day. */
 const lockedIn = (sentence: string, heard: string) => (FUND.test(sentence) && LOCKED.test(sentence) && !/\b(?:elss|tax|no|not|isn['’]?t|without|nahi|nahin)\b|टैक्स|कर|नहीं|नाही|नसत/i.test(sentence) && !/\belss\b/i.test(heard) ? 'An ordinary SIP has no lock-in. Only a tax-saving ELSS fund has one, of three years. Leave the lock-in out.' : undefined);
 const POLICY = /(?:repo rate|deposit facility rate|bank rate|MSF rate)[^.%]{0,12}?(\d+(?:\.\d+)?) ?%/gi;
+const IN_A_HUNDRED = String.raw`(?:%|percent|per cent|pratishat|takke|टक्के|टक्का|प्रतिशत|फ़?ीसदी)`;
 /** What RBI and the banks pay each other is what no deposit of theirs pays. */
 function policyRate(sentence: string, results: string): string | undefined {
   if (!DEPOSIT.test(sentence) || /\brepo\b.{0,30}\d|\brepo rate is\b/i.test(sentence)) return undefined;
-  const said = [...sentence.matchAll(/(\d+(?:\.\d+)?) ?%/g)].map((m) => Number(m[1]));
+  // "6 ते 7 टक्के" is a rate as much as "7%" is.
+  const said = [...sentence.matchAll(new RegExp(String.raw`(\d+(?:\.\d+)?)(?: ?(?:-|–|to|se|ते|से) ?(\d+(?:\.\d+)?))? ?${IN_A_HUNDRED}`, 'giu'))].flatMap((m) => [m[1], m[2]]).filter(Boolean).map(Number);
+  const known = [...results.matchAll(/(\d+(?:\.\d+)?) ?%/g)].map((m) => Number(m[1]));
+  if (/\p{Script=Devanagari}/u.test(sentence) && said.some((n) => !known.includes(n))) return 'No result gives a deposit\'s rate. Say that it differs by bank and by how long, and that the bank\'s own website has today\'s. Give no figure.';
   const policy = [...results.matchAll(POLICY)].map((m) => Number(m[1]));
   const own = [...results.matchAll(/(?:fixed deposit|\bFDs?\b)[^.%\n]{0,60}?(\d+(?:\.\d+)?) ?%/gi)].map((m) => Number(m[1]));
   return said.some((n) => policy.includes(n) && !own.includes(n)) ? 'That is a rate between RBI and the banks, and not what a fixed deposit pays. Say that it differs by bank and by how long, and that the bank\'s own website has today\'s. Give no figure.' : undefined;

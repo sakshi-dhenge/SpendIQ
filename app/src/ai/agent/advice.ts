@@ -187,6 +187,7 @@ const ASSET = /\b(?:gold|silver|shares?|stocks?|stock market|nifty|sensex|crypto
 const NOW_OR_NOT = /\b(?:good|right|best) time\b|\bshould (?:i|we)\b|\bshall i\b|\bis it (?:safe|good|wise|worth)\b|\bworth (?:it|buying)\b|\bsahi (?:time|samay|waqt)\b|\b(?:kharid|khareed|le|invest kar)\w* (?:chahiye|lu|loon|lun|sakt[aei])\b|\blena chahiye\b|सही (?:समय|वक़?्त|टाइम)|(?:ख़?रीद|ले|निवेश कर)\S* (?:चाहिए|लूँ|लूं|सकत)|योग्य वेळ|घ्याव|घेऊ का|गुंतवाव/i;
 export const asksAsset = (heard: string) => ASSET.test(heard) && NOW_OR_NOT.test(heard);
 /** Nobody can say when gold or shares are cheap. What can be said is what of theirs may be locked away, and what comes before it. */
+const ONE_SHARE = /\b(?:shares?|stocks?)\b|शेयर|शेअर/i;
 export function assetText(ctx: ToolCtx): Told {
   const { l, now } = ctx;
   const { accounts: a, free } = moneyOf(ctx);
@@ -195,6 +196,17 @@ export function assetText(ctx: ToolCtx): Told {
   const days = free && usual && a.inBank !== undefined ? Math.max(0, Math.floor(((a.inBank - free.card - free.coming) / usual) * 30)) : undefined;
   const reserve = usual ? Math.round((usual * 3) / 100) * 100 : undefined;
   const thin = days !== undefined && days < 90;
+  const fund: Fact[] = reserve ? (['suggested', 'usual'] as const).map((is): Fact => ({ amount: reserve, is, of: 'fund', names: ['reserve', 'three usual months'] })) : [];
+  if (ONE_SHARE.test(ctx.heard) && !/\b(?:mutual|index|gold|sip|funds?)\b/i.test(ctx.heard)) return {
+    text: joined([
+      'They ask about the shares of a company. Say this first: you don\'t say yes or no to one share, because nobody knows where its price goes, whoever says they do.',
+      free && free.free <= 0 ? 'What is sure is their own side: nothing is free now, so there is no money for shares this month.'
+        : thin ? `What is sure is their own side: a safe reserve comes before any share, three usual months, ${rupees(reserve!)}, and without pay the bank would last about ${days >= 60 ? `${Math.floor(days / 30)} months` : `${days} days`}.` : 'What is sure is their own side: only money they won\'t need for five years or more, and could see fall.',
+      'For one company, a SEBI-registered adviser can look at it with them. A broad fund holds many companies, so one bad one hurts less.',
+      'Three or four sentences. Never write buy, sell or hold, and call no part of their money right for this share.',
+    ]),
+    facts: fund,
+  };
   return {
     text: joined([
       'Say this first: nobody can tell whether now is the right time, so don\'t wait for one and don\'t rush. Small amounts at regular times take the guess out of it.',
@@ -204,7 +216,7 @@ export function assetText(ctx: ToolCtx): Told {
       'It is a small part beside deposits and a broad fund, and never all of it.',
       'Nothing about their budgets, such as food or shopping, because they don\'t decide this.',
     ]),
-    facts: reserve ? (['suggested', 'usual'] as const).map((is): Fact => ({ amount: reserve, is, of: 'fund', names: ['reserve', 'three usual months'] })) : [],
+    facts: fund,
   };
 }
 

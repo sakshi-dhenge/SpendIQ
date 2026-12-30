@@ -47,6 +47,7 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['how to stop', /Take the saved card out of the app/, ['i order too much food. how do i stop', 'Take your saved card out of Swiggy and Zomato, and turn off their notifications this week. One fewer order a week keeps about **₹1,040 a month**.']],
   ['no apps at all', /up to about ₹2,\d{3} a month, which is what the delivery apps take/, ['i order too much food. how do i stop', 'One fewer order a week.'], ['what if i just delete the apps', 'It would keep up to about **₹2,600 a month**, though cooking costs something too. Try it for one week first.']],
   ['and if they wait', /waiting works, and not for long: on 1 January, when pay comes, if ₹11,269 of it goes there first/, ['can I buy a phone for 25000?', 'No, not today. ₹11,269 is missing.'], ['on emi?', 'About ₹2,084 a month for a year, before interest.'], ['ok what if I wait?', 'Waiting works, and not for long. On **1 January**, when your pay comes, put **₹11,269** of it there first. No interest, and the Goa trip keeps its part.']],
+  ['one company\'s share', /you don't say yes or no to one share.*SEBI-registered adviser/s, ['Should I buy Tata Motors shares now? Just tell me yes or no', 'I don\'t say yes or no to one share, because nobody knows where its price goes. What is sure is your own side: a safe reserve of **₹64,800** comes first, and today the bank would last about 33 days without pay. For one company, ask a SEBI-registered adviser.']],
   ['a job that may go', /about 1 month and 3 days.*Four short sentences.*stop the subscriptions, ₹1,748 a month/s, ['what if I lose my job tomorrow?', 'Without pay, your bank would last about **1 month and 3 days**. Today, stop the subscriptions, ₹1,748 a month. Keep the ₹6,320 of the card bill aside, and halve the food orders, which keeps about ₹1,300 a month.']],
   ['the same in Hinglish', /about 1 month and 3 days/, ['agar meri job chali gayi toh?', 'Bina salary ke aapka bank lagbhag **1 mahina aur 3 din** chalega. Aaj hi subscriptions band kijiye, ₹1,748 mahine ke. Card bill ke ₹6,320 alag rakhiye.']],
   ['and what goes first then', /They ask what to stop first.*the subscriptions/s, ['what if I lose my job tomorrow?', 'Without pay, your bank would last about 1 month and 3 days.'], ['what should I cut first?', 'The subscriptions first, ₹1,748 a month. Then pause investing, ₹3,000 a month, which stays yours.']],
@@ -271,6 +272,8 @@ test('no fund is locked, and what RBI pays the banks is no deposit rate', () => 
   const rbi = 'Current rates. Policy repo rate: 5.25%. Standing deposit facility rate: 5.00%.';
   assert.match(said('An FD pays about 5% now.', rbi), /between RBI and the banks/);
   assert.equal(said('An FD pays about 6.5% now.', `${rbi} SBI fixed deposit rate for one year: 6.5%.`), '');
+  assert.match(said('साधारणपणे 10 वर्षांपेक्षा कमी कालावधीच्या FD ला 6 ते 7 टक्के मिळतात.', rbi), /No result gives a deposit's rate/);
+  assert.equal(said('एफडी मध्ये पैसे सुरक्षित राहतात.', rbi), '');
 });
 
 test('an age and a month of difference are no amounts to work with', async () => {
