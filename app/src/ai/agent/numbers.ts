@@ -8,13 +8,14 @@ export type Said = { value: number; /** As it stands in the text. */ text: strin
   /** Where it stands in the text. Below 0 when it was said in words. */ at: number; end: number; /** Rupees for sure, and not a day or a count. */ money: boolean };
 
 const SCALES: [RegExp, number][] = [
-  [/^(?:k|thousand|hazaa?r|hajaa?r|हज़ार|हज़ार|हजार|হাজার|ஆயிரம்|వెయ్యి|వేలు|వేల|ಸಾವಿರ|ആയിരം|હજાર|ਹਜ਼ਾਰ|ਹਜ਼ਾਰ|ହଜାର)$/i, 1000], [/^(?:l|lakhs?|lacs?|लाख|লাখ|লক্ষ|லட்சம்|లక్షలు|లక్షల|లక్ష|ಲಕ್ಷ|ലക്ഷം|લાખ|ਲੱਖ|ଲକ୍ଷ)$/i, 100_000], [/^(?:cr|crores?|karod|करोड़|करोड़|कोटी|কোটি|கோடி|కోట్లు|కోట్ల|కోటి|ಕೋಟಿ|കോടി|કરોડ|ਕਰੋੜ|ਕਰੋੜ|କୋଟି)$/i, 10_000_000],
+  [/^(?:k|thousand|hazaa?r|hajaa?r|हज़ार|हज़ार|हजार|হাজার|ஆயிரம்|వెయ్యి|వేలు|వేల|ಸಾವಿರ|ആയിരം|હજાર|ਹਜ਼ਾਰ|ਹਜ਼ਾਰ|ହଜାର)$/i, 1000], [/^(?:l|lpa|lakhs?|lacs?|लाख|লাখ|লক্ষ|லட்சம்|లక్షలు|లక్షల|లక్ష|ಲಕ್ಷ|ലക്ഷം|લાખ|ਲੱਖ|ଲକ୍ଷ)$/i, 100_000], [/^(?:cr|crores?|karod|करोड़|करोड़|कोटी|কোটি|கோடி|కోట్లు|కోట్ల|కోటి|ಕೋಟಿ|കോടി|કરોડ|ਕਰੋੜ|ਕਰੋੜ|କୋଟି)$/i, 10_000_000],
 ];
 const ABOUT_BEFORE = /(?:\b(?:about|around|nearly|almost|over|under|roughly|approximately|approx|just|than|some|kar(?:ee?|i)b|lagbhag|takree?ban|sadharan)|~|क़रीब|क़रीब|करीब|लगभग|तक़रीबन|तकरीबन|साधारण|जवळपास|सुमारे|अंदाजे|প্রায়|প্রায়|சுமார்|கிட்டத்தட்ட|ஏறக்குறைய|దాదాపు|సుమారు|ಸುಮಾರು|ಹತ್ತಿರ|ഏകദേശം|ഏതാണ്ട്|લગભગ|આશરે|ਲਗਭਗ|ਕਰੀਬ|ପ୍ରାୟ|ପାଖାପାଖି)\s*(?:₹|rs\.?)?\s*$/i;
 const ABOUT_AFTER = /^\s*(?:or so\b|\+|के करीब|के क़रीब|के आसपास|से ज़्यादा|से ज्यादा|से ऊपर|से कम|च्या आसपास|पेक्षा|हून)/i;
 /** A section of the tax law, a phone's model or a person's tag, which count nothing. */
 const NAMES = /\b\d+[A-Z]{1,4}\b(?!\w)|\b[A-Z]{2,}-?\d+\b|\b(?:person|health|payee)_\d+\b|\b[a-z]\d+\b/g;
-const NUMBER = /(\d[\d,]*(?:\.\d+)?)(?:\s?(k|thousand|hazaa?r|hajaa?r|l|lakhs?|lacs?|crores?|cr|karod)(?![\p{L}\p{M}])|\s?(हज़ार|हज़ार|हजार|लाख|करोड़|करोड़|कोटी|হাজার|লাখ|লক্ষ|কোটি|ஆயிரம்|லட்சம்|கோடி|వెయ్యి|వేలు|వేల|లక్షలు|లక్షల|లక్ష|కోట్లు|కోట్ల|కోటి|ಸಾವಿರ|ಲಕ್ಷ|ಕೋಟಿ|ആയിരം|ലക്ഷം|കോടി|હજાર|લાખ|કરોડ|ਹਜ਼ਾਰ|ਹਜ਼ਾਰ|ਲੱਖ|ਕਰੋੜ|ਕਰੋੜ|ହଜାର|ଲକ୍ଷ|କୋଟି))?/giu;
+// "লক্ষ" is a lakh and "লক্ষ্য" is a goal, so no joining sign may follow.
+const NUMBER = /(\d[\d,]*(?:\.\d+)?)(?:\s?(k|thousand|hazaa?r|hajaa?r|lpa|l|lakhs?|lacs?|crores?|cr|karod)(?![\p{L}\p{M}])|\s?(हज़ार|हज़ार|हजार|लाख|करोड़|करोड़|कोटी|হাজার|লাখ|লক্ষ|কোটি|ஆயிரம்|லட்சம்|கோடி|వెయ్యి|వేలు|వేల|లక్షలు|లక్షల|లక్ష|కోట్లు|కోట్ల|కోటి|ಸಾವಿರ|ಲಕ್ಷ|ಕೋಟಿ|ആയിരം|ലക്ഷം|കോടി|હજાર|લાખ|કરોડ|ਹਜ਼ਾਰ|ਹਜ਼ਾਰ|ਲੱਖ|ਕਰੋੜ|ਕਰੋੜ|ହଜାର|ଲକ୍ଷ|କୋଟି)(?![\u094d\u09cd\u0a4d\u0acd\u0b4d\u0bcd\u0c4d\u0ccd\u0d4d]))?/giu;
 
 const RUPEES = /^\s?(?:rupees?|rupaye|rupay|rs)\b|^\s?(?:रुपय|रुपए|रूपये|টাকা|ரூபாய்|రూపాయ|ರೂಪಾಯ|രൂപ|રૂપિયા|ਰੁਪਏ|ଟଙ୍କା)/i;
 
@@ -59,4 +60,22 @@ export function isKnown(x: Pick<Said, 'value' | 'about' | 'slack'> & { text?: st
 export function firstRupees(text: string): number | undefined {
   const m = /₹\s?([\d,]+(?:\.\d+)?)/.exec(digits(text));
   return m ? Number(m[1].replace(/,/g, '')) : undefined;
+}
+
+/**
+ * "₹30,400: ₹7,000 for petrol and ₹23,400 for the EMI". An amount that can be worked out from those beside it is right when they are: a sum
+ * or a difference of them, one of them so many times or shared by so many, or a share of one in another. The text shows the parts, so anybody can check it.
+ */
+export function madeFrom(text: string, known: ReadonlySet<number>): (x: Pick<Said, 'value' | 'slack'>) => boolean {
+  const all = saidIn(text);
+  const parts = [...new Set(all.filter((x) => x.value > 31 && isKnown(x, known)).map((x) => x.value))].slice(0, 15);
+  const few = parts.slice(0, 7);
+  const counts = [...new Set(all.filter((x) => !x.money && x.value > 1 && x.value <= 366).map((x) => x.value))].slice(0, 6);
+  // Any few of them, or a whole list in the order it is written. More ways than these would prove a wrong amount by chance.
+  const sums = new Set([0]);
+  for (const n of few) for (const was of [...sums]) sums.add(was + n);
+  parts.forEach((_, i) => parts.slice(i).reduce((sum, n) => { sums.add(sum + n); return sum + n; }, 0));
+  return ({ value: n, slack }) => [...sums].some((a) => near(a, n, slack) || few.some((b) => near(Math.abs(b - a), n, slack)))
+    || few.some((a) => counts.some((c) => near(a * c, n, slack) || near(a / c, n, Math.max(1, slack)) || few.some((b) => near(Math.abs(b - a * c), n, slack))))
+    || (n <= 100 && few.some((a) => few.some((b) => b > a && near((100 * a) / b, n, 1))));
 }

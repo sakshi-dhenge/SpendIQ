@@ -1,10 +1,10 @@
-import { bookOf, groupOf, type Entry } from '../../core/book.ts';
+import { bookOf, groupOf, isSpent, type Entry } from '../../core/book.ts';
 import { isCard } from '../../core/banks.ts';
 import { monthShort, rupees } from '../../core/format.ts';
 import { paidOf } from '../../core/share.ts';
 import { payeeOf, type ToolCtx } from './context.ts';
 import { bank, cardName, day, partOf } from './facts.ts';
-import { placeKey, type Fact } from './meaning.ts';
+import { ALL, placeKey, type Fact } from './meaning.ts';
 import type { Sheet } from './sheet.ts';
 
 /**
@@ -44,7 +44,9 @@ export function historySheet(ctx: ToolCtx): Sheet {
     facts.push({ amount: Math.round(e.s.amount), is: 'spent', of: placeKey(e.name), names: [...new Set([name, e.name])], month: e.day.slice(0, 7), part: 'one' });
     return `${day(e.day)} ${name} ${rupees(e.s.amount)}${from(e)}${e.s.refunded ? ` (${rupees(paidOf(e.s))} paid, ${rupees(e.s.refunded.amount)} came back)` : ''}`;
   });
+  const everything = byMonth(all.filter(isSpent), { of: ALL });
   return { lines: [
+    ...(everything ? [`spent in all, by month, without loans, investing and insurance: ${everything}`] : []),
     ...packed('what each part took, by month', groups), ...packed('every place and person, by month', places),
     ...packed(`payments one by one, newest first${all.length > ROWS ? `, the last ${ROWS} of ${all.length}` : ', all of them'}`, rows),
   ], facts };

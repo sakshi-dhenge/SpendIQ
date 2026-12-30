@@ -11,7 +11,7 @@ import type { Loose } from '../core/where.ts';
 import { numerals } from '../services/parse.ts';
 import { planCopy, whenWords } from './plan.ts';
 import { whereCopy } from './where.ts';
-import { categoryWords, mr as joined } from './words.ts';
+import { budgetWords, categoryWords, mr as joined } from './words.ts';
 import { monthlyCopy } from './monthly.ts';
 import { inEvery } from './every.ts';
 
@@ -376,7 +376,8 @@ export const lookCopy = inEvery<Copy>('lookCopy', { 'en-IN': en, 'hi-IN': hi, 'm
 
 /** What no budget covers, in the words this page uses for the same kind of place. */
 /** A budget they have removed since has no name left, so its payments are unsorted. */
-const outside = (id: Loose, lang: Lang) => (id === 'unsorted' ? undefined : lookCopy[lang].kinds[id === 'people' ? 'person' : id]) ?? lookCopy[lang].unsorted;
+/** Food is food also for somebody who has no budget for it. */
+const outside = (id: Loose, lang: Lang) => (id in budgetWords['en-IN'] ? [budgetWords[lang][id as keyof typeof budgetWords['en-IN']].name, budgetWords[lang][id as keyof typeof budgetWords['en-IN']].on] as const : undefined) ?? (id === 'unsorted' ? undefined : lookCopy[lang].kinds[id === 'people' ? 'person' : id]) ?? lookCopy[lang].unsorted;
 const isDayPart = (key: string): key is DayPart => (DAY_PARTS as readonly string[]).includes(key);
 const dated = (key: string) => new Date(`${key}T00:00:00`);
 

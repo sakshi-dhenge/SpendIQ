@@ -263,7 +263,7 @@ const THAN_SPENT = /(?<![\p{L}\p{M}])(?:more|less|zyada|kam|ज्यादा|�
 /** "The plan leaves ₹1,060 more than normal spending": what stays and what goes out are never compared. */
 const unlike = (c: Claim, rows: Fact[][], p: Proof) => LEAVES_MORE.test(c.sentence.slice(0, c.said.at)) && THAN_SPENT.test(c.sentence) && rows.flat().some((a) => ['stays', 'free'].includes(a.is) && [...rows.flat(), ...p.facts].some((b) => b.is === 'usual' && near(c.said, { amount: Math.abs(a.amount - b.amount) })));
 
-export type Wrong = { said: Said; sentence: string; why: string; /** What the amount really is, when it is a known one. */ fact?: Fact; /** It was so when it was told, and isn't now. */ changed?: true; /** The one figure it should have been. */ truth?: Fact };
+export type Wrong = { said: Said; sentence: string; why: string; /** What the sentence calls it. */ as?: Is[]; /** What the amount really is, when it is a known one. */ fact?: Fact; /** It was so when it was told, and isn't now. */ changed?: true; /** The one figure it should have been. */ truth?: Fact };
 /** An amount that is there, in a sentence that doesn't say what it is in words we can read. Our own sentence for it takes the place. */
 export type Vague = { sentence: string; said: Said; fact: Fact; /** It says what to do with the amount, which no sentence on what the amount is can stand for. */ toDo?: true };
 export type Judged = { /** The amounts that were looked at. */ held: ReadonlySet<number>; bad: Wrong[]; /** What the amounts in it are. */ facts: Fact[]; vague: Vague[] };
@@ -289,7 +289,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     const twelve = p.sums?.get(c.said.value);
     if (twelve?.includes(12) && twelve.some((n) => p.facts.some((f) => f.year && f.amount === n) && n * 12 === c.said.value)) { bad.push({ said: c.said, sentence: c.sentence, why: `${rupees(c.said.value)} counts a year twelve times. ${told(p.facts.find((f) => f.year && twelve.includes(f.amount))!)}.` }); continue; }
     if (p.ours && (c.supposed || !c.is.every((is) => STANDING.has(is)))) { const f = c.supposed ? undefined : p.facts.find((x) => x.amount === c.said.value && same(c, x) && isOf(subjectsOf(c), x)); if (f) facts.push(f); continue; }
-    const wrong = (why: string) => { const so = truthFor(c, p).filter((f) => same(c, f)); const [is] = right.length ? right : mine; bad.push({ said: c.said, sentence: c.sentence, why, ...(is && { fact: is }), ...(so.length > 0 && so[0].is !== 'keeps' && !c.supposed && !c.monthly && !LESS.test(c.sentence) && (ONE.has(so[0].is) || new Set(so.map((f) => f.amount)).size === 1) && { truth: so[0] }) }); };
+    const wrong = (why: string) => { const so = truthFor(c, p).filter((f) => same(c, f)); const [is] = right.length ? right : mine; bad.push({ said: c.said, sentence: c.sentence, why, as: c.is, ...(is && { fact: is }), ...(so.length > 0 && so[0].is !== 'keeps' && !c.supposed && !c.monthly && !LESS.test(c.sentence) && (ONE.has(so[0].is) || new Set(so.map((f) => f.amount)).size === 1) && { truth: so[0] }) }); };
     const n = rupees(c.said.value);
     // "About ₹570" is ₹570 before it is ₹573, and theirs before nobody's.
     const far = (f: Fact) => Math.abs(f.amount - c.said.value) * 2 + Number(!f.of || !subjectsOf(c).some((s) => inside(f.of!, s)));

@@ -264,14 +264,14 @@ export function skippedAnswer(budget: string, l: World, now: Date, lang: Lang): 
   return amount ? { ...PLAIN, tone: 'saved', headline: rupees(amount), after: withTail(lang, how, copy.after(w)), text: '', lines } : { ...PLAIN, headline: skipsCopy[lang].inMonth(count, monthName(now, lang)), text: '', lines };
 }
 /** An answer the phone has ready, as something to read for the turn. */
-export const reads = (of: StatusArgs['of'], make: (lang: Lang) => AskAnswer, lang: Lang): Read => ({ name: 'status', args: { of }, run: async (ctx) => answerCard(make(lang), aloud(make('en-IN')), ctx) });
+export const reads = (of: StatusArgs['of'], make: (lang: Lang) => AskAnswer, lang: Lang): Read => ({ name: 'status', args: { of }, worked: true, run: async (ctx) => answerCard(make(lang), aloud(make('en-IN')), ctx) });
 
 /** The server knows these questions by the part of `status` they belong to. */
 const OF: Record<Fact, StatusArgs['of']> = { rent: 'bills', pay: 'next_month', lasts: 'bank', payday: 'next_month', arrived: 'next_month', over: 'left', on_card: 'card', due: 'bills', charged: 'bills', next_one: 'bills', new_emi: 'next_month', a_day: 'left', cushion: 'next_month' };
 export function factRead(heard: string, l: World, now: Date, lang: Lang): Read | undefined {
   const fact = factIn(heard, now) ?? (ASKS.test(heard) && !saidPrices(heard).length && chargesSaid(heard, l, now).length ? 'next_one' : undefined);
   const a = fact && factAnswer(fact, l, now, lang, heard);
-  return a && { name: 'status', args: { of: OF[fact] }, run: async (ctx) => {
+  return a && { name: 'status', args: { of: OF[fact] }, worked: true, run: async (ctx) => {
     const text = aloud(factAnswer(fact, l, now, 'en-IN', heard)!);
     const pace = fact === 'cushion' ? fundPace(firstRupees(text) ?? 0, ctx) : undefined;
     // The EMI of something they only think of is as much an EMI as the ones they pay.

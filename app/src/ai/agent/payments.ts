@@ -126,4 +126,4 @@ export const ASKS = /[?？]|\b(?:how|why|what|if|should|can|too much|kya|kyu+n?|
 
 /** "Undo", "take it back", "इसे वापस लो": about what was just done, and nothing else in the sentence. */
 export const saysUndo = (heard: string) => heard.trim().split(/\s+/).length <= 6 && !/[\d?]/.test(heard)
-  && !/\b(?:how|not|don['’]?t|never|kaise|mat|nahi\w*|nako)\b|कैसे|मत|नहीं|नको|कसं|कसे/i.test(heard) && /\bundo\b|\b(?:take|put) (?:it|that|this|them) back\b|\b(?:remove|delete|revert) (?:it|that|this)\b|\bwapas (?:lo|le lo|lijiye|kar do)\b|\bhata do\b|\bmaghe gh?[ae]\b|वापस (?:लो|ले|कर)|(?:इसे|यह|उसे|ये) हटा|मागे घ्?[येा]|(?:हे|ते) काढ/i.test(heard);
+  && !/\b(?:how|not|don['’]?t|never|kaise|mat|nahi\w*|nako)\b|कैसे|मत|नहीं|नको|कसं|कसे/i.test(heard) && /\bundo\b|\b(?:take|put) (?:it|that|this|them) back\b|\b(?:remove|delete|revert) (?:it|that|this)\b|\bwapas (?:lo|le lo|lijiye|kar do)\b|^(?:(?:ok|acha|achha|haan|please|pls|ise|isko|ye|yeh|use|usko|wo|woh)\s+)*hata do\b|\bmaghe gh?[ae]\b|वापस (?:लो|ले|कर)|(?:इसे|यह|उसे|ये) हटा|मागे घ्?[येा]|(?:हे|ते) काढ/i.test(heard);

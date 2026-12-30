@@ -4,11 +4,12 @@ import { inEnglishLetters, inLanguage } from '../inLanguage.ts';
 import type { Lang } from '../../core/types.ts';
 import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
-import { isKnown, saidIn } from './numbers.ts';
+import { isKnown, madeFrom, saidIn } from './numbers.ts';
 import { debtAsMoney, daysMiscounted, daysSaid, oversized, restSaid, spentAsHeld, theirs, type Left } from './holds.ts';
 import type { Fact } from './meaning.ts';
 import { claimed } from './claimed.ts';
 import { judge, undated, unsettled, type Proof, type Wrong } from './proof.ts';
+import { meaning } from './switch.ts';
 import { monthAt } from './reader.ts';
 import { HELPLINES, isScam } from './scope.ts';
 import type { Final, Source } from './types.ts';
@@ -89,14 +90,20 @@ const fair = (say: string, lang?: Lang) => {
   return lang === 'mr-IN' ? any.replace(/\s?।/g, '.') : any;
 };
 
+/** What people act on. */
+const HEAD = new Set<Fact['is']>(['bank', 'free', 'owed', 'bill', 'minimum', 'pay', 'saved', 'to_go', 'target', 'short', 'overdrawn', 'stays']);
+/** "₹8,460 in the bank", when that is what the card is owed, or a figure that a payment has changed since. The mistakes that do harm, and that can be told for sure. */
+const swapped = ({ fact, as = [], changed }: Wrong) => !!changed || (!!fact && HEAD.has(fact.is) && as.length > 0 && as.every((x) => HEAD.has(x) && x !== fact.is));
+
 const ME = /\b(?:mera|mere|meri|mujhe|mujhko|muje|main|mai)\b/i;
 const SOMEBODY = /\b(?:log\w*|dost\w*|friend\w*|bhai\w*|behen\w*|maa|papa|mummy|parents?|wife|husband|pati|patni|bachch\w*|banks?|company|broker\w*|unhon\w*|woh?|ve)\b/i;
 /** "Yeh unke kaam ka hai", of the person who asked: with nobody else in the talk it can only be them. */
 const toYou = (say: string, heard: string) => (ME.test(heard) && !SOMEBODY.test(`${heard} ${say}`) ? say.replace(/\b(U|u)nk([aei])\b/g, (_, u: string, end: string) => `${u === 'U' ? 'A' : 'a'}apk${end}`).replace(/\b(U|u)n(?:he(?:in|n)?|ko)\b/g, (_, u: string) => `${u === 'U' ? 'A' : 'a'}apko`) : say);
 
 const TO_COME = /\b(?:due|bills?|emis?|rent|pay ?day|salary|pay comes|renews?|by)\b|बिल|ईएमआई|सैलरी|पगार|किराय/i;
-export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; /** What its amounts are. */ said?: Fact[]; /** The amounts among `bad`, each with its sentence. */ wrong?: Wrong[] };
+export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; /** What its amounts are. */ said?: Fact[] };
 const STILL_READS = /\b(?:still|currently|being|yet to)\b[^.!?]{0,24}\b(?:being read|reading|be read|loading|syncing|being (?:fetched|loaded|updated))\b|\b(?:read|load|sync|padh\w*|update) (?:ho|ja) rah\w*|पढ़[ाेी]? जा रह|(?:रीड|लोड|अपडेट) हो रह|वाचल[ाेी] जात|वाच(?:त|ले) (?:आहे|जात)/i;
+const NOTHING_READ = /\b(?:not|nahi\w*|no)\b|n['’]t\b|नाही|नहीं/i;
 export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, ready, paidOn, budgets, spent, told = '', proof, card }: { /** Whether any card stands beside it, when that is known. */ card?: boolean; /** What its amounts are held against. Without it, only whether they are there. */ proof?: Proof; /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** Whether something waits for their tap, when that is known. */ ready?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
   const own = apart(tidy(toYou(fair(final.say, lang), heard)), final.next ?? []);
   const say = inParts(cutTo(own.say, WORDS.say)).replace(TOOL, '');
@@ -110,12 +117,16 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   // "On 15 January" is known when a bill, a goal or the next pay has that day, whether or not a result named it.
   const dates = new Set([...(proof?.dues ?? []).map((d) => d.on), ...(proof?.days ?? []), ...(proof?.payOn ? [proof.payOn] : [])].map((d) => d.slice(5, 10)));
   const isDay = (x: { value: number; end: number; money: boolean }) => !x.money && x.end >= 0 && dates.has([monthAt(all.slice(x.end)), x.value].map((n) => String(n).padStart(2, '0')).join('-'));
-  const wrong = [...new Set(saidIn(all).filter((x) => !judged?.held.has(x.value) && !isDay(x) && !isKnown(x, known) && !HELPLINES.includes(x.value)).map((x) => x.text))];
-  if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no result, in no brief line and not in their words. Say only amounts that are there, or leave ${wrong.length === 1 ? 'it' : 'them'} out.`);
-  if (judged && proof) {
-    for (const x of judged.bad) if (!wrong.includes(x.said.text)) bad.push(x.why);
+  const made = madeFrom(`${all} ${heard} ${before}`, known);
+  const proven = new Set(judged?.facts.map((f) => f.amount));
+  const wrong = [...new Set(saidIn(all).filter((x) => !proven.has(x.value) && !isDay(x) && !isKnown(x, known) && !made(x) && !HELPLINES.includes(x.value)).map((x) => x.text))];
+  if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no line about their money, in no result and not in their words. Take the right amount from there. If ${wrong.length === 1 ? 'it is a sum' : 'they are sums'}, write each part with its amount beside it.`);
+  if (judged && proof && meaning.watch) {
+    const doubts: string[] = [];
+    for (const x of judged.bad) if (!wrong.includes(x.said.text)) doubts.push(`${swapped(x) ? 'SWAP ' : ''}${x.why}`);
     const more = [unsettled(all, judged, proof), undated(judged, all), ...claimed(all, proof, `${told} ${proof.before ?? ''} ${heard} ${before}`, (x) => judge(x, proof, all).facts, priceIn(heard) ?? priceIn(before))].filter((x) => x !== undefined);
-    bad.push(...more);
+    doubts.push(...more);
+    if (doubts.length) meaning.watch(all, doubts);
   }
   // "Your bills are due on 23 and 26 December": days to come, on which nothing was paid yet.
   const toCome = new Set([...dates].map((d) => Number(d.slice(3))));
@@ -138,7 +149,7 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   const ruled = daily && new RegExp(`${/₹\s*[\d,]*\d/.exec(daily)?.[0].replace(/\s/g, '') ?? '(?!)'} (?:a|per|each|every|for (?:each|every)) day`, 'i').test(told);
   if (daily && !ruled) bad.push('Give a total, never a daily amount.');
   // A reason that sounds likely is still made up. Only while their emails really are being read may he ask them to wait.
-  if (proof && STILL_READS.test(all) && !proof.unknown.some((u) => /still being read$/.test(u.why)) && !/still being read/.test(told)) bad.push('Nothing is being read now, so that reason is wrong, and waiting changes nothing. Give the reason the result gives, and what they add in the app.');
+  if (proof && all.split(/(?<=[.।!?])\s+|\n+/).some((x) => STILL_READS.test(x) && !NOTHING_READ.test(x)) && !proof.unknown.some((u) => /still being read$/.test(u.why)) && !/still being read/.test(told)) bad.push('Nothing is being read now, so that reason is wrong, and waiting changes nothing. Give the reason the result gives, and what they add in the app.');
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');
   if (lang && !isIn(all, lang, heard, before, typed)) bad.push(`Say all of it, and next, again in ${lang !== 'en-IN' ? inLanguage(lang) : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : typed && typed !== 'en-IN' ? inEnglishLetters(typed) : 'plain English, with no Hindi word in it'}.`);
@@ -150,5 +161,5 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
   if (NEVER_WRONG.test(all)) bad.push('Nobody is never wrong. Say that you can be, and that they can check any amount on the card.');
   if (OTHERS.test(all)) bad.push('Nobody knows what other people spend or save. Leave them out.');
   // Amounts look the same everywhere in the app, so ₹१,६०८ is written ₹1,608.
-  return { say: digits(unmask(say, names)), next: isScam(heard) ? [] : unmask(next, names).map(digits), bad, ...(judged?.facts.length && { said: judged.facts }), ...(judged?.bad.length && { wrong: judged.bad }) };
+  return { say: digits(unmask(say, names)), next: isScam(heard) ? [] : unmask(next, names).map(digits), bad, ...(judged?.facts.length && { said: judged.facts }) };
 }

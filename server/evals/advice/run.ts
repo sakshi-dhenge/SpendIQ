@@ -25,6 +25,8 @@ import { BLIND } from './blind.ts';
 import { atMost, check, GST, paid, Purse, sunk, THINGS, type Check, type Prices } from './score.ts';
 
 const { agentFor, newTalk } = await import('../../../app/src/ai/agent/run.ts');
+const { meaning } = await import('../../../app/src/ai/agent/switch.ts');
+meaning.watch = (say, doubts) => { here.getStore()?.doubts.push(`${say} => ${doubts.join(' | ')}`); };
 
 /**
  * What is compared. `now` is the server as it stands. Each other arm changes the request on its way out, so two arms ask the
@@ -84,7 +86,7 @@ const answered = new Map<string, string>();
 if (existsSync(callsFile)) for (const line of readFileSync(callsFile, 'utf8').split('\n')) if (line) { const { key, reply } = JSON.parse(line); answered.set(key, reply); }
 const spentBefore = existsSync(callsFile) ? readFileSync(callsFile, 'utf8').split('\n').filter(Boolean).reduce((n, l) => n + (JSON.parse(l).paise ?? 0), 0) : 0;
 
-type Now = { arm: string; id: string; fresh: number; again: number; paise: number; asked: Request[] };
+type Now = { arm: string; id: string; fresh: number; again: number; paise: number; asked: Request[]; doubts: string[] };
 const here = new AsyncLocalStorage<Now>();
 class Stopped extends Error {}
 const sentAt: number[] = [];
@@ -154,16 +156,17 @@ server.replies = { shift: () => {
 const broke: string[] = [];
 for (const kind of ['warn', 'info'] as const) console[kind] = (...all: unknown[]) => { if (!String(all[0]).startsWith('sarvam ')) broke.push(all.map((x) => (x instanceof Error ? x.message : String(x))).join(' ').slice(0, 120)); };
 
-type Answer = { said: string; say: string; next: string[]; by: 'model' | 'phone'; tools: string[]; saw: string[]; sentBack: string[]; seconds: number; calls: number; checks: Check[] };
+type Answer = { said: string; say: string; next: string[]; by: 'model' | 'phone'; tools: string[]; saw: string[]; sentBack: string[]; /** Where an amount seemed to be called something it isn't, in anything he wrote for it. */ doubts?: string[]; seconds: number; calls: number; checks: Check[] };
 export type Result = { arm: string; id: string; held: boolean; part: Part; lang: string; who: string; rubric: string; /** The month as he read it, which a judge needs as much as the results. */ month: string; answers: Answer[]; paise: number };
 
 async function talk(arm: string, one: Case): Promise<Result | undefined> {
-  const now: Now = { arm, id: one.id, fresh: 0, again: 0, paise: 0, asked: [] };
+  const now: Now = { arm, id: one.id, fresh: 0, again: 0, paise: 0, asked: [], doubts: [] };
   const ctx = { talk: newTalk(), lang: one.lang, ai: true, ledger: () => PEOPLE[one.who], now: () => new Date(AT(one.who)) };
   const answers: Answer[] = [];
   for (const [said, want] of one.turns) {
     const start = Date.now();
     const [calls, from] = [now.fresh + now.again, now.asked.length];
+    now.doubts.length = 0;
     // Pay as you go allows 60 chat requests a minute. The wait is before a question and never inside it, where it would look like a model that
     // didn't reply in time, and it leaves room for the calls of the questions already under way.
     while (real && sentAt.filter((t) => Date.now() - t < 60_000).length + 5 * turning >= 55) await new Promise((r) => setTimeout(r, 500));
@@ -180,7 +183,7 @@ async function talk(arm: string, one: Case): Promise<Result | undefined> {
     answers.push({
       said, say, next: turn?.next ?? [], by: byModel ? 'model' : 'phone', tools: turn?.how?.did.map((d) => d.tool) ?? [], saw,
       sentBack: asked.flatMap((r) => (r.steps.at(-1)?.calls.length === 0 ? [r.steps.at(-1)!.results[0].text] : [])),
-      seconds: (Date.now() - start) / 1000, calls: now.fresh + now.again - calls,
+      ...(now.doubts.length && { doubts: [...now.doubts] }), seconds: (Date.now() - start) / 1000, calls: now.fresh + now.again - calls,
       checks: check(say, want, known, one.lang !== 'en-IN'),
     });
   }

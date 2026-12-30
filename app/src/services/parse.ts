@@ -81,7 +81,7 @@ for (const w of ['crore', 'crores', 'karod', 'karor', 'करोड', 'कोट
 /** The same in the other languages, by how the word begins: endings such as "to" and "of" are joined to it. In English letters some of these are names too, so they count only after a number. */
 const FAR_SCALES: [RegExp, number][] = [
   [/^(?:শো|શો|સો$|ਸੌ|ଶହ|நூறு|நூற்|వంద|ನೂರ|നൂറ)/u, 100], [/^(?:হাজার|હજાર|ਹਜ਼ਾਰ|ਹਜਾਰ|ହଜାର|ஆயிர|వేల|వేయి|వెయ్యి|ಸಾವಿರ|ആയിര)/u, 1000],
-  [/^(?:লাখ|লক্ষ|લાખ|ਲੱਖ|ଲକ୍ଷ|ଲାଖ|லட்ச|லக்ஷ|లక్ష|ಲಕ್ಷ|ലക്ഷ)/u, 100_000], [/^(?:কোটি|કરોડ|ਕਰੋੜ|କୋଟି|கோடி|కోటి|కోట్ల|ಕೋಟಿ|കോടി)/u, 10_000_000],
+  [/^(?:লাখ|লক্ষ|લાખ|ਲੱਖ|ଲକ୍ଷ|ଲାଖ|லட்ச|லக்ஷ|లక్ష|ಲಕ್ಷ|ലക്ഷ)(?![\u094d\u09cd\u0a4d\u0acd\u0b4d\u0bcd\u0c4d\u0ccd\u0d4d])/u, 100_000], [/^(?:কোটি|કરોડ|ਕਰੋੜ|କୋଟି|கோடி|కోటి|కోట్ల|ಕೋಟಿ|കോടി)/u, 10_000_000],
 ];
 const TYPED_SCALES: [RegExp, number][] = [[/^(?:sau?vira|savra|a?a?yira|h[ao]j[ao]r|velu?$|veyy?i|thous)/, 1000], [/^(?:lak(?:h|k)?s(?:h|ha|ham|hal\w*)?$|lat?cham$)/, 100_000], [/^(?:koti|kodi)$/, 10_000_000]];
 const scaleOf = (w: string, after = false) => scales.get(w) ?? [...FAR_SCALES, ...(after ? TYPED_SCALES : [])].find(([x]) => x.test(w))?.[1];
