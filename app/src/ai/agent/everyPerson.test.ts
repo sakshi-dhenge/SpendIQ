@@ -7,6 +7,7 @@ import type { World } from './context.ts';
 const { agentFor, newTalk } = await import('./run.ts');
 const { DEMO_NOW, seedCategories, seedGoal, seedOtherGoals, seedProfile, seedSkips, seedSpends, seedTold } = await import('../../core/seed.ts');
 const { earlierSpends } = await import('../../core/seedEarlier.ts');
+const { moneyNow } = await import('../../core/moneyNow.ts');
 console.warn = () => {};
 
 /** A month of the live demo, as the page opens it. */
@@ -144,4 +145,16 @@ test('a week, a year, the largest and the odd ones are read however they are ask
   assert.match(await asks(seeded(), 'what is the most expensive thing I bought?'), /AJIO, ₹951/);
   for (const odd of ['do I have any hidden charges?', 'is there anything unusual in my spending?']) assert.match(await asks(seeded(), odd), /Nothing looks odd/, odd);
   assert.match(await asks(monthOf('emis'), 'mera total karz kitna hai?'), /₹14,797 on cards.*The other ₹2,539 was bought after that bill.*doesn't cover the cards yet/s);
+});
+
+test('money a friend wants back is only given back where it is there', async () => {
+  for (const who of ['emis', 'family', 'student']) {
+    const l = monthOf(who);
+    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('Okay.')], found: [], shop: undefined });
+    await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('I borrowed 10000 from my friend, should I give it back now?', on, s));
+    const text = server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n');
+    const free = moneyNow({ ...l, told: l.told ?? [] }, new Date(DEMO_NOW), l.choices).free?.free;
+    console.log(who, free, text.slice(0, 400));
+    assert.match(text, free === undefined ? /it depends on what is in the bank/ : free >= 10_000 ? /yes, give it back now/ : free >= 100 ? /a part of it now, and not all/ : /not today/, who);
+  }
 });

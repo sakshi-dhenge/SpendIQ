@@ -39,7 +39,7 @@ import { briefFor, mask, monthFor, requestFor, resultOut, type Month } from '../
 import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
-import { andWeekend, asksFromGoal, asksGoalMonth, asksNextRisk, asksWait, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
+import { andWeekend, asksWhySo, asksFromGoal, asksGoalMonth, asksNextRisk, asksWait, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
 import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
@@ -71,9 +71,9 @@ import { aboutApp, cantIn, meaningIn, onlineIn, plainWords, PRICES } from './pla
 import { biggestBill, remindBill, stopIt } from './bills.ts';
 import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
-import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, withBrief, MEANING, mostLeft, needsIn, pricedThing, readStatus, TEACHES, named, nearest, plainly, plansOne, spendsLess, together, trusted } from './hints.ts';
+import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, withBrief, MEANING, mostLeft, needsIn, pricedThing, readStatus, TEACHES, named, nearest, plainly, plansOne, spendsLess, tellsSpending, together, trusted } from './hints.ts';
 import { comesOnce, TEACHES_ME } from './extra.ts';
-import { asksPayday, buysWithIt, saysLaidOff, withoutPayRead } from './owes.ts';
+import { asksPayday, buysWithIt, givesBack, saysLaidOff, withoutPayRead } from './owes.ts';
 import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import type { Left } from './holds.ts';
@@ -1065,8 +1065,10 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     return signal.aborted ? stopped(r) : finish(r, ownTurn(r, false), one);
   }
   // A purchase no budget has room for wants more than a verdict: what is free, and the day it works.
+  // "Why?" wants the reason, and neither the same verdict again nor a comparison of months.
+  const reasonOnly = asksWhySo(heard) && !!before && !tellsSpending(before.heard);
   const dear = asks && (ASKS.test(heard) || MAY_BUY.test(heard)) && screen.looks.length === 1 && screen.looks[0].as === 'route' && screen.looks[0].route.kind === 'plan' && ['never', 'first', 'waits'].includes(answer(screen.looks[0].route, l, at, 'en-IN').plan?.verdict ?? '');
-  if (tap || !asks || (!explicit && !needs && !dear && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
+  if (tap || !asks || (!explicit && !needs && !dear && !reasonOnly && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
@@ -1076,7 +1078,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
   // What stops first and what stays paid are worked out for themselves.
   const nothingIn = !saysLaidOff(heard) && (supposesNoPay(heard) || (goesOnFrom(talk, heard) && !withoutPayRead(heard)));
-  const hints = nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words) && !TEACHES_ME.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))));
+  const hints = (nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words) && !TEACHES_ME.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))))).filter((x) => !(x.guess && reasonOnly));
   if (hints.length) {
     r.steps.push(await r.phone(hints));
     if (signal.aborted) return stopped(r);
@@ -1087,7 +1089,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     if (cards.length) r.early = turnOf(r, { say: '', cards, by: 'phone' });
   }
   // What is known of the matter goes in beside their own figures, for a warning of fraud and for "what is" too. Their month being short changes which facts fit.
-  const facts = notHis(heard) || MEMBERSHIP.test(heard) ? undefined : knownFirst(words, { l, now: at }, { short: (moneyNow({ ...l, told: l.told ?? [] }, at, l.choices).free?.free ?? 0) < 0 });
+  const facts = notHis(heard) || MEMBERSHIP.test(heard) || givesBack(heard, saidPrices(heard)) ? undefined : knownFirst(words, { l, now: at }, { short: (moneyNow({ ...l, told: l.told ?? [] }, at, l.choices).free?.free ?? 0) < 0 });
   if (facts) r.steps.push(await r.phone([{ name: 'known', args: facts.args, run: async () => facts.made }]));
   r.works('look', agentCopy[lang].working.think);
   const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });

@@ -30,7 +30,8 @@ import type { Tap } from '../types.ts';
 import { undoWith } from '../undo.ts';
 import { placeSaid } from '../which.ts';
 import { aloud, answerCard } from './status.ts';
-import { dearText } from '../further.ts';
+import { REASON_ONLY, asksWhySo, dearText } from '../further.ts';
+import { monthKey } from '../reader.ts';
 import type { Fact } from '../meaning.ts';
 
 /**
@@ -151,6 +152,11 @@ function plan(a: DoArgs, ctx: ToolCtx): Made {
   const dear = !shown.plan?.later && ['never', 'first', 'waits'].includes(shown.plan?.verdict ?? '') ? dearText(full.amount, ctx, shown.plan!.verdict === 'waits' ? { budget: categoryWords('en-IN', budgetFor(full.categoryId, l.categories)).name } : undefined) : undefined;
   if (dear) return { ...answerCard(shown, dear.text, ctx), facts: dear.facts };
   const moved = (shown.plan?.steps ?? []).flatMap((x) => (x.do === 'move' ? (['need', 'suggested', 'to_go', 'keeps'] as const).flatMap((is): Fact[] => [{ amount: Math.round(x.amount), is, of: x.from }, { amount: Math.round(x.amount), is, of: 'move' }]) : []));
+  if (asksWhySo(heard)) {
+    const k = budgetFor(full.categoryId, l.categories);
+    const { spent, left } = categoryState(k, l.spends, now);
+    return { text: `${REASON_ONLY}\nIt was: ${text}\n${k.name}: ${rupees(Math.round(spent))} of ${rupees(k.limit)} is spent this month, so ${left >= 0 ? `${rupees(Math.round(left))} is left before it` : `it is ${rupees(Math.round(-left))} over already`}.`, facts: [{ amount: Math.round(Math.abs(left)), is: left >= 0 ? 'left' : 'over', of: k.id }, { amount: Math.round(spent), is: 'spent', of: k.id, month: monthKey(now) }] };
+  }
   return { ...answerCard(shown, `The card under your words says this, so say the same: ${text}${shown.plan?.steps.length ? ' Nothing is changed yet. A button on their screen does it.' : ''}`, ctx), ...(moved.length && { facts: moved }) };
 }
 

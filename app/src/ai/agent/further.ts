@@ -643,7 +643,24 @@ export function nextRiskText(ctx: ToolCtx): Told | undefined {
 }
 
 /** "Can I buy a phone for 25,000?", when no budget has room for it: what the bank has free decides, and then the day it becomes possible. */
+const WHY_SO = /^\s*(?:(?:but|and|so|ok|okay|par|lekin|toh?|पर|लेकिन|पण)[\s,]+)*(?:why(?: (?:so|that|is that|not|though|do you (?:say|think) (?:that|so)))?|how come|(?:aisa )?kyu+n?|kyon|(?:ऐसा )?क्यों|(?:असं )?का)\s*[?.!]*\s*$/i;
+/** "Why?" and nothing else asks for the reason of what was just said. */
+export const asksWhySo = (heard: string) => WHY_SO.test(heard);
+export const REASON_ONLY = 'They ask why you said that. This is what your answer stood on. Say only the reason that weighs the most, in one or two sentences, and don\'t give the answer again.';
+const IN_BANK = /\b(?:i (?:have|['’]?ve got)|i['’]ve got|there(?:['’]s| is)|mere paas)\b\s*((?:about |around |like )?₹?\s*[\d,.]+\s*(?:k|lakhs?|hazaa?r|thousand)?)\b.{0,16}\b(?:account|bank)\b|\b(?:account|bank) (?:me|mein)\s*(?:toh? |abhi )*(₹?\s*[\d,.]+\s*(?:k|lakhs?|hazaa?r)?)\b/i;
+/** "I have 50k in my account, so can I book for 12k?" What they believe is there comes before what it would leave. */
+function belief(price: number, ctx: ToolCtx): string | undefined {
+  const m = IN_BANK.exec(ctx.heard);
+  const [said] = m ? saidPrices(m[1] ?? m[2]) : [];
+  const has = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).accounts.banks[0]?.amount;
+  return said && has !== undefined && said !== price && Math.abs(said - has) > has * 0.05 ? `They believe the bank has ${rupees(said)}. Open with this in one short sentence: the last balance seen is ${rupees(has)}.` : undefined;
+}
 export function dearText(price: number, ctx: ToolCtx, waits?: { budget: string }): Told | undefined {
+  const [made, thinks] = [dearIs(price, ctx, waits), belief(price, ctx)];
+  if (made && asksWhySo(ctx.heard)) return { ...made, text: `${REASON_ONLY}\n${made.text.replace('Say this first:', 'It was:')}` };
+  return made && thinks ? { ...made, text: `${thinks}\n${made.text.replace('Say this first:', 'Then the answer:')}` } : made;
+}
+function dearIs(price: number, ctx: ToolCtx, waits?: { budget: string }): Told | undefined {
   const free = freeOf(ctx);
   if (free === undefined) return undefined;
   const g = goalOf(ctx);
@@ -747,5 +764,18 @@ export function waitText(price: number, ctx: ToolCtx): Told | undefined {
       'Two or three sentences and no other amount.',
     ]),
     facts: (['short', 'to_go', 'need', 'suggested'] as const).map((is): Fact => ({ amount: missing, is, of: 'wish' })),
+  };
+}
+
+/** "Pay my card bill": he can't, and what it is and by when is what helps them do it. */
+export function payBillText(ctx: ToolCtx): Told {
+  const bill = /\bcard\b|कार्ड/i.test(ctx.heard) ? moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).accounts.cards.flatMap((k) => (k.bill && k.bill.left > 0 ? [k.bill] : []))[0] : undefined;
+  return {
+    text: joined([
+      'Say this first: you can\'t pay anything, so nothing was paid. They do it in their own bank, card or UPI app.',
+      bill && `What to pay there: the whole bill of ${rupees(bill.left)}, by ${longDate(new Date(`${bill.due}T00:00:00`), 'en-IN')}, so that no interest is added.`,
+      `Offer one thing you can do: a reminder ${bill ? 'before that day' : 'on the day it is due'}. Two short sentences.`,
+    ]),
+    facts: [],
   };
 }

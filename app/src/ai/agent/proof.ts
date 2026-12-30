@@ -344,6 +344,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       const next = monthKey(p.now, -1);
       if (dated && c.month && c.month !== next && !these.some((f) => f.month === c.month)) { const so = truthFor(c, p); wrong(`${told(these[0])}, not in ${c.month}.${so.length ? ` For that month: ${so.slice(0, 2).map(told).join('; ')}.` : ''}`); continue; }
       if (dated && !c.month && !these.some((f) => f.month === monthKey(p.now) || speaksOf(whole, f.month!, p.now))) { wrong(`${told(these[0])}. Say which month that is.`); continue; }
+      // "₹645 was spent on cabs this month", where that is only what cabs usually take.
+      if (c.month && c.is.includes('spent') && !c.usual && !c.supposed && !LATER.test(c.sentence) && these.every((f) => ['usual', 'keeps'].includes(f.is) && !f.month)) { const so = truthFor(c, p); wrong(`${told(these[0])}, and not what was spent in that month.${so.length ? ` For what you said it of: ${so.slice(0, 2).map(told).join('; ')}.` : ''}`); continue; }
       const elsewhere = !inBudgets && c.here && !own.length && !c.single && right.every((f) => f.of && !/^(?:at|kind|small|skipped) |^(?:plan|usual month)$/.test(f.of));
       if (elsewhere && (c.is.length || rightAfter(c, p))) { wrong(`${told(right[0])}, and nothing of what you named.`); continue; }
       const sum = c.most && these.find((f) => p.facts.filter((x) => x.of?.startsWith(`${f.of}:`)).length > 1);

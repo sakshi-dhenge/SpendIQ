@@ -163,3 +163,48 @@ export function onceForThing(amount: number, owed: number): Told {
     facts: [{ amount, is: 'pay', of: 'once' }, { amount: treat, is: 'suggested', of: 'treat' }, { amount: treat, is: 'limit', of: 'treat' }, { amount: stays, is: 'stays', of: 'once' }, ...(owed ? [{ amount: owed, is: 'suggested', of: 'owed' } as Fact] : [])],
   };
 }
+
+const FRIEND = '(?:friends?|cousin|brother|sister|uncle|aunt\\w*|colleague|relative|neighbour|roommate|flatmate|buddy|dost|yaar|bhai|behen|didi|chacha|mama)';
+/** Money of somebody they know, that they still have. */
+const OWES_THEM = new RegExp(`\\bi (?:still )?owe (?!.*\\bowes? me\\b)(?:.*\\b${FRIEND}\\b)|\\b(?:borrowed|took|taken)\\b.*\\b(?:from|off)\\b.*\\b${FRIEND}\\b|\\b${FRIEND}\\b.*\\b(?:lent|loaned) me\\b|\\b${FRIEND}\\b (?:se|ka|ke|kaa?dun)\\b.*\\b(?:udha+r|usne)\\b.*\\b(?:li(?:ya|ye|e|yaa)?|ghet\\w*)\\b|\\b${FRIEND}\\b.*\\bwapas maang (?:rah\\w*)|(?:दोस्त|भाई|मित्र|भाऊ|भावा|रिश्तेदार)\\S* ?(?:से|का|कडून|चे).*(?:उधार|उसने).*(?:लिय|लिए|घेत)`, 'iu');
+const GIVES_BACK = /\b(?:should|can|shall|do) i\b|\bnow\b|\btoday\b|\bpay (?:him|her|them|it) back\b|\bde (?:du+|doo|dun|dena|sakt\w*)\b|\blauta\w*|\bwapas\b|\bdeu ka\b|दे द|लौटा|वापस|परत/iu;
+const LOANED_TO = /\bowes? me\b|\bi (?:lent|loaned)\b|\bmy money back\b|\bwapas maang(?:u+n?| lu+n?| loon)\b/i;
+/** "I owe my friend 10,000, should I give it back now?" */
+export const givesBack = (heard: string, prices: number[]) => (prices.length === 1 && OWES_THEM.test(heard) && GIVES_BACK.test(heard) && !LOANED_TO.test(heard) ? prices[0] : undefined);
+const HALF = /\bhalf\b|\baadh[aei]\b|\bardh[aei]\b|\bin (?:two )?parts?\b|\bthoda thoda\b|आध[ाेी]|अर्ध[ाेे]/i;
+/** "Half now and half later?", right after it. */
+export const givesHalf = (heard: string) => HALF.test(heard) && heard.trim().split(/\s+/).length <= 10;
+export function givesBackText(price: number, ctx: ToolCtx, half?: true): Told {
+  const { free } = loansOf(ctx);
+  const pay = nextPay(ctx);
+  const on = pay ? `on ${day(pay.on)}, when the pay comes` : 'on a day they are sure of';
+  const theirs = 'Two or three short sentences. It is money they were lent, so never speak of it as a purchase or as money they lend.';
+  if (free === undefined) return { text: `Say this first: it depends on what is in the bank, which isn't known. Once the bills before the pay are covered, it goes back first. Ask what the bank has. ${theirs}`, facts: [] };
+  const part = half ? Math.round(price / 2) : Math.floor(Math.min(price, Math.max(0, free)) / 100) * 100;
+  const rest = price - part;
+  const then = (n: number): Fact[] => (['to_go', 'suggested', 'need'] as const).map((is): Fact => ({ amount: n, is, of: 'owed back' }));
+  const stays = (n: number): Fact[] => (['stays', 'free'] as const).map((is): Fact => ({ amount: n, is, of: 'coming' }));
+  if (free >= price) return {
+    text: joined([
+      half ? `Say this first: they can, ${rupees(part)} now and ${rupees(rest)} ${on}, but there is no need to. ${rupees(free)} is free in the bank after the bills, the budgets and the goals, so all ${rupees(price)} can go back now and ${rupees(free - price)} of it stays.`
+        : `Say this first: yes, give it back now. ${rupees(free)} is free in the bank after the bills, the budgets and the goals, and ${rupees(free - price)} of that stays.`,
+      !half && 'One reason: it is owed, and waiting gains them nothing.', theirs,
+    ]),
+    facts: [...stays(free - price), ...then(part), ...then(rest)],
+  };
+  if (part >= 100 && free >= part) return {
+    text: joined([
+      half ? `Say this first: yes, half now is right. ${rupees(part)} fits in the ${rupees(free)} that is free, and the other ${rupees(rest)} goes ${on}.`
+        : `Say this first: a part of it now, and not all. ${rupees(free)} is free after the bills, the budgets and the goals, so up to ${rupees(part)} can go today, and ${rupees(rest)} ${on}.`,
+      'Tell the friend both days in one message, so that nobody has to ask again.', theirs,
+    ]),
+    facts: [...then(part), ...then(rest), ...stays(free - part)],
+  };
+  return {
+    text: joined([
+      `Say this first: not today${half ? ', and not half of it either' : ''}. ${free < 0 ? `${rupees(-free)} is missing for what is due before the pay` : free > 0 ? `Only ${rupees(free)} is free after what is due` : 'Nothing is free after what is due'}.`,
+      `Give the friend a day and not a maybe: ${on}, before anything they choose for themselves.`, theirs,
+    ]),
+    facts: then(price),
+  };
+}

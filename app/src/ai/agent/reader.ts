@@ -49,6 +49,7 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   // "Can spend" in the later languages, before their word for spending is read alone.
   { is: ['free'], at: CAN_LATER },
   { is: ['limit'], at: word('budget (?:stays|remains)(?: at)?'), noun: true },
+  { is: ['left'], at: word('budgets? (?:still |only |now )+(?:has|have)(?! (?:the )?room)(?: got)?(?: only| about)?'), noun: true },
   { is: ['limit', 'keeps', 'stays'], at: word('you keep'), noun: true },
   { is: ['minimum'], at: word('minimum(?: due| amount)?', 'मिनिमम(?: ड्यू)?', 'न्यूनतम', 'किमान(?: रक्कम)?', 'the least(?! (?:left|at|with)(?![\\p{L}\\p{M}]))', 'kam se kam', 'कम से कम', 'कमीत कमी'), noun: true },
   { is: ['bill'], at: word('left to pay', 'still to come', '(?:leaves?|goes) by itself', 'apne aap', 'अपने आप', 'आपोआप', 'regular (?:payments?|charges?)', 'still to be paid', '(?:card )?bills?', 'due', 'emis?', 'you (?:already |now )?pay(?! (?:off|with|by|on|in|for))', 'bharn[aei]', 'bharaych\\w*', 'बिल\\S*', 'ड्यू', 'ईएमआई', 'ईएमआय', 'भरन[ाेी]', 'भराय\\S*'), noun: true },
@@ -80,7 +81,7 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['owed'], at: word('on (?:the|your) (?:\\p{L}+ )?(?:credit )?cards?', 'कार्ड पर', 'कार्डवर'), noun: true, weak: true },
   { is: ['owed'], at: word('owed?', 'you owe', 'owes(?! you)', 'owing', 'udhaa?r', 'उधार', 'देणं', 'देणे'), noun: true },
   { is: ['target'], at: word('target', 'goal (?:is|of)', 'goal amount', 'टार्गेट', 'लक्ष्य', 'ध्येय'), noun: true, near: 0 },
-  { is: ['limit'], at: word('(?<!in (?:the|your|its) )budget(?! (?:mein|me|se|left))', 'बजट(?! (?:में|से))', 'बजेट'), noun: true, near: 0, weak: true },
+  { is: ['limit'], at: word('(?<!in (?:the|your|its) )budget(?! (?:mein|me|se|left|(?:still |only |now )+(?:has|have)))', 'बजट(?! (?:में|से))', 'बजेट'), noun: true, near: 0, weak: true },
   { is: ['target'], at: /(?<=\d )goal/giu, weak: true },
   { is: ['to_go'], at: word('chahiye', 'चाहिए', 'हवे\\S*'), near: 0, weak: true },
   { is: ['each'], at: word('on average', 'an? average (?:day|order|payment)', 'austan', 'औसतन', 'सरासरी'), near: 1, weak: true },

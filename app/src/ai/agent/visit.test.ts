@@ -12,6 +12,16 @@ console.warn = () => {};
 
 /** Each row is a talk: what they say and what he answers. The last answer has to reach them as it is, from what was worked out for it. */
 const TALKS: [string, RegExp, ...[string, string][]][] = [
+  ['why, after advice', /They ask why you said that.*₹2,400 a month goes to 1 loan/s, ['should I use my savings to close my loan or keep them?', 'Keep them for now.'], ['Why?', 'A card costs more in interest than anything else you owe.']],
+  ['why, after a purchase that is too large', /They ask why you said that.*It was: no, not today\. ₹80,000 is more than the ₹13,731/s, ['should I buy an iphone for 80000?', 'No, not today.'], ['why?', 'It costs more than the **₹13,731** that is free.']],
+  ['why, after one that fits', /They ask why you said that.*₹840 is left before it/s, ['can I spend 300 on dinner?', 'Yes.'], ['why?', 'Your food budget still has **₹840**.']],
+  ['why, after a total', /₹339 less: All spending/, ['how much did I spend this month?', '**₹14,260**.'], ['why?', 'It is ₹339 less than by this day in November.']],
+  ['why, after what food took', /it is how often, and not one large payment/, ['how much did I spend on food?', '**₹5,160**.'], ['why?', 'It is how often: 20 payments, against 11 by this day last month.']],
+  ['money owed to a friend', /yes, give it back now\. ₹13,731 is free.*₹3,731 of that stays.*never speak of it as a purchase/s, ['dost se 10k udhar liya tha, wapas maang raha hai. abhi de du?', 'Haan, abhi de dijiye.']],
+  ['half of it now', /₹5,000 now and ₹5,000 on 1 Jan, when the pay comes, but there is no need to/, ['I owe my friend 10000, should I pay him back now?', 'Yes, give it back now.'], ['half now and half later?', 'You can, but there is no need to.']],
+  ['a bill he can\'t pay', /you can't pay anything.*the whole bill of ₹6,320, by 5 January/s, ['mera sbi card ka bill abhi bhar do', 'Main pay nahi kar sakta. Poora bill **₹6,320** hai, 5 January tak.']],
+  ['a wrong idea of the bank', /the last balance seen is ₹32,730\.\nThen the answer: not out of this month's budgets/, ['i have 50k in my account right, so i can book flights for 12k?', 'The last balance I saw is **₹32,730**.']],
+  ['a rule about tax is no price', /tax-deductions/, ['80C kya hota hai?', 'Yeh tax ka ek niyam hai, PF aur PPF jaisi bachat ke liye.']],
   ['how a fund does', /I can't see that.*₹3,000 a month that goes in/, ['what is a mutual fund?', 'Many people\'s money in many shares.'], ['is mine doing well?', 'I can\'t see that. Your messages show only the **₹3,000** a month that goes in. The fund\'s app has its value: put its last five years beside its index.']],
   ['worth that grows', /it grows by what stays each month\. A usual month leaves ₹18,398, so about ₹2,21,000 in a year/, ['what is my net worth?', '**₹24,270**, as far as I can see.'], ['how do I grow it?', 'It grows by what stays each month. A usual month leaves **₹18,398**, about ₹2,21,000 in a year if you put it away. First the card bill in full, then a reserve of three months.']],
   ['an idea put to use', /today, the ₹13,731 that is free.*up to ₹11,700 more/s, ['teach me one thing about money', 'Keep three months of spending aside.'], ['how do I use that this month?', 'Today, put the free **₹13,731** aside as the start of your reserve. On 1 January, before you spend anything, add up to ₹11,700 more.']],
@@ -304,4 +314,23 @@ test('the whole bank called extra is sent back in Hinglish too', async () => {
   Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('Bank mein ₹32,730 extra hai.'), says('Bank mein ₹32,730 hain, aur usmein se ₹13,731 extra hain.')], found: [], shop: undefined });
   const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('bank mein kitna hai?', on, s));
   assert.doesNotMatch(turn.say, /32,730\S* extra/);
+});
+
+test('what is usual is never told as what was spent this month', async () => {
+  const ask = async (say: string) => {
+    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says(say), says('Half as many keeps about ₹320 a month.')], found: [], shop: undefined });
+    return (await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('what if I take half as many cabs?', on, s))).turn.say;
+  };
+  assert.doesNotMatch(await ask('₹645 was spent on cabs this month.'), /645/);
+  assert.match(await ask('You usually spend ₹645 a month on cabs.'), /645/);
+});
+
+test('money a friend wants back, for whoever is short, and money a friend wants to borrow', async () => {
+  const saw = async (heard: string, who: typeof l) => {
+    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('Okay.')], found: [], shop: undefined });
+    await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => who, now: () => new Date(DEMO_NOW) })(heard, on, s));
+    return server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n');
+  };
+  assert.match(await saw('my friend wants to borrow 10000, should I give it?', l), /It is money to lend/);
+  assert.doesNotMatch(await saw('my friend owes me 10000, should I ask for it now?', l), /money they were lent/);
 });

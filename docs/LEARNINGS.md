@@ -490,4 +490,10 @@ holds the reasons.
 - **The follow-up is half of the question.** "What should I cut first?" after losing a job is about what leaves by itself, and not about ordering food less.
   Ask every fresh question with the one a person types next.
 - **A small fault is mended on the phone.** One word in the wrong language, or a right sentence too many, needs no second call to the model.
+- **"Why?" asks for the reason, not for a comparison.** After advice it brought up this month against the last. What the answer stood on is now read again,
+  with the note to give one reason. "Why not?" is a question too, and no "no".
+- **A usual amount is not what was spent.** "₹645 was spent on cabs this month" passed the check, because a usual month was close enough in kind. A claim
+  with a month in it now needs a figure of that month.
+- **Leave a minute between paid runs, and tell the range.** Two runs back to back met the limit of requests a minute, and the phone's own answers were
+  counted as the model's. The same version scored 81 and 87 of 95 on two runs, so the best run is never the number to quote.
 - **The same model is no judge of itself.** Asked to look over its own answer, it passed the wrong ones and changed the right ones.

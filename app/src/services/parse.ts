@@ -166,9 +166,12 @@ const WITH = /ke$|^(mere|hamare|tum?hare|apne)$/;
 /** `sure` is 2 beside a currency word, 1 beside a price word and 0 on its own. */
 type Amount = { value: number; sure: 0 | 1 | 2; doubt: boolean };
 
+/** "What is 80C?": the name of a rule about tax, and no price. */
+const TAX_RULE = /\b(?:80 ?(?:cc[cdeg](?: ?\(?[12]b?\)?)?|c|dd?b?|eea?|gg?a?|tt[ab])|87 ?a|24 ?\(b\)|10 ?\(13a\)|194 ?[a-z]{1,2}|115 ?bac)\b|\b(?:section|sec\.?|u\/s)\s*\d+|(?:धारा|सेक्शन|कलम)\s*\d+|80 ?(?:सीसीडी|सी|डी|ई|जी)(?![\p{L}\p{M}])/giu;
+
 /** Every number that could be a price. Undefined when one of them can't be read safely. */
 function amounts(text: string): Amount[] | undefined {
-  const words = tokens(text).map((w) => key(w.toLowerCase())).flatMap(expand);
+  const words = tokens(text.replace(TAX_RULE, ' ')).map((w) => key(w.toLowerCase())).flatMap(expand);
   const found: Amount[] = [];
   for (let i = 0; i < words.length;) {
     // "Coke ke saath" means "with a coke", not sixty.
