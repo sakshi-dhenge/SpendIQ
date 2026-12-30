@@ -42,7 +42,7 @@ import { decidingOn, keep, namesIn, nextId, type Made, type Talk, type ToolCtx, 
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { catalogOf } from './catalog.ts';
-import { looksOf, settled, tally } from './lookup.ts';
+import { looksOf, sameFigures, settled, tally } from './lookup.ts';
 import { readyForm } from './ready.ts';
 import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
 import { RENT_HIGH } from './extra.ts';
@@ -82,7 +82,7 @@ import { TOOL } from './tools/index.ts';
 import { canPay } from './tools/status.ts';
 import type { Before, Call, Card, Final, How, Kind, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
-import type { Formed } from './form.ts';
+import type { Form, Formed } from './form.ts';
 import { shownAgain, wishIn, type Wish } from './wishes.ts';
 import { aloudOf, plainOf, tidy, tidied } from './words.ts';
 
@@ -775,7 +775,7 @@ async function understood(r: Round): Promise<void> {
   if (!r.heard) return;
   const { l, talk, at } = r;
   r.map = catalogOf(r.toolCtx('map')).flatMap((x) => { try { return [resultOut(x, l.spends, talk.names).slice(0, 990)]; } catch { return []; } });
-  const before = talk.turns.slice(-2).flatMap((t) => (t.heard ? [{ t, form: talk.forms?.get(t.id) }] : [])).map(({ t, form }) => ({
+  const before = talk.turns.slice(-2).flatMap((t) => (t.heard ? [{ t, form: readAs(talk, t) }] : [])).map(({ t, form }) => ({
     heard: mask(t.heard, l.spends, talk.names), ...(form && { form: JSON.parse(resultOut(JSON.stringify({ kind: form.kind, parts: form.parts, sum: form.sum?.replace(/\d{6,}/g, (n) => Number(n).toLocaleString('en-IN')), suppose: form.suppose, until: form.until }, inLakhs), l.spends, talk.names)) as object }),
     say: resultOut(plainOf(t.say), l.spends, talk.names).slice(0, 600),
   }));
@@ -788,17 +788,24 @@ async function understood(r: Round): Promise<void> {
   // A figure of theirs that got lost on the way makes it another question.
   if (figuresIn(r.heard).every((n) => figuresIn(`${form.meant} ${form.sum ?? ''} ${JSON.stringify(form.suppose ?? {})}`).some((x) => x.startsWith(n)))) { r.plain = form.meant.trim(); (talk.plain ??= new Map()).set(r.id, r.plain); }
   r.kind = form.kind;
-  const looks = looksOf(form, r.toolCtx('form')), made = withLeft(tally(form, r.toolCtx('form')), got.left);
-  if (made && /^RESULT/m.test(made.text)) r.sum = form.how.slice(0, 190) || 'the figures of the question';
-  if (made) {
-    const id = nextId(talk), call: Call = { id, name: 'calc', args: { steps: [{ what: form.how.slice(0, 80) || 'figures', sum: (form.sum ?? form.parts.map((p) => p.id).join(', ')).slice(0, 200) }] } };
-    r.steps.push({ calls: [{ ...call, args: masked(call.args, r) }], results: [r.take(call, made)] });
+  const made = withLeft(tally(form, r.toolCtx('form')), got.left), other_ = got.other && settled(unmask(got.other, talk.names), r.toolCtx('form')), too = other_ && tally(other_, r.toolCtx('form')), other = other_ && too && made && !sameFigures(made, too) ? other_ : undefined;
+  if (other) (talk.others ??= new Map()).set(r.id, { form: other, is: too!.value, was: made!.value });
+  const looks = [...looksOf(form, r.toolCtx('form')), ...(other ? looksOf(other, r.toolCtx('form')) : [])].filter((x, i, all) => all.findIndex((y) => y.name === x.name && JSON.stringify(y.args) === JSON.stringify(x.args)) === i).slice(0, 7);
+  if (made && !other && /^RESULT/m.test(made.text)) r.sum = form.how.slice(0, 190) || 'the figures of the question';
+  for (const [f, m, n] of [[form, made, 1], [other, too, 2]] as const) if (f && m && (n === 1 || other)) {
+    const id = nextId(talk), call: Call = { id, name: 'calc', args: { steps: [{ what: f.how.slice(0, 80) || 'figures', sum: (f.sum ?? f.parts.map((p) => p.id).join(', ')).slice(0, 200) }] } };
+    r.steps.push({ calls: [{ ...call, args: masked(call.args, r) }], results: [r.take(call, other ? { ...m, text: `READING ${n}, if they mean: ${f.meant}\n${m.text}` } : m)] });
   }
   for (let i = 0; i < looks.length; i += 4) await runCalls(r, looks.slice(i, i + 4).map((x, n) => ({ ...x, id: `c${n + 1}` })));
   // How many times something goes into something is said in many ways.
-  if (made?.value && !got.left?.length && /^RESULT/m.test(made.text) && !/ = \d+(?:\.\d+)?(?:, so \d+ whole)?\.(?: So it|$)/m.test(made.text) && TOLD_FIRST.has(form.kind)) r.head = { value: Math.abs(made.value), line: /^RESULT.*$/m.exec(made.text)![0] };
+  if (made?.value && !other && !got.left?.length && /^RESULT/m.test(made.text) && !/ = \d+(?:\.\d+)?(?:, so \d+ whole)?\.(?: So it|$)/m.test(made.text) && TOLD_FIRST.has(form.kind)) r.head = { value: Math.abs(made.value), line: /^RESULT.*$/m.exec(made.text)![0] };
   r.failures = 0;
   r.last = undefined;
+}
+/** The form a question was answered by. Of two readings it is the one whose figure he told. */
+function readAs(talk: Talk, t: Turn): Form | undefined {
+  const [form, o] = [talk.forms?.get(t.id), talk.others?.get(t.id)], told = (n?: number) => n !== undefined && (figuresIn(plainOf(t.say)) as string[]).includes(String(Math.round(Math.abs(n))));
+  return o && told(o.is) && !told(o.was) ? o.form : form;
 }
 /** What he couldn't put into the working has to be said, or a figure is taken for more than it is. */
 const withLeft = (made: Made | undefined, left?: string[]): Made | undefined => (left?.length ? { ...made, text: [...(made ? [made.text] : []), `NOT COUNTED: ${left.join(' ')} Say that in the answer, and never that it was done.`].join('\n') } : made);

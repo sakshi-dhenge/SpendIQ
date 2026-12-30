@@ -42,6 +42,19 @@ test('the question is understood with names only, and he answers with what was l
   assert.equal(turn.say, 'You gave Fatima Demowala ₹9,000 this month, on 20 December.');
 });
 
+test('two readings with other figures are both worked out, and the talk goes on from the one he told', async () => {
+  const ctx = ctxOf(), [month, ever] = ['this_month', 'ever'].map((when) => formFor('How much went on food?', [{ name: 'find', args: { of: ['food'], when } }]));
+  server.form = async (x) => { asks.push(x); return { form: month, other: ever }; };
+  const total = /₹[\d,]+/.exec((await look('find', { of: ['food'], when: 'ever' })).text)![0];
+  server.replies = [says(`Food took ${total} in all.`)];
+  assert.equal((await ask('zigzag food thing', ctx)).turn.by, 'ai');
+  const told = server.asked[0].steps.flatMap((s) => s.results.map((x) => x.text));
+  assert.ok(told[0].startsWith('READING 1') && told[1].startsWith('READING 2') && told[1].includes(total));
+  server.replies = [says('That is all.')];
+  await ask('zigzag and then', ctx);
+  assert.equal((asks[1] as { before: { form: { parts: { when: string }[] } }[] }).before[0].form.parts[0].when, 'ever');
+});
+
 test('a right answer is never thrown away, however long it is or whatever it is called', async () => {
   ready('What would stopping Netflix keep in a year?', [{ name: 'read', args: { topic: 'regular' } }], 'save');
   const long = `Stopping it keeps **₹600** over three months. ${'It is one of the few that renew by themselves. '.repeat(14)}`;

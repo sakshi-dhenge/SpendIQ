@@ -107,13 +107,13 @@ export const formMessages = (ask: FormAsk): Message[] => [{ role: 'system', cont
 
 const TRIES = 3;
 /** The form, checked. What is wrong with it is told once or twice, which takes a third of a second each. The best one is given when time is up. */
-export async function fillForm(sarvam: Pick<Sarvam, 'chat'>, ask: FormAsk, model: Settings['agentModel'], totalMs = 5_000): Promise<{ form?: Form; typed?: Lang; wrong: string[]; left?: string[]; tries: number }> {
+export async function fillForm(sarvam: Pick<Sarvam, 'chat'>, ask: FormAsk, model: Settings['agentModel'], totalMs = 5_000, temperature = 0): Promise<{ form?: Form; typed?: Lang; wrong: string[]; left?: string[]; tries: number }> {
   const deadline = Date.now() + totalMs, messages = formMessages(ask);
   let silent = false;
   let best: { form: Form; typed?: Lang; wrong: string[]; left: string[] } | undefined;
   for (let i = 0; i < TRIES; i++) {
     if (i && Date.now() > deadline - 700) return { ...best, wrong: best?.wrong ?? [], tries: i };
-    const { tool_calls, content } = await sarvam.chat({ model, reasoning_effort: null, temperature: silent ? 0.4 : 0, max_tokens: 600, tools: [FORM_TOOL], tool_choice: { type: 'function', function: { name: 'form' } }, messages }, deadline, { retry: '429' }).catch((e) => { if (best) return { tool_calls: null, content: null }; throw e; });
+    const { tool_calls, content } = await sarvam.chat({ model, reasoning_effort: null, temperature: silent ? 0.4 : temperature, max_tokens: 600, tools: [FORM_TOOL], tool_choice: { type: 'function', function: { name: 'form' } }, messages }, deadline, { retry: '429' }).catch((e) => { if (best) return { tool_calls: null, content: null }; throw e; });
     // Now and then the call comes as text, or never ends.
     const written = tool_calls?.[0]?.function.arguments ?? (/^\s*\{/.test(content ?? '') ? content! : undefined);
     if (written === undefined) { silent = true; continue; }
@@ -139,8 +139,13 @@ export function readFormAsk(value: unknown): FormAsk {
   if (!checked.success) throw new ApiError(422, 'Send one question without private details.', { retryable: false });
   return checked.data as FormAsk;
 }
+/** What a form looks up and works out, without the words around it. */
+const core = ({ parts, sum, suppose, until }: Form) => JSON.stringify([parts, sum, suppose, until]);
 export async function formOf(sarvam: Pick<Sarvam, 'chat'>, ask: FormAsk, model: Settings['agentModel']): Promise<Formed> {
-  const { form, typed, wrong, left } = await fillForm(sarvam, ask, model);
+  // The same question is read twice at once. Where both readings come to the same figures it was understood, and that is so in two of three.
+  // Where they don't, the phone works both out and he sees both before he answers.
+  const [one, two] = await Promise.all([fillForm(sarvam, ask, model), fillForm(sarvam, ask, model, 3_000, 0.5).catch(() => undefined)]);
+  const { form, typed, wrong, left } = two?.form && !two.wrong.length && (!one.form || one.wrong.length) ? two : one, other = form === one.form && !one.wrong.length && two?.form && !two.wrong.length ? two.form : undefined;
   if (wrong.length) console.warn('form', wrong[0].slice(0, 80));
-  return { ...(form && { form }), ...(typed && { typed }), ...(form && wrong.length && left?.length && { left }) };
+  return { ...(form && { form }), ...(form && other && core(form) !== core(other) && { other }), ...(typed && { typed }), ...(form && wrong.length && left?.length && { left }) };
 }

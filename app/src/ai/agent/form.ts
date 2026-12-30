@@ -15,7 +15,7 @@ export type Supposed = { spend?: number; what?: string; on?: string; get?: numbe
 export type Form = { meant: string; goes_on: boolean; kind: Kind; how: string; parts: Part[]; sum?: string; suppose?: Supposed; until?: string };
 /** What is sent to have a question put into a form, and what comes back. */
 export type FormAsk = { heard: string; today: string; list: string[]; before?: Told[] };
-export type Formed = { form?: Form; /** The language of words in English letters. */ typed?: Lang; /** What they said that isn't in the form, told so that he says it isn't counted. */ left?: string[] };
+export type Formed = { form?: Form; /** Another way to read the question, when the second try came out differently. */ other?: Form; /** The language of words in English letters. */ typed?: Lang; /** What they said that isn't in the form, told so that he says it isn't counted. */ left?: string[] };
 export type Told = { heard: string; form?: Partial<Form>; say: string };
 
 const CARD: Get[] = ['card_bill', 'card_minimum', 'card_paid', 'card_new', 'card_owed', 'card_fees'], BUDGET: Get[] = ['budget_limit', 'budget_left'], GOAL: Get[] = ['goal_saved', 'goal_target', 'goal_left'], TOLD: Get[] = ['rule', 'web', 'unknown'];
@@ -158,6 +158,12 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   const free = parts.find((p) => p.get === 'free'), less = sum && free && new RegExp(`^${free.id}((?:\\s*-\\s*[A-Za-z_]\\w*)+)$`).exec(sum.replace(/[()]/g, ''))?.[1].split('-').map((x) => x.trim()).filter(Boolean);
   if (sum && free && /^\w+\s*-\s*\d+$/.test(sum.trim()) && Number(/\d+$/.exec(sum.trim())![0]) > 31) { const n = Number(/\d+$/.exec(sum.trim())![0]); if ([raw.suppose?.spend, raw.suppose?.limit].some((x) => num(x) === n)) sum = undefined; }
   if (sum && free && less) { const kept = less.filter((id) => !['regular', 'due', 'card_bill', 'card_minimum', 'card_owed', 'budget_left', 'budget_limit'].includes(parts.find((p) => p.id === id)?.get ?? '')); sum = kept.length ? [free.id, ...kept].join(' - ') : undefined; }
+  // What is due on some days has the rent, the EMIs and the card bill of those days in it.
+  const due = parts.find((p) => p.get === 'due' && !p.of);
+  if (sum && due && new RegExp(`-\\s*${due.id}\\b`).test(sum)) for (const p of parts) if (['regular', 'card_bill', 'card_minimum'].includes(p.get)) sum = sum.replace(new RegExp(`\\s*-\\s*${p.id}\\b`), '');
+  // "Is the pay enough for the rent and an 8,000 phone?" names all of the sum.
+  const cost = num(raw.suppose?.spend), wage = parts.find((p) => p.get === 'pay'), bills_ = parts.filter((p) => ['regular', 'due', 'card_bill'].includes(p.get));
+  if (!sum && raw.kind === 'afford' && wage && bills_.length && parts.length === bills_.length + 1 && isSaid(cost)) sum = [wage.id, ...bills_.map((p) => p.id), cost].join(' - ');
   if (sum) {
     const none = parts.filter((p) => TOLD.includes(p.get) && new RegExp(`\\b${p.id}\\b`).test(sum!)).map((p) => p.id);
     if (none.length) wrong.push(`${none.join(', ')} has no figure, so it can't be in sum.`);
@@ -196,6 +202,7 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   if (gone && gone !== 'all' && past.length && !suppose.skip && parts.every((p) => p.get === 'spent' && !p.without && !p.only && !p.of?.includes(gone))) for (const p of past) p.without = [gone];
   if (/\b(?:without|excluding|leaving out|leave out|except|apart from|besides)\b/i.test(meant) && past.length && !suppose.skip && parts.every((p) => p.get === 'spent' && !p.without && !p.only)) { wrong.push('meant leaves something out, and no part of spent has it in without.'); left.push('What they want left out is still counted.'); }
   const until = typeof raw.until === 'string' && (raw.until === 'pay' || (/^\d{4}-\d\d-\d\d$/.test(raw.until) && raw.until > today && raw.until !== suppose.on && !list.some((x) => x.startsWith('pay:') && x.includes(raw.until!)))) ? raw.until : undefined;
+  if (raw.kind === 'other' && !parts.length && /\b(?:goals?|saving (?:up )?for)\b/i.test(meant)) parts.push({ id: 'goal', get: 'goal_left' });
   // Nothing here can be helped with is no question about a figure of theirs.
   const kind = raw.kind === 'other' && parts.some((p) => !['unknown', 'web', 'rule'].includes(p.get)) ? 'fact' : raw.kind ?? 'fact';
   const form: Form = { meant, goes_on, kind, how: String(raw.how ?? '').slice(0, 200), parts, ...(sum && { sum }), ...(Object.keys(suppose).length && { suppose }), ...(until && { until }) };

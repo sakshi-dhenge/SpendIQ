@@ -225,8 +225,9 @@ export const doTool: Tool = {
       // He sometimes leaves out the day they said.
       const day = a.on ? undefined : dayIn(heard, now).on; if (day) a.on = dayKey(day);
       if (!a.on || a.on < dayKey(now)) return failed('A reminder needs a day that is still to come, in on.');
+      a.time ??= /\bnight\b/i.test(heard) ? '21:00' : /\bevening\b/i.test(heard) ? '18:00' : /\bmorning\b/i.test(heard) ? '09:00' : undefined;
       const title = a.text ?? a.item ?? '';
-      return title ? ready(ctx, title.replace(/^\p{L}/u, (x) => x.toUpperCase()), { do: 'remind', title, on: a.on, ...(a.time && { time: a.time }) }, `a date for their calendar on ${a.on}${a.time ? ` at ${a.time}` : ''}`, agentCopy[lang].done.remind(a.on, a.time ? new Date(`${a.on}T${a.time}:00`) : undefined)) : failed('Say what to be reminded of, in text.');
+      return title ? ready(ctx, title.replace(/^\p{L}/u, (x) => x.toUpperCase()), { do: 'remind', title, on: a.on, ...(a.time && { time: a.time }) }, `a reminder in their own calendar on ${a.on}${a.time ? ` at ${a.time}` : ''}, which is no message to anybody: "${title}"`, agentCopy[lang].done.remind(a.on, a.time ? new Date(`${a.on}T${a.time}:00`) : undefined)) : failed('Say what to be reminded of, in text.');
     }
 
     if (!heard) return failed('Nobody asked for this. Offer it in a sentence, and wait for them to say yes.');

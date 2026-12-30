@@ -35,6 +35,8 @@ export type Talk = {
   plain?: Map<string, string>;
   /** The form of each question, by the turn, so that a question that goes on changes one thing of it. */
   forms?: Map<string, Form>;
+  /** The other way that question could be read, with the figure of each, until his answer shows which one it was. */
+  others?: Map<string, { form: Form; is?: number; was?: number }>;
   /** The ledger each turn was answered from, so that a figure is worked out again once anything in it changed. */
   stamps: Map<string, Stamp>;
   last?: Screen;

@@ -206,6 +206,8 @@ const HAVE = new Set<Part['get']>(['bank', 'free', 'pay', 'goal_saved', 'receive
 /** 32.1% is said as "just under a third". */
 const PIECES: [number, string][] = [[50, 'half'], [33.33, 'a third'], [25, 'a quarter'], [20, 'a fifth'], [10, 'a tenth']];
 const piece = (n: number) => { const x = PIECES.find(([p]) => Math.abs(p - n) < 2); return x ? `, ${Math.abs(x[0] - n) < 0.1 ? '' : n < x[0] ? 'a little less than ' : 'a little more than '}${x[1]}` : ''; };
+/** Two readings that come to the same are one. */
+export const sameFigures = (a?: Made, b?: Made): boolean => { const of = (m?: Made) => (m?.value !== undefined ? String(Math.round(Math.abs(m.value))) : (m?.text.match(/(?<=^\w+: )[^,\n]*₹[\d,]+/gm) ?? []).sort().join()); const [x, y] = [of(a), of(b)]; return x === y && !!x; };
 /** The figures of a form and what comes out of them, the answer last. Nothing when the look-ups say it all by themselves. */
 export function tally(form: Form, ctx: ToolCtx): Made | undefined {
   const used = (p: Part) => !form.sum || !['days', 'months'].includes(p.get) || new RegExp(`\\b${p.id}\\b`, 'i').test(form.sum);
@@ -221,6 +223,9 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
   const known = got.filter((x) => x.value !== undefined);
   const against = (x: (typeof got)[number], y: (typeof got)[number]) => { const d = x.value! - y.value!, by = COUNTS(x.p) ? plain(Math.abs(d)) : rupees(Math.abs(Math.round(d))); return `${x.short ?? x.says} is ${d ? `${by} ${d > 0 ? 'more' : 'less'} than` : 'the same as'} ${y.short ?? y.says}`; };
   let value: number | undefined;
+  // A budget that is over by less than what was bought would not have been over without it.
+  const [, bought, over] = /^\s*(\w+)\s*-\s*(\w+)\s*$/.exec(form.sum ?? '') ?? [], [p, q] = [bought, over].map((id) => got.find((g) => g.p.id === id));
+  if (p?.p.get === 'spent' && q?.p.get === 'budget_left' && (q.value ?? 0) < 0) form = { ...form, sum: `${over} + ${bought}` };
   if (form.sum) {
     const by = (n: number) => new Map(form.parts.flatMap((p): [string, number][] => { const v = got.find((x) => x.p === p)?.value; return v === undefined ? [] : [[p.id.toLowerCase(), COUNTS(p) ? v : v * n]]; }));
     value = workOut(form.sum, by(1));

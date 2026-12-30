@@ -48,6 +48,15 @@ test('nothing private is taken, and a form of a talk about lakhs is', () => {
   assert.ok(readFormAsk({ ...ask('and by June?'), before: [{ heard: 'Can I keep ₹1,50,000?', say: 'Not yet.', form: { sum: 'free - 1,50,000' } }] }));
 });
 
+test('a question is read twice at once, and only another reading is told', async () => {
+  const reads = (one: object, two: object) => formOf({ chat: async ({ temperature }: { temperature: number }) => ({ content: null, tool_calls: [{ function: { name: 'form', arguments: JSON.stringify(temperature ? two : one) } }] }) } as never, ask('How much went to Swiggy?'), 'sarvam-105b-conversations');
+  assert.equal((await reads(swiggy, { ...swiggy, meant: 'Swiggy this month?', how: 'the same' })).other, undefined);
+  const last = { ...swiggy, parts: [{ id: 'p1', get: 'spent', of: ['Swiggy'], when: 'ever' }] };
+  assert.equal((await reads(swiggy, last)).other?.parts[0].when, 'ever');
+  const wrong = { ...swiggy, parts: [{ id: 'p1', get: 'spent', of: ['Blinkit'] }] };
+  const kept = await reads(wrong, swiggy); assert.deepEqual([kept.form?.parts[0].of, kept.other, kept.left], [['Swiggy'], undefined, undefined], 'a reading that can’t stand gives way');
+});
+
 test('when he writes nothing there is no form, and no error', async () => {
   const sarvam = { chat: async () => ({ content: null, tool_calls: null }) } as never;
   assert.deepEqual(await formOf(sarvam, ask('hi'), 'sarvam-105b-conversations'), {});
