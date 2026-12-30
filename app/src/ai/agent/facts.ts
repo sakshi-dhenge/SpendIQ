@@ -436,8 +436,8 @@ export function goalText({ l, now, heard }: ToolCtx): string {
     passed ? `Their target date, ${date(g.by)}, has passed. ${rupees(g.left)} is still to save.` : `${rupees(g.left)} is still to save, by ${date(g.by)}.`,
     passed ? (on ? `At ${rupees(g.each)} a month the new estimate is ${date(on)}.` : 'No new date is known.') : g.fits ? `${rupees(g.monthly)} a month gets them there on time, on ${date(g.by)}. That day is the answer to when.` : `That day needs ${rupees(g.monthly)} a month${g.leaves === undefined ? '' : `, and a usual month leaves ${rupees(Math.max(0, g.leaves))}`}. ${on ? `At what a month leaves it is reached on ${date(on)}.` : 'At what a month leaves it is never reached.'}${g.smaller ? ` By their day ${rupees(g.smaller)} would fit.` : ''}`,
     can >= g.left ? `They can finish it today: ${rupees(Math.max(can, Math.floor(moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? can)))} is free in the bank now, and ${rupees(g.left)} is all that is still to save.` : can > 0 ? `${rupees(can)} is free now and can go in the virtual wallet, with one tap on the goal page.` : g.checked === 'now' && 'Nothing is free to add now.',
-    // What isn't free is never offered, only worked out when they named it.
-    !!once && (!!said || can >= extra) && extra < g.left && `${rupees(extra)} put in only once, now, with the monthly saving as it is: ${rupees(g.left - extra)} left to save, reached on ${date(once)}, ${sooner(once)}.`,
+    // What isn't free is never offered, only worked out when they named it. "Will I make it?" needs a yes, and no second plan.
+    !!once && (!!said || (can >= extra && !(ON_TIME.test(heard) && g.fits && !passed))) && extra < g.left && `${rupees(extra)} put in only once, now, with the monthly saving as it is: ${rupees(g.left - extra)} left to save, reached on ${date(once)}, ${sooner(once)}.`,
     monthly && !!said && `${rupees(extra)} more every month: reached on ${date(monthly)}, ${sooner(monthly)}.`,
     fed, ...others,
   ]);
