@@ -19,7 +19,7 @@ import { useNow } from '../../state/store.ts';
 import { plainOf } from '../../ai/agent/words.ts';
 import { Fade } from '../../ui/Fade.tsx';
 import { Icon } from '../../ui/Icon.tsx';
-import { Panel, Round, T, Tap, useKeyboardTop, useReducedMotion, Whisper, Wide } from '../../ui/kit.tsx';
+import { Hair, LiftedContext, Panel, Round, T, Tap, useKeyboardTop, useReducedMotion, Whisper, Wide } from '../../ui/kit.tsx';
 import { Rise } from '../../ui/night.tsx';
 import { RevealContext, usePageReveal } from '../../ui/reveal.ts';
 import { Row } from '../../ui/Row.tsx';
@@ -42,8 +42,8 @@ const BAR = 48;
 const SETTLES = 900;
 /** From the bottom of the bar on Home to the middle of its microphone, which the page opens out of. */
 const MIDDLE = 27;
-/** From one question to the next, twice as far as between the parts of one answer. */
-const BETWEEN = 32;
+/** From one question to the next, much further than between the parts of one answer, so each reads as one piece. */
+const BETWEEN = 48;
 /** How far up they have to be before a button offers the way back down. */
 const FAR = 240;
 
@@ -190,6 +190,7 @@ export default function Ask() {
   const newest = waiting && !early ? undefined : shown.at(-1);
   return (
     <ToneContext value={air}>
+      <LiftedContext value={!empty && !shop}>
       <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setPage((was) => was ?? { width, height }); }}>
         {page ? (
           <Bloom open={open} x={page.width / 2} y={page.height - pad - MIDDLE} width={page.width} height={page.height}>
@@ -236,13 +237,13 @@ export default function Ask() {
           )}
           <View pointerEvents="box-none" onLayout={(e) => setLow(e.nativeEvent.layout.height)} style={{ position: 'absolute', left: 0, right: 0, bottom: 0, paddingBottom: keyboard.open ? 12 : pad, gap: 12 }}>
             {empty || shop ? null : <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 4, bottom: 0, backgroundColor: c.chat }}><Fade height={32} color={c.chat} /></View>}
-            {away && !waiting ? <View style={{ position: 'absolute', top: -56, alignSelf: 'center' }}><Round icon="down" size={44} label={say.latest} fill={c.page} onPress={() => list.current?.scrollToEnd({ animated: !reduced })} /></View> : null}
+            {away && !waiting ? <View style={{ position: 'absolute', top: -56, alignSelf: 'center' }}><Round icon="down" size={44} label={say.latest} floats onPress={() => list.current?.scrollToEnd({ animated: !reduced })} /></View> : null}
             {status ? <Rise key={note} still={reduced}>{talk.resend ? <Tap onPress={talk.resend} style={{ minHeight: 44, justifyContent: 'center' }}>{statusLine}</Tap> : statusLine}</Rise> : null}
             <Composer talk={talk} lang={lang} />
           </View>
           {talk.listening ? <Hearing talk={talk} top={top} bottom={pad + 12} still={reduced} /> : null}
           <View style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: top - BAR }}>
-            <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.chat }, barGround, talk.listening && { opacity: 0 }]} />
+            <Animated.View pointerEvents="none" style={[{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.chat }, barGround, talk.listening && { opacity: 0 }]}><View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 1 }}><Hair /></View></Animated.View>
             <View style={{ height: BAR, flexDirection: 'row', alignItems: 'center', paddingHorizontal: EDGE - 4 }}>
               <Tap accessibilityLabel={copy.back} onPress={close} style={corner}><Icon name="back" size={24} /></Tap>
               <T size="big" w="s" accessibilityRole="header" style={{ flex: 1 }}>{VOICE_NAME}</T>
@@ -252,6 +253,7 @@ export default function Ask() {
           </View>
         </Animated.View>
       </View>
+      </LiftedContext>
     </ToneContext>
   );
 }

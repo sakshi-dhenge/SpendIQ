@@ -3,7 +3,7 @@ import { Keyboard, Platform, TextInput, View } from 'react-native';
 import type { Lang } from '../../core/types.ts';
 import { talkCopy } from '../../i18n/talk.ts';
 import { useCopy } from '../../i18n/useCopy.ts';
-import { feedback, Round, typed } from '../../ui/kit.tsx';
+import { feedback, lifted, Round, typed } from '../../ui/kit.tsx';
 import { c, EDGE, PAD, radius, tall } from '../../ui/tokens.ts';
 import type { Talk } from './useChat.ts';
 
@@ -25,7 +25,7 @@ export function Composer({ talk, lang }: { talk: Talk; lang: Lang }) {
   const send = () => { if (!words || thinking) return; Keyboard.dismiss(); talk.ask(draft); };
   const black = (icon: 'mic' | 'send' | ReactNode, label: string, onPress: () => void) => <Round icon={icon} size={44} label={label} onPress={() => { feedback('tick'); onPress(); }} fill={c.ink} color={c.page} />;
   return (
-    <View style={{ marginHorizontal: EDGE, minHeight: tall.button, borderRadius: tall.button / 2, backgroundColor: c.page, boxShadow: `0 2px 16px ${c.shade}`, flexDirection: 'row', alignItems: 'flex-end', padding: INSET, gap: 8 }}>
+    <View style={{ marginHorizontal: EDGE, minHeight: tall.button, borderRadius: tall.button / 2, ...lifted('over'), flexDirection: 'row', alignItems: 'flex-end', padding: INSET, gap: 8 }}>
       <TextInput
         value={draft} onChangeText={talk.setDraft} onSubmitEditing={send} placeholder={say.ask} placeholderTextColor={c.sub} accessibilityLabel={copy.ask.typeLabel}
         multiline submitBehavior="submit" returnKeyType="send" enablesReturnKeyAutomatically

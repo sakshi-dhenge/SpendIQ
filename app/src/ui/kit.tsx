@@ -1,6 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import { isLoaded } from 'expo-font';
-import { Children, useEffect, useState, type ReactNode } from 'react';
+import { Children, createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Keyboard, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View, type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion as useReducedAtLaunch, useSharedValue, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import type { CategoryIcon, Lang } from '../core/types.ts';
@@ -41,7 +41,7 @@ const num = (x: unknown) => (typeof x === 'number' ? x : 0);
 export const COLUMN = { fontVariant: ['tabular-nums' as const] };
 
 /** A few words of a sentence, in bold or to press. */
-export type Words = { text: string; bold?: boolean; onPress?: () => void };
+export type Words = { text: string; bold?: boolean; /** An amount among quieter words. */ stands?: boolean; onPress?: () => void };
 export type TProps = TextProps & { size?: Size; w?: 'r' | 'm' | 's'; color?: string; /** A sentence in pieces, in place of children. */ words?: Words[]; /** How many of its `words` can be seen. The others keep their place, so nothing moves as they come. */ shown?: number; style?: StyleProp<TextStyle> };
 /** A number and its unit stay on one line: "8 pm", "17 February". */
 const tied = (x: ReactNode) => (typeof x === 'string' ? together(x.replace(/(\d) (?=[ap]m\b|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))/g, '$1\u00a0')) : x);
@@ -81,11 +81,11 @@ export function T({ size = 'body', w = 'r', color = c.ink, words, shown = Infini
         ours && { letterSpacing: 0, fontSize: Math.round(size1 * ours.size * 2) / 2, lineHeight: Math.max(own?.lineHeight ?? 0, Math.round(size1 * ours.line)), paddingTop: num(own?.paddingTop ?? own?.paddingVertical ?? own?.padding) + above + down, paddingBottom: num(own?.paddingBottom ?? own?.paddingVertical ?? own?.padding) + below, marginTop: num(own?.marginTop ?? own?.marginVertical ?? own?.margin) - above, marginBottom: num(own?.marginBottom ?? own?.marginVertical ?? own?.margin) - down - below },
       ]}>
       {words ? words.map((x, i) => {
-        const own = x.bold ? 's' : w;
+        const own = x.bold ? 's' : x.stands ? 'm' : w;
         const text = tied(x.text) as string;
         const cut = left === Infinity ? text.length : after(text, left);
         left -= text.match(/\S+/g)?.length ?? 0;
-        return <Text key={i} onPress={x.onPress} style={isLoaded((ours ?? font)[own]) ? { fontFamily: (ours ?? font)[own] } : { fontWeight: x.bold ? '600' : undefined }}>{written(text.slice(0, cut), own)}{cut < text.length ? <Text style={{ color: 'transparent' }}>{written(text.slice(cut), own)}</Text> : null}</Text>;
+        return <Text key={i} onPress={x.onPress} style={[isLoaded((ours ?? font)[own]) ? { fontFamily: (ours ?? font)[own] } : { fontWeight: x.bold ? '600' : x.stands ? '500' : undefined }, x.stands && { color: c.ink }]}>{written(text.slice(0, cut), own)}{cut < text.length ? <Text style={{ color: 'transparent' }}>{written(text.slice(cut), own)}</Text> : null}</Text>;
       }) : written(children, w)}
     </Text>
   );
@@ -168,12 +168,20 @@ export function Tap({ style, children, onPressIn, onPressOut, ...rest }: Pressab
   );
 }
 
+/** In a chat, where a card stands on one calm colour and not on the painted sky. */
+export const LiftedContext = createContext(false);
+/** How a thing stands on that ground: a question to press close to it, a card a little over it, the field over the words that move under it. The rim is part of the shade, so it takes no room and words stay in line. */
+/** Half a point in a browser, where `hairlineWidth` is a whole one. */
+const RIM = Platform.OS === 'web' ? 0.5 : StyleSheet.hairlineWidth;
+const SHADES = { near: [], card: ['0 8px 24px'], over: ['0 2px 8px', '0 8px 32px'] };
+export const lifted = (how: keyof typeof SHADES = 'card') => ({ backgroundColor: c.card, boxShadow: [`0 0 0 ${RIM}px ${c.rim}`, ...['0 1px 2px', ...SHADES[how]].map((x) => `${x} ${c.cast}`)].join(', ') });
+
 /** The one hairline, above everything in a list but the first. It starts where the words do: `from` is the room its picture takes. */
-export const Hair = ({ from = 0 }: { from?: number }) => <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: from, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: c.edge }} />;
+export const Hair = ({ from = 0 }: { from?: number }) => <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: from, right: 0, height: StyleSheet.hairlineWidth, backgroundColor: useContext(LiftedContext) ? c.line : c.edge }} />;
 
 /** The soft white card that every page is made of, for rows. With the room every row has, its first words are as far from the top as from the side. */
 export const Panel = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => (
-  <View style={[{ backgroundColor: c.panel, borderRadius: radius.card, paddingHorizontal: PAD, paddingVertical: 4 }, style]}>{children}</View>
+  <View style={[{ borderRadius: radius.card, paddingHorizontal: PAD, paddingVertical: 4 }, useContext(LiftedContext) ? lifted() : { backgroundColor: c.panel }, style]}>{children}</View>
 );
 /** The same card for anything that isn't a row: words, a drawing, a pair of buttons. */
 export const Card = ({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) => <Panel style={[{ paddingVertical: PAD, gap: 12 }, style]}>{children}</Panel>;
@@ -205,8 +213,8 @@ export const Whisper = ({ children }: { children: string }) => <OnPage><T size="
 const tileOf = (icon: string) => (icon in categoryColour ? categoryColour[icon as CategoryIcon] : categoryColour.other);
 
 /** The tile in front of a row, in its category's colour or grey. An icon with no solid version is drawn as a line. */
-export function Badge({ icon, saved, size = tall.picture }: { icon: IconName | SolidName; /** Green, only for money that was saved. */ saved?: boolean; size?: number }) {
-  const { bg, fg } = saved ? { bg: c.savedSoft, fg: c.saved } : tileOf(icon);
+export function Badge({ icon, saved, size = tall.picture, tile }: { icon: IconName | SolidName; /** Green, only for money that was saved. */ saved?: boolean; size?: number; /** The colours it has in the picture over it. */ tile?: { bg: string; fg: string } }) {
+  const { bg, fg } = tile ?? (saved ? { bg: c.savedSoft, fg: c.saved } : tileOf(icon));
   return (
     <View style={{ width: size, height: size, borderRadius: size / 3, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       {isSolid(icon) ? <Solid name={icon} size={Math.round(size * 0.55)} color={fg} on={bg} /> : <Icon name={icon} size={Math.round(size * 0.5)} color={fg} />}
@@ -266,9 +274,9 @@ export function Chip({ label, on, onPress, icon, said, pick, sky }: Press & { on
 }
 
 /** A picture to press instead of a word. On the backdrop it stands on the white of a card. */
-export function Round({ icon, label, onPress, disabled, size = tall.small, fill = c.soft, color = c.ink, state }: { icon: IconName | ReactNode; label: string; onPress: () => void; disabled?: boolean; size?: number; fill?: string; color?: string; state?: PressableProps['accessibilityState'] }) {
+export function Round({ icon, label, onPress, disabled, size = tall.small, fill = c.soft, color = c.ink, state, floats }: { /** Over words that move under it. */ floats?: boolean; icon: IconName | ReactNode; label: string; onPress: () => void; disabled?: boolean; size?: number; fill?: string; color?: string; state?: PressableProps['accessibilityState'] }) {
   return (
-    <Tap accessibilityLabel={label} accessibilityState={state} disabled={disabled} onPress={onPress} hitSlop={size < 44 ? 4 : undefined} style={{ width: size, height: size, borderRadius: radius.full, backgroundColor: fill, opacity: disabled ? 0.4 : 1, alignItems: 'center', justifyContent: 'center' }}>
+    <Tap accessibilityLabel={label} accessibilityState={state} disabled={disabled} onPress={onPress} hitSlop={size < 44 ? 4 : undefined} style={{ width: size, height: size, borderRadius: radius.full, ...(floats ? lifted('over') : { backgroundColor: fill }), opacity: disabled ? 0.4 : 1, alignItems: 'center', justifyContent: 'center' }}>
       {typeof icon === 'string' ? <Icon name={icon as IconName} size={20} color={color} /> : icon}
     </Tap>
   );

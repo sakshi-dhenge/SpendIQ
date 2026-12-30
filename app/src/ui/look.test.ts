@@ -14,6 +14,8 @@ for (const look of ['light', 'dark'] satisfies Look[]) test(`words can be read o
   // Titles, quiet words and amounts also stand straight on the sky, at any height of the page.
   for (const colour of [...c.sky, c.chat]) for (const name of ['ink', 'onSky'] as const) assert.ok(contrast(c[name], colour) >= 4.5, `${name} on ${colour} ${contrast(c[name], colour).toFixed(2)}`);
   assert.equal(c.sky.at(-1), c.page);
+  // A chat: the reason on the page, their own words in a bubble, and a day of the calendar or its row in the list.
+  for (const [what, words, ground] of [['reason', c.told, c.chat], ['bubble', c.ink, c.mine], ['day', categoryColour.bills.fg, c.mine], ['soon', c.low, c.lowBar[0]], ['row', c.sub, c.card]] as const) assert.ok(contrast(words, ground) >= 4.5, `${what} ${contrast(words, ground).toFixed(2)}`);
   for (const [name, { bg, fg }] of Object.entries(categoryColour)) assert.ok(contrast(fg, bg) >= 4.5, `${name} ${contrast(fg, bg).toFixed(2)}`);
   for (const day of c.heat) assert.ok(contrast(c.ink, day) >= 4.5, `${day} ${contrast(c.ink, day).toFixed(2)}`);
   assert.ok(contrast(air.onInk, c.ink) >= 7);
