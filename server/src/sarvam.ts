@@ -90,10 +90,13 @@ export class Sarvam {
   readonly #fetch: typeof fetch;
   readonly #charge: Charge;
   readonly wait: (ms: number) => Promise<void>;
+  /** How long one answer may take. A stand-in on the developer's own computer is slow, and its slowness says nothing about the app. */
+  readonly answerMs: number;
 
   constructor(key: string, options: SarvamOptions = {}) {
     this.#base = localAddress(options.base) ?? BASE;
     this.#key = this.#base === BASE ? key : '';
+    this.answerMs = this.#base === BASE ? 16_000 : 60_000;
     // Workers reject the global fetch when it is called as a method of another object.
     this.#fetch = options.fetch ?? ((input, init) => fetch(input, init));
     this.#charge = options.charge ?? dailyLimit(5000);

@@ -218,7 +218,7 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
   let number = Math.max(0, ...[...current, ...earlier].map(id => Number(id.slice(1))));
   const calls: Call[] = [];
   const have = new Set(request.steps.flatMap(s => s.calls.map(sameCall)));
-  const deadline = Date.now() + 16_000;
+  const deadline = Date.now() + sarvam.answerMs;
   let finish = !!request.last;
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const chatReq = {
@@ -235,8 +235,8 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
           const lead = extractLead(answerBuf);
           // A first sentence with an amount of his own is about to be sent back, so nobody is shown it.
           if (lead) { leadSent = true; if (!ownAmounts(lead, request).length) onLead(lead); }
-        }, deadline, { retry: '429', timeoutMs: 16_000 })
-      : await sarvam.chat(chatReq, deadline, { retry: '429', timeoutMs: 16_000 });
+        }, deadline, { retry: '429', timeoutMs: sarvam.answerMs })
+      : await sarvam.chat(chatReq, deadline, { retry: '429', timeoutMs: sarvam.answerMs });
     const choices = (tool_calls ?? []).slice(0, MAX_CALLS + 1).map(c => c.function);
     const errors: { choice: Choice; error: string }[] = [];
     let answer: Final | undefined, again = false;
