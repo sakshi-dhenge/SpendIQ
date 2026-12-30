@@ -494,6 +494,10 @@ holds the reasons.
   with the note to give one reason. "Why not?" is a question too, and no "no".
 - **Two answers in one talk have to come from one sum.** "In about 6 months" and then "in 9 months" for the same phone were both right by their own rule,
   and together they were wrong. A follow-up now starts from the figures of the answer before it.
+- **A good answer can end in a loop.** In Hindi the model once wrote the whole answer and then "।  ।  ।" until its room was used up. The answer was thrown
+  away as too long, twice, and one bare line of the phone stood there. What repeats is now cut, and what came before it is kept.
+- **Money that will be there is not money that is there.** "₹35,500 in the bank, so you are above zero" was told to somebody ₹4,500 below it, because the
+  prepared answer had marked the balance after payday as the bank's.
 - **A usual amount is not what was spent.** "₹645 was spent on cabs this month" passed the check, because a usual month was close enough in kind. A claim
   with a month in it now needs a figure of that month.
 - **Leave a minute between paid runs, and tell the range.** Two runs back to back met the limit of requests a minute, and the phone's own answers were

@@ -203,6 +203,12 @@ function otherMore(sentence: string, results: string): string | undefined {
   const told = sum ? [...results.matchAll(MORE_THEN)].filter((x) => bare(sentence).includes(x[2].toLowerCase())) : [];
   return told.length && !told.some((x) => x[1] === sum) ? `${told[0][2]} is the day with ₹${told[0][1]} more a month, and not with ₹${sum}.` : undefined;
 }
+const IS_ABOVE = /\b(?:already|now|still|currently) above (?:zero|0)\b|\bnot (?:overdrawn|below zero|in (?:the )?(?:minus|red|overdraft))\b|\b(?:pehle se|abhi) (?:hi )?zero (?:se|ke) (?:upar|oopar)\b|(?:पहले से|अभी) (?:ही )?(?:ज़ीरो|जीरो|शून्य) (?:से|के) ऊपर/i;
+/** "The bank is already above zero", when it is below. */
+function isAbove(sentence: string, p: Proof): string | undefined {
+  const under = p.facts.find((f) => f.is === 'overdrawn');
+  return under && IS_ABOVE.test(sentence) ? `The bank is ${rupees(under.amount)} below zero now. Say so.` : undefined;
+}
 const IN_MONTHS = /\bin (?:about )?(\d+) months?\b/g;
 const SAYS_MONTHS = /(?<![\d₹,.])(\d{1,2})(?:\s*(?:to|-|–|se)\s*(\d{1,2}))?\s*(?:months?|mahin\w*|paydays?)(?![\p{L}\p{M}])|(?<![\d₹,.])(\d{1,2})(?:\s*(?:से|ते|-)\s*(\d{1,2}))?\s*(?:महीन|महिन)/iu;
 const GETS_THERE = /\b(?:reach\w*|there|pace|save up|buy it|get it|afford|works?|ready|possible|time|lagenge|lagega|pahunch\w*|ho jaa?y\w*)\b|लगेंगे|पहुँच|लागतील/i;
@@ -223,4 +229,4 @@ function smallIsMost(sentence: string, results: string): string | undefined {
   const share = Number(/payments this month were under ₹[^%\n]*? (\d+)% of all spending/.exec(results)?.[1]);
   return share < 50 ? `The small payments took ${share}% of the spending, which is not most of it. Say how many there were and what they took together.` : undefined;
 }
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [otherDay(sentence, before, results), otherMore(sentence, results), otherMonths(sentence, results), hasEmi(sentence, p), beforeGoals(sentence, p), intoBudget(sentence, p), smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [isAbove(sentence, p), otherDay(sentence, before, results), otherMore(sentence, results), otherMonths(sentence, results), hasEmi(sentence, p), beforeGoals(sentence, p), intoBudget(sentence, p), smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];

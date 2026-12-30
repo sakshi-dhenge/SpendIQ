@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { calls, says, server, watch } from './pretend.ts';
 import { check, claims } from './check.ts';
 import { stated } from './stated.ts';
+import { mended, unlooped } from './tools.ts';
 import type { World } from './context.ts';
 
 const { agentFor, newTalk } = await import('./run.ts');
@@ -366,4 +367,18 @@ test('so many months to get there are the ones that were worked out', () => {
   assert.equal(said('It takes 5 to 6 months to reach it.'), '');
   assert.equal(said('Keep three months of spending aside.'), '');
   assert.match(said('4 mahine mein ho jayega.'), /about 6 months/);
+});
+
+test('a good answer that ends in a loop is kept without it', () => {
+  const loop = 'सबसे पहले बजाज फाइनेंस की EMI ₹2,400 दीजिए। बीमा भी समय पर रखें।' + '  ।'.repeat(300);
+  assert.equal(unlooped(loop), 'सबसे पहले बजाज फाइनेंस की EMI ₹2,400 दीजिए। बीमा भी समय पर रखें।');
+  assert.equal((mended('answer', { say: loop, show: [] }) as { say: string }).say.length < 80, true);
+  for (const x of ['A crore is ₹10000000, and that is a lot.', 'Yes, it fits. ₹840 is left.', '- One\n- Two\n- Three']) assert.equal(unlooped(x), x);
+});
+
+test('a bank below zero is never called above it', () => {
+  const p = { facts: [{ amount: 4_500, is: 'overdrawn' }], names: [], now: new Date(DEMO_NOW) } as never;
+  const said = (x: string) => stated(x, '', [], '', () => [], p).filter(Boolean).join(' ');
+  assert.match(said('You have ₹35,500, so the bank is already above zero.'), /₹4,500 below zero now/);
+  assert.equal(said('Your pay brings it back above zero on 1 January.'), '');
 });

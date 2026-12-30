@@ -126,6 +126,8 @@ function validSum(expression: string) {
 }
 
 /** Puts right what a model gets nearly right, so that a round isn't spent on it. The phone and the server both use it, and so agree on what was asked. */
+/** Now and then the model ends a good answer and goes on with "।  ।  ।" until its room is used up. What came before that is the answer. */
+export const unlooped = (say: string) => say.replace(/([\s\S]{1,24}?)\1{5,}/gu, (all, unit: string) => (/^\d+$/.test(unit) ? all : unit)).replace(/([।.!?])(?:\s*[।.])+\s*$/u, '$1').trimEnd();
 export function mended(name: string, args: unknown): unknown {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
   const a = { ...args } as Record<string, unknown>;
@@ -145,6 +147,7 @@ export function mended(name: string, args: unknown): unknown {
     if (a.of !== 'which_card') delete a.place;
   }
   if (name === 'answer') { const draw = readSpec(a.draw); if (draw) a.draw = draw; else delete a.draw; }
+  if (name === 'answer' && typeof a.say === 'string') a.say = unlooped(a.say);
   if (name === 'work_out' && a.what !== 'what_if') for (const k of ['names', 'budget', 'keep', 'fewer']) delete a[k];
   if (typeof a.title === 'string') a.title = a.title.replace(/[\p{N}₹{}]+/gu, '').trim().split(/\s+/).slice(0, 5).join(' ') || 'Result';
   return a;

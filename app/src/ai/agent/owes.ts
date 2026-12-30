@@ -143,7 +143,7 @@ export function aboveZeroText(ctx: ToolCtx): Told | undefined {
       order?.fits && order.short && `Then, so that it stays above: ${order.short}.`,
       'Two or three sentences.',
     ]),
-    facts: [{ amount: -inBank, is: 'short' }, ...(back ? [{ amount: Math.round(back), is: 'bank' } as Fact, { amount: Math.round(back), is: 'stays' } as Fact] : []), ...(order?.facts ?? [])],
+    facts: [{ amount: -inBank, is: 'short' }, ...(back ? [{ amount: Math.round(back), is: 'stays' } as Fact, { amount: Math.round(back), is: 'keeps' } as Fact] : []), ...(order?.facts ?? [])],
   };
 }
 
