@@ -323,6 +323,7 @@ export function nextMonthText(ctx: ToolCtx, ...scenario: Pay): string {
   const kept = sum(plan.budgets.map((b) => b.usual - b.limit));
   const { accounts: a } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const least = a.cards.find((k) => k.bill?.due === a.next?.due)?.bill?.least;
+  const stoppable = sum(n.apartOf.filter((x) => x.is === 'plan').map((x) => x.amount));
   const limits = validLimits(l.categories) && l.categories.map((c) => `${partOf(c.id, ctx)} ${rupees(c.limit)}`).join(', ');
   const want = WANTS.test(ctx.heard) ? saidPrices(ctx.heard).find((x) => x >= 100) : undefined;
   return joined([
@@ -333,7 +334,7 @@ export function nextMonthText(ctx: ToolCtx, ...scenario: Pay): string {
       : n.over === undefined ? `${rupees(n.usual + n.apart)}: what ${name} takes if it goes like a usual month. Their pay is not known, so nobody can say what stays over. Ask them for it.`
       : n.over < 0 ? `${rupees(-n.over)} is missing in ${name} if it goes like a usual month, without the plan: pay ${rupees(n.pay!)}, against ${rupees(n.usual)} of everyday spending${n.apart ? ` and ${rupees(n.apart)} that leaves by itself` : ''}.` : `${rupees(n.over)} stays over in ${name} if it goes like a usual month, without the plan: pay ${rupees(n.pay!)}, against ${rupees(n.usual + n.apart)} going out.`,
     !none && HOW_LONG.test(ctx.heard) && lastsText(ctx),
-    none && plan.stays !== undefined && `With the plan and no pay, ${rupees(Math.abs(plan.stays))} would have to come from the bank.`,
+    none && plan.stays !== undefined && `With the smaller limits of the plan a month takes ${rupees(Math.abs(plan.stays))} instead, all of it from the bank.`,
     n.apartOf.length > 0 && `Leaves by itself: ${n.apartOf.map((x) => `${rupees(x.amount)} ${IS[x.is]}`).join('; ')}.`,
     `Everyday spending in a usual month, the average of ${n.of} whole month${n.of === 1 ? '' : 's'}: ${n.parts.map((x) => `${partOf(x.id, ctx)} ${rupees(x.usual)}`).join(', ')}. In all ${rupees(n.usual)}.`,
     plan.stays !== undefined && plan.stays < 0 && WHEN_SHORT,
@@ -344,6 +345,7 @@ export function nextMonthText(ctx: ToolCtx, ...scenario: Pay): string {
     !(n.over !== undefined && n.over < 0) && unplacedText(ctx),
     plan.budgets.length > 0 && `The plan, with a button that starts it on 1 ${name}: ${rupees(plan.anyway)} goes anyway, then ${plan.budgets.map((x) => `${partOf(x.id, ctx)} ${rupees(x.limit)}, where a usual month takes ${rupees(x.usual)}, cut ${rupees(x.usual - x.limit)}`).join('; ')}.`,
     limits && `Their budgets now: ${limits}.`,
+    none && !!lastsText(ctx) && !HOW_LONG.test(ctx.heard) && `Four short sentences: how long the bank lasts, then the first step today${stoppable ? `, which is to stop the subscriptions, ${rupees(stoppable)} a month` : ''}${a.next ? `, then the card bill of ${rupees(a.next.left)} kept aside` : ''}, then what they can cut. Don't compare one amount with another.`,
   ]);
 }
 

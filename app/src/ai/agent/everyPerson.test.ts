@@ -95,7 +95,7 @@ test('who has no salary still hears what a month carries, and a plan says what s
   assert.match(await asks(l, 'Plan my weekend under 500'), /₹3,040 that is free, and ₹2,640 of that stays/);
 });
 test('how the month goes is a verdict first, and their month is never called his', async () => {
-  assert.match(await asks(monthOf('family'), 'How is our month going?'), /good on the whole, with one budget over.*Groceries by ₹573.*Food, ₹369.*₹14,783 is free/s);
+  assert.match(await asks(monthOf('family'), 'How is our month going?'), /good on the whole, with one budget over.*Groceries by ₹573.*Food, with ₹369.*₹14,783 is free/s);
   assert.match(await asks(monthOf('family'), 'आमचा महिना कसा चालला आहे?'), /good on the whole/);
   assert.match(await asks(monthOf('emis'), 'how is my month going'), /it is tight, because ₹9,148 is missing/);
   Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('आमचा महिना ठीक चालला आहे. किराणा ₹573 ने जास्त आहे.')], found: [], shop: undefined });

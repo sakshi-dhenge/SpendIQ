@@ -72,10 +72,10 @@ export function wasteText(ctx: ToolCtx): Told | undefined {
   if (!top && !plans.length) return undefined;
   return {
     text: joined([
-      `They ask what was wasted. Begin with one kind sentence: no payment shows that, only they know what was worth it. Then write ${top && plans.length ? 'both of these as rows' : 'this as a row'}, with the names and the amounts written out, because nothing is drawn:`,
+      `They ask what was wasted. Begin with one kind sentence: no payment shows that, only they know what was worth it. Then write ${top && plans.length ? 'these as rows' : 'this as a row'}, with the names and the amounts written out, because nothing is drawn:`,
       top && `- ${top.text}.`,
       plans.length > 0 && `- What renews by itself, if it wasn't opened this month: ${listed(plans.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}`))}.`,
-      small.length >= 6 && `If they want a third: ${small.length} payments under ${rupees(SMALL)}, ${rupees(sum(small.map((e) => e.s.amount)))} together.`,
+      small.length >= 6 && `- Small ones: ${small.length} payments under ${rupees(SMALL)}, ${rupees(sum(small.map((e) => e.s.amount)))} together.`,
       'Never call anything of theirs a waste.',
     ]),
     facts: [{ amount: sum(small.map((e) => e.s.amount)), is: 'spent', of: 'small' }],

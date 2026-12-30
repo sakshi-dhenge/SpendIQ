@@ -471,7 +471,7 @@ export function todayText(ctx: ToolCtx): Told | undefined {
   return {
     text: free.free > 0 ? joined([
       `Say this first: move the ${rupees(free.free)} that is free away from the spending money today, ${low ? 'into a reserve, in the bank or an FD' : 'to what is furthest away'}. Why: it is left after every bill, budget and goal, and what stays in the account gets spent.${low ? ` And ${low.text}.` : ''}`,
-      ends && `The other good use: ${rupees(g!.left)} of it finishes ${l.goal.name} today. ${g!.fits ? 'It is on time from the pay anyway, so the reserve comes first.' : ''}`,
+      ends && (low && g!.fits ? `${l.goal.name} needs nothing today: it is on time from the pay. Don't offer it as a second use of the same money.` : `Or, if they ask for another use: ${rupees(g!.left)} of it finishes ${l.goal.name} today.`),
       'One thing, in two or three sentences, and no list.',
     ]) : joined([`Say this first: hold back today and keep what the bank has for what can't wait, because ${rupees(-free.free)} is missing for what is due.`, (orderText(ctx)?.fits ? `What has to happen: ${orderText(ctx)!.short}. Nobody needs more time or a new loan for it.` : orderText(ctx)?.text) ?? (weak?.step && `The step: ${weak.step}.`), 'One thing to do today, in two or three sentences, and no list.']),
     facts: free.free > 0 ? [{ amount: free.free, is: 'suggested', of: 'today' }] : [],

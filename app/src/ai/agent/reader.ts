@@ -28,6 +28,11 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['left', 'free', 'limit', 'suggested', 'stays', 'keeps', 'usual', 'each', 'need'], at: /(?<![\p{L}\p{M}])(?:keep|stay|spend|remain)(?: [\p{L}']+){0,3} (?:under|below|within|up to)(?=\s+(?:about |the |your )*₹)/giu, near: 0 },
   // "Food mein sirf ₹840 hai" says what is in there now: what is left of a budget, or what is put aside for a goal.
   { is: ['left', 'saved'], at: /(?<![\p{L}\p{M}])(?<!(?:bank|account|khate|khaate|बैंक|खाते|अकाउंट) )(?:mein|me|में) (?:sirf|bas|keval|abhi|ab|सिर्फ़|सिर्फ|बस|केवल|अभी|अब)(?=\s+(?:sirf |bas |सिर्फ )?\*{0,2}₹\s?[\d,]+\*{0,2} (?:hai|hain|है|हैं)(?![\p{L}\p{M}]| (?:kharch|खर्च)))/giu, near: 0 },
+  // "Travel the least at ₹800", said of the budgets.
+  { is: ['left'], at: /(?<![\p{L}\p{M}])the least (?:left )?(?:at|with)(?=\s+(?:only |just |about )?\*{0,2}₹)/giu, near: 0 },
+  // "The rest, ₹24,650, is for the month": what a pay has over once the first things are put aside.
+  { is: ['stays', 'free', 'left', 'keeps'], at: /(?<![\p{L}\p{M}])the rest (?:of it )?(?:is|stays) (?:for )?[^.₹\d]{0,30}(?=\*{0,2}₹)/giu, near: 0 },
+  { is: ['stays', 'free', 'left', 'keeps'], at: /(?<![\p{L}\p{M}])the rest(?: of it)?,(?=\s+(?:about )?\*{0,2}\s?₹)/giu, near: 0 },
   { is: ['free'], at: word('free (?:amount|money)(?: (?:left|still))? to (?:save|spend|use)') },
   { is: ['bank'], at: word('bank (?:mein|me) bach[aei]', 'बैंक में बच[ाेी](?: हुए)?'), noun: true },
   { is: ['to_go'], at: word('still to (?:save|go|find|reach)', '(?:left|remaining|more) to (?:save|go|find|collect)', 'to go', 'still needs?(?: to be saved)?', 'aur (?:chahiye|bachan[ae]|jod\\w*)', '(?:jod|bacha)n[ae] (?:baa?ki|hai|hain)', 'ajun (?:have|lagtil|jamv\\w*|sathv\\w*)', 'और (?:चाहिए|जोड़ने|जोडने|बचाने|जमा करने)(?: हैं| है)?', '(?:जोडने|बचाने) (?:बाकी|हैं)', '(?:अजून|आणखी) (?:हवे\\S*|लाग\\S*|साठव\\S*|जमव\\S*|जमा करा\\S*)') },
@@ -45,7 +50,7 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['free'], at: CAN_LATER },
   { is: ['limit'], at: word('budget (?:stays|remains)(?: at)?'), noun: true },
   { is: ['limit', 'keeps', 'stays'], at: word('you keep'), noun: true },
-  { is: ['minimum'], at: word('minimum(?: due| amount)?', 'मिनिमम(?: ड्यू)?', 'न्यूनतम', 'किमान(?: रक्कम)?', 'the least', 'kam se kam', 'कम से कम', 'कमीत कमी'), noun: true },
+  { is: ['minimum'], at: word('minimum(?: due| amount)?', 'मिनिमम(?: ड्यू)?', 'न्यूनतम', 'किमान(?: रक्कम)?', 'the least(?! (?:left|at|with)(?![\\p{L}\\p{M}]))', 'kam se kam', 'कम से कम', 'कमीत कमी'), noun: true },
   { is: ['bill'], at: word('left to pay', 'still to come', '(?:leaves?|goes) by itself', 'apne aap', 'अपने आप', 'आपोआप', 'regular (?:payments?|charges?)', 'still to be paid', '(?:card )?bills?', 'due', 'emis?', 'you (?:already |now )?pay(?! (?:off|with|by|on|in|for))', 'bharn[aei]', 'bharaych\\w*', 'बिल\\S*', 'ड्यू', 'ईएमआई', 'ईएमआय', 'भरन[ाेी]', 'भराय\\S*'), noun: true },
   { is: ['bill', 'owed'], at: word('den[ae](?: baa?ki)? (?:hai|hain|honge)', 'देन[ाे](?: बाकी)? (?:है|हैं|होंगे)', 'द्याय\\S*') },
   { is: ['overdrawn'], at: word('overdrawn', 'overdraft', 'below zero', 'under zero', 'in the (?:red|minus)', 'minus(?= (?:mein|me|main)(?![\\p{L}]))', '(?<!\\d )minus(?! (?:the|your|what))', '(?:zero|shunya) se (?:neeche|niche)', 'माइनस\\S*', 'मायनस\\S*', 'शून्य(?: से)?', 'शून्याच्या', 'जीरो से', 'ओवरड्रा\\S*') },
@@ -231,7 +236,7 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
     if (!row && sentence.trim()) lead = cuesIn(sentence).filter((c) => !c.weak).sort((a, b) => a.from - b.from).at(-1)?.is ?? [];
     const all = saidIn(sentence).filter((x) => x.money || isLoose(x, sentence));
     if (!all.length) { before = [...new Set([...names].flatMap(([name, of]) => (nameHere(name, sentence) ? [of] : [])))]; return []; }
-    const cuts = [0, ...[...sentence.matchAll(APART)].flatMap((m) => [m.index, m.index + m[0].length]), sentence.length];
+    const cuts = [0, ...[...sentence.matchAll(APART)].filter((m) => !(/(?<![\p{L}\p{M}])the rest(?: of it)?$/iu.test(sentence.slice(0, m.index)) && /^,\s+(?:about )?\*{0,2}\s*₹[\d,]+[\s*]*,?[\s*]*(?:is (?:for|left|yours|free)|stays)(?![\p{L}\p{M}])/iu.test(sentence.slice(m.index)))).flatMap((m) => [m.index, m.index + m[0].length]), sentence.length];
     const [supposed, earlier] = [SUPPOSED.test(sentence), EARLIER.test(sentence)];
     const found = new Map<Said, Claim>(all.map((said) => [said, { said, is: [], of: [], all: false, usual: false, sentence: sentence.trim(), denied: false, loose: false, single: SINGLE.test(sentence), supposed, earlier, beside: false, here: false, group: [], monthly: false, clause: '', row, most: MOST.test(sentence), has: HAS.test(sentence.replace(BEGIN_WITH, (x) => ' '.repeat(x.length)).slice(Math.max(0, said.at - 24), said.end + 12)), ...(row && lead.length && { lead }) }]));
     let named: string[] = [];

@@ -38,7 +38,7 @@ export function unnoticedText(ctx: ToolCtx): Told | undefined {
   const ends = weekendText(ctx);
   const seen = insightsOf(l, now).filter((x) => ['fees', 'priceUp', 'price_up', 'double', 'baskets'].includes(x.kind)).slice(0, 1).map((x) => insightWords(x, EN));
   const lines = [
-    small.length >= 6 && `${small.length} of the ${rows.length} payments this month were under ${rupees(SMALL)}, and together they took ${rupees(smalls)}, ${Math.round((100 * smalls) / all)}% of all spending. Each one is too small to notice.`,
+    small.length >= 6 && `${small.length} of the ${rows.length} payments this month were under ${rupees(SMALL)}, and together they took ${rupees(smalls)}, ${Math.round((100 * smalls) / all)}% of all spending. Each one is too small to notice. To try: the small things on two days of the week.`,
     ends?.text.startsWith('Say first: yes') && ends.text.split('\n')[0].replace(/^Say first: yes, more at weekends\. /, ''),
     top && g && g.checked === 'now' && g.left > 0 && top.amount < g.left && `${top.what} took ${rupees(top.amount)} this month, which is ${Math.round((100 * top.amount) / g.left)}% of all that is still to save for ${l.goal.name}.`,
     ...seen.map((x) => [x.title, x.note].filter(Boolean).join('. ')),
@@ -123,7 +123,7 @@ export const MONTH_GOES = /^\s*am i on track(?: this month)?\s*\??\s*$|\bhow(?:[
 export function monthGoesText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
   const { free } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
-  const rooms = l.categories.filter((c) => c.limit > 0).map((c) => ({ name: partOf(c.id, ctx), left: categoryState(c, l.spends, now).left })).sort((x, y) => x.left - y.left);
+  const rooms = l.categories.filter((c) => c.limit > 0).map((c) => { const { left } = categoryState(c, l.spends, now); return { name: partOf(c.id, ctx), left, share: left / c.limit }; }).sort((x, y) => x.share - y.share);
   if (!rooms.length || !l.spends.length) return undefined;
   const [over, inside] = [rooms.filter((x) => x.left < 0), rooms.filter((x) => x.left >= 0)];
   const missing = !!free && free.free < 0;
@@ -131,9 +131,9 @@ export function monthGoesText(ctx: ToolCtx): Told | undefined {
     text: joined([
       `Say this first: ${missing ? `it is tight, because ${rupees(-free.free)} is missing for what is due` : over.length > inside.length ? 'more went than planned' : over.length ? `good on the whole, with ${over.length === 1 ? 'one budget' : `${over.length} budgets`} over` : 'it goes well, every budget holds'}.`,
       over.length > 0 && `Over: ${listed(over.map((x) => `${x.name} by ${rupees(-x.left)}`))}.`,
-      inside.length > 0 && `The least left without being over: ${inside[0].name}, ${rupees(inside[0].left)}.`,
+      inside.length > 0 && `The one to watch until the month ends: ${inside[0].name}, with ${rupees(inside[0].left)} left.`,
       free ? free.free >= 0 && `${rupees(free.free)} is free in the bank after the bills and the budgets.` : 'What the bank has isn\'t known. Don\'t bring it up.',
-      'Then the one thing to watch until the month ends. Two or three sentences and no list, because the card shows the budgets.',
+      'Two or three sentences and no list, because the card shows the budgets.',
     ]),
     facts: [],
   };

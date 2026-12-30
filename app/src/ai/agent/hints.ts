@@ -464,6 +464,9 @@ function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard
   const before = last ? saidPrices(last.heard).filter((n) => n >= 100) : [];
   // "Can I retire at 45?" has an age in it, and no price.
   if (RETIRES.test(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? 'No whole month is known yet, so say what it depends on and nothing more.', unsure, (ctx) => retiresText(ctx)?.facts ?? [])];
+  // "What should I cut first?" after a job that may go is about what leaves by itself, and not about a habit.
+  const goes = talk?.noPay && !saidPrices(heard).length ? withoutPayRead(heard) : undefined;
+  if (goes) return [worked(readStatus('bills'), (ctx) => withoutPayText(ctx, goes))];
   const further = furtherIn(heard, l, now, lang, last, talk);
   if (further) return further;
   if (asksComingBills(heard)) return [worked(readStatus('bills'), comingBillsText)];

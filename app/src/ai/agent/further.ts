@@ -453,9 +453,9 @@ export function runsOutText(ctx: ToolCtx): Told | undefined {
   const apart = Math.round(n.apart);
   if (over > 0 && (free ?? 0) >= 0) return {
     text: joined([
-      `Say this first: from what you can see it does reach. A usual month leaves ${rupees(over)}, and ${free ? `${rupees(free)} is free now` : 'nothing is missing now'}.`,
-      `Why it can feel short: ${rupees(apart)} of regular payments leaves in the first weeks after the pay, and what stays in the account gets spent without a plan.`,
-      'The step: on payday, move what is for later first, and live on the rest. Three sentences.',
+      `Say this first: from what you can see it does reach. A usual month leaves ${rupees(over)}.`,
+      `Why it can feel short: ${rupees(apart)} of regular payments leaves early, and what stays sits beside the spending money until it is spent.`,
+      'The step: on payday, move what is for later first, and live on the rest. Three sentences and no other amount.',
     ]),
     facts: [],
   };

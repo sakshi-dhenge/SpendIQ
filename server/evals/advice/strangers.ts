@@ -268,4 +268,7 @@ export const TRIES: Case[] = [
   ask('try94', 'en-IN', 'what are you seeing in my data that I am not?', 'so what should I change?'),
   ask('try95', 'en-IN', 'what if I lose my job tomorrow?', 'what should I cut first?'),
   ask('try96', 'en-IN', 'which payments were unnecessary?', 'how do I avoid them next month?'),
+  ask('try97', 'en-IN', 'aaj kitna kharch kar sakta hoon?', 'aur food mein?'),
+  ask('try98', 'hi-IN', 'आज मैं कितना खर्च कर सकता हूँ?', 'क्या मैं आज बाहर खाना खा सकता हूँ?'),
+  ask('try99', 'en-IN', 'hi, how am I doing?', 'anything I should worry about?', 'ok what should I do today?'),
 ];
