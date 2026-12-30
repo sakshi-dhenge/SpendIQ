@@ -663,3 +663,10 @@ test('what he worked out himself is still the purchase they decide about', async
   assert.deepEqual([turn.by, turn.cards.map((c) => c.is)], ['phone', ['done']]);
   assert.match(JSON.stringify(turn.cards), /1,200/);
 });
+test('days that are asked for come with their calendar, also when he names no picture', async () => {
+  const heard = 'Which days did I spend the most on, zigzag?';
+  server.form = async () => { server.form = undefined; return { form: { meant: 'Which days did I spend the most?', goes_on: false, kind: 'fact', how: '', parts: [{ id: 'p', get: 'spent', when: 'this_month', by: 'day' }] } }; };
+  server.replies = [says('It was 5 December.', [])];
+  const { turn } = await ask(heard);
+  assert.deepEqual([turn.by, turn.cards.map((c) => c.is === 'look' && c.drawn.as === 'split' && c.look.as === 'split' && c.look.by)], ['ai', ['day']]);
+});

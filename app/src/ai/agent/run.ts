@@ -482,9 +482,11 @@ function withAnswer(r: Round, written: Final): Checked_ {
   const named = final.show.flatMap((id) => talk.cards.get(id) ?? []);
   // They asked to see it a certain way, so that stays even when the model names no picture.
   const wished = named.length || !r.wish?.look ? undefined : r.ran.find((x) => x.made.card?.is === 'look' && !x.made.failed && x.made.card.look === r.wish!.look)?.made.card;
-  const chosen = wished ? [wished] : named;
+  // "Which days", "where did it go": what is asked for by its parts is seen better than read, so its picture doesn't hang on him naming it.
+  const parts = named.length || wished ? [] : talk.forms?.get(r.id)?.parts ?? [], split = parts.length === 1 && parts[0].get === 'spent' && parts[0].by ? r.ran.find((x) => x.call.name === 'find' && x.made.card?.is === 'look' && !x.made.failed)?.made.card : undefined;
+  const chosen = wished ? [wished] : split ? [split] : named;
   const mine = r.ran.flatMap((x) => x.made.card ?? []);
-  const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked, !!wished || (!!final.draw && final.draw.as !== 'none' && (MEANING.test(r.heard) ? /₹/.test(final.say) : numbersSaid(final.say))));
+  const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked, !!(wished ?? split) || (!!final.draw && final.draw.as !== 'none' && (MEANING.test(r.heard) ? /₹/.test(final.say) : numbersSaid(final.say))));
   const own = mine.filter((c) => stays(c, r.heard));
   // Under the ways to save or a plan, the bar of a budget is an answer to another question.
   const about = own.some((c) => c.is === 'answer') ? drawn.filter((c) => c.is !== 'answer') : drawn;
