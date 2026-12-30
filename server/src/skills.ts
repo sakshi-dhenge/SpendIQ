@@ -101,8 +101,8 @@ export const SKILLS: Record<Kind, Skill> = {
   },
   cannot: {
     when: 'they ask you to pay a bill, send money, order, book, cancel, block or delete something for them',
-    looks: 'what it is about: read cards, read bills, read regular or find',
-    how: 'First, kindly, that you can\'t do that and only they can, in the app of that bank, card or company. Then the amount and the day it is for.',
+    looks: 'what it is about: read cards, read bills, read regular or find. To cancel or stop something that is paid every month: read regular, and known about stopping it',
+    how: 'First, kindly, that you can\'t do that and only they can, in the app of that bank, card or company. Then the amount and the day of that one thing. Then how they do it themselves, as the checked fact says it, when there is one.',
   },
   chat: {
     when: 'a greeting, thanks, a joke, small talk, a wish such as "don\'t tell him", who are you, what can you do, how this app works, or an answer to what you asked',

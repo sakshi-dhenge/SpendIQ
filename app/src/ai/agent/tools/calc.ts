@@ -24,6 +24,8 @@ const DOES: Functions = {
   loan_left: { takes: [3, 3], run: (emi, rate, months) => owedOn(emi, rate, whole(months)) },
   months_for: { takes: [2, 2], run: (needed, monthly) => monthsFor(needed, monthly, 0) },
 };
+/** "5% on top" is written as 1.05, and "10% off" as 0.9. */
+const asPercent = (n: number, given: ReadonlySet<number>) => n > 0 && n < 2 && [n * 100, n * 100 - 100, 100 - n * 100].some((x) => x > 0 && [...given].some((g) => Math.abs(g - x) < 1e-6));
 const MAY_BE: Fact['is'][] = ['stays', 'short', 'need', 'to_go', 'monthly', 'keeps', 'bill', 'spent', 'diff', 'free', 'saved', 'left', 'over', 'usual', 'interest'];
 
 export function calcText({ steps }: CalcArgs, ctx: ToolCtx): Made {
@@ -35,7 +37,7 @@ export function calcText({ steps }: CalcArgs, ctx: ToolCtx): Made {
     const sum = step.sum.replace(/[{}]/g, '').replace(/^\s*[\w ]+=(?!=)/, '');
     const read = formula(sum, names, DOES);
     if (!read) return failed(`Step ${i + 1}, "${step.sum}", can't be worked out. Write numbers, + - * / ( ), s1 for the first step, and ${Object.keys(DOES).join(', ')}. Write a number without commas, and part two of them with a comma and a space. Never divide by zero.`);
-    const made = read.written.find((n) => !counts(n, ctx.known) && !isSaid(n, ctx.known));
+    const made = read.written.find((n) => !counts(n, ctx.known) && !isSaid(n, ctx.known) && !asPercent(n, ctx.given));
     if (made !== undefined) return failed(`${made} in step ${i + 1} is in no result, and they never said it. Look it up first, or ask them.`);
     const rate = read.calls.find((c) => RATED.has(c.name) && !ctx.given.has(c.given[1]))?.given[1];
     // A rate he made up would be a promise nobody can keep.

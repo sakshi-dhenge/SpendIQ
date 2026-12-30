@@ -20,6 +20,7 @@ import { placeSaid } from '../which.ts';
  */
 export type AheadArgs = { spend?: number; what?: string; on?: string; budget?: string; get?: number; get_on?: string; pay_on?: string; skip?: string[] };
 const WHAT_NOW = /\bwhat (?:can|should|do|could|shall) (?:i|we) (?:do|pay)\b|\bhow (?:do|can|should|will) (?:i|we) (?:manage|pay|get|cover|arrange)\b|\bneed (?:the )?money\b/i;
+const PER_DAY = /\b(?:per|a|each|every) day\b|\bdaily\b/i;
 const LENT = /\b(?:lend|lent|loan|give|giving|gift)\b/i;
 /** The sum behind a figure. Said without being asked, its parts are taken for more that has to come off. */
 export const HOW = 'Only if they ask how that is made';
@@ -102,6 +103,15 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
     add(total(coming), 'bill'); add(d.bank(d.today), 'bank');
     verdict = `RESULT: until ${day(on)} ${coming.length ? `${rupees(total(coming))} has to be paid (${rows(coming)})` : 'nothing new has to be paid'}. The bank ${accounts.inBank < 0 ? `is ${rupees(-accounts.inBank)} below zero` : `has ${rupees(accounts.inBank)}`}${comes && comes.on <= on ? ` and ${rupees(gets)} comes` : ''}${coming.length || (comes && comes.on <= on) || accounts.inBank < 0 ? `, so ${stands(coming)}` : ''}, before any everyday spending.${behind.length ? ` What is late already comes on top (${rows(behind)}): with it ${stands(near)}.` : ''}`;
   }
+  // "Is there enough for the rent on the 3rd?" asks for that day, and what the whole month after it lacks is another matter.
+  const near = asked && spend === undefined && n === 1 && pay && accounts.inBank !== undefined ? due(new Date(+on + 1)) : [];
+  const it = near.filter((x) => (x.is === 'card' ? /\bcard\b/i : SORT_OF[x.is])?.test(ctx.heard) || ctx.heard.toLowerCase().includes(x.name.toLowerCase()));
+  let forIt = '';
+  if (it.length) {
+    const rest = add(d.bank(on) - total(near), d.bank(on) < total(near) ? 'short' : 'stays');
+    add(total(near), 'bill'); add(total(it), 'bill'); add(accounts.inBank!, 'bank'); add(pay!, 'pay');
+    forIt = `RESULT: ${rest < 0 ? 'no, there isn\'t' : 'yes, there is'} enough for ${rows(it)}: ${rupees(accounts.inBank!)} is in the bank now, the pay of ${rupees(pay!)} comes on ${day(first)}, and ${rupees(total(near))} has to be paid until ${day(on)}, this included (${rows(near)}). So ${rest < 0 ? `${rupees(-rest)} is missing` : `${rupees(rest)} is left then, before any everyday spending`}.`;
+  }
   if (then) {
     const f = then.free;
     // The last moment before the pay, when all that comes before it is there.
@@ -131,6 +141,7 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
     } else if (n && !verdict) {
       verdict = why ? `RESULT: what is there on ${day(on)} can't be told, because ${why}.` : `RESULT: ${free < 0 ? '' : sure(free)}by ${day(on)}, if every month until then goes as usual, ${n === 1 ? 'one pay comes' : `${n} pays come`} and ${free < 0 ? `${rupees(-free)} is missing` : `${rupees(free)} is free`}, with everything due ${till(n)} kept aside.`;
     }
+    if (forIt) verdict = `${forIt}\n${verdict.replace(/^RESULT: (.)/, (_, x: string) => `Another thing, for the whole month after that pay: ${x}`)}`;
     if (runsOut && spend === undefined && free >= 0) verdict = `RESULT: ${runsOut}.${verdict.replace(/^RESULT: (.)/, (_, x: string) => ` With that covered, ${x}`)}`;
     if (stops.length || stopsRent) {
       const [each, soon, names] = [add(monthlyCost(stops.map((x) => x.u)) + (stopsRent ? l.profile!.rent! : 0), 'keeps', 'monthly'), add(d.spared(ends[0]), 'keeps'), listed([...stops.map((x) => x.name), ...(stopsRent ? ['rent'] : [])])];
@@ -148,6 +159,7 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
     const said = before < 0 ? `nothing is free to spend ${until}, ${rupees(-before)} is missing for what has to be paid${d.promised > 0 ? `, also with the ${rupees(add(d.promised, 'need'))} set aside for goals` : ''}` : `${before > 0 ? `${part ? 'at least ' : ''}${rupees(before)} is free` : `nothing is ${part ? 'surely ' : ''}free`} to spend ${until}, with ${kept} already kept aside${lacking.length ? `, but ${listed(lacking)}` : ''}${spend === undefined && first && ends[0] >= first ? '. So the money lasts until that pay, also when every budget is used up' : ''}`;
     lines.push(`${lead ? `RESULT: ${before > 0 ? sure(before) : ''}` : ''}${said}.${part && spend === undefined ? ` What ${missing} has isn't known and comes on top.` : ''}`, `${HOW}: ${x.bank - (early ? gets : 0) < 0 ? `a bank ${rupees(-(x.bank - (early ? gets : 0)))} below zero` : `${rupees(x.bank - (early ? gets : 0))} in the bank`}${early ? ` and the ${rupees(gets)} that comes` : ''}, less ${listed(parts.map(([amount, what]) => `${rupees(amount)} ${what}`)) || 'nothing'}.`);
 
+    if (PER_DAY.test(ctx.heard) && spend === undefined && before > 0 && first && !n) { const days = Math.round((+first - +at(dayKey(now))) / DAY); if (days > 1) lines.push(`Spread evenly that is ${rupees(add(Math.floor(before / days), 'free'))} a day for the ${days} days from today to ${day(eve)}.`); }
     if (two && (spend === undefined || fits)) lines.push(`Not counted: a pay on ${day(d.maybe!)}, because the ${rupees(paid.at(-1)!.amount)} that came on ${day(paid.at(-1)!.at)} may have been that one. If ${rupees(pay!)} comes then too, it is on top.`);
     if (first && pay) {
       // With the purchase paid when it fits before that pay, and without it when it doesn't.
@@ -302,7 +314,7 @@ function wayThrough(ctx: ToolCtx, d: Days, add: (amount: number, is: Fact['is'])
 }
 export const ahead: Tool = { working: (_, lang) => agentCopy[lang].working.bank, run: async (a: AheadArgs, ctx) => aheadText(a, ctx) };
 
-export type MonthArgs = { pay?: number; everyday?: number; save?: number; extra?: number; what?: string; months?: number };
+export type MonthArgs = { pay?: number; everyday?: number; /** A budget with another limit than it has: "groceries at 9,000 only". */ budget?: string; limit?: number; save?: number; extra?: number; what?: string; months?: number };
 const CALLED: Record<string, string> = { plan: 'subscriptions', loan: 'loans and EMIs', rent: 'rent', insurance: 'insurance', invest: 'investing', bills: 'phone, internet and other bills', person: 'to people, every month', other: 'other regular payments' };
 const EVERY_MONTH = /\b(?:(?:per|a|each|every) month|monthly|emis?|rent|subscriptions?|sips?)\b/i;
 const ONE_TIME = /\b(?:one[- ]?(?:time|off)|once(?! (?:a|per|each|every) month)|single)\b/i;
@@ -327,12 +339,20 @@ export function monthText(a: MonthArgs, ctx: ToolCtx): Made {
   const regular = Math.round(all.reduce((n, x) => n + x.cost, 0));
   const parts = everyday(l, now) ?? [];
   const usually = everyday(l, now) && parts.reduce((n, p) => n + p.usual, 0);
-  const live = a.everyday ?? usually;
+  const c = a.budget && a.limit ? l.categories.find((x) => x.id === a.budget || partOf(x.id, ctx).toLowerCase() === a.budget!.toLowerCase()) : undefined;
+  if (a.budget && a.limit && !c) return failed(`There is no budget "${a.budget}". There are ${l.categories.map((x) => x.id).join(', ')}.`);
+  const its = c && parts.find((p) => p.id === c.id)?.usual;
+  const live = a.everyday ?? (c && usually !== undefined ? usually - (its ?? 0) + a.limit! : usually);
   const [save, extra] = [a.save ?? 0, a.extra ?? 0];
   const before = regular + save + extra;
   const leaves = [regular ? `${rupees(regular)} leaves by itself` : 'nothing is known to leave by itself', save && `${rupees(save)} is put aside`, extra && `${rupees(extra)} goes for ${a.what ?? 'the extra'}`].filter(Boolean) as string[];
   const unknown = 'What everyday spending takes isn\'t known, because no whole month was seen';
   if (a.pay && own && Math.round(own) !== a.pay) { add(a.pay - own, 'diff'); lines.push(`RESULT: ${rupees(a.pay)} a month is ${rupees(Math.abs(a.pay - own))} ${a.pay > own ? 'more' : 'less'} than their pay now, ${rupees(own)}.`); }
+  if (c) {
+    const limit = add(a.limit!, 'limit', c.id), less = c.limit - limit, spent = Math.round(categoryState(c, l.spends, now).spent);
+    add(c.limit, 'limit', c.id); add(less, 'diff', c.id); add(spent, 'spent', c.id); if (its !== undefined) { add(its, 'usual', c.id); add(its - limit, 'diff', c.id); }
+    lines.push(`RESULT: with ${partOf(c.id, ctx)} at ${rupees(limit)}, ${less === 0 ? 'nothing changes, that is its limit now' : `its limit is ${rupees(Math.abs(less))} a month ${less > 0 ? 'lower' : 'higher'} than the ${rupees(c.limit)} it has now`}. ${its === undefined ? '' : `It usually takes ${rupees(its)}, so ${its > limit ? `${rupees(its - limit)} less has to be spent on it, and that much more stays in the month` : 'it fits what they usually spend'}. `}This month ${rupees(spent)} went on it so far.`);
+  }
   const rest = pay === undefined || live === undefined ? undefined : pay - before - live;
   if (pay === undefined) lines.push(live === undefined ? `RESULT: what a month needs can't be told yet. ${unknown}. By what is known ${listed(leaves)}. They can say what they live on and how much comes in.` : `RESULT: ${rupees(before + live)} is needed for the month. Their pay isn't known, so what stays can't be told. They can say how much comes in.`);
   else {
@@ -342,7 +362,7 @@ export function monthText(a: MonthArgs, ctx: ToolCtx): Made {
     if (rest === undefined) lines.push(`${unknown}, so what stays can't be told. They can say what they live on.`);
     else {
       add(rest, rest < 0 ? 'short' : 'stays');
-      if (there >= 0 || save) lines.push(`${a.everyday ? `With ${rupees(live!)} for everyday spending` : `Everyday spending is usually ${rupees(live!)}, so with that`} ${rest < 0 ? `${rupees(-rest)} is missing` : `${rupees(rest)} stays${save ? ' on top of what is put aside' : ', and that is the most that can be saved in the month'}`}.`);
+      if (there >= 0 || save) lines.push(`${a.everyday || c ? `With ${rupees(live!)} for everyday spending${c ? ` in all, ${partOf(c.id, ctx)} at ${rupees(a.limit!)} in it,` : ''}` : `Everyday spending is usually ${rupees(live!)}, so with that`} ${rest < 0 ? `${rupees(-rest)} is missing` : `${rupees(rest)} stays${save ? ' on top of what is put aside' : ', and that is the most that can be saved in the month'}`}.`);
       if (a.months) {
         const again = everyMonth(a, ctx.heard);
         const over = add(rest * a.months + (again ? 0 : extra * (a.months - 1)), rest < 0 ? 'short' : 'stays', 'months');

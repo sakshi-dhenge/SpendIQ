@@ -1,13 +1,14 @@
 import { repeatIs, type RepeatIs, nextMonth } from '../../brain/nextMonth.ts';
 import { accountsNow, cardBills } from '../../core/accounts.ts';
 import type { Out } from '../../core/ahead.ts';
-import { dueDate, rupees } from '../../core/format.ts';
+import { dueDate, monthName, rupees } from '../../core/format.ts';
 import { goalsNow } from '../../core/goal.ts';
 import { categoryState, dayKey, hasGoal, missingStart, monthState, validLimits } from '../../core/money.ts';
 import { isFresh, moneyNow, rentWaits } from '../../core/moneyNow.ts';
 import { maybePaid, moneyLasts, paydays, type Paid } from '../../core/pay.ts';
 import { chargeDays, mayRepeat, monthlyTotal, running } from '../../core/repeats.ts';
-import { monthsSheet, paidBill, usedLately } from './months.ts';
+import { matching } from '../../core/things.ts';
+import { billsPaid, monthsSheet, paidBill, usedLately } from './months.ts';
 import type { Spend } from '../../core/types.ts';
 import type { Names } from '../names.ts';
 import { resultOut } from '../outbound.ts';
@@ -79,7 +80,8 @@ export function notCertain(ctx: ToolCtx, until: Date): { /** What has to be so f
   const { l, now } = ctx;
   const { accounts: a } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const cards = a.reading ? [] : [...a.cards.filter((k) => !k.billed && k.owed > 0).map((k) => k.account), ...usedLately(ctx, [...a.cards, ...(a.settled ?? [])].map((k) => k.account).concat(a.unsure ?? []))];
-  const may = mayRepeat(l.spends, now).filter((u) => u.on < until);
+  const fees = new Set(matching('fees', l.spends).map((x) => x.merchant));
+  const may = mayRepeat(l.spends, now).filter((u) => u.on < until && !fees.has(u.merchant));
   const again = sum(may.flatMap((u) => chargeDays(u, until).map(() => u)));
   return {
     card: cards.length ? `nothing more is owed on ${listed(cards.map(cardName))}, ${cards.length > 1 ? 'whose bills were' : 'whose bill was'} never seen` : '', again, names: may.map((u) => payee(u, ctx)),
@@ -102,6 +104,18 @@ export function sheetOf(ctx: ToolCtx): Sheet {
   const total = (all: Due[], of: string) => { const n = sum(all); if (n) facts.push({ amount: n, is: 'bill', of }); return rupees(n); };
   const lines: (string | false | undefined)[] = [];
   const paidLine = (account: string) => { const b = paidBill(ctx, account); if (!b) return ''; facts.push({ amount: b.amount, is: 'bill', of: `cards:${account}:paid` }); return `its last bill of ${rupees(b.amount)} was paid on ${day(b.on)}`; };
+  /** A bill that waits beside one that was paid: "didn't I pay 14 thousand already?" */
+  const before = (account: string) => {
+    const all = billsPaid(ctx, account).slice(-2);
+    for (const b of all) facts.push({ amount: b.amount, is: 'bill', of: `cards:${account}:paid` });
+    return all.length ? ` Paid to it before, for older bills: ${listed(all.map((b) => `${rupees(b.amount)} on ${day(b.on)}${b.due ? `, ${b.on <= b.due ? 'in time' : 'late'} for its day, ${day(b.due)}` : ''}`))}.` : '';
+  };
+  /** What a card took in fees and interest, because nobody finds that by themselves. */
+  const took = (account: string) => {
+    const all = matching('fees', l.spends.filter((s) => s.account === account && s.source !== 'plan' && Date.parse(s.at) <= +now));
+    const months = [...new Set(all.map((s) => s.at.slice(0, 7)))].sort().slice(-2);
+    return months.length ? ` It took fees and interest: ${listed(months.map((m) => { const n = sum(all.filter((s) => s.at.startsWith(m))); facts.push({ amount: n, is: 'spent', of: 'fees', month: m }); return `${rupees(n)} in ${monthName(new Date(`${m}-01T00:00:00`), 'en-IN')}`; }))}.` : '';
+  };
   const least = known.flatMap((k) => (k.bill?.least ? [{ amount: k.bill.least }] : []));
   if (least.length > 1) facts.push({ amount: sum(least), is: 'minimum', of: 'cards' });
 
@@ -129,7 +143,7 @@ export function sheetOf(ctx: ToolCtx): Sheet {
       free && !(a.inBank === undefined && free.free === 0) && (free.free < 0 ? `short: ${rupees(-free.free)} is missing. ` : `free: ${a.inBank === undefined ? 'at least ' : ''}${rupees(free.free)} has no job yet${doubt.card && `, if ${doubt.card}`}. `) + `That is ${free.bank < 0 ? `a bank ${rupees(-free.bank)} below zero` : `${rupees(free.bank)} in the bank`}, less ${rupees(free.card)} owed on cards, ${rupees(free.coming)} of regular payments ${pay ? 'before the next pay' : `before ${day(lasts)}`}, ${rupees(free.budgets)} the budgets still need${free.cushion ? `, ${rupees(free.cushion)} they always keep` : ''}${free.goal ? `, ${rupees(free.goal)} in their goal wallets` : ''}. All of that is off already, so nothing of it comes off again.${doubt.again ? ` ${doubt.say(free.free, facts)}.` : ''}`,
       !free && 'free: not known, because the bank or a card isn\'t.',
       !a.uncertainCard && a.cards.filter((k) => k.owed > 0).length > 1 && toPayOnCards(),
-      ...known.map((k) => { const paid = k.bill ? '' : paidLine(k.account); return `card: ${cardLines(ctx, [k])[0]}${paid ? ` ${paid[0].toUpperCase()}${paid.slice(1)}.` : ''}`; }),
+      ...known.map((k) => { const paid = k.bill ? '' : paidLine(k.account); return `card: ${cardLines(ctx, [k])[0]}${paid ? ` ${paid[0].toUpperCase()}${paid.slice(1)}.` : ''}${k.bill ? before(k.account) : ''}${took(k.account)}`; }),
       unsure.length > 0 && `card not known: ${unsureLine(unsure)}`,
       ...(a.settled ?? []).map((k) => `card: ${cardName(k.account)}: ${paidLine(k.account) || 'its bill is paid'}, and nothing is waiting.`),
       ...usedLately(ctx, [...known, ...(a.settled ?? [])].map((k) => k.account).concat(unsure)).map((account) => `card: ${cardName(account)} was used lately, and nothing on it this month. No bill for it was seen, so what is due on it isn't known.`),

@@ -2,6 +2,7 @@ import { bookOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
 import { monthName, rupees } from '../../core/format.ts';
 import { isCard } from '../../core/banks.ts';
 import { paidOf } from '../../core/share.ts';
+import type { Told } from '../../core/types.ts';
 import { apartOf } from '../../core/where.ts';
 import { payeeOf, type ToolCtx } from './context.ts';
 import { bank, cardName, day } from './facts.ts';
@@ -47,6 +48,20 @@ export function paidBill({ l, now }: Pick<ToolCtx, 'l' | 'now'>, account: string
   const bill = told.filter((r) => r.kind === 'bill' && r.account === account).sort((a, b) => b.at.localeCompare(a.at))[0];
   const paid = bill && told.filter((r) => r.at > bill.at && ((r.kind === 'paid' && r.account === account) || (r.kind === 'bill paid' && Math.abs(r.amount - bill.amount) <= 1))).sort((a, b) => b.at.localeCompare(a.at))[0];
   return paid && paid.amount >= bill.amount - 1 ? { amount: Math.round(bill.amount), on: paid.at.slice(0, 10) } : undefined;
+}
+/** What was paid to a card, the oldest first, with the day its bill was due where that was seen: "was it paid in time?", "didn't I pay 14 thousand already?" */
+export function billsPaid({ l, now }: Pick<ToolCtx, 'l' | 'now'>, account: string): { amount: number; due?: string; on: string }[] {
+  const told = (l.told ?? []).filter((r) => Date.parse(r.at) <= +now).sort((a, b) => a.at.localeCompare(b.at));
+  const bills = told.filter((r) => r.kind === 'bill' && r.account === account);
+  const billOf = (r: Told) => bills.findLast((b) => b.at < r.at && Math.abs(b.amount - r.amount) <= 1);
+  const cards = new Set([...l.spends.map((s) => s.account), ...told.map((r) => r.account)].filter((x) => x && isCard(x)));
+  // A message that thanks for the payment often leaves the number of the card out.
+  const plain = (x: string) => x.toLowerCase().replace(/[\s*]*\d+$|\s+card$/g, '');
+  const alone = [...cards].filter((x) => /\d$/.test(x!) && plain(x!) === plain(account)).length === 1;
+  const own = told.filter((r) => r.kind === 'paid' && (r.account === account || (alone && !/\d$/.test(r.account) && plain(r.account) === plain(account))));
+  // The bank's side of it doesn't name the card, so it is this one's when its bill says so, or when there is no other.
+  const banks = told.filter((r) => r.kind === 'bill paid' && !own.some((x) => x.amount === r.amount && Math.abs(Date.parse(x.at) - Date.parse(r.at)) < 3 * 86_400_000) && (billOf(r) || (cards.size === 1 && cards.has(account))));
+  return [...own, ...banks].sort((a, b) => a.at.localeCompare(b.at)).map((r) => { const due = billOf(r)?.due?.slice(0, 10); return { amount: Math.round(r.amount), ...(due && { due }), on: r.at.slice(0, 10) }; });
 }
 /** Cards they paid with in the last weeks that no line speaks of yet. */
 export const usedLately = ({ l, now }: Pick<ToolCtx, 'l' | 'now'>, known: string[]): string[] => [...new Set(bookOf(l.spends).rows.flatMap((e) => (e.paid && e.s.account && isCard(e.s.account) && +now - e.ts < 60 * 86_400_000 && e.ts <= +now && !known.includes(e.s.account) ? [e.s.account] : [])))];

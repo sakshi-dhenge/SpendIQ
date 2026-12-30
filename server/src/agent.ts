@@ -234,7 +234,7 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
   const deadline = Date.now() + sarvam.answerMs;
   let finish = !!request.last;
   // The sum was named when the question was understood. He does it with the calculator before he may answer.
-  let reckons = !!request.sum && request.steps.length > 0 && !request.steps.some((s) => s.calls.some((c) => c.name === 'calc'));
+  let reckons = !!request.sum && !request.steps.some((s) => s.calls.some((c) => c.name === 'calc'));
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const chatReq = {
       model, reasoning_effort: null, tools: request.brief.map ? TOOLS_NOW : TOOLS_BEFORE, messages,

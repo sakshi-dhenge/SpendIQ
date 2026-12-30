@@ -65,7 +65,7 @@ function seen({ s, name, kind, apart }: Entry): Who | undefined {
   // What only an email told is never sent, not even a brand.
   if (fromMail(s)) return 'payee';
   const rule = placeOf(s.merchant);
-  if (rule?.sure || s.place?.by === 'ai') return undefined;
+  if (rule?.sure || s.place?.by === 'ai' || name.split(/\s+/).every((w) => FEES.test(w))) return undefined;
   if (!merchantName(name) || !merchantName(s.merchant)) return 'payee';
   // A bank reference on a card payment means it went by UPI, which can go to a person.
   if (s.card && !/^\d{12}$/.test(s.ref ?? '')) return undefined;
@@ -93,16 +93,16 @@ function heardAs(w: string, sounds: Map<string, Hidden[]>): Hidden[] | undefined
 }
 
 type Hidden = { who: Who; key: string; name: string };
-type Known = { shown: Set<string>; hidden: Map<string, Hidden>; /** Each word of a hidden name, with everybody who has it. */ words: Map<string, Hidden[]>; sounds: Map<string, Hidden[]> };
+type Known = { shown: Set<string>; /** The words of the names that are shown: "Bajaj" is Bajaj Finance for whoever pays them, though it is a family name too. */ shownWords: Set<string>; hidden: Map<string, Hidden>; /** Each word of a hidden name, with everybody who has it. */ words: Map<string, Hidden[]>; sounds: Map<string, Hidden[]> };
 const known = new WeakMap<Spend[], Known>();
 /** Everybody in the ledger, by the key of `bookOf`. A place is named if any one payment to it may be. */
 export function everyone(spends: Spend[]): Known {
   const had = known.get(spends);
   if (had) return had;
-  const [shown, hidden] = [new Set<string>(), new Map<string, Hidden>()];
+  const [shown, shownWords, hidden] = [new Set<string>(), new Set<string>(), new Map<string, Hidden>()];
   for (const e of bookOf(spends).rows) {
     const who = seen(e);
-    if (!who) shown.add(e.key);
+    if (!who) { shown.add(e.key); for (const w of e.key.split(' ')) if (w.length > 2 && (!isName(w) || ['loan', 'invest', 'insurance', 'bills', 'subscription'].includes(e.kind ?? ''))) shownWords.add(w); }
     else if (hidden.get(e.key)?.who !== 'person') hidden.set(e.key, { who, key: e.key, name: e.name });
   }
   for (const [key, x] of hidden) if (x.who === 'payee' && shown.has(key)) hidden.delete(key);
@@ -113,7 +113,7 @@ export function everyone(spends: Spend[]): Known {
     add(words, w, x);
     if (sound(w).length > 2) add(sounds, sound(w), x);
   }
-  const made = { shown, hidden, words, sounds };
+  const made = { shown, shownWords, hidden, words, sounds };
   known.set(spends, made);
   return made;
 }
@@ -126,6 +126,10 @@ export function whoIs(e: Entry, spends: Spend[], names: Names): string {
 /** Around a payment, and nobody's name. */
 const COMMON = list('kis kisi kisko kisne us un in is jis jin usko usne sab sabko dono log logon someone anyone everyone them him her it unknown payee savings saving account wallet bank company app card shop shopkeeper maid cook driver landlord owner guard watchman teacher tutor boss flatmates roommates friends family parents home ghar gharpe kaamwali doodhwala paperwala office team group tarikh tareekh date shaam sham dopahar diwali holi eid navratri christmas birthday shaadi '
   + 'किस किसी किसने उस उन इस इन जिस जिन सब दोनों लोगों कोणाला त्याला तिला त्यांना घर घरी बैंक बँक ऐप ॲप दुकान दुकानदार मालिक ड्राइवर ड्रायव्हर कामवाली बाई परिवार साथ सोबत तारीख तारखे सकाळ संध्याकाळ दुपार दिवाली दिवाळी होली ईद');
+/** Whom everybody pays, and who is nobody in particular: "SBI ko 14k diya", "शाळेला पैसे दिले". Hidden as a person, the question would be about somebody who isn't there. */
+const PLACES = list('sbi hdfc icici axis kotak yes idfc canara pnb bob bom boi iob uco union federal indusind rbl amex citi hsbc idbi bandhan au dbs paytm phonepe gpay cred visa rupay mastercard lic epfo nps ppf irctc lenders lender agent agents broker builder contractor vendor seller dealer company employer client clients customer customers office hr '
+  + 'school schools college university institute academy hospital clinic pharmacy lab temple mandir masjid mosque church gurdwara ngo charity trust society association municipality panchayat police court government govt sarkar gym hostel pg mess canteen library lawyer dentist astrologer pandit priest tenant tenants landlady dhobi milkman newspaper paper maali gardener plumber electrician carpenter painter mechanic tax taxes insurance insurer hotel cinema theatre court bank banks cards credit creditcard sip mutual fund funds stocks epf pf class classes exam exams paani pani water gas light kids children son daughter wife husband '
+  + 'स्कूल विद्यालय शाळा शाळे कॉलेज महाविद्यालय हॉस्पिटल अस्पताल क्लिनिक दवाखाना दवाखान्या मंदिर मस्जिद सोसायटी सोसाइटी सरकार पुलिस पोलीस ट्यूशन क्लास वकील डॉक्टर धोबी दूधवाला दूधवाले पेपरवाला एसबीआई एचडीएफसी आईसीआईसीआई एक्सिस कोटक बैंक बँके बैंकों कंपनी कंपनीला ऑफिस ऑफ़िस बीमा विमा टैक्स कर पानी पाणी गैस गॅस क्लासेस फंड');
 const BUDGETS = ['food', 'shopping', 'groceries', 'travel'].map((id) => ({ id, name: id }));
 const ORDINARY_NOW = new Date(2026, 0, 15);
 const ordinaryCache = new Map<string, boolean>();
@@ -133,7 +137,7 @@ const ordinaryCache = new Map<string, boolean>();
 const FEES = /^(?:membership|subscription|monthly|yearly|charges?|fees?|interest|penalt(?:y|ies)|late|payments?|finance|bank)$/i;
 /** Words the app itself understands, a day, a number, a relation or a thing to buy: "mummy", "31", "petrol". */
 function isOrdinary(w: string): boolean {
-  if (!w || COMMON.has(w) || shopWords.has(w) || /\d/.test(w)) return true;
+  if (!w || COMMON.has(w) || PLACES.has(w) || shopWords.has(w) || /\d/.test(w)) return true;
   const hit = ordinaryCache.get(w);
   if (hit !== undefined) return hit;
   const ok = numberWord(w) !== undefined || !!readAmount(w) || !!guessCategory(w, BUDGETS)
@@ -225,7 +229,8 @@ export function maskWords(heard: string, spends: Spend[], names: Names, guess = 
     else if (heldBack.has(`said:${phrase}`) && !people.shown.has(phrase) && !(n === 1 && isOrdinary(phrase))) put(i, n, said(heldBack.get(`said:${phrase}`)!, Array.from({ length: n }, (_, k) => word(i + k)).join(' ')));
     else if ((people.shown.has(phrase) && !(n === 1 && isName(phrase))) || (n > 1 && Array.from({ length: n }, (_, k) => isName(low(i + k))).some(Boolean) && brandIn(phrase))) for (let k = i; k < i + n; k++) taken[k] = true;
   }
-  const kept = (i: number) => taken[i] || isOrdinary(low(i)) || (isBrand(i) && !isName(low(i)));
+  const paid = (i: number) => people.shownWords.has(low(i)) && !people.words.has(low(i));
+  const kept = (i: number) => taken[i] || isOrdinary(low(i)) || paid(i) || (isBrand(i) && !isName(low(i)));
   for (let i = 0; i < at.length; i++) {
     if (kept(i)) continue;
     const [stem, end] = stemOf(low(i));
@@ -256,7 +261,7 @@ export function maskWords(heard: string, spends: Spend[], names: Names, guess = 
       return (low(k) === 'to' && GAVE.test(at.slice(0, k).map((_, x) => low(x)).join(' ')) && (k === i - 1 || /^\p{Lu}/u.test(word(i)))) || (low(k) === 'with' && /^\p{Lu}/u.test(word(i)));
     })());
   const inLatin = (w: string) => (/[\u0980-\u0d7f]/.test(w) ? roman(asDevanagari(w), false).toLowerCase() : w);
-  const person = (i: number) => !taken[i] && !isBrand(i) && ((isName(inLatin(low(i))) && !NOT_NAMES.has(inLatin(low(i)))) || isMarked(i));
+  const person = (i: number) => !taken[i] && !isBrand(i) && !paid(i) && ((isName(inLatin(low(i))) && !NOT_NAMES.has(inLatin(low(i)))) || isMarked(i));
   for (let i = 0; i < at.length; i++) {
     if (!person(i)) continue;
     let n = 1;

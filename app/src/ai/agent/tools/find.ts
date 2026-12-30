@@ -17,6 +17,7 @@ import { SORTS, WHEN, type GROUPED } from '../tools.ts';
 import { placeSaid } from '../which.ts';
 import { drawnFor, lookCard } from './look.ts';
 import { goalLines } from './read.ts';
+import { billsPaid } from '../months.ts';
 import { dueOf, dueRow, duesOf } from '../sheet.ts';
 
 type Sort = (typeof SORTS)[number];
@@ -27,13 +28,17 @@ export type FindArgs = {
 const SIZE = /\b(?:average|typical|smallest|cheapest|most expensive|biggest|largest|highest|costliest)\b/i;
 const LARGEST = /\b(?:biggest|largest|highest|costliest|most expensive) (?:single |one )?(?:expenses?|payments?|purchases?|transactions?|thing|spend)\b/i;
 const APART: Partial<Record<Sort, string>> = { loans: 'loan', investing: 'invest', insurance: 'insurance', subscriptions: 'subscription' };
-const SORT: Record<Sort, string> = { all: 'everything they spent', loans: 'loans and EMIs', investing: 'investing', insurance: 'insurance', subscriptions: 'subscriptions', cash: 'cash taken out', refunds: 'refunds', money_in: 'money that came in' };
+const SORT: Record<Sort, string> = { all: 'everything spent', loans: 'loans and EMIs', investing: 'investing', insurance: 'insurance', subscriptions: 'subscriptions', cash: 'cash taken out', refunds: 'refunds', money_in: 'money that came in' };
 const sortOf = (s: string) => SORTS.find((x) => x === s.trim().toLowerCase().replace(/[ -]/g, '_'));
 const [ROWS, FEW, PARTS] = [12, 4, 8];
 const EVERY = { rent: 'rent', person: 'to people', bills: 'phone, gas and other bills' };
 const GAVE_BACK = /\b(?:return(?:ed|s)?|repa(?:y|id)|(?:pa(?:y|id)|g(?:ive|ave|iven)|sen[dt]|got|get)\b[^.?!]*\bback|owes?|still owe)\b/i;
+/** The app calls it so on every page, and whoever asks for it doesn't want the rent and the SIP in it. */
+const EVERYDAY = /\b(?:everyday|every-day|day[- ]to[- ]day|daily) (?:spend\w*|expenses?|costs?)\b/i;
+/** Money that came, asked of a bank: "Did ₹14,000 come into SBI?" */
+const CAME = /\b(?:credit(?:ed|s)?|receiv\w+|deposit(?:ed|s)?|c[ao]mes? (?:in|to|into)|arrived?)\b/i;
 /** "What was the last thing I bought?" */
-const LATEST = /\b(?:(?:last|latest|most recent|newest) (?:(?:single|one|card|upi|online|\d{1,2}|two|three|four|five) )?(?:payments?|purchases?|transactions?|orders?|things?|expenses?|spends?|one)|last (?:bought|paid|spent|ordered|sent|time)|did i last|most recently)\b/i;
+const LATEST = /\b(?:(?:pay|paid|buy|bought|spen[dt]|sen[dt]|order(?:ed)?) last\b(?! (?:week|month|year|night|sunday|monday|tuesday|wednesday|thursday|friday|saturday))|(?:last|latest|most recent|newest) (?:(?:single|one|card|upi|online|\d{1,2}|two|three|four|five) )?(?:payments?|purchases?|transactions?|orders?|things?|expenses?|spends?|one)|last (?:bought|paid|spent|ordered|sent|time)|did i last|most recently)\b/i;
 /** They ask about what comes, and not only about what went. */
 const COMES = /\b(?:next|upcoming|coming|due|will|again)\b/i;
 const pays = (n: number) => (n === 1 ? '1 payment' : `${n} payments`);
@@ -88,6 +93,9 @@ function partFor(said: string, all: Entry[], ctx: ToolCtx, notes: string[], hide
     const booked = l.categories.some((c) => c.id === at.budget);
     return { budget: at.budget, label: partOf(at.budget, ctx), has: (e) => !e.apart && (booked ? e.s.categoryId : groupOf(e, l.categories)) === at.budget };
   }
+  // An amount instead of a name is a payment of that amount.
+  const worth = /^(?:₹|rs\.?)?\s*([\d,]+)$/i.exec(said.trim()), n = worth && Number(worth[1].replace(/,/g, ''));
+  if (n && n > 12) return { label: `payments of ${rupees(n)}`, has: (e) => Math.abs(e.s.amount - n) <= 1 || Math.abs(paidOf(e.s) - n) <= 1 };
   const name = 'name' in at ? at.name : said;
   if ('was' in at && at.was) notes.push(`"${hide(at.was)}" was read as ${hide(name)}.`);
   const exact = all.filter((e) => e.name === name);
@@ -134,7 +142,7 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
   // "Is something going out on the 26th?" is about what is due then.
   if (from && from > today) {
     const due = duesOf(ctx).all.filter((d) => dayKey(d.on) >= from && dayKey(d.on) <= span.to);
-    return { text: `RESULT: ${from === span.to ? day(from) : `${day(from)} to ${day(span.to)}`} is still to come. ${due.length ? `Due then, as far as their payments show: ${due.map(dueRow).join('; ')}.` : 'Nothing that comes back every month is due then.'}`, facts: due.map((d) => ({ amount: d.amount, is: 'bill' as const, of: d.of })) };
+    return { text: `RESULT: ${from === span.to ? day(from) : `${day(from)} to ${day(span.to)}`} is still to come. ${due.length ? `Due then, as far as the payments show${due.length > 1 ? `, ${rupees(Math.round(due.reduce((n, d) => n + d.amount, 0)))} in all` : ''}: ${due.map(dueRow).join('; ')}.` : 'Nothing that comes back every month is due then.'}`, facts: [...due.map((d) => ({ amount: d.amount, is: 'bill' as const, of: d.of })), { amount: Math.round(due.reduce((n, d) => n + d.amount, 0)), is: 'bill' as const, of: 'due' }] };
   }
   const to = span.to < today ? span.to : today;
   const real = new Set(ctx.talk.names.real.values());
@@ -143,8 +151,11 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
   const told = (l.told ?? []).filter((t) => !t.early && Date.parse(t.at) <= +now);
   const all = bookOf(l.spends).rows.filter((e) => e.s.source !== 'plan' && (e.s.amount > 0 || e.s.refunded) && e.ts <= +now);
   const accounts = [...new Set([...all.map((e) => e.s.account), ...told.map((t) => t.account)].filter((x): x is string => !!x))];
-  const card = accounts.find((x) => isCard(x) && asked.of.length === 1 && account(x).toLowerCase() === asked.of[0].trim().toLowerCase());
-  const a = card ? { ...asked, of: ['all'], account: account(card) } : asked;
+  // A bank or a card of theirs is where it was paid from or came in, and nobody they paid.
+  const only_ = asked.of.length === 1 ? asked.of[0].trim().toLowerCase().replace(/ (?:bank(?: account)?|account|card)$/, '') : undefined;
+  const its = accounts.filter((x) => only_ && (account(x).toLowerCase() === asked.of[0].trim().toLowerCase() || bank(x).toLowerCase().replace(/ (?:bank|card)$/, '') === only_));
+  const card = its.find(isCard), own = its.length ? (CAME.test(ctx.heard) ? its.find((x) => !isCard(x)) : undefined) ?? card ?? its[0] : undefined;
+  const a = own ? { ...asked, of: [CAME.test(ctx.heard) && !isCard(own) ? 'money_in' : 'all'], account: account(own) } : asked;
   const alias = a.account?.toLowerCase().trim();
   const paidWith = alias ? accounts.filter((x) => account(x).toLowerCase() === alias || !isCard(x) && bank(x).toLowerCase() === alias.replace(/ bank(?: account)?$/, '')) : undefined;
   if (paidWith && !paidWith.length) return failed(`No known account matches "${hide(a.account!)}". Known accounts: ${accounts.map(account).join(', ') || 'none'}.`);
@@ -209,17 +220,17 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     facts.push({ amount: Math.round(amount), is, month, ...(tags.of ? {} : of), ...tags });
     return rupees(amount);
   };
-  const tail = [out.length && `leaving out ${listed(out.map((p) => p.label))}`, paidWith && `${credit ? 'to' : 'paid with'} ${listed(paidWith.map(account))}`, a.above && `only above ${show(a.above, { is: 'each' })}`, a.below && `only below ${show(a.below, { is: 'each' })}`, a.days && `only on ${a.days}`, a.time && `only ${a.time === 'night' ? 'at night' : `in the ${a.time}`}`].filter(Boolean).join(', ');
+  const tail = [out.length && `leaving out ${listed(out.map((p) => p.label))}`, paidWith && `${credit ? 'to' : 'paid with'} ${listed([...new Set(paidWith.map(account))])}`, a.above && `only above ${show(a.above, { is: 'each' })}`, a.below && `only below ${show(a.below, { is: 'each' })}`, a.days && `only on ${a.days}`, a.time && `only ${a.time === 'night' ? 'at night' : `in the ${a.time}`}`].filter(Boolean).join(', ');
   const whom = listed(parts.map((p) => p.label));
   const refunds = `${unknown.length && mine.length ? 'Dated refunds' : 'Refunds'}${only?.sort === 'refunds' || everything ? '' : ` for ${whom}`}`;
   const paid = names.length === parts.length ? `Paid to ${whom}` : only?.sort ? `Paid for ${whom}` : `Spent on ${whom}`;
   const what = debits ? 'Known bank debits for payments and card bills'
     : credit ? (transfers.length ? 'Bank credits excluding likely own transfers' : 'Bank credits seen')
-    : refund ? refunds : everything ? 'Everything they spent' : paid;
+    : refund ? refunds : everything ? 'Everything spent' : paid;
   const when = !from && (credit || refund || debits) ? 'in all records' : whenSaid(from, to, first, now);
   const sum = total(mine);
   const missing = !mine.length && (credit || debits || unknown.length > 0);
-  const basis = gross ? ' before refunds or sharing' : mine.some((r) => r.e?.s.shared) && !debits && !refund ? ' (their share)' : '';
+  const basis = gross ? ' before refunds or sharing' : mine.some((r) => r.e?.s.shared) && !debits && !refund ? ' (own share only)' : '';
   const empty = unknown.length ? 'date not known' : credit ? 'none seen from outside' : 'none seen';
   // What the app calls spent, on Home and on every page, is everyday spending. What leaves by itself stands beside it.
   const daily = (rows: Row[]) => (everything && !debits && !refund ? rows.filter((r) => !r.e?.apart) : rows);
@@ -232,6 +243,17 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
   const result = both ? `${show(total(everyday), { of: ALL, part: undefined })} of ${spending} in ${pays(everyday.length)}, and ${show(sum - total(everyday), { of: 'regular' })} that leaves by itself in ${mine.length - everyday.length}. That is ${show(sum)} in all` : mine.length ? `${show(sum)} in ${pays(mine.length)}` : missing ? empty : `nothing, ${show(0)}`;
   const lines = [`${what}${basis}${tail ? ` (${tail})` : ''} ${when}: ${result}.`, ...notes];
   if (fixed.length && chosen.length) lines.push(`In the ${rupees(total(everyday))} is ${show(total(fixed), { of: 'regular' })} that goes every month: ${(['rent', 'person', 'bills'] as const).flatMap((is) => { const some = fixed.filter((r) => monthly.get(r.e!.s.id) === is); return some.length ? `${EVERY[is]} ${show(total(some), { of: is })}` : []; }).join(', ')}. The other ${show(total(chosen), { of: 'chosen' })}, in ${pays(chosen.length)}, is everyday spending.`);
+  if (both && EVERYDAY.test(ctx.heard)) lines.unshift(`RESULT: everyday spending ${when}: ${show(total(chosen), { of: 'chosen' })} in ${pays(chosen.length)}. The rest of what follows leaves by itself, and isn't asked about.`);
+  // "Why is it so much more?" is answered by the names of what left by itself.
+  const alone_ = both ? mine.filter((r) => !everyday.includes(r) && r.e) : [];
+  if (alone_.length) lines.push(`Left by itself: ${alone_.slice(0, PARTS).map((r) => `${payeeOf(ctx, r.e!.s.id)} ${show(r.amount, { ...place(r.e!), part: 'one' })} on ${day(dateOf(r))}`).join('; ')}${alone_.length > PARTS ? `; and ${alone_.length - PARTS} more` : ''}.`);
+  const split_ = gross || debits || refund ? [] : mine.filter((r) => r.e?.s.shared);
+  if (split_.length && (!everything || split_.length <= FEW)) lines.push(...split_.slice(0, FEW).map((r) => {
+    const { paid: whole, people } = r.e!.s.shared!;
+    return `${payeeOf(ctx, r.e!.s.id)} on ${day(dateOf(r))} was a bill of ${show(whole, { ...place(r.e!), part: 'one' })}, paid whole and split between ${people} people. So the own share is ${show(r.amount, { ...place(r.e!), part: 'one' })}, which is what counts, and ${show(whole - r.amount, { is: 'diff', ...place(r.e!) })} is for the other${people > 2 ? ` ${people - 1}, ${show(r.amount, { is: 'each' })} each` : ''}. Who they are and whether they gave it back isn't known, because the bank doesn't say it.`;
+  }));
+  // Whoever asks what they paid to a card means its bills.
+  if (card && a.of[0] === 'all') for (const b of billsPaid(ctx, card).slice(-3)) lines.push(`${show(b.amount, { is: 'bill', of: `cards:${card}:paid` })} was paid to the ${account(card)} on ${day(b.on)}, for ${b.due ? `the bill due ${day(b.due)}, ${b.on <= b.due ? 'in time' : 'late'}` : 'an older bill'}.`);
   if (credit && (a.of.some((x) => !sortOf(x)) || a.without?.length)) lines.unshift("The bank doesn't say who sent it. These are credits from any sender.");
   if (!refund && only?.name && mine.some((r) => r.e?.kind === 'person') && GAVE_BACK.test(ctx.heard)) lines.unshift("RESULT: it can't be told whether any of it was given back. The bank doesn't say who sent it.");
   if (transfers.length) lines.push(`Kept separate: ${show(total(transfers), { of: 'transfer' })} looks like money moved between their own accounts.`);

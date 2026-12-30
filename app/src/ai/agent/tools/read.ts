@@ -31,7 +31,9 @@ export function goalLines(ctx: ToolCtx, facts: Fact[]): string[] {
   const { l, now } = ctx;
   if (!hasGoal(l.goal)) return ['They have no goal yet. They can set one with a name, an amount and a date.'];
   return named(goalsNow(l, now).map(({ goal, g }) => {
-    const saved = `goal ${goal.name}: ${rupees(g.saved)} of ${rupees(goal.target)} is saved, ${Math.floor((g.saved / goal.target) * 100)}%`;
+    const parts = [g.payments.length > 0 && `${rupees(g.paid)} they put in themselves (${g.payments.slice(-4).map((s) => { facts.push({ amount: Math.round(s.amount), is: 'saved', of: 'goal' }); return `${rupees(s.amount)} on ${day(s.at)}`; }).join(', ')}${g.payments.length > 4 ? ' and before' : ''})`, g.wallet > 0 && `${rupees(g.wallet)} from what they skipped or set aside in the app`].filter((x): x is string => !!x);
+    if (parts.length) facts.push({ amount: Math.round(g.paid), is: 'saved', of: 'goal' }, { amount: Math.round(g.wallet), is: 'saved', of: 'goal' });
+    const saved = `goal ${goal.name}: ${rupees(g.saved)} of ${rupees(goal.target)} is saved, ${Math.floor((g.saved / goal.target) * 100)}%${parts.length > 1 || /\b(?:how|why|only|made|from|twice)\b/i.test(ctx.heard) && parts.length ? `, made of ${listed(parts)}` : ''}`;
     if (g.left <= 0) return `${saved}. It is reached.`;
     const on = (d: Date) => `${day(d)} ${d.getFullYear()}`;
     if (goal.paused) return `${saved}, ${rupees(g.left)} to go. It is paused.`;
@@ -131,6 +133,7 @@ export const read: Tool = {
     const { topic } = a;
     if (topic in FROM) {
       const made = await status.run({ of: FROM[topic as keyof typeof FROM], ...(a.place && { place: a.place }) } as never, ctx);
+      if (topic === 'loans' && /\b(?:when|until|till|how (?:long|many)|end|over|finish\w*|left|remaining|close[ds]?|closing)\b/i.test(ctx.heard)) return { ...made, text: `RESULT: when a loan ends, and how many EMIs or how much of it is left, isn't known: no message of the bank says it. The lender's own app or the loan statement does.\n${made.text}` };
       if (topic !== 'cut_back') return made;
       const facts = made.facts ?? [];
       return { ...made, facts, text: cutBack(ctx, facts) };

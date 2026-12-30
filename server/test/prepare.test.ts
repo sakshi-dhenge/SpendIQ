@@ -162,3 +162,26 @@ test('nothing about their money is answered without a look at it', async () => {
 test('an address or a long number is refused before anything is asked', () => {
   for (const heard of ['', 'mail asha@example.com', 'call 9876543210']) assert.throws(() => readPrepare({ heard, today: '2026-12-29', map: [] }), /private/);
 });
+
+test('a number that has to be worked out is a sum, and everything in it is looked up', async () => {
+  const asks = async (out: object, heard: string) => { const { got } = await ready({ kind: 'fact', looks: [], ...out }, heard); return { sum: got.sum, kind: got.kind, looks: got.looks.map((x) => `${x.name} ${(x.args as { topic?: string }).topic ?? ''}`.trim()) }; };
+  assert.deepEqual(await asks({ question: 'How much is left of my January salary after rent and the 3 EMIs?', kind: 'afford', looks: [{ look: 'ahead', pay_on: '2027-01-07' }], sum: 'salary - rent - 3 EMIs' }, 'salary minus rent and the 3 emis'), { sum: 'salary - rent - 3 EMIs', kind: 'afford', looks: ['read pay', 'read regular'] });
+  assert.deepEqual(await asks({ question: 'Dinner was ₹1,860 for 4 people with a 5% tip. How much does each person pay?' }, 'dinner 1860 4 ppl 5% tip'), { sum: 'Dinner was ₹1,860 for 4 people with a 5% tip. How much does each person pay?', kind: 'fact', looks: [] });
+});
+
+test('days nobody named stay those of the turn before, and the last payment is looked for among all', async () => {
+  const before = { heard: '5 dec ko kahan gaya', means: 'Where did my money go on 5 December?', looked: '[{"look":"find","of":["all"],"when":"2026-12-05"}]', say: '₹899 at Myntra.' };
+  const { got } = await ready({ meant: 'after removing the SIP, how much was it', question: 'How much was it in October without the SIP?', kind: 'fact', looks: [{ look: 'find', of: ['all'], when: '2026-10', without: ['SIP'] }] }, 'sip hata ke kitna hua', before);
+  assert.equal((got.looks[0].args as { when: string }).when, '2026-12-05');
+  assert.equal(got.question, 'How much was it without the SIP?');
+  const [last] = await looks({ meant: 'who did I pay last', question: 'Who did I pay last?', kind: 'fact', looks: [{ look: 'find', of: ['all'], when: 'last_week', by: 'place' }] }, 'who did i pay last');
+  assert.deepEqual(last, { name: 'find', of: ['all'], when: 'ever', each: 'yes' });
+});
+
+test('what falls due in days to come, a bonus, a late bill and a cancel each have their own way', async () => {
+  assert.deepEqual(await looks({ meant: 'what is to be paid in the first week of January', question: 'What do I have to pay in the first week of January?', kind: 'fact', looks: [{ look: 'ahead' }] }, 'jan ke pehle hafte me kya dena hai'), [{ name: 'find', of: ['all'], when: '2027-01-01 to 2027-01-07' }]);
+  assert.deepEqual((await looks({ question: 'I get a ₹15,000 bonus in January. What should I do with it?', kind: 'choose', looks: [{ look: 'month', pay: 15000 }] }, 'jan me 15000 bonus'))[0], { name: 'ahead', get: 15000, get_on: '2027-01-07' });
+  assert.equal((await ready({ question: 'What happens if I pay nothing on my HDFC card bill until my salary?', kind: 'afford', looks: [{ look: 'read', topic: 'cards' }] }, 'nothing till salary')).got.kind, 'learn');
+  const { got } = await ready({ question: 'Cancel my Spotify subscription.', kind: 'do', looks: [{ look: 'read', topic: 'regular' }] }, 'cancel it');
+  assert.deepEqual([got.kind, got.looks.map((x) => x.name)], ['cannot', ['read', 'known']]);
+});

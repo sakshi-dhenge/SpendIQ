@@ -166,3 +166,28 @@ test('calc works out his own formula, and only from amounts that are known', asy
   assert.match((await look('calc', { steps }, '', l, [62000, 20000])).text, /₹42,000[^]*₹14,000/);
   assert.equal((await look('calc', { steps }, '', l, [62000])).failed, true, 'an amount nobody gave is made up');
 });
+
+test('find tells the whole of a shared bill, a payment by its amount, and everyday spending by itself', async () => {
+  const shared = seedSpends.find((s) => s.shared)!;
+  const split = await look('find', { of: [shared.merchant], when: 'this_month' }, `why does it show ${shared.amount}?`);
+  assert.ok(split.text.includes(`a bill of ${rupees(shared.shared!.paid)}, paid whole and split between ${shared.shared!.people} people`), split.text);
+  assert.match((await look('find', { of: ['3499'], when: 'ever' })).text, /₹3,499 in 1 payment\.\nIt was: 6 Nov Croma/);
+  assert.match((await look('find', { of: ['all'], when: 'this_month' }, 'just my everyday spending')).text, /^RESULT: everyday spending in December, 1 to 26 Dec: ₹/);
+});
+
+test('a card tells what was paid to it before, and what it took in fees', async () => {
+  const [account, day] = ['SBI Card 82', (n: number) => `2026-12-${String(n).padStart(2, '0')}T10:00:00`];
+  const fee: Spend = { id: 'fee', at: day(3), merchant: 'Bank charges, late payment fee', amount: 500, categoryId: 'other', source: 'sms', account };
+  const of = world({ spends: [...seedSpends, fee], told: [...seedTold, { kind: 'paid', account: 'SBI Card card', at: day(4), amount: 5100 }] });
+  const { text } = await look('read', { topic: 'cards' }, 'did I pay it already?', of);
+  assert.match(text, /Paid to it before, for older bills: ₹5,100 on 4 Dec\./, 'also when that message left the number of the card out');
+  assert.match(text, /It took fees and interest: ₹500 in December\./);
+  assert.match((await look('find', { of: ['SBI Card'], when: 'ever' }, 'how much did I pay SBI?', of)).text, /₹5,100 was paid to the SBI Card on 4 Dec/);
+});
+
+test('a budget at another amount changes the month by that much, and free money is told a day when asked', async () => {
+  const groceries = seedCategories.find((c) => c.id === 'groceries')!;
+  assert.match((await look('month', { budget: 'groceries', limit: groceries.limit - 1000 })).text, /^RESULT: with Groceries at ₹[\d,]+, its limit is ₹1,000 a month lower/);
+  assert.match((await look('ahead', {}, 'how much is that per day?')).text, /Spread evenly that is ₹[\d,]+ a day for the \d days from today/);
+  assert.match((await look('calc', { steps: [{ what: 'with the tip', sum: '1860*1.05' }, { what: 'each', sum: 's1/4' }] }, '', l, [1860, 5, 4])).text, /s2, each: s1\/4 = ₹488/);
+});
