@@ -95,9 +95,12 @@ export function ifLimitIn(heard: string, cats: (CategoryHint & { limit?: number 
   return IF.test(heard) && !ASKS.test(bare) ? limitIn(bare, cats) : undefined;
 }
 const IF = /\b(?:what if|if i|if we|if|agar|jar)\b|अगर|(?:^|\s)जर(?=\s)/i;
+/** The budget they set within the last few turns, with nothing bought since. */
+export const lastLimit = (before: string[], cats: (CategoryHint & { limit?: number })[]) => { const all = before.slice(-3); const at = all.findLastIndex((x) => !!limitIn(x, cats)); return at >= 0 && all.slice(at + 1).every((x) => !saidPrices(x).length) ? limitIn(all[at], cats) : undefined; };
 /** "Actually make that 2,800", right after a budget was set. */
-export function limitAgain(heard: string, before: string, cats: (CategoryHint & { limit?: number })[]): { budget: string; amount: number } | undefined {
-  const last = limitIn(before, cats);
+export function limitAgain(heard: string, before: string[], cats: (CategoryHint & { limit?: number })[]): { budget: string; amount: number } | undefined {
+  // "Is that too strict?" may stand between the two.
+  const last = lastLimit(before, cats);
   const [amount, more] = saidPrices(heard);
   const other = guessCategory(heard, cats);
   return last && amount && !more && (!other || other === last.budget) && heard.trim().split(/\s+/).length <= 7 && !ASKS.test(heard) && AGAIN.test(heard) ? { budget: last.budget, amount } : undefined;

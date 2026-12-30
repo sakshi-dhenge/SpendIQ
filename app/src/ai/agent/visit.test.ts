@@ -3,10 +3,14 @@ import { test } from 'node:test';
 import { calls, says, server, watch } from './pretend.ts';
 import { check, claims } from './check.ts';
 import { stated } from './stated.ts';
-import { mended, unlooped } from './tools.ts';
+import { argsProblem, mended, unlooped } from './tools.ts';
+import { limitAgain } from './payments.ts';
+import { readFileSync } from 'node:fs';
 import type { World } from './context.ts';
 
 const { agentFor, newTalk } = await import('./run.ts');
+const { keptInYear } = await import('./followUps.ts');
+const { LANGS } = await import('../../core/langs.ts');
 const { DEMO_NOW, seedCategories, seedGoal, seedOtherGoals, seedProfile, seedSkips, seedSpends, seedTold } = await import('../../core/seed.ts');
 const { earlierSpends } = await import('../../core/seedEarlier.ts');
 const l = { categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, wishes: [], goal: seedGoal, otherGoals: seedOtherGoals, profile: seedProfile, told: seedTold, choices: {}, watches: [] } as unknown as World;
@@ -24,6 +28,19 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['half of it now', /₹5,000 now and ₹5,000 on 1 Jan, when the pay comes, but there is no need to/, ['I owe my friend 10000, should I pay him back now?', 'Yes, give it back now.'], ['half now and half later?', 'You can, but there is no need to.']],
   ['a bill he can\'t pay', /you can't pay anything.*the whole bill of ₹6,320, by 5 January/s, ['mera sbi card ka bill abhi bhar do', 'Main pay nahi kar sakta. Poora bill **₹6,320** hai, 5 January tak.']],
   ['a wrong idea of the bank', /the last balance seen is ₹32,730\.\nThen the answer: not out of this month's budgets/, ['i have 50k in my account right, so i can book flights for 12k?', 'The last balance I saw is **₹32,730**.']],
+  ['all subscriptions stopped', /₹1,748 a month, about ₹20,976 in a year, if all 4 subscriptions stop/, ['if I stop all my subscriptions how much do I save?', 'All four together keep **₹1,748 a month**, about **₹20,976** in a year. Begin with the ones you haven\'t opened lately.']],
+  ['a year of it', /₹20,976/, ['if I stop all my subscriptions how much do I save?', 'All four together keep **₹1,748 a month**.'], ['and in a year?', 'About **₹20,976**.']],
+  ['a large sum that comes once', /₹64,900 to a reserve.*₹13,250 finishes Goa trip today.*₹1,01,850 for later/s, ['agar mujhe 2 lakh mil jaye to kya karu?', 'Pehle **₹64,900** reserve mein rakhiye. **₹13,250** se Goa trip aaj hi poori ho jaati hai.']],
+  ['and if it is less', /₹20,000 comes once.*₹18,000 to a reserve/s, ['agar mujhe 2 lakh mil jaye to kya karu?', 'Pehle reserve banaiye.'], ['aur agar sirf 20 hazaar mile?', 'Tab **₹18,000** reserve mein rakhiye aur **₹2,000** apne liye.']],
+  ['too strict', /no\. A usual whole month takes ₹4,160.*₹160 over until it begins again on 1 January/s, ['set my food budget to 5000', 'Food is ₹5,000 a month now'], ['is that too strict?', 'No. A usual whole month takes **₹4,160**, so there is room.']],
+  ['two months together', /October and November together: ₹5,190/, ['how much did I spend on food delivery in the last 2 months?', '**₹5,190** in October and November together.']],
+  ['how much to save, with the pay named', /20% of the pay is a common aim, ₹8,000/, ['मेरी सैलरी 40000 है, कितना बचाना चाहिए?', 'कम से कम 20%, यानी **₹8,000**। आप इससे ज़्यादा भी बचा सकते हैं।']],
+  ['why that day', /mostly one payment, AJIO ₹951/, ['what did I spend on 12 december?', '**₹1,310** in 2 payments.'], ['why so much?', 'Mostly one payment: AJIO, **₹951**.']],
+  ['leaving a job by choice', /not today, because the ₹13,731 that is free is less than one usual month of ₹21,602\. In 6 months, yes.*₹1,10,869 is there/s, ['I want to quit my job in 6 months, am I ready?', 'Not today, but in 6 months, yes. Put **₹18,300** aside on every payday, and about **₹1,10,869** is there by then.']],
+  ['until then', /On every payday ₹18,300 goes away/, ['I want to quit my job in 6 months, am I ready?', 'Not today.'], ['what should I do till then?', 'Move **₹18,300** away on every payday, before anything is spent.']],
+  ['am I in trouble', /no, what is due is covered/, ['am I in trouble?', 'No. What is due is covered, and **₹13,731** is free after it.']],
+  ['does skipping matter', /₹2,250 was not spent this month, in 6 skips, and that is about 34% of the ₹6,630/, ['how many times did I skip ordering this month?', '6 times.'], ['does it even matter?', 'Yes. **₹2,250** was not spent, about 34% of the ₹6,630 a month your Goa trip needs.']],
+  ['cook or order', /cooking is cheaper\. A plain meal cooked at home costs roughly ₹30 to ₹60 a plate/, ['is it cheaper to cook or to order?', 'Cooking. A plain meal at home costs roughly **₹30 to ₹60** a plate, and your orders came to about ₹273 each this month.']],
   ['a rule about tax is no price', /tax-deductions/, ['80C kya hota hai?', 'Yeh tax ka ek niyam hai, PF aur PPF jaisi bachat ke liye.']],
   ['how a fund does', /I can't see that.*₹3,000 a month that goes in/, ['what is a mutual fund?', 'Many people\'s money in many shares.'], ['is mine doing well?', 'I can\'t see that. Your messages show only the **₹3,000** a month that goes in. The fund\'s app has its value: put its last five years beside its index.']],
   ['worth that grows', /it grows by what stays each month\. A usual month leaves ₹18,398, so about ₹2,21,000 in a year/, ['what is my net worth?', '**₹24,270**, as far as I can see.'], ['how do I grow it?', 'It grows by what stays each month. A usual month leaves **₹18,398**, about ₹2,21,000 in a year if you put it away. First the card bill in full, then a reserve of three months.']],
@@ -391,4 +408,22 @@ test('nothing comes off again from what is left after the bills', () => {
   assert.match(said('Usmein se ₹6,320 card ka bill jayega.', 'Aapke paas ₹13,731 free hai.'), /nothing of it comes off again/);
   assert.equal(said('Out of that, ₹6,630 goes to the Goa trip.', 'A usual month leaves ₹18,398.'), '');
   assert.equal(said('Out of that, ₹8,460 is owed on cards.', 'The bank has ₹32,730.'), '');
+});
+
+test('every title the phone gives a sum of its own passes the server', async () => {
+  const before = { say: 'All four keep **₹1,748 a month**.', cards: [], heard: 'x' } as never;
+  for (const lang of LANGS) { const read = keptInYear('how much in a year?', before, lang); assert.equal(read && argsProblem(read.name, read.args), undefined, lang); assert.ok(read, lang); }
+});
+
+test('somebody who is short is told so, and how it is put right', async () => {
+  const l = JSON.parse(JSON.parse(readFileSync(new URL('../../../public/people/emis.json', import.meta.url), 'utf8')).spendiq).state;
+  Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('Okay.')], found: [], shop: undefined });
+  await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => ({ skips: [], wishes: [], otherGoals: [], told: [], watches: [], choices: {}, ...l }), now: () => new Date(DEMO_NOW) })('am I in trouble?', on, s));
+  assert.match(server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n'), /this month is short, and it can be put right\. ₹9,148 is missing.*At least the minimum of ₹613/s);
+});
+
+test('a budget made again after a question about it is the same budget', () => {
+  const cats = seedCategories as never;
+  assert.deepEqual(limitAgain('ok make it 5500', ['set my food budget to 5000', 'is that too strict?'], cats), { budget: 'food', amount: 5500 });
+  assert.equal(limitAgain('ok make it 5500', ['set my food budget to 5000', 'can I buy shoes for 3000?'], cats), undefined);
 });

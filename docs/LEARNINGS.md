@@ -501,6 +501,9 @@ holds the reasons.
 - **What stays after the bills has the bills off already.** "₹18,398 is left, and ₹7,998 of bills goes out of it" and "₹13,731 is free, less the ₹6,320 bill"
   were both true amounts in a false sum. Nothing that was taken off may come off again, and the check now knows what was.
 - **After every release, ask the live app a few questions and read the answers.** Two of the first four had a fault that no test had.
+- **What the phone asks itself has to pass the server too.** Its title for a sum was six words and the server takes five, so "and in a year?" always
+  ended in "The answer didn't arrive". A test now sends every such call through the same rule, in every language.
+- **A "why?" or a "too strict?" in between is not a new subject.** "Make it 5,500" after it was read as something to buy for ₹5,500.
 - **A usual amount is not what was spent.** "₹645 was spent on cabs this month" passed the check, because a usual month was close enough in kind. A claim
   with a month in it now needs a figure of that month.
 - **Leave a minute between paid runs, and tell the range.** Two runs back to back met the limit of requests a minute, and the phone's own answers were

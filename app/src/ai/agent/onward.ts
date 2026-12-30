@@ -86,7 +86,7 @@ export function risesText({ amount, what }: { amount: number; what: string }, ct
   };
 }
 
-const SAVED_MONTH = /\bhow much (?:(?:money )?(?:did|have) i|i)(?: \w+)? (?:sav\w*|put (?:away|aside)|set aside)\b|\bkitn[aei] (?:pais\w* )?(?:bacha(?:y\w*|e|i)|save (?:kiy\w*|hu\w*|kar\w*))\b|\bwhat (?:did|have) i saved?\b|कितन[ाेी] (?:पैस\S* )?(?:बचाय\S*|बचाए\S*|बचाई|बचत)|किती (?:पैसे )?(?:वाचवल\S*|बचत)/i;
+const SAVED_MONTH = /\bhow much am i saving\b|\bkitna bacha rah[aeiy]\w*\b|कितन[ाेी] बचा रह[ाेी]|\bhow much (?:(?:money )?(?:did|have) i|i)(?: \w+)? (?:sav\w*|put (?:away|aside)|set aside)\b|\bkitn[aei] (?:pais\w* )?(?:bacha(?:y\w*|e|i)|save (?:kiy\w*|hu\w*|kar\w*))\b|\bwhat (?:did|have) i saved?\b|कितन[ाेी] (?:पैस\S* )?(?:बचाय\S*|बचाए\S*|बचाई|बचत)|किती (?:पैसे )?(?:वाचवल\S*|बचत)/i;
 const LONGER = /\b(?:year|so far|all|total|till now|until now|ever|altogether|abhi tak|saal)\b|साल|अब तक|वर्ष|आतापर्यंत/i;
 /** "How much did I save this month?", and "and this year?" after it. */
 export const asksSaved = (heard: string, last: Last): 'month' | 'all' | undefined => (saidPrices(heard).length || brandIn(heard) || /\bskip\w*|\bavoid\w*|\bnot buying\b|\bchho?d\w*|छोड़|टाळ/i.test(heard) ? undefined : SAVED_MONTH.test(heard) ? (LONGER.test(heard) ? 'all' : /\b(?:last|previous|pichl\w*|today|week|january|february|march|april|may|june|july|august|september|october|november)\b|पिछल|मागच|हफ़्त/i.test(heard) ? undefined : 'month') : last && SAVED_MONTH.test(last.heard) && LONGER.test(heard) && words(heard) <= 6 ? 'all' : undefined);

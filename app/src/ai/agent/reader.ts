@@ -50,6 +50,8 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['free'], at: CAN_LATER },
   // "With this extra ₹323 a month it is reached sooner": what a change keeps, and not what is free.
   { is: ['keeps', 'suggested'], at: /(?<![\p{L}\p{M}])with (?:(?:this |that |the |an )(?:extra |additional )?(?=₹[\d,]+ (?:more |extra |saved )?(?:a|every|each|per) month)|(?=₹[\d,]+ (?:more|extra|saved) (?:a|every|each|per) month))/giu, near: 0 },
+  // "Over the Groceries limit by ₹573" is how far over, and no limit.
+  { is: ['over'], at: /(?<![\p{L}\p{M}])over (?:the |its |your |their )?(?:[\p{L}']+ ){0,2}(?:limits?|budgets?) by(?=\s+(?:about |only |just )?₹)/giu, near: 0 },
   { is: ['limit'], at: word('budget (?:stays|remains)(?: at)?'), noun: true },
   { is: ['left'], at: word('budgets? (?:still |only |now )+(?:has|have)(?! (?:the )?room)(?: got)?(?: only| about)?'), noun: true },
   { is: ['limit', 'keeps', 'stays'], at: word('you keep'), noun: true },
@@ -170,7 +172,9 @@ const AGO: [RegExp, number][] = [
 const keyOf = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 export const monthKey = (now: Date, ago = 0) => keyOf(new Date(now.getFullYear(), now.getMonth() - ago, 1));
 /** Whether a text speaks of that month at all, by its name or as "last month". */
-export const speaksOf = (text: string, month: string, now: Date) => AGO.some(([is, ago]) => monthKey(now, ago) === month && is.test(bare(text))) || monthWords[Number(month.slice(5)) - 1].test(bare(text));
+const SPANS = /\b(?:last|past|previous|pichh?l\w*|both|these|those|the) (?:two|three|2|3|do|teen) (?:whole )?(?:months?|mahin\w*)\b|\btogether\b|\b(?:dono|teeno)\b|\bin all\b|\btotal\b|(?:पिछले|मागच्या|गेल्या) (?:दो|तीन|दोन|2|3) (?:महीन|महिन)|दोनों|मिलाकर|मिळून/i;
+/** Whether a text says when. More than one month together is kept as "the last 2 months". */
+export const speaksOf = (text: string, month: string, now: Date) => (month.startsWith('the last') ? SPANS.test(bare(text)) : AGO.some(([is, ago]) => monthKey(now, ago) === month && is.test(bare(text))) || monthWords[Number(month.slice(5)) - 1].test(bare(text)));
 const THIS_WEEK = /(?<![\p{L}\p{M}])(?:this week|is+ haf\w*|इस (?:हफ|सप्ताह)\S*|(?:या|ह्या) आठवड\S*)(?![\p{L}\p{M}])/iu;
 const LAST_WEEK = /(?<![\p{L}\p{M}])(?:(?:the )?week before(?! (?:last|that))|(?:last|previous|past) week|pich\w* haf\w*|पिछले (?:हफ|सप्ताह)\S*|(?:मागच्या|गेल्या|आधीच्या) आठवड\S*)(?![\p{L}\p{M}])/iu;
 const THAN_WEEK = /than (?:in |the |your )*(?:last week|previous week|week before)|(?:pich\w* haf\w*|पिछले हफ\S*) (?:se|ke|से|के)(?![\p{L}\p{M}])|(?:मागच्या|गेल्या) आठवड\S*पेक्षा/giu;

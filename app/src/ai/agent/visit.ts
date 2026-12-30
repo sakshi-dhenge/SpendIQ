@@ -130,6 +130,16 @@ export function byWhenText(price: number, ctx: ToolCtx): Told | undefined {
   const move = monthlyMove(ctx);
   const pay = nextPay(ctx);
   if (!move || !pay) return { text: `They ask when they can buy it, at ${rupees(price)}. A usual month leaves nothing for it now, so say that there is no honest date yet, and what would make one: a cheaper one, or a change that keeps something every month.`, facts: [] };
+  const short = moneyOf(ctx).free?.free ?? 0;
+  // A pizza needs no plan of months. It waits for the pay, and for what is due first.
+  if (short < 0 && price <= move / 4) return {
+    text: joined([
+      `They ask when they can have ${rupees(price)} for it. Say this first: after ${day(pay.on)}, when the pay comes. Until then ${rupees(-short)} is missing for what is due.`,
+      `That day what is due goes first, and then ${rupees(price)} fits in the month.`,
+      'Two short sentences.',
+    ]),
+    facts: [{ amount: price, is: 'target', of: 'wish' }],
+  };
   const on = (left: number) => { const n = Math.ceil(left / move); return { n, at: new Date(pay.on.getFullYear(), pay.on.getMonth() + n - 1, 1) }; };
   const [all, with_] = [on(price), on(Math.max(0, price - free))];
   const said = (x: { n: number; at: Date }) => `${monthName(x.at, EN)} ${x.at.getFullYear()}`;

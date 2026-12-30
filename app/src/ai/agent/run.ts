@@ -73,6 +73,7 @@ import { remindIn } from './remind.ts';
 import { acts, excludedPayee, phoneReads, weekdayLook, withoutAmount, type Read } from './phone.ts';
 import { aimsAt, asksBoth, asksPlan, emiIn, hintsFor, withBrief, MEANING, mostLeft, needsIn, pricedThing, readStatus, TEACHES, named, nearest, plainly, plansOne, spendsLess, tellsSpending, together, trusted } from './hints.ts';
 import { comesOnce, TEACHES_ME } from './extra.ts';
+import { quitsIn } from './sudden.ts';
 import { asksPayday, buysWithIt, givesBack, saysLaidOff, withoutPayRead } from './owes.ts';
 import { drawnAs, isEmpty, picturesFor } from './pictures.ts';
 import { asksFalse, halfHis, HELPLINES, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
@@ -944,7 +945,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     await r.phone(phoneReads({ looks: [{ as: 'picked', title: agentCopy[lang].done.just, ids }] }, ''));
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []).reverse(), by: 'phone' }));
   }
-  const [limit, tell] = deciding ? [] : [limitIn(words, l.categories) ?? limitAgain(words, talk.turns.at(-1)?.heard ?? '', l.categories), tellMeIn(words, l.categories)];
+  const [limit, tell] = deciding ? [] : [limitIn(words, l.categories) ?? limitAgain(words, talk.turns.map((t) => t.heard), l.categories), tellMeIn(words, l.categories)];
   if (limit || tell) {
     await r.phone([acts(tell ? { what: 'tell_me', ...tell } : { what: 'limit', ...limit })]);
     return finish(r, ownTurn(r, false));
@@ -1093,7 +1094,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     if (cards.length) r.early = turnOf(r, { say: '', cards, by: 'phone' });
   }
   // What is known of the matter goes in beside their own figures, for a warning of fraud and for "what is" too. Their month being short changes which facts fit.
-  const facts = notHis(heard) || MEMBERSHIP.test(heard) || givesBack(heard, saidPrices(heard)) ? undefined : knownFirst(words, { l, now: at }, { short: (moneyNow({ ...l, told: l.told ?? [] }, at, l.choices).free?.free ?? 0) < 0 });
+  const facts = notHis(heard) || MEMBERSHIP.test(heard) || givesBack(heard, saidPrices(heard)) || quitsIn(heard) ? undefined : knownFirst(words, { l, now: at }, { short: (moneyNow({ ...l, told: l.told ?? [] }, at, l.choices).free?.free ?? 0) < 0 });
   if (facts) r.steps.push(await r.phone([{ name: 'known', args: facts.args, run: async () => facts.made }]));
   r.works('look', agentCopy[lang].working.think);
   const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });

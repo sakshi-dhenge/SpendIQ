@@ -340,7 +340,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       if (others.length && p.given.has(c.said.value) && (c.loose || c.supposed || (!c.usual && !p.sums?.has(c.said.value) && !c.is.every((is) => STANDING.has(is))))) continue;
       if (others.length) { wrong(`${told(right[0])}. For what you said it of: ${others.slice(0, 2).map(told).join('; ')}.`); continue; }
       const these = own.length ? own : right;
-      const dated = (c.is.length ? c.is.some((is) => ['spent', 'left', 'over'].includes(is)) : !!c.month) && !LATER.test(c.sentence) && these.every((f) => f.month);
+      const dated = (c.is.length ? c.is.some((is) => ['spent', 'left', 'over'].includes(is)) : !!c.month) && !LATER.test(c.sentence) && these.every((f) => f.month) && !these.some((f) => f.month!.startsWith('the last') && speaksOf(whole, f.month!, p.now));
       const next = monthKey(p.now, -1);
       if (dated && c.month && c.month !== next && !these.some((f) => f.month === c.month)) { const so = truthFor(c, p); wrong(`${told(these[0])}, not in ${c.month}.${so.length ? ` For that month: ${so.slice(0, 2).map(told).join('; ')}.` : ''}`); continue; }
       if (dated && !c.month && !these.some((f) => f.month === monthKey(p.now) || speaksOf(whole, f.month!, p.now))) { wrong(`${told(these[0])}. Say which month that is.`); continue; }

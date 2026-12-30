@@ -29,7 +29,14 @@ const LAKH = 1_00_000;
 const ONCE = /\bbonus\b|\bwindfall\b|\b(?:tax|gst|itr) refund\b|\blotter\w*|\binherit\w*|\barrears\b|\bincentive\b|\bone[- ]time\b|\bgift(?:ed)? (?:money|me)\b|\b(?:got|received|won|mile|mila|aaye)\b.*\bextra\b|\bextra\b.*\b(?:got|received|won|mile|mila|aaye)\b|बोनस|इनाम|लॉटरी/i;
 const USE = /\bwhat (?:should|do|can|to|would)\b|\bhow (?:should|do|can|to|best)\b|\bwhere (?:should|do|can|to)\b|\bbest (?:way|use)\b|\bkya kar\w*|\bkaha\w* (?:lag|dal|daal)\w*|\bkaise use\b|\bkay kar\w*|क्या कर|कहाँ (?:लगा|डाल)|काय कर|कुठे/i;
 /** "I got a bonus of 25,000, what should I do with it?" */
-export const comesOnce = (heard: string, amounts: number[]) => (amounts.length === 1 && ONCE.test(heard) && USE.test(heard) ? amounts[0] : undefined);
+export const comesOnce = (heard: string, amounts: number[]) => (amounts.length === 1 && (ONCE.test(heard) || (IF_COMES.test(heard) && !BORROWS.test(heard))) && USE.test(heard) ? amounts[0] : undefined);
+/** "If I get 2 lakh", "agar 2 lakh mil jaye". */
+const IF_COMES = /\bif i (?:suddenly )?(?:get|got|won|win|find|found|had)\b|\bi (?:just )?won\b|\b(?:mil|aa) (?:jaa?ye\w*|jaa?y\w*|gay[aei])\b|\bmile(?:in|n)?\b|मिल (?:जाए|जाएँ|जाएं|गए|गया|जाये)|मिलें|मिळाल|मिळतील/i;
+const BORROWS = /\bloans?\b|\bemis?\b|\bcredit\b|\budha\w*r\b|\bkarz\w*|\bsalary\b|\bpay\b|\braise\b|\bincrement\b|\bmonth\w*\b|\bmahin\w*|लोन|कर्ज|उधार|सैलरी|पगार|महीन|महिन/i;
+const ONLY = /\b(?:if|agar|only|sirf|bas|just|instead|what about|and|aur|jar|phakt)\b|अगर|सिर्फ़|सिर्फ|और|जर|फक्त/i;
+/** "And if it's only 20,000?", right after it. */
+export const comesLess = (heard: string, before: string, now: number[], then: number[]) => (now.length === 1 && comesOnce(before, then) !== undefined && ONLY.test(heard) && !BUYS_IT.test(heard) && !BORROWS.test(heard) && heard.trim().split(/\s+/).length <= 9 ? now[0] : undefined);
+const BUYS_IT = /\b(?:buy|spend|spent|order|phone|bike|car|trip|kharid\w*|kharch\w*|le lu\w*)\b|खरीद|ख़रीद|खर्च/i;
 const isReserve = (name: string) => /emergency|reserve|rainy|savings?\b|इमरजेंसी|इमर्जन्सी|आपत्काल/i.test(name);
 const monthsOf = (n: number, month: number) => { const half = Math.round((n / month) * 2) / 2; return half < 1 ? 'half a month' : half === 1 ? 'one' : half === 1.5 ? 'one and a half' : half >= 3 ? 'all' : half === 2 ? 'two' : 'two and a half'; };
 /** A tenth is for themselves. */
@@ -48,6 +55,23 @@ export function onceText(amount: number, ctx: ToolCtx): Told {
   const kept = amount - owed - treat;
   const n = nextMonth(l, now);
   const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
+  const three = n ? Math.ceil((n.usual + n.apart) * 3 / 100) * 100 : 0;
+  // More than a reserve needs is more than one place can use.
+  if (n && !owed && a.inBank !== undefined && kept > three && !isReserve(l.goal.name)) {
+    const goal = g && g.checked === 'now' && g.left > 0 && g.left <= kept - three ? g.left : 0;
+    const later = kept - three - goal;
+    return {
+      text: joined([
+        `${rupees(amount)} comes once, so it can change something that lasts. Say these as short rows, in this order:`,
+        `1. ${rupees(three)} to a reserve, in the bank or an FD: that is three usual months of ${rupees(Math.round(n.usual + n.apart))}.`,
+        goal > 0 && `2. ${rupees(goal)} finishes ${l.goal.name} today, and then the ${rupees(g!.monthly)} a month it takes is free.`,
+        `${goal ? 3 : 2}. ${rupees(later)} for later: an FD for what is needed within five years, and a broad index fund only for what isn't.`,
+        `${goal ? 4 : 3}. ${rupees(treat)}, a tenth, for something they enjoy, so that the rest really stays.`,
+        'No new EMI on the strength of it. Move it on the day it comes. Say nothing about this month\'s budgets.',
+      ]),
+      facts: [{ amount, is: 'pay', of: 'once' }, ...[three, goal, later, treat].filter((x) => x > 0).map((x): Fact => ({ amount: x, is: 'suggested', of: 'once' })), { amount: later, is: 'stays', of: 'once' }, { amount: Math.round(n.usual + n.apart), is: 'usual' }],
+    };
+  }
   const ends = g && g.checked === 'now' && g.left > 0 && g.left <= amount - owed;
   const low = signsOf(ctx).some((x) => !x.good && /without pay/.test(x.text));
   const own = isReserve(l.goal.name);
@@ -233,7 +257,7 @@ export function othersText(ctx: ToolCtx): Told {
   };
 }
 
-export const SAVINGS_RATE = /\bsavings? rate\b|\bhow much (?:of (?:my|the) (?:salary|pay|income|money) )?should i (?:save|be saving)\b|\bhow much should i save\b|\bkitna (?:save|bachana|bachat) (?:karna )?(?:chahiye|sahi)\b|कितना (?:बचाना|सेव) (?:करना )?चाहिए|किती (?:वाचवायला|बचत) .*(?:पाहिजे|हवी)/i;
+export const SAVINGS_RATE = /\bsavings? rate\b|\bhow much (?:of (?:my|the) (?:salary|pay|income|money) )?should i (?:save|be saving)\b|\bhow much should i save\b|\bkitna (?:save|bachana|bachat) (?:karna )?(?:chahiye|sahi)\b|कितन[ाेी] (?:पैस\S* )?(?:बचान[ाेी]|सेव|बचत) (?:करन[ाी] )?चाहिए|किती (?:वाचवायला|बचत) .*(?:पाहिजे|हवी)/i;
 /** A common aim beside what a month of theirs leaves, and the sum to move on payday. */
 export function savingsRateText(ctx: ToolCtx): Told | undefined {
   const n = nextMonth(ctx.l, ctx.now);

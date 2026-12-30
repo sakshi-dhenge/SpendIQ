@@ -39,7 +39,7 @@ test('a raise is split before it comes, a roast is about what they really did, a
 });
 test('a year is twelve of the month just said', async () => {
   const before = said('Which subscriptions should I cancel?', 'Four of them take **₹1,748 a month** together.').turns[0];
-  assert.deepEqual(keptInYear('How much would that save in a year?', before, 'en-IN')?.args, { what: 'sum', sum: '1748*12', title: 'In a year you would keep', unit: 'rupees' });
+  assert.deepEqual(keptInYear('How much would that save in a year?', before, 'en-IN')?.args, { what: 'sum', sum: '1748*12', title: 'Kept in a year', unit: 'rupees' });
   const two = said('Which subscriptions should I cancel?', 'Cancel the health plan first, **₹1,200 a month**. Then video streaming, ₹299 a month.').turns[0];
   assert.equal((keptInYear('How much would that save in a year?', two, 'en-IN')?.args as { sum: string }).sum, '1499*12');
   const unsure = said('Which subscriptions should I cancel?', 'All four take ₹1,748 a month together. The health plan is ₹1,200 a month.').turns[0];

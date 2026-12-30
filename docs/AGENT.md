@@ -75,6 +75,8 @@ he puts it in words:
 - **`insight.ts`** and **`coming.ts`**: how healthy it is, what is usual for them, a raise, and a cost ahead by its day.
 - **`further.ts`**: where a talk goes next: a goal set up in one sentence, FD or SIP, a trip by its month, what to do with money that is over, a
   rule held against their month, the fees and the interest they pay, and what today has room for.
+- **`sudden.ts`**: what comes out of the blue: stop every subscription, "am I in trouble?", leaving a job by choice, whether a budget just set is too
+  strict, and why one day cost so much.
 - **`brief.ts`** is for all the others: their month in eight lines, each saying what it already contains, so that no budget is taken off twice.
 
 Each of them gives its amounts a meaning in `facts`, or the check would refuse a true sentence. `advice.test.ts`, `aware.test.ts` and

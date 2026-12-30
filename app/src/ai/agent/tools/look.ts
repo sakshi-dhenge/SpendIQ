@@ -12,6 +12,7 @@ import { monthsOf } from '../../../core/months.ts';
 import { changeOf, draw, monthsBack, REST, sameMoney, sizeOf, type By, type Drawn, type Gap, type Look, type Money, type MonthPart, type Mover, type Part, type Show } from '../../../core/screen.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
 import { leadingText, partName, wordsFor } from '../../../i18n/screen.ts';
+import { numberWord } from '../../../services/parse.ts';
 import { formCopy } from '../../../i18n/forms.ts';
 import { storyCopy } from '../../../i18n/story.ts';
 import { categoryWords } from '../../../i18n/words.ts';
@@ -121,7 +122,7 @@ export function textOf(d: Drawn, ctx: ToolCtx): string {
   } else if (d.as === 'months') {
     const whole = d.months.filter((m) => m.whole);
     lines.push(`${rupees(d.amount)}: ${whole.length ? `a usual month of ${labelOf(d.of, ctx)}, the average of ${whole.length} whole ${whole.length === 1 ? 'month' : 'months'}` : `${what}. No whole month was seen yet`}.`,
-      d.months.map((m) => `${monthShort(new Date(`${m.key}-01T00:00:00`), EN)} ${rupees(m.amount)} in ${pays(m.count)}${m.whole ? '' : m.back ? ' (only partly seen)' : ' (so far)'}`).join('; ') + '.', monthsMove(d.months));
+      d.months.map((m) => `${monthShort(new Date(`${m.key}-01T00:00:00`), EN)} ${rupees(m.amount)} in ${pays(m.count)}${m.whole ? '' : m.back ? ' (only partly seen)' : ' (so far)'}`).join('; ') + '.', together(d.months, ctx.heard)?.say, monthsMove(d.months));
   } else if (d.as === 'list') {
     lines.push(`${rupees(d.amount)}: ${d.top ? `the ${d.order} ${d.ids.length} of ` : ''}${d.title ?? what}, ${pays(d.ids.length)}.`, d.ids.length > 0 && `${d.ids.slice(0, LISTED).map(row).join('; ')}${d.ids.length > LISTED ? `; and ${d.ids.length - LISTED} more` : ''}.`);
   } else if (d.as === 'versus') {
@@ -176,6 +177,17 @@ function monthsMove(all: MonthPart[]): string | undefined {
   const name = (m: MonthPart) => `${monthName(new Date(`${m.key}-01T00:00:00`), EN)}${m.back ? '' : ' so far'}`;
   const top = seen.reduce((a, b) => (b.amount > a.amount ? b : a));
   return `${seen.slice(1).map((m, i) => `${name(m)} is ${m.amount === seen[i].amount ? 'the same as' : `${moreBy(m.amount - seen[i].amount)} than`} ${name(seen[i])}`).join('; ')}. The highest is ${name(top)}, ${rupees(top.amount)}.`;
+}
+const SPAN = /\b(?:last|past|previous|pichh?l\w*) (\S+) (?:months?|mahin\w*)\b|(?:पिछले|मागच्या|गेल्या) (\S+) (?:महीन|महिन)/iu;
+/** "In the last two months" asks for one amount, and each month alone leaves the sum to them. */
+export function together(all: MonthPart[], heard: string): { say: string; amount: number } | undefined {
+  const word = (SPAN.exec(heard)?.slice(1).find(Boolean) ?? '').toLowerCase();
+  const n = Number(word) || numberWord(word) || 0;
+  const whole = all.filter((m) => m.back).slice(-n);
+  if (n < 2 || whole.length !== n) return undefined;
+  const amount = whole.reduce((sum, m) => sum + m.amount, 0);
+  const names = whole.map((m) => monthName(new Date(`${m.key}-01T00:00:00`), EN));
+  return { amount, say: `Say this first: ${n === 2 ? names.join(' and ') : `${names[0]} to ${names.at(-1)}`} together: ${rupees(amount)}.` };
 }
 /** The same money by this day of the month before. */
 function beside(d: Extract<Drawn, { as: 'total' | 'split' }>, ctx: ToolCtx): string | undefined {

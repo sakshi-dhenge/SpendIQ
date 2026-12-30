@@ -200,7 +200,7 @@ export function lookFacts(d: Drawn, l: World, now: Date, called: (id: string) =>
   if (d.as === 'sum') return [];
   if (d.as === 'odd') { for (const x of d.found) { add(x.amount, 'spent', place(x.name, x.ids[0])); if (x.was) add(x.was, 'usual', place(x.name, x.ids[0])); } return out; }
   if (d.as === 'repeats') { add(d.amount, 'bill', { of: 'regular' }); for (const x of d.list) add(x.amount, 'bill', place(x.name, x.ids[0])); return out; }
-  if (d.as === 'months') { add(d.amount, d.months.some((m) => m.whole) ? 'usual' : 'spent', about({ ...d.of, period: 'this_week', span: undefined })); for (const m of d.months) add(m.amount, 'spent', { ...about(d.of), month: m.key }); return out; }
+  if (d.as === 'months') { add(d.amount, d.months.some((m) => m.whole) ? 'usual' : 'spent', about({ ...d.of, period: 'this_week', span: undefined })); for (const m of d.months) add(m.amount, 'spent', { ...about(d.of), month: m.key }); for (const n of [2, 3]) { const whole = d.months.filter((m) => m.back).slice(-n); if (whole.length === n) add(whole.reduce((sum, m) => sum + m.amount, 0), 'spent', { ...about(d.of), month: `the last ${n} months` }); } return out; }
   if (d.as === 'forecast') { add(d.amount, 'spent', about(d.of)); for (const n of [d.low, d.middle, d.high]) add(n, 'heading'); add(d.due, 'bill'); return out; }
   if (d.as === 'versus') {
     const [a, b] = d.slices;

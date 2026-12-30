@@ -1,6 +1,6 @@
 import { bookOf } from '../../core/book.ts';
 import { longDate, rupees } from '../../core/format.ts';
-import { categoryState, hasGoal } from '../../core/money.ts';
+import { categoryState, dayKey, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { running } from '../../core/repeats.ts';
 import { draw, leading, type Look, type Money, type Screen } from '../../core/screen.ts';
@@ -11,6 +11,8 @@ import { setsAside } from '../../services/paid.ts';
 import { asksLast, lastOf } from './followUps.ts';
 import { ASKS, isLimit, PASSES } from './payments.ts';
 import { asksToPayBill } from './plainWords.ts';
+import { lastLimit } from './payments.ts';
+import { asksDayWhy, asksStrict, asksTrouble, dayWhyText, quitsIn, quitsText, skipMattersText, stopsPlans, stopsPlansText, strictText, troubleText } from './sudden.ts';
 import { acts, onlyReads, phoneReads, type Read } from './phone.ts';
 import { stopIn } from './tools/stop.ts';
 import { workOutTool } from './tools/workOut.ts';
@@ -27,7 +29,7 @@ import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
-import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, keepsThatToo, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, owedOf, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentMostText, rentText, RETIRES, retiresText, SAVINGS_RATE, savingsRateText, SCORE, scoreText, SMART_NOW, TEACHES_ME, teachText, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
+import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, keepsThatToo, CHALLENGE, challengeText, comesLess, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, owedOf, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentMostText, rentText, RETIRES, retiresText, SAVINGS_RATE, savingsRateText, SCORE, scoreText, SMART_NOW, TEACHES_ME, teachText, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
 import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, beginsInvesting, bigThing, breaksHabit, everyMonth, everyMonthText, goneEveryMonth, habitText, investingText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
 import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsLoanFirst, getsLess, givesBack, givesBackText, givesHalf, onceForThing, paydayText, laidOffText, saysLaidOff, withoutPayRead, withoutPayText } from './owes.ts';
@@ -116,7 +118,7 @@ const noted = (read: Read, note: (ctx: ToolCtx) => string, own?: true | ((ctx: T
   const made = await read.run(ctx);
   if (made.failed) return made;
   if (own) { const text = note(ctx); return { text, say: own === true ? made.say : own(ctx), facts: [...(means?.(ctx) ?? []), ...stepFacts(ctx, text)] }; }
-  return { ...made, text: `${made.text.split('\n').filter((x) => !x.startsWith('From now on, ')).join('\n')}\n${note(ctx)}` };
+  return { ...made, text: `${made.text.split('\n').filter((x) => !x.startsWith('From now on, ')).join('\n')}\n${note(ctx)}`, ...(means && { facts: [...(made.facts ?? []), ...means(ctx)] }) };
 } });
 const WEEKDAYS = /\bweek ?days?\b|\bhaft\w* ke din\b|\bsomvaar se\b|वीकडे|हफ़?्ते के दिन|सोमवार से|कामाच्या दिवशी|सोमवार ते/i;
 
@@ -463,6 +465,9 @@ function furtherIn(heard: string, l: World, now: Date, lang: Lang, last?: { hear
   } }));
   return undefined;
 }
+const MATTERS = /\b(?:does|do|did|will) (?:it|that|this|they|any of (?:it|that))\b.{0,16}\b(?:matter|help|count|make (?:a|any) difference)\b|\bis (?:it|that) worth it\b|\b(?:isse|us ?se|is ?se) (?:kuch |koi )?(?:fa?rk|fayda)\w*\b|(?:इससे|उससे) .*(?:फ़र्क|फर्क|फ़ायदा|फायदा)|(?:याने|त्याने) .*फरक/i;
+const SKIPPED_ANY = /\bskip\w*|\bdid(?:n['’]?t| not) (?:order|buy)\b|\bnot (?:ordering|buying)\b|छोड़|टाळ/i;
+const TILL_THEN = /\b(?:till|until|by|before) then\b|\bwhat (?:should|do|can) i do\b|\b(?:tab tak|toh? kya kar\w*|kya kar\w*)\b|तब तक|क्या कर|तोपर्यंत|काय कर/i;
 function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard: string; say: string }, talk?: Talk): Read[] | undefined {
   if (asksProof(heard, last)) return [spoken(readStatus('left'), proofText)];
   const before = last ? saidPrices(last.heard).filter((n) => n >= 100) : [];
@@ -471,6 +476,20 @@ function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard
   // "What should I cut first?" after a job that may go is about what leaves by itself, and not about a habit.
   const goes = talk?.noPay && !saidPrices(heard).length ? withoutPayRead(heard) : undefined;
   if (goes) return [worked(readStatus('bills'), (ctx) => withoutPayText(ctx, goes))];
+  // "My salary is 40,000, how much should I save?" The amount is their pay, and no price.
+  if (SAVINGS_RATE.test(heard) && saidPrices(heard).length === 1 && NAMES_PAY.test(heard)) return [noted(readStatus('next_month'), (ctx) => savingsRateText(ctx)?.text ?? 'What comes in isn\'t known, so say the common aim of 20% of it.', unsure, (ctx) => savingsRateText(ctx)?.facts ?? [])];
+  if (stopsPlans(heard)) return [worked(phoneReads({ looks: [{ as: 'repeats', only: 'plans' }] }, heard)[0], stopsPlansText)];
+  if (asksTrouble(heard)) return [worked(readStatus('free'), troubleText)];
+  const quits = quitsIn(heard);
+  if (quits) return [spoken(readStatus('next_month'), (ctx) => quitsText(ctx, quits.months))];
+  const leaves = last && !saidPrices(heard).length && TILL_THEN.test(heard) ? quitsIn(last.heard) : undefined;
+  if (leaves) return [spoken(readStatus('next_month'), (ctx) => quitsText(ctx, leaves.months, true))];
+  if (last && MATTERS.test(heard) && SKIPPED_ANY.test(last.heard)) return [spoken(readStatus('goal'), skipMattersText)];
+  const strict = talk && asksStrict(heard) ? lastLimit(talk.turns.map((x) => x.heard), l.categories) : undefined;
+  if (strict) return [spoken(readBudget(strict.budget), (ctx) => strictText(ctx, strict.budget, strict.amount))];
+  const then = last && asksDayWhy(heard) && !before.length ? pastIn(last.heard, now) : undefined;
+  const that = then?.span ? (then.span.from === then.span.to ? then.span.from : undefined) : then?.period === 'yesterday' ? dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)) : then?.period === 'today' ? dayKey(now) : undefined;
+  if (that && SPENT.test(last!.heard)) return [spoken(seen({ as: 'list', period: 'custom', from: that, to: that }), (ctx) => dayWhyText(ctx, that))];
   if (asksToPayBill(heard)) return [spoken(readStatus('card'), payBillText)];
   const back = givesBack(heard, saidPrices(heard).filter((n) => n >= 100));
   if (back) return [spoken(readStatus('free'), (ctx) => givesBackText(back, ctx))];
@@ -650,7 +669,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (before && !amounts.length && RETIRES.test(before.heard) && agesIn(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? '', unsure, (ctx) => retiresText(ctx)?.facts ?? [])];
   if (before && !priced && CHALLENGE.test(before.heard) && HARDER.test(heard)) return [worked(readStatus('ways'), (ctx) => challengeText(ctx, true))];
   if (before && !priced && RESERVE.test(before.heard) && HOW_MUCH.test(heard) && KEEPS_THERE.test(heard)) { const fund = factRead(`How much emergency fund should I keep? ${heard}`, l, now, lang); if (fund) return [fund]; }
-  const once = comesOnce(heard, amounts);
+  const once = comesOnce(heard, amounts) ?? (before ? comesLess(heard, before.heard, amounts, said) : undefined);
   if (once) return [noted(readStatus('free'), (ctx) => onceText(once, ctx).text, true, (ctx) => onceText(once, ctx).facts)];
   const weekend = plansWeekend(heard, amounts);
   if (weekend) return [noted(readStatus('left'), (ctx) => weekendPlan(weekend, ctx).text, true, (ctx) => weekendPlan(weekend, ctx).facts)];
@@ -722,8 +741,8 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   const days = WEEKDAYS.test(t) ? 'weekdays' as const : undefined;
   return [noted(seen({ as: 'total', period: 'this_month', names: orders, ...(days && { days }) }), (ctx) => {
     const kept = days && draw({ as: 'total', of: { period: 'this_month', names: orders, days } }, ctx.l, ctx.now);
-    return `${kept ? `Say first what it would have changed: about ${rupees(leading(kept))} kept so far this month, all of the weekday orders and never half, before what the cooking costs. ` : ''}${AT_HOME_COST}`;
-  })];
+    return `${kept ? `Say first what it would have changed: about ${rupees(leading(kept))} kept so far this month, all of the weekday orders and never half, before what the cooking costs. ` : /\bcheap\w*|\bsast\w*|सस्त|स्वस्त/i.test(heard) ? 'Say this first: cooking is cheaper. ' : ''}${AT_HOME_COST}`;
+  }, undefined, () => (['each', 'usual', 'spent'] as const).flatMap((is): Fact[] => [30, 60].map((amount) => ({ amount, is, of: 'a plate at home' }))))];
 }
 
 /** `screen` is the phone's own reading, `sure` or not. */
