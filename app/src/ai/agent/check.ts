@@ -53,7 +53,8 @@ export const UNDONE = 'Nothing was done or set for this question, so an answer m
 /** Leaves the person with a sum or a look that a tool does at once. */
 const LEAVES = new RegExp([
   String.raw`\byou(?:['’]d| would|['’]ll| will)? (?:need|have) to (?:add|subtract|calculate|work out|check|count|compare)\b|\b(?:needs?|has|have) to be (?:added|calculated|worked out|checked|counted)\b|\bI(?:['’]d)? need (?:the|your|a) (?:\w+ ){0,3}(?:rate|spending|expenses?)\b`,
-  String.raw`\b(?:jod|calculate|check|confirm|dekh)\w* (?:kar(?:na|ne|ni) |ne |na |ni )?(?:ke liye|padeg[ai]|hog[ai]|hong[ei])\b`,
+  // "₹13,250 aur jodne honge" is money still to save, and no sum left to them.
+  String.raw`(?<!₹[\d,]{1,12}(?: aur)? )\b(?:jod|calculate|check|confirm|dekh)\w* (?:kar(?:na|ne|ni) |ne |na |ni )?(?:ke liye|padeg[ai]|hog[ai]|hong[ei])\b`,
   '(?:जोड़|जोड़|गिन|हिसाब कर|मोज|बेरीज कर)(?:ना|नी|ने|कर देखना|ावी|ावा|ावे|ायला|ा) ?(?:होगा|होगी|पड़ेगा|पड़ेगी|लागेल|लागतील|आणि)|(?:जानना|माहीत असणे|माहिती असणे) (?:ज़रूरी|जरूरी|गरजेचे|आवश्यक)',
   // "I will work it out and tell you", in every language: nothing comes after an answer.
   String.raw`\bI(?:['’]ll| will) (?:now |just |quickly |first )*(?:work (?:it|this|that) out|calculate|find (?:it |this |that )?out|figure (?:it|this|that) out|check|look (?:it|this|that|into)|get back to you)\b|\blet me (?:now |just |quickly |first )*(?:work|calculate|check|find out|look|figure)\b`,

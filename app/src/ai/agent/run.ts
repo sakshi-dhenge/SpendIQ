@@ -39,7 +39,7 @@ import { briefFor, mask, monthFor, requestFor, resultOut, type Month } from '../
 import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
-import { andWeekend, asksNextRisk, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
+import { andWeekend, asksFromGoal, asksNextRisk, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
 import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
@@ -428,6 +428,7 @@ function vouched(r: Round, { made: { card: c } }: Ran): boolean {
     return sound(c, r, proof) && (!isLater(r.lang) || !proof.sums?.has(Math.round(c.drawn.value)) || claimsIn(`${leadingText(c.drawn, r.lang)} ${c.drawn.title}`, proof.names, r.at).some((x) => x.is.length > 0));
   } catch { return false; }
 }
+const WHY = /^\s*(?:(?:but|and|so|toh?|par|lekin|पर|लेकिन|पण) )?(?:why|how come|kyu[nm]?|kyon|क्यों|का|कशामुळे)(?![\p{L}\p{M}])|\bwhy\b/iu;
 /** What is there when no answer came: the last round leads, in the phone's own words. */
 function ownTurn(r: Round, asked: boolean, again = false): Turn {
   const say = agentCopy[r.lang];
@@ -437,8 +438,8 @@ function ownTurn(r: Round, asked: boolean, again = false): Turn {
   if (!with_.length) return turnOf(r, { say: coach.mode === 'live' ? say.sorry : say.noAI, cards: [], by: 'phone', ...(coach.mode !== 'live' && { next: say.tryThese }) }, asked);
   const lastStep = new Set(r.steps.at(-1)?.calls.map((c) => c.id));
   const ordered = [...with_.filter((x) => lastStep.has(x.call.id)), ...with_.filter((x) => !lastStep.has(x.call.id)).reverse()]
-    // A sum is what the looks before it were for.
-    .sort((a, b) => Number(b.call.name === 'work_out') - Number(a.call.name === 'work_out'));
+    // A sum is what the looks before it were for, when an amount was asked. For a "why" it was only on the way.
+    .sort((a, b) => (Number(b.call.name === 'work_out') - Number(a.call.name === 'work_out')) * (WHY.test(r.heard) ? -1 : 1));
   const cards = ordered.flatMap((x) => x.made.card ?? []);
   // A page alone answers nothing in words, so something of theirs leads when there is any.
   const lead = [...cards.filter((c) => c.is !== 'web'), ...cards.filter((c) => c.is === 'web')];
@@ -996,7 +997,9 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const needs = again || shown ? undefined : prepared;
   // A named goal or a known bill takes precedence over the last answer and a dictionary definition.
   const specific = r.goals?.length === 1 && goalPart(words, true) !== 'saved' && part;
-  const explicit = r.goals ? (specific || readStatus('goal')) : personal;
+  // A cost taken out of the goal's money is worked out, and not read from the goal.
+  const taken = ctx.ai && asksFromGoal(heard, previous, l) !== undefined;
+  const explicit = r.goals ? !taken && (specific || readStatus('goal')) : personal;
   const surely = explicit ? [explicit] : again ?? shown ?? needs ?? (top ? [top] : undefined) ?? monthlyRead(words, l, at, lang) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
   const loan = deciding || surely ? undefined : emiIn(words, before?.heard ?? '', lang);
   const plain = deciding ? undefined : surely ?? (Array.isArray(loan) ? loan : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');

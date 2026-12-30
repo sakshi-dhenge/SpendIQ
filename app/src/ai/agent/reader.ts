@@ -280,8 +280,9 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
           const gap = apart(between.replace(/\d[\d,.]*/g, ' '), names);
           // "₹350 of the ₹900 left": the nearer one has the word.
           const skips = mine.some((y) => definite.has(y) && y !== x && (after ? y.at > x.at && y.end - a <= cue.from : y.at < x.at && y.at - a >= cue.to));
-          return { x, gap, order: gap * 2 + Number(after === cue.noun) + (skips ? 9 : 0) };
-        }).sort((p, q) => p.order - q.order);
+          return { x, gap, order: gap * 2 + Number(after === cue.noun) + (skips ? 9 : 0), far: between.length };
+          // "₹2,400 aapki ₹40,000 ki salary ka 6%": small words between don't count, so the nearer amount decides.
+        }).sort((p, q) => p.order - q.order || (cue.is[0] === 'pay' ? p.far - q.far : 0));
         const [to] = gaps;
         if (!to || to.gap > (ours ? 99 : later ? 1 : cue.near)) continue;
         const had = best.get(to.x);

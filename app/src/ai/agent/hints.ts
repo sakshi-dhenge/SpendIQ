@@ -39,7 +39,7 @@ import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBER
 import { againstLastWeek, AM_I_GOOD, asksEasiest, asksPayWent, asksProof, asksRefusal, asksSaved, asksTreat, asksWorth, easiestText, isPriceOk, needsPlan, needsPlanText, payWentText, priceOkText, proofText, reachesThen, refusalText, risesBy, risesText, savedText, treatText, useCardText, usesCard, vehicleWhenText, wantsTips, whenVehicle, worthItText } from './onward.ts';
 import { asksFees, asksFromGoal, asksMyInterest, asksNextLooks, asksOneRule, asksRunsOut, feesText, fromGoalText, myInterestText, nextLooksText, oneRuleText, runsOutText, asksMeans, asksNextRisk, asksStopInterest, asksTodayRoom, meansText, nextRiskText, stopInterestText, thenChange, todayRoomText, saysPayCame, asksUnseen, asksWeekendRoom, FOR_GOAL, weekendRoomText, asksTerm, asksWhereGoal, termText, whereGoalText, asksCushionTime, asksEarns, asksFixWeekend, asksGoalEach, asksIfFollows, asksWhichBetter, earnsText, fixWeekendText, goalEachText, whichBetterText, againstText, agrees, asksAgainst, asksFdOrSip, asksGrow, asksHealthy, asksOwnFund, asksTopDay, asksTrip, asksUseIt, fdOrSipText, growText, healthyText, NOW_WHAT, ownFundText, spentBill, topDayText, tripText, useItText } from './further.ts';
 import { asksBankAgain, asksInsteadOfShares, insteadOfSharesText, unevenPay, unevenText, asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
-import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
+import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, asksEmiHigh, emiHighText, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
 import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
 import { answersCost, anotherWayText, asksEnough, asksFun, asksItsCost, asksMeal, asksWhatThen, wontCook, asksTrust, asksWhyNot, brokeText, saysBroke, wantsOneStep, whyNotText, costFitsText, endsSip, endsSipText, enoughText, fromWhere, fromWhereText, funText, getsRich, getsRichText, itsCostText, mealText, saysNoToWay, skipsWeek, thenWhen, trustText, weekText, byWhenText, whoTheyPay } from './visit.ts';
 import { asksItsInterest, halfOfIt, interestText, OWES, owesText, RESOLVES, resolvesText, smarterText } from './steps.ts';
@@ -546,7 +546,8 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (GOOD_WAY.test(heard) && !saidPrices(heard).length) return [worked(readStatus('ways'), goodWayText)];
   const more = spendsMore(heard, l);
   if (more) return [spoken(readStatus('free'), (ctx) => spendsMoreText(more, ctx))];
-  if (paysEarly(heard)) return [worked(readStatus('loans'), earlyText)];
+  if (paysEarly(heard, last)) return [worked(readStatus('loans'), earlyText)];
+  if (asksEmiHigh(heard)) return [worked(readStatus('loans'), emiHighText)];
   if (loanOrGoal(heard, last, l)) return [worked(readStatus('goal'), loanOrGoalText)];
   if (asksWhyThese(heard, last)) return [spoken(readStatus('next_month'), (ctx) => budgetText(ctx, true))];
   if (wantsBudget(heard, l)) return [worked(readStatus('next_month'), (ctx) => budgetText(ctx))];

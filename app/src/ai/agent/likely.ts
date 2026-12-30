@@ -11,6 +11,7 @@ import { safeEmi } from './advice.ts';
 import { unnoticedText, UNNOTICED } from './aware.ts';
 import type { ToolCtx } from './context.ts';
 import { changesOf, day, joined, listed, monthPlan, nextPay, partOf, payee } from './facts.ts';
+import { signsOf } from './insight.ts';
 import type { Fact } from './meaning.ts';
 import { monthlyMove } from './visit.ts';
 
@@ -153,8 +154,27 @@ export function spendsMoreText(more: number, ctx: ToolCtx): Told | undefined {
 
 const LOAN = /\b(?:loans?|emis?|debts?)\b|लोन|कर्ज|क़र्ज़|ईएमआ/i;
 const EARLY = /\bpre-?pay\w*|\bforeclos\w*|(?=.*\b(?:pay(?: it)? off|payoff|close|clear|finish|end|repay|get rid of|khatam|chuka\w*|band)\b)(?=.*\b(?:early|earlier|faster|sooner|quick\w*|before|ahead|jaldi|pehle|lavkar)\b)|(?:जल्दी|पहले|लवकर).*(?:चुका|ख़त्म|खत्म|बंद|फेड)/i;
-/** "How can I pay off my loan early?" */
-export const paysEarly = (heard: string) => LOAN.test(heard) && EARLY.test(heard) && !saidPrices(heard).length;
+/** "How can I pay off my loan early?", or "should I close it early?" after they spoke of it. */
+export const paysEarly = (heard: string, last?: { heard: string }) => (LOAN.test(heard) || (!!last && LOAN.test(last.heard) && heard.trim().split(/\s+/).length <= 9)) && EARLY.test(heard) && !saidPrices(heard).length;
+const EMI_HIGH = /(?=.*\b(?:emis?|loan)\b)(?=.*\b(?:my|mera|meri|mere)\b)(?=.*\b(?:too (?:high|much|big|large)|high|a lot|okay|ok|fine|safe|healthy|normal|zy?ada|jy?ada|theek)\b)|(?=.*(?:ईएमआई|लोन))(?=.*(?:मेर|माझ))(?=.*(?:ज़्यादा|ज्यादा|जास्त|ठीक))/i;
+const NEW_ONE = /\bif\b|\bnew\b|\banother\b|\bnaya\b|\bagar\b|\bcan i\b|\bafford\b|नया|अगर/i;
+/** "Is my EMI too high?" is a share of the pay. */
+export const asksEmiHigh = (heard: string) => EMI_HIGH.test(heard) && !NEW_ONE.test(heard) && !saidPrices(heard).length && heard.trim().split(/\s+/).length <= 10;
+export function emiHighText(ctx: ToolCtx): Told | undefined {
+  const s = safeEmi(ctx);
+  if (!s?.has) return undefined;
+  const share = Math.round((100 * s.has) / s.pay);
+  const high = share > 40;
+  return {
+    text: joined([
+      `Say this first: ${high ? 'yes, it is high' : s.over < 0 ? 'the EMI itself is not too high, but the month is' : 'no'}. ${rupees(s.has)} is ${share}% of a pay of ${rupees(s.pay)}, and all EMIs together should stay under 40%.`,
+      s.over < 0 ? `A usual month takes ${rupees(-s.over)} more than the pay, so ask the lender for a smaller EMI over more months before a date is missed.` : `A usual month still leaves ${rupees(s.over)} after it.`,
+      'Two sentences.',
+    ]),
+    facts: [{ amount: s.has, is: 'monthly', of: 'loan' }, { amount: s.has, is: 'bill', of: 'loan' }],
+  };
+}
+const SHOULD = /\bshould i\b|\bis it (?:good|wise|better|smart)\b|\bkar\w*\b|चाहिए|करूँ|करूं|करू/i;
 export function earlyText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
   const [loan, ...more] = running(l.spends, now, l.choices).filter((u) => repeatIs(u, l) === 'loan').sort((a, b) => b.amount - a.amount);
@@ -162,6 +182,15 @@ export function earlyText(ctx: ToolCtx): Told | undefined {
   const free = freeOf(ctx);
   const [g, over] = [goalOf(ctx), nextMonth(l, now)?.over];
   const spare = over === undefined ? undefined : Math.round(over - (g?.monthly ?? 0));
+  const thin = signsOf(ctx).some((x) => !x.good && /without pay/.test(x.text));
+  if (SHOULD.test(ctx.heard) && !/\bhow\b|\bkaise\b|कैसे/i.test(ctx.heard)) return {
+    text: joined([
+      `Say this first: ${free <= 0 ? 'not now, because nothing is free for it until the bills are paid' : thin ? `not yet. The ${rupees(free)} that is free is worth more as a reserve, because the bank would not last three months without pay` : `yes, if the charge for it is small, and ${rupees(free)} is free for it`}.`,
+      `What to do instead of waiting: ask ${payee(loan, ctx)} for three things, the amount that closes it today, its rate and the charge on paying early. A rate far above what an FD pays makes closing it the better use of money that is over.`,
+      'Three sentences. Don\'t promise what it would keep, because its rate is in no payment.',
+    ]),
+    facts: [{ amount: loan.amount, is: 'bill', of: 'loan' }, { amount: loan.amount, is: 'monthly', of: 'loan' }],
+  };
   return {
     text: joined([
       `They ask how to end a loan early. Say this first: ask ${payee(loan, ctx)} for the amount that closes it today, and for any charge on paying early. Then every rupee paid on top of the EMI goes to the loan itself, so it ends sooner and costs less interest.`,

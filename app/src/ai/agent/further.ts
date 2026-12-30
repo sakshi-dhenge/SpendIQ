@@ -196,7 +196,7 @@ const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 
 const TRIP = /\b(?:trip|travel|holiday|vacation|visit|tour|honeymoon|ghoomne|ghumne|ghumna)\b|\b(?:want|like|plan\w*|hop\w*|wish) to (?:go|fly) to\b|\bgoing to\b.*\bin\b|\bjaana (?:hai|chahta|chahti)\b|घूमने|जाना है|फिरायला/i;
 const monthIn = (heard: string) => { const m = new RegExp(`\\b(?:in|by|next|before|mein|me)?\\s*(${MONTHS.join('|')})\\b`, 'i').exec(heard)?.[1]?.toLowerCase(); return m && (m !== 'may' || /\b(?:in|by|next|before) may\b|\bmay (?:mein|me|tak)\b/i.test(heard)) ? MONTHS.indexOf(m) : undefined; };
 const NEED = /\bhow much\b.*\b(?:need|cost|save|require|take|keep)\b|\bkitna\b.*\b(?:lagega|chahiye|kharch)\b|कितना.*(?:लगेगा|चाहिए)|किती.*(?:लाग|हव)/i;
-const ENOUGH = /\b(?:enough|sufficient|ok(?:ay)?|kaafi|kafi|bas hai|theek)\b|काफ़?ी|पुरे/i;
+const ENOUGH = /\b(?:enough|sufficient|ok(?:ay)?|kaafi|kafi|bas hai|theek)\b|\b(?:mein|me) (?:ho|chal|kaam ho|kaam chal) (?:ja\w*|sak\w*)\b|\b(?:mein|me) hoga\b|काफ़?ी|में (?:हो|चल) (?:जा|सक)|पुरे/i;
 type Trip = { month: number; amount?: number; to?: string };
 const toOf = (heard: string) => { const to = /\b(?:go|fly|trip|travel|visit|holiday) (?:to |in )?(?:the )?(?!to\b|in\b)([a-z]{4,})\b/i.exec(heard)?.[1]; return to && !MONTHS.includes(to.toLowerCase()) && !/^(?:somewhere|abroad|with|next|this|there|from|kar\w*)$/i.test(to) ? `${to[0].toUpperCase()}${to.slice(1).toLowerCase()}` : undefined; };
 /** A trip in a month they name, and then "is 60,000 enough? help me plan it". */
@@ -395,12 +395,13 @@ export function termText({ price, months }: { price: number; months: number }, c
   };
 }
 
-const TAKES = /\b(?:from|out of|use|using|take|taking|borrow)\b/i;
+const TAKES = /\b(?:from|out of|use|using|take|taking|borrow)\b|\bse\b|से/i;
 /** "What if I take it from the Goa money?" */
 export const asksFromGoal = (heard: string, last: Last, l: Pick<ToolCtx['l'], 'goal'>): number | undefined => {
   if (!hasGoal(l.goal) || !TAKES.test(heard) || words(heard) > 16) return undefined;
   const name = l.goal.name.split(' ')[0].toLowerCase();
-  if (!new RegExp(`\\b(?:from|out of|use|using|take|taking|borrow)\\b.{0,24}\\b(?:${name.replace(/[^\p{L}\p{N}]/gu, '') || 'goal'}|goal|trip)\\b.{0,12}\\b(?:money|fund|wallet|savings?|goal|trip)\\b`, 'iu').test(heard)) return undefined;
+  const hinglish = new RegExp(`(?<![\\p{L}\\p{M}])(?:${name.replace(/[^\p{L}\p{N}]/gu, '') || 'goal'}|goal|trip|गोवा|ट्रिप)(?: trip| ट्रिप)? (?:ke |wale |ke liye rakhe |के |वाले )?(?:paise|paison|paiso|fund|wallet|savings?|पैसे|पैसों) (?:mein |me |में )?(?:se|से)(?![\\p{L}\\p{M}])`, 'iu').test(heard);
+  if (!hinglish && !new RegExp(`\\b(?:from|out of|use|using|take|taking|borrow)\\b.{0,24}\\b(?:${name.replace(/[^\p{L}\p{N}]/gu, '') || 'goal'}|goal|trip)\\b.{0,12}\\b(?:money|fund|wallet|savings?|goal|trip)\\b`, 'iu').test(heard)) return undefined;
   const all = [...saidPrices(heard), ...saidPrices(last?.heard ?? '')].filter((n) => n >= 100);
   return all[0];
 };
@@ -526,9 +527,9 @@ export function nextLooksText(ctx: ToolCtx): Told | undefined {
   };
 }
 
-const PAY_CAME = /^\s*(?:(?:i )?(?:just )?(?:got|received) (?:my )?(?:salary|pay)|(?:my )?(?:salary|pay) (?:has |just |is )*(?:came|come|credited|here|arrived|in))(?: today| now| just now)?\s*[.!]*\s*$/i;
+const PAY_CAME = /^\s*(?:(?:i )?(?:just )?(?:got|received) (?:my )?(?:salary|pay)|(?:my )?(?:salary|pay) (?:has |just |is )*(?:came|come|credited|here|arrived|in))(?: today| now| just now)?\s*[.!]*\s*$|^\s*(?:aaj )?(?:meri |mera )?(?:aaj )?(?:salary|pay|pagaa?r|tankhwah) (?:aa|mil|credit ho) (?:gay[ai]|gai|gyi|chuki)(?: hai)?(?: aaj)?\s*[.!]*\s*$|^\s*(?:आज )?(?:मेरी )?(?:सैलरी|तनख़?्वाह) (?:आ|मिल) (?:गई|गयी|चुकी)(?: है)?\s*[.!।]*\s*$/i;
 /** "My salary came", and "what should I do first?" after it. */
-export const saysPayCame = (heard: string, last: Last) => PAY_CAME.test(heard) || (!!last && PAY_CAME.test(last.heard) && /\bwhat (?:should|do|can) i do\b|\bwhat first\b/i.test(heard) && words(heard) <= 9);
+export const saysPayCame = (heard: string, last: Last) => PAY_CAME.test(heard) || (!!last && PAY_CAME.test(last.heard) && /\bwhat (?:should|do|can) i do\b|\bwhat first\b|\bkya kar\w*|क्या कर/i.test(heard) && words(heard) <= 9);
 const THIS_WEEKEND = /^\s*(?:(?:and|so|ok|what about|how about)[\s,]+)*(?:for |on )?(?:this|the) weekend\s*[?.]*\s*$/i;
 /** "And this weekend?", after what they may still spend today. */
 export const andWeekend = (heard: string, last: Last) => !!last && THIS_WEEKEND.test(heard) && /\bhow much can i\b.*\bspend\b|\bcan i spend\b/i.test(last.heard);
