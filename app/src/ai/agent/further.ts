@@ -655,12 +655,14 @@ function belief(price: number, ctx: ToolCtx): string | undefined {
   const has = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).accounts.banks[0]?.amount;
   return said && has !== undefined && said !== price && Math.abs(said - has) > has * 0.05 ? `They believe the bank has ${rupees(said)}. Open with this in one short sentence: the last balance seen is ${rupees(has)}.` : undefined;
 }
-export function dearText(price: number, ctx: ToolCtx, waits?: { budget: string }): Told | undefined {
-  const [made, thinks] = [dearIs(price, ctx, waits), belief(price, ctx)];
+/** "A gift of 5,000 outside my budgets": only what is free is asked about. */
+export const OUTSIDE = /\b(?:outside|apart from|not from|separate from|beyond|without touching)\b.{0,14}\bbudgets?\b|\bbudgets?\b.{0,8}\b(?:se|ke) (?:ba+h[ae]r|alag|alawa|bina)\b|बजट.{0,6}(?:बाहर|अलग|अलावा)|बजेट.{0,6}(?:बाहेर|वेगळ)/i;
+export function dearText(price: number, ctx: ToolCtx, waits?: { budget: string }, apart = false): Told | undefined {
+  const [made, thinks] = [dearIs(price, ctx, waits, apart), belief(price, ctx)];
   if (made && asksWhySo(ctx.heard)) return { ...made, text: `${REASON_ONLY}\n${made.text.replace('Say this first:', 'It was:')}` };
   return made && thinks ? { ...made, text: `${thinks}\n${made.text.replace('Say this first:', 'Then the answer:')}` } : made;
 }
-function dearIs(price: number, ctx: ToolCtx, waits?: { budget: string }): Told | undefined {
+function dearIs(price: number, ctx: ToolCtx, waits?: { budget: string }, apart = false): Told | undefined {
   const free = freeOf(ctx);
   if (free === undefined) return undefined;
   const g = goalOf(ctx);
@@ -670,7 +672,7 @@ function dearIs(price: number, ctx: ToolCtx, waits?: { budget: string }): Told |
   const wait = waits && `It fits the ${waits.budget} budget of ${next}, so waiting costs nothing.`;
   if (free >= price) return {
     text: joined([
-      `Say this first: not out of this month's budgets, but the bank can pay it. ${rupees(free)} is free ${after}, and ${rupees(free - price)} of that stays.`,
+      `Say this first: ${apart ? 'yes, and no budget is touched' : "not out of this month's budgets, but the bank can pay it"}. ${rupees(free)} is free ${after}, and ${rupees(free - price)} of that stays.`,
       wait || 'That money is also what is there on a bad day, so it is worth it only for something needed.',
       'Two or three sentences.',
     ]),

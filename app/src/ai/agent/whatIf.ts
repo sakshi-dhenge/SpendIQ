@@ -41,12 +41,15 @@ export function savesOn(heard: string, before: string, l: Pick<World, 'categorie
 /** A count up to this is payments. Anything larger is rupees. */
 const MOST_FEWER = 30;
 
+const GIVES = /\b(?:give|lend|pay|send|de|du|doon|dun|den[aei]|diy[aei]|bhej\w*)\b|(?<![\p{L}\p{M}])(?:दे|दूँ|दूं|दिए|दिये|दिया|देना|दिले|दिल्यावर|भेज\p{L}*)(?![\p{L}\p{M}])/iu;
 export function whatIfIn(heard: string, l: Pick<World, 'spends' | 'categories'>): WhatIfArgs | undefined {
   const t = spelled(heard);
   if (!IF.test(t) && !(WISH.test(t) && (ORDERS.test(t) || CABS.test(t) || (LESS.test(t) && (!!brandIn(heard) || !!guessCategory(heard, l.categories)))))) return undefined;
   const prices = saidPrices(heard).filter((n) => n >= 100);
   // More pay is that much more to put by.
   if (PAY.test(t) && UP.test(t) && prices.length === 1) return { amount: prices[0] };
+  // "Leave that. If I give him 5,000, what stays?" is about the 5,000, and stops nothing.
+  if (prices.length && GIVES.test(t)) return undefined;
   if (MORE.test(t) && SAVES.test(t) && prices.length === 1 && !HALF.test(t) && !NONE.test(t) && !guessCategory(heard, l.categories)) return { amount: prices[0] };
   const counted = COUNTS.reduce((s, [word, n]) => s.replace(word, String(n)), t);
   const [, a, b] = FEWER.exec(counted) ?? [];

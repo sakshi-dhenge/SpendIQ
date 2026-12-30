@@ -78,6 +78,13 @@ for (const w of ['hundred', 'sau', 'सौ', 'शे']) scales.set(w, 100);
 for (const w of ['thousand', 'k', 'hazar', 'hajar', 'hzar', 'हजार']) scales.set(w, 1000);
 for (const w of ['lakh', 'lakhs', 'lac', 'लाख']) scales.set(w, 100_000);
 for (const w of ['crore', 'crores', 'karod', 'karor', 'करोड', 'कोटी']) scales.set(w, 10_000_000);
+/** The same in the other languages, by how the word begins: endings such as "to" and "of" are joined to it. In English letters some of these are names too, so they count only after a number. */
+const FAR_SCALES: [RegExp, number][] = [
+  [/^(?:শো|શો|સો$|ਸੌ|ଶହ|நூறு|நூற்|వంద|ನೂರ|നൂറ)/u, 100], [/^(?:হাজার|હજાર|ਹਜ਼ਾਰ|ਹਜਾਰ|ହଜାର|ஆயிர|వేల|వేయి|వెయ్యి|ಸಾವಿರ|ആയിര)/u, 1000],
+  [/^(?:লাখ|লক্ষ|લાખ|ਲੱਖ|ଲକ୍ଷ|ଲାଖ|லட்ச|லக்ஷ|లక్ష|ಲಕ್ಷ|ലക്ഷ)/u, 100_000], [/^(?:কোটি|કરોડ|ਕਰੋੜ|କୋଟି|கோடி|కోటి|కోట్ల|ಕೋಟಿ|കോടി)/u, 10_000_000],
+];
+const TYPED_SCALES: [RegExp, number][] = [[/^(?:sau?vira|savra|a?a?yira|h[ao]j[ao]r|velu?$|veyy?i|thous)/, 1000], [/^(?:lak(?:h|k)?s(?:h|ha|ham|hal\w*)?$|lat?cham$)/, 100_000], [/^(?:koti|kodi)$/, 10_000_000]];
+const scaleOf = (w: string, after = false) => scales.get(w) ?? [...FAR_SCALES, ...(after ? TYPED_SCALES : [])].find(([x]) => x.test(w))?.[1];
 
 const currency = new Set(['rupees', 'rupee', 'rupaye', 'rs', 'inr', '₹', 'रुपये', 'रुपए', 'रुपयांची', 'रुपयांचा', 'रुपयांचे', 'रु', 'rupay', 'bucks'].map(key));
 /** Words that usually sit next to a price: "for 500", "500 ka", "पाचशे ला". */
@@ -87,7 +94,7 @@ const fillers = new Set(['for', 'over', 'during', 'of', 'the', 'a', 'and', 'ka',
 /** Marathi joins these to the number: हजारला, पाचशेची, हजारात, हजारांच्या. */
 const joined = /(?:ां|ा)?(ला|ची|चा|चे|चं|च्या|मध्ये|पर्यंत|त)$/;
 
-const tidy = (s: string) => s.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966))
+const tidy = (s: string) => s.replace(/(?=[\u0900-\u0d7f])\p{Nd}/gu, (d) => String((d.charCodeAt(0) & 0x7f) - 0x66))
   .replace(/(\d),(?=\d)/g, '$1').replace(/\.(?!\d)|(?<!\d)\./g, ' ')
   .replace(/["“”]/g, ' " ').replace(/₹/g, ' ₹ ').replace(/(\d)(?=\p{L})/gu, '$1 ');
 
@@ -113,15 +120,15 @@ function expand(w: string): string[] {
   const stem = w.replace(joined, '');
   if (stem !== w && !numeric(w)) {
     const parts = expand(stem);
-    if (parts.every(numeric)) return [...parts, 'ला'];
+    if (parts.every((x) => numeric(x))) return [...parts, 'ला'];
   }
   return [w];
 }
-const numeric = (w: string) => value(w) !== undefined || scales.has(w) || half.has(w) || unsupported.has(w);
+const numeric = (w: string, after = false) => w !== undefined && (value(w) !== undefined || scaleOf(w, after) !== undefined || half.has(w) || unsupported.has(w));
 
 /** Each term must fit below the previous scale. Never keep just the understood part. */
 function phrase(words: string[]) {
-  if (scales.has(words[0])) words.unshift('one');
+  if (scaleOf(words[0])) words.unshift('one');
   let total = 0;
   let limit = Infinity;
   let i = 0;
@@ -142,7 +149,7 @@ function phrase(words: string[]) {
       n += 0.5;
     }
 
-    const scale = scales.get(words[i]);
+    const scale = i < words.length ? scaleOf(words[i], true) : undefined;
     if (scale) {
       if (scale >= limit || n * scale >= limit) return 0;
       total += n * scale;
@@ -180,7 +187,7 @@ function amounts(text: string): Amount[] | undefined {
       continue;
     }
     const start = i++;
-    while (numeric(words[i]) || (words[i] === 'and' && numeric(words[i + 1]))) i++;
+    while (numeric(words[i], true) || (words[i] === 'and' && numeric(words[i + 1]))) i++;
     const part = words.slice(start, i);
     const [before, after] = [words[start - 1], words[i]];
     // "Half biryani" is a portion.

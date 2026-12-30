@@ -30,9 +30,20 @@ import type { Tap } from '../types.ts';
 import { undoWith } from '../undo.ts';
 import { placeSaid } from '../which.ts';
 import { aloud, answerCard } from './status.ts';
-import { REASON_ONLY, asksWhySo, dearText } from '../further.ts';
+import { moneyNow } from '../../../core/moneyNow.ts';
+import { bookOf } from '../../../core/book.ts';
+import { newNames, whoIs } from '../../names.ts';
+import { matching } from '../../../core/things.ts';
+import { OUTSIDE, REASON_ONLY, asksWhySo, dearText } from '../further.ts';
 import { monthKey } from '../reader.ts';
 import type { Fact } from '../meaning.ts';
+
+/** Somebody they have paid, and no shop that is known. */
+export function isSomebody(item: string, { spends }: Pick<ToolCtx['l'], 'spends'>) {
+  const rows = new Set(matching(item, spends));
+  const names = newNames();
+  return rows.size > 0 && bookOf(spends).rows.every((e) => !rows.has(e.s) || /^(?:person|payee)_/.test(whoIs(e, spends, names)));
+}
 
 /**
  * Changes something in the app, at once and with a way back, or gets something ready for one tap of theirs. Paying, ordering
@@ -149,7 +160,10 @@ function plan(a: DoArgs, ctx: ToolCtx): Made {
     return done(ctx, agentCopy[lang].done.aside(full.amount, full.item ?? nameOf(budgetFor(full.categoryId, l.categories).id, l, lang)), () => void useDid.getState().undo(id), text);
   }
   // No budget has room for it, so the bank decides, and a day.
-  const dear = !shown.plan?.later && ['never', 'first', 'waits'].includes(shown.plan?.verdict ?? '') ? dearText(full.amount, ctx, shown.plan!.verdict === 'waits' ? { budget: categoryWords('en-IN', budgetFor(full.categoryId, l.categories)).name } : undefined) : undefined;
+  // Money to somebody is no purchase, so no budget is asked about it. What is free answers it, as it does for what they kept out of their budgets.
+  const apart = OUTSIDE.test(heard) || (!!full.item && isSomebody(full.item, l));
+  const dear = !shown.plan?.later && (apart || ['never', 'first', 'waits'].includes(shown.plan?.verdict ?? '')) ? dearText(full.amount, ctx, shown.plan!.verdict === 'waits' ? { budget: categoryWords('en-IN', budgetFor(full.categoryId, l.categories)).name } : undefined, apart) : undefined;
+  if (dear && apart) return dear;
   if (dear) return { ...answerCard(shown, dear.text, ctx), facts: dear.facts };
   const moved = (shown.plan?.steps ?? []).flatMap((x) => (x.do === 'move' ? (['need', 'suggested', 'to_go', 'keeps'] as const).flatMap((is): Fact[] => [{ amount: Math.round(x.amount), is, of: x.from }, { amount: Math.round(x.amount), is, of: 'move' }]) : []));
   if (asksWhySo(heard)) {
@@ -157,7 +171,10 @@ function plan(a: DoArgs, ctx: ToolCtx): Made {
     const { spent, left } = categoryState(k, l.spends, now);
     return { text: `${REASON_ONLY}\nIt was: ${text}\n${k.name}: ${rupees(Math.round(spent))} of ${rupees(k.limit)} is spent this month, so ${left >= 0 ? `${rupees(Math.round(left))} is left before it` : `it is ${rupees(Math.round(-left))} over already`}.`, facts: [{ amount: Math.round(Math.abs(left)), is: left >= 0 ? 'left' : 'over', of: k.id }, { amount: Math.round(spent), is: 'spent', of: k.id, month: monthKey(now) }] };
   }
-  return { ...answerCard(shown, `The card under your words says this, so say the same: ${text}${shown.plan?.steps.length ? ' Nothing is changed yet. A button on their screen does it.' : ''}`, ctx), ...(moved.length && { facts: moved }) };
+  // Moving money between budgets is one way. When enough is free, nothing has to move.
+  const free = moved.length && !shown.plan?.later ? moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free : undefined;
+  const instead = free !== undefined && free >= full.amount ? ` Or no budget has to move: ${rupees(Math.round(free))} is free in the bank after the bills, the budgets and the goals, and ${rupees(Math.round(free - full.amount))} of it stays if this is paid from there.` : '';
+  return { ...answerCard(shown, `The card under your words says this, so say the same: ${text}${instead}${shown.plan?.steps.length ? ' Nothing is changed yet. A button on their screen does it.' : ''}`, ctx), ...(moved.length && { facts: instead ? [...moved, { amount: Math.round(free! - full.amount), is: 'stays' as const, of: 'coming' }] : moved }) };
 }
 
 function limit(a: DoArgs, k: Category, ctx: ToolCtx): Made {

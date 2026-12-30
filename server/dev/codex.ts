@@ -67,7 +67,7 @@ class Process {
         },
         failed: (e) => end(() => failed(e)),
       });
-      this.#call('turn/start', { threadId: thread, input: input.map((x) => (x.type === 'text' ? { ...x, text_elements: [] } : x)), effort: this.#effort, outputSchema: shape })
+      this.#call('turn/start', { threadId: thread, input: input.map((x) => (x.type === 'text' ? { ...x, text_elements: [] } : x)), effort: this.#effort, serviceTier: 'priority', outputSchema: shape })
         .catch((e: Error) => this.#turns.get(thread)?.failed(e));
     });
   }

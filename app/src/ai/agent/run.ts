@@ -82,7 +82,7 @@ import { argsProblem, mended } from './tools.ts';
 import { bare, claimsIn, monthKey, speaksOfEarlier } from './reader.ts';
 import { told as factSaid, type Fact } from './meaning.ts';
 import { drawnFor, lookCard } from './tools/look.ts';
-import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
+import { amend, isSomebody, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
 import { canPay } from './tools/status.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
@@ -134,6 +134,9 @@ const MOST_STEPS = 6;
 const ledgerNow = (): World => ({ ...world(), watches: useJobs.getState().watches });
 const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 /** Changes, and what is only there to tap: the phone reads these for sure and answers them alone. */
+const logs = (x: Read) => x.name === 'do' && (x.args as { what?: string }).what === 'log';
+/** "Diye the", "did I give", "remember I paid". */
+const RECALLS = /\b(?:diy[aei]|di|kiy[aei]|kar[ae]?|bhej[aei]\w*|liy[aei]|le|chuka\w*)\s+th[aei]\b.*(?:[?？]|\byaa?d\b)|\bremember\b.*\b(?:gave|paid|sent|lent)\b|(?:दि[यए]\S*|कि[यए]\S*|भेज\S*|लि[यए]\S*)\s+थ\S*.*(?:[?？]|याद)|(?:दिले|भरले|पाठवले)\s+होते.*(?:[?？]|आठव)/i;
 const AT_ONCE = new Set<AskRoute['kind']>(['log', 'plan', 'move', 'quiet', 'shop', 'price', 'did', 'about']);
 /** Drawable again from its own words: a sum of earlier results and picked payments are not. */
 const classic = (l: Look) => l.as !== 'sum' && l.as !== 'picked' && l.as !== 'repeats' && l.as !== 'odd' && l.as !== 'months' && l.as !== 'forecast';
@@ -1059,9 +1062,11 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const reading = local ? { screen: { looks: [local] }, sure: true } : readScreen(words, talk.last, l, at);
   // "Are you sure, 500?" asks. Nothing in it was paid.
   const doubt = /^\s*(?:are|is|do|does|was|were|will|would)\b/i.test(words) && !saysPaid(words) && reading.screen.looks.some((x) => x.as === 'route' && x.route.kind === 'log');
+  // "Rohit ko 25k diye the, yaad hai?" looks back at a payment. It is neither one to add nor a thing to buy.
+  const recalls = RECALLS.test(words) && reading.screen.looks.some((x) => x.as === 'route' && ['log', 'plan', 'price'].includes(x.route.kind));
   // "EMI on ₹40,000?" and "12 months at 14%" are sums to work out, and neither is a thing to buy.
   const sum = !deciding && SUMS.test(words) && /\d/.test(spelled(words)) && !saysPaid(words) && reading.screen.looks.some((x) => x.as === 'route' && ['log', 'plan', 'price'].includes(x.route.kind));
-  const [screen, complete] = doubt || sum ? [only({ kind: 'unknown' }), false] : [named(reading.screen, l), reading.sure];
+  const [screen, complete] = doubt || recalls || sum ? [only({ kind: 'unknown' }), false] : [named(reading.screen, l), reading.sure];
   const supposed = ifLimitIn(words, l.categories);
   const before = talk.turns.at(-1);
   const card = (said: string): Read[] | undefined => { const one = supposed ? readsOf('budget', (x) => ifLimitAnswer(supposed.budget, supposed.amount, l, at, x), lang) : cardRead(said, { heard: before?.heard ?? '', say: plainOf(before?.say ?? '') }, l, at, lang); return one && [one]; };
@@ -1085,18 +1090,26 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const plain = deciding ? undefined : surely ?? (Array.isArray(loan) ? loan : undefined) ?? aboutIt(words, talk.last, talk.turns.at(-1), l, lang, at) ?? plainly(words, screen, l, lang, at, askedBefore(words, talk.turns), before?.heard ?? '');
   if (!plain && loan === 'ask') return finish(r, turnOf(r, { say: agentCopy[lang].emi.ask, next: [agentCopy[lang].emi.like], cards: [], by: 'phone' }));
   const read = !explicit && TEACHES.test(words) && !TEACHES_ME.test(words) && !plain?.some((x) => x.name === 'do') ? [] : plain ?? phoneReads(screen, deciding ? String(deciding.amount) : words);
-  const reads = plain && read.length ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
+  const found = plain && read.length ? plain : asksPlan(words) && !read.some((x) => x.name === 'do') ? [readStatus('next_month')] : !read.length && spendsLess(words) ? phoneReads({ looks: [{ as: 'route', route: { kind: 'talk', about: 'save' } }] }, words) : read;
   // A partial reading of a list must not save only the payments we recognised.
   const partial = screen.looks.some(x => x.as === 'route' && x.route.kind === 'log') && saidPrices(words).length > 1;
   const slices = screen.looks.flatMap((x) => 'of' in x && x.of ? [x.of] : []);
   const filtered = slices.some((x) => x.above || x.below);
   const unparsedLimit = !complete && slices.length > 0 && (filtered || saidPrices(words).length > 0);
-  const unknownBudget = !reads.length && /\bbudget\b|बजट|बजेट/i.test(words) && !guessCategory(words, l.categories) && subjectsIn(pastIn(words, at).rest, l.categories).length > 0;
+  const unknownBudget = !found.length && /\bbudget\b|बजट|बजेट/i.test(words) && !guessCategory(words, l.categories) && subjectsIn(pastIn(words, at).rest, l.categories).length > 0;
   const known = trusted(screen, l) && !unparsedLimit && !unknownBudget;
   const sure = complete && !partial && known;
   /** Something to do, or a greeting: the phone needs nobody for it, so it is there at once. */
-  const atOnce = screen.looks.every((x) => x.as === 'route' && (AT_ONCE.has(x.route.kind) || (x.route.kind === 'talk' && !['okay', 'save'].includes(x.route.about))));
+  const atOnce = (!plain || plain.every((x) => x.name === 'do' || x.name === 'shops')) && screen.looks.every((x) => x.as === 'route' && (AT_ONCE.has(x.route.kind) || (x.route.kind === 'talk' && !['okay', 'save'].includes(x.route.about))));
   const asks = ctx.ai && coach.mode === 'live';
+  // "5000?" and "wo bol raha 20 hi the" go on from what was said, and only he has read that. What is told in so many words needs nobody ("paid 300 for lunch", "chai 20"), and neither does the price the phone itself asked for.
+  const askedPrice = before?.by === 'phone' && talk.last?.looks.some((x) => x.as === 'route' && ['price', 'plan', 'category_left'].includes(x.route.kind));
+  const many = words.split(/\s+/).length;
+  // Money to a person is weighed against all that is free, with what went to them before.
+  const toSomebody = screen.looks.some((x) => x.as === 'route' && x.route.kind === 'plan' && !!x.route.item && isSomebody(x.route.item, l));
+  const byItself = !toSomebody && (!before || saysPaid(words) || askedPrice || screen.looks.every((x) => x.as === 'route' && ((x.route.kind === 'plan' && !!x.route.item && many > 3) || (x.route.kind === 'log' && !!x.route.categoryId && many <= 4 && !ASKS.test(words)))));
+  // An unclear sentence in the middle of a talk never writes a payment into the month.
+  const reads = byItself ? found : found.filter((x) => !logs(x));
 
   /** The phone alone. It also keeps what they told it, when that is all the sentence was. */
   const alone = async (asked: boolean) => {
@@ -1149,7 +1162,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // "Why?" wants the reason, and neither the same verdict again nor a comparison of months.
   const reasonOnly = asksWhySo(heard) && !!before && !tellsSpending(before.heard);
   const dear = asks && (ASKS.test(heard) || MAY_BUY.test(heard)) && screen.looks.length === 1 && screen.looks[0].as === 'route' && screen.looks[0].route.kind === 'plan' && ['never', 'first', 'waits'].includes(answer(screen.looks[0].route, l, at, 'en-IN').plan?.verdict ?? '');
-  if (tap || !asks || (!weighs && !explicit && !needs && !dear && !reasonOnly && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
+  if (tap || !asks || (!weighs && !explicit && !needs && !dear && !reasonOnly && (sure || plansOne(screen, words, at)) && reads.length && atOnce && byItself)) {
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
@@ -1159,7 +1172,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
   // What stops first and what stays paid are worked out for themselves.
   const nothingIn = !saysLaidOff(heard) && (supposesNoPay(heard) || (goesOnFrom(talk, heard) && !withoutPayRead(heard)));
-  const hints = weighs ?? (nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words) && !TEACHES_ME.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))))).filter((x) => !(x.guess && reasonOnly));
+  const hints = weighs ?? (nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words) && !TEACHES_ME.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))))).filter((x) => !(x.guess && reasonOnly) && (byItself || !logs(x)));
   // Our own lists didn't know this one, and in English they know far more.
   const elsewhere = asks && !surely && !sure && !partial && !tap && !r.goals && (r.lang !== 'en-IN' || needsAsking(heard, []));
   const inEnglish = elsewhere && await readPlain(r) && r.steps.length > 0;
