@@ -36,6 +36,7 @@ import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
 import { nextMonth } from '../../brain/nextMonth.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBERSHIP, membershipText, PUSH, pushText, STRESSED, stressedText, tooMuchOnText, WASTES, wasteText } from './open.ts';
+import { againstLastWeek, AM_I_GOOD, asksEasiest, asksPayWent, asksProof, asksRefusal, asksSaved, asksTreat, asksWorth, easiestText, isPriceOk, needsPlan, needsPlanText, payWentText, priceOkText, proofText, reachesThen, refusalText, risesBy, risesText, savedText, treatText, useCardText, usesCard, vehicleWhenText, wantsTips, whenVehicle, worthItText } from './onward.ts';
 import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
 import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
 import { answersCost, anotherWayText, asksEnough, asksFun, asksItsCost, asksMeal, asksWhatThen, wontCook, asksTrust, asksWhyNot, brokeText, saysBroke, wantsOneStep, whyNotText, costFitsText, endsSip, endsSipText, enoughText, fromWhere, fromWhereText, funText, getsRich, getsRichText, itsCostText, mealText, saysNoToWay, skipsWeek, thenWhen, trustText, weekText, byWhenText, whoTheyPay } from './visit.ts';
@@ -393,6 +394,35 @@ const SMARTER = /\bspend (?:\w+ )?(?:smarter|wiser|better|wisely|smartly)\b|\b(?
 /** "What did I skip?" is about what they left out, and "should I skip it?" isn't. */
 const SKIPPED = /\bwhat (?:did|have) i (?:skip|avoid|resist)\w*|\bhow much (?:did|have) i (?:skip|avoid)\w*|\b(?:my|the) skip(?:s|ped)\b/i;
 const WHICH_PLAN = /\bwhat (?:can|should|could) i (?:\w+ (?:or|and) )?(?:cancel|unsubscribe)\b|(?=.*(?:\bwhich\b|\bwhat\b|\bkaun ?s[ai]\w*|\bkons[aei]\b|कौन|कोणत))(?=.*(?:\bcancel\w*|\bstop\b|\bcut\b|\bband\b|\bdrop\b|बंद|रद्द))(?=.*(?:\bsubscri\w*|\bplans?\b|\bmemberships?\b|सब्सक्रि|सबस्क्रि|मेंबरशिप))/i;
+/** What follows on an answer, or is asked in a few words of its own. */
+function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard: string; say: string }): Read[] | undefined {
+  if (asksProof(heard, last)) return [spoken(readStatus('left'), proofText)];
+  const before = last ? saidPrices(last.heard).filter((n) => n >= 100) : [];
+  if (asksTreat(heard)) return [spoken(readStatus('left'), (ctx) => treatText(ctx, last && before.length === 1 ? comesOnce(last.heard, before) : undefined))];
+  const rise = risesBy(heard);
+  const risen = !rise && last && !saidPrices(heard).length && aimsAt(`${heard} ${spelled(heard)}`, heard, l) ? risesBy(last.heard) : undefined;
+  if (rise) return [spoken(readStatus('next_month'), (ctx) => risesText(rise, ctx, aimsAt(`${heard} ${spelled(heard)}`, heard, l)))];
+  if (risen) return [worked(readStatus('goal'), (ctx) => risesText(risen, ctx, true))];
+  const saved = asksSaved(heard, last);
+  if (saved) return [worked(readStatus('saved'), (ctx) => savedText(ctx, saved))];
+  if (usesCard(heard, last)) return [worked(readStatus('card'), useCardText)];
+  if (asksRefusal(heard, last)) return [spoken(readStatus('left'), refusalText)];
+  const vehicle = last && before.length === 1 && whenVehicle(heard) ? vehicleIn(last.heard) : undefined;
+  if (vehicle) return [spoken(readStatus('free'), (ctx) => { const emi = vehicleText(before[0], vehicle, ctx)?.facts.find((f) => f.of === 'loan:new' || f.is === 'monthly')?.amount; return emi ? vehicleWhenText(before[0], emi, ctx) : undefined; })];
+  if (asksWorth(heard, last)) return [spoken(readStatus('left'), () => worthItText(last))];
+  if (asksEasiest(heard, last)) return [spoken(readStatus('ways'), (ctx) => easiestText(ctx, last))];
+  if (AM_I_GOOD.test(heard)) return [worked(readStatus('free'), (ctx) => healthText(ctx))];
+  if (asksPayWent(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'budget' }), payWentText)];
+  if (wantsTips(heard)) return [worked(readStatus('ways'), tipsText)];
+  const plan = needsPlan(heard);
+  if (plan) return [worked(phoneReads({ looks: [{ as: 'repeats', only: 'plans' }] }, heard)[0], (ctx) => needsPlanText(plan, ctx))];
+  if (againstLastWeek(heard)) return [noted(seen({ as: 'versus', period: 'this_week', than_period: 'last_week' }), () => 'Say first whether it is more or less, and by how much. This week isn\'t over yet, so say "so far".')];
+  const change = last && reachesThen(heard) && aimsAt(`${heard} ${spelled(heard)}`, heard, l) ? whatIfRead(last.heard, l, lang) : undefined;
+  if (change) return change.map((x) => noted(x, () => 'They ask only for the day now, with that change. Say that day first, and how many days sooner it is.'));
+  const price = isPriceOk(heard);
+  if (price) return [spoken(readStatus('left'), (ctx) => priceOkText(price, ctx))];
+  return undefined;
+}
 export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: Talk): Read[] | undefined {
   const t = `${heard} ${spelled(heard)}`;
   // "How do I stop ordering?" wants to know how, and not what it would keep.
@@ -403,6 +433,8 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (named && asksTooMuchOn(heard)) return [worked(readBudget(named), (ctx) => tooMuchOnText(ctx, named))];
   if (named && asksHowMuchOn(heard)) return [worked(readBudget(named), (ctx) => howMuchOnText(ctx, named))];
   if (WASTES.test(heard) && !named && !brandIn(heard) && !saidPrices(heard).length) return [worked(readStatus('ways'), wasteText)];
+  const onward = onwardIn(heard, l, now, lang, last);
+  if (onward) return onward;
   if (DEARER.test(heard)) return [spoken(readStatus('next_month'), dearerText)];
   if (STRESSED.test(heard) && !FEELS.test(heard) && !saidPrices(heard).length) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), (ctx) => stressedText(whenText(ctx)))];
   if (PUSH.test(heard)) return [spoken(readStatus('goal'), (ctx) => pushText(niceText(ctx), changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps)[0]?.text))];

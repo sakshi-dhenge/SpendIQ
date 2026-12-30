@@ -21,7 +21,7 @@ import { monthKey } from './reader.ts';
 const EN = 'en-IN';
 type Told = { text: string; facts: Fact[] };
 const sum = (all: number[]) => Math.round(all.reduce((n, x) => n + x, 0));
-const monthSoFar = ({ l, now }: ToolCtx) => (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now);
+export const monthSoFar = ({ l, now }: ToolCtx) => (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now);
 
 export const UNNOTICED = /\b(?:something|anything|one thing|what)\b.{0,40}\b(?:don['’]?t (?:know|notice|see)|didn['’]?t (?:know|notice)|not (?:notice|know|aware)\w*|surpris\w*|interesting|unusual pattern|hidden)\b|\bsurprise me\b|\bleak\w*|\b(?:any|some|interesting) (?:insights?|patterns?)\b|\bkuch (?:naya|interesting|aisa)\b.*\b(?:bata|nahi)\w*|कुछ (?:नया|ऐसा).*(?:बता|नहीं)|काहीतरी (?:नवीन|वेगळं)/i;
 /** What adds up unseen: small payments, the hour they come at, the weekends, and what the largest habit is beside their goal. */

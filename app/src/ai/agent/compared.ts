@@ -129,6 +129,7 @@ const TODAY = word('today', 'now', 'right away', 'aaj', 'abhi', 'आज', 'अ�
 const PAYDAY = word('(?:pay|salary) (?:comes|arrives|lands|day)', 'payday', '(?:when|once|after|with) (?:your |the )?(?:next )?(?:pay|salary)', '(?:salary|pagaa?r\\w*|pay) (?:\\w+ )?(?:aa?t\\w*|aane|aayeg\\w*|aaye|milt\\w*|milne|par|ke baad)', '(?:सैलरी|तनख्वाह|पगार)\\S*(?: \\S+)? (?:आत\\S*|आने|आएग\\S*|आए|मिल\\S*|पर|के बाद|झाल\\S*|आल\\S*|नंतर)');
 const LATER_DAY = /\d{1,2}(?:st|nd|rd|th)? \p{L}{3,}|(?<![\p{L}])(?:later|next|every|each|per|har|then|हर|दर|अगले|agle|phir|फिर|मग)(?![\p{L}])/iu;
 const most = (all: number[]) => (all.length ? Math.max(...all) : undefined);
+const MANY_MONTHS = /\b(?:every|each|har) (?:payday|month|mahin\w*)\b.*\bin (?:about |around )?(?:\d+|two|three|four|five|six|seven|eight|nine|ten) months\b|हर (?:महीन|सैलरी).*महीन\S* में|दर महिन.*महिन/iu;
 /** Nobody can put by or pay more today than the bank has, nor more out of a bonus than it is. What comes on payday counts then. */
 function tooMuch(sentence: string, p: Proof): string | undefined {
   const bank = p.facts.find((f) => ['bank', 'overdrawn'].includes(f.is));
@@ -141,6 +142,8 @@ function tooMuch(sentence: string, p: Proof): string | undefined {
     if (!HAND_OVER.test(before) && !HAND_OVER_AFTER.test(after)) continue;
     if (once !== undefined && c.said.value > once && INTO.test(c.clause) && !IN_TIME.test(text)) return `${rupees(c.said.value)} is more than the ${rupees(once)} this is about. Say an amount out of that.`;
     const onPayday = PAYDAY.test(text);
+    // "₹9,100 on every payday has ₹90,000 there in 10 months" pays nothing at once.
+    if (onPayday && MANY_MONTHS.test(text)) continue;
     if (has === undefined || (onPayday && pay === undefined) || !(onPayday || TODAY.test(c.clause) || (TODAY.test(text.slice(0, c.said.at).split(/[,:;]/)[0]) && !LATER_DAY.test(c.clause)))) continue;
     if (c.said.value > Math.max(0, has) + (onPayday ? pay! : 0) + 1) return `The bank ${bank!.is === 'overdrawn' ? `is ${rupees(bank!.amount)} below zero` : `has only ${rupees(bank!.amount)}`}, so nobody can put aside or pay ${rupees(c.said.value)} ${onPayday ? 'even then' : 'today'}. Say what can be paid now, such as the minimum, and the rest on payday.`;
   }

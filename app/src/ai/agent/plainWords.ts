@@ -107,6 +107,8 @@ const HEARD = /^(?:(?:ok(?:ay)?|k|h+m+|achh?a|cool|nice|great|good|wow|theek|thi
 
 /** Who he is, who made him, what it costs and where the money stays: what everybody asks an assistant first. */
 const OTHER_AI = /\b(?:chat ?gpt|gpt|gemini|claude|alexa|siri|copilot|meta ai)\b|चैट ?जीपीटी|चॅट ?जीपीटी/i;
+/** "Are you better than ChatGPT?" */
+const BESIDE_AI = /\b(?:better|smarter|than|vs|versus|instead|compared?|difference|differ|different|why not|behtar|accha|achha|alag|fark|farak|se)\b|बेहतर|अच्छ|अलग|फ़?र्क|(?<![\p{L}])से(?![\p{L}\p{M}])|चांगल|पेक्षा|वेगळ|फरक/iu;
 const ABOUT_HER = /\b(?:are|r) (?:you|u)\b|\b(?:tum|tu|aap|tumhi)\b|\b(?:is|yeh|ye|he) (?:this|it|he|kya)\b|\bthis\b|तुम|आप|(?<![\p{L}])तू|तुम्ही/iu;
 const AN_AI = /\b(?:are|r) (?:you|u) (?:an? |really |even )*(?:ai|bot|robot|human|real(?: person)?|machine|person)\b|\b(?:tum|tu|aap|tumhi) (?:ek )?(?:ai|bot|robot|insaan|insan|asli)\b|(?:तुम|आप|तू|तुम्ही) (?:एक )?(?:AI|एआई|बॉट|रोबोट|इंसान|माणूस|खरी)/iu;
 const MODEL = /\b(?:which|what|kaun ?s[ai]|kon ?s[ai]|konta|konti)\b.*\b(?:model|ai|llm)\b|\b(?:ai|sarvam)\b.*\b(?:part|here|used?|using|do|does|kya|where|kahan|how)\b|\bhow\b.*\b(?:sarvam|ai)\b|\b(?:is|does) (?:this|it) .*\b(?:ai|sarvam)\b|(?:कौन|कोणत|कहाँ|कुठे|कैसे|कसं).*(?:मॉडल|मॉडेल|AI|एआई|सर्वम|Sarvam)/iu;
@@ -153,6 +155,7 @@ export function aboutApp(heard: string, demo: boolean, alone: boolean, lang: Lan
   if (!amount && WHY_THIS.test(t)) return { say: (OTHER_AI.test(t) && say.whyNotAi) || say.why };
   if (!amount && HOW_TO.test(t)) { if (ADDING.test(t)) return { say: say.howAdd }; if (SETTING.test(t)) return { say: say.howLimit }; if (SCANS.test(t)) return { say: say.pays }; }
   if (!amount && LOST.test(t)) return { say: say.lost };
+  if (!amount && OTHER_AI.test(t) && BESIDE_AI.test(t)) return { say: say.whyNotAi || say.why };
   if (OTHER_AI.test(t) && ABOUT_HER.test(t)) return { say: alone ? say.notThem : say.notThemOwn };
   if (AN_AI.test(t)) return { say: say.anAi + (alone ? say.model : say.modelOwn) };
   if (!amount && GOES_OUT.test(t) && !/\bhow much\b|\bkitn\w*|\bkiti\b|\bdid i\b|कितन|किती/i.test(t) && /\b(?:my|mera|mere|meri|data|details?|payments?|you|the|ai|sarvam|chanakya)\b|मेर|माझ|डेटा|पेमेंट/i.test(t)) return { say: say.safe };

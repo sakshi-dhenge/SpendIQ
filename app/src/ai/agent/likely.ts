@@ -27,7 +27,7 @@ const plain = (say: string) => say.replace(/\*/g, '');
 const months = (n: number) => `${n} month${n === 1 ? '' : 's'}`;
 
 /** What waiting costs instead: so many paydays of what they can put away, and no interest. */
-function saved(price: number, ctx: ToolCtx): { text: string; facts: Fact[] } | undefined {
+export function saved(price: number, ctx: ToolCtx): { text: string; facts: Fact[] } | undefined {
   const [move, pay] = [monthlyMove(ctx), nextPay(ctx)];
   if (!move || !pay) return undefined;
   const n = Math.ceil(price / move);

@@ -62,7 +62,7 @@ export function howMuchOnText(ctx: ToolCtx, id: string): Told | undefined {
   };
 }
 
-export const WASTES = /\b(?:how much|what|where)\b.*\b(?:wast\w*|blow\w*|blew)\b|\bam i wasting\b|\bkitna (?:waste|barbaad|barbad|uda)\w*|\bfaltu\b|\bfizool\b|फ़?िज़?ूल|फालतू|बर्बाद|वाया/i;
+export const WASTES = /\b(?:how much|what|where|which)\b.*\b(?:wast\w*|blow\w*|blew)\b|\bam i wasting\b|\bkitna (?:waste|barbaad|barbad|uda)\w*|\bfaltu\b|\bfizool\b|फ़?िज़?ूल|फालतू|बर्बाद|वाया/i;
 export function wasteText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
   const rows = (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now);
