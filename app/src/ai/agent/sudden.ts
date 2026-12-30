@@ -5,6 +5,7 @@ import { skipsIn } from '../../core/skips.ts';
 import { categoryState, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { monthsOf } from '../../core/months.ts';
+import { nthPayday } from '../../core/pay.ts';
 import { monthlyCost as costOf, running } from '../../core/repeats.ts';
 import { numberWord, saidPrices } from '../../services/parse.ts';
 import { monthSoFar } from './aware.ts';
@@ -227,4 +228,40 @@ export function cookText(ctx: ToolCtx, month?: true): Told | undefined {
   const facts: Fact[] = [low, high].map((amount) => ({ amount, is: 'keeps', of: 'a plate at home' }));
   if (!month) return { text: `One order usually costs ${rupees(way.each)}, so a plate cooked at home keeps about ${rupees(low)} to ${rupees(high)} each time. Say that for one order, never for a month.`, facts };
   return { text: joined([`They ask what cooking keeps in a month. Say this first: ${way.step.replace(/^./, (x) => x.toLowerCase())}, when that meal is cooked at home instead.`, 'The food for it comes off that, ₹30 to ₹60 a plate.', 'Two sentences.']), facts: [...facts, ...[30, 60].map((amount): Fact => ({ amount, is: 'each', of: 'a plate at home' }))] };
+}
+
+const FIRST = /\b(?:first|priorit\w*|more important|pehle|pahle)\b|\bor\b.*\?|पहले|आधी|महत्त्वाच/i;
+const BOTH = /\b(?:both|dono|donhi)\b|दोनों|दोन्ही/i;
+const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+/** "A washing machine for 40,000, or Goa: what comes first?", and "can we do both?" after it. `names` is whether their goal is named. */
+export function twoWishes(heard: string, names: (heard: string) => boolean, last?: { heard: string }) {
+  const one = (x: string) => { const n = saidPrices(x).filter((v) => v >= 1000); return n.length === 1 && FIRST.test(x) && names(x) ? n[0] : undefined; };
+  const now = one(heard);
+  if (now) return { price: now };
+  const then = last && BOTH.test(heard) && !saidPrices(heard).length ? one(last.heard) : undefined;
+  const by = MONTHS.findIndex((m) => new RegExp(`\\b(?:${m}|${m.slice(0, 3)})\\b`, 'i').test(heard));
+  return then ? { price: then, both: true as const, ...(by >= 0 && { by }) } : undefined;
+}
+/** The one with a day and money in it is finished first, and the other is bought from the paydays after it, with nothing owed. */
+export function twoWishesText(ctx: ToolCtx, { price, both, by }: { price: number; both?: true; by?: number }): Told | undefined {
+  const [g, n, free] = [goalOf(ctx), nextMonth(ctx.l, ctx.now), moneyOf(ctx).free?.free];
+  if (!g || !n?.pay || n.over === undefined || free === undefined) return undefined;
+  const over = Math.round(n.over);
+  const all = g.left + price;
+  const k = Math.max(0, Math.ceil((all - Math.max(0, free)) / Math.max(1, over)));
+  const name = ctx.l.goal.name;
+  if (free < 0 || over <= 0 || k > 24) return { text: joined([`Say this first: ${name} first, and the ${rupees(price)} not yet. ${free < 0 ? `${rupees(-free)} is missing for what is due` : `A usual month leaves ${rupees(Math.max(0, over))}`}, so there is no room for both.`, 'Two sentences, kind and practical.']), facts: [] };
+  const on = nthPayday(Math.max(1, k), ctx.l, ctx.now);
+  const said = `${longDate(on, EN)}${on.getFullYear() === ctx.now.getFullYear() ? '' : ` ${on.getFullYear()}`}`;
+  const end = by === undefined ? undefined : new Date(ctx.now.getFullYear() + (by < ctx.now.getMonth() ? 1 : 0), by + 1, 0);
+  const how = `${name} takes ${rupees(g.left)} more, and after it the ${rupees(price)} is there on ${said}, from the ${rupees(free)} that is free now and the ${rupees(over)} a usual month leaves, with nothing owed and no EMI`;
+  return {
+    text: joined([
+      both ? `They ask whether both work${end ? ` by the end of ${longDate(end, EN).replace(/^\d+ /, '')}` : ''}. Say this first: ${!end || on <= end ? 'yes' : `not both by then, both by ${said}`}, one after the other. ${how}.`
+        : `They ask which comes first. Say this first: ${name}, because it has a day, ${longDate(g.by, EN)}, and only ${rupees(g.left)} is still to save. ${how}.`,
+      !both && 'If what they have now is broken and needed every day, that one goes first and the goal gets a later day. Say that in one sentence.',
+      'Two or three sentences. Never say that it is out of reach.',
+    ]),
+    facts: [{ amount: price, is: 'target', of: 'wish' }, { amount: all, is: 'need', of: 'both' }],
+  };
 }

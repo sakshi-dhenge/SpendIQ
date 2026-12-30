@@ -12,7 +12,7 @@ import { asksLast, lastOf } from './followUps.ts';
 import { ASKS, isLimit, PASSES } from './payments.ts';
 import { asksToPayBill } from './plainWords.ts';
 import { lastLimit } from './payments.ts';
-import { asksDayWhy, asksElse, asksStrict, asksTrouble, asksWhereItGoes, cookText, cutsFor, cutsForText, dayWhyText, elseText, quitsIn, quitsText, skipMattersText, stopsPlans, stopsPlansText, strictText, troubleText } from './sudden.ts';
+import { asksDayWhy, asksElse, asksStrict, asksTrouble, asksWhereItGoes, cookText, cutsFor, cutsForText, dayWhyText, elseText, quitsIn, quitsText, skipMattersText, stopsPlans, stopsPlansText, strictText, troubleText, twoWishes, twoWishesText } from './sudden.ts';
 import { acts, onlyReads, phoneReads, type Read } from './phone.ts';
 import { stopIn } from './tools/stop.ts';
 import { workOutTool } from './tools/workOut.ts';
@@ -489,6 +489,8 @@ function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard
   if (asksWhereItGoes(heard, last)) return [spoken(readStatus('free'), todayText)];
   const other = asksElse(heard, last);
   if (other) return [spoken(readStatus('goal'), (ctx) => elseText(ctx, other))];
+  const wishes = twoWishes(heard, (x) => aimsAt(`${x} ${spelled(x)}`, x, l), last);
+  if (wishes) return [spoken(readStatus('goal'), (ctx) => twoWishesText(ctx, wishes))];
   const cuts = cutsFor(heard, talk, l, now);
   if (cuts) return [spoken(readStatus('ways'), (ctx) => cutsForText(ctx, cuts))];
   if (last && COOKS.test(last.heard) && KEPT_IN.test(heard) && !saidPrices(heard).length) return [spoken(readStatus('ways'), (ctx) => cookText(ctx, true))];
