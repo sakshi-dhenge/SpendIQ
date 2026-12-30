@@ -84,18 +84,28 @@ function theCard(ctx: ToolCtx, lines: string[]): string[] {
   const short = (a.sure ?? a.cards).filter((k) => has !== undefined && k.bill && k.bill.left > has).map((k) => `The ${rupees(has!)} in the bank isn't enough for the whole ${cardName(k.account)} bill now${k.bill!.least && k.bill!.least <= has! ? `, and it is enough for its minimum, ${rupees(k.bill!.least)}. The minimum now and the rest when the pay comes costs some interest, and no more late fee` : ''}.`);
   return [...named(lines, /^card:/, (x) => { const [bank] = /(?<=^card: )\S+/.exec(x) ?? ['']; return own ? own.test(bank) : new RegExp(`\\b${bank.replace(/\W/g, '')}\\b`, 'i').test(ctx.heard); }), ...short];
 }
-/** A gym or an app that no list knows is a subscription to whoever pays it every month. */
-export function alsoSubscribed(ctx: ToolCtx, facts: Fact[]): string {
-  const all = running(ctx.l.spends, ctx.now, ctx.l.choices).map((u) => ({ u, is: repeatIs(u, ctx.l) }));
-  const [sure, more] = [all.filter((x) => x.is === 'plan'), all.filter((x) => x.is === 'other')];
-  if (!sure.length && !more.length) return '';
-  const n = Math.round(monthlyCost([...sure, ...more].map((x) => x.u)));
-  facts.push({ amount: n, is: 'monthly', of: 'plan' });
-  return `RESULT: ${sure.length + more.length === 1 ? '1 subscription renews by itself' : `${sure.length + more.length} ${more.length ? 'subscriptions and other things renew by themselves and can be stopped' : 'subscriptions renew by themselves'}`}, ${rupees(n)} a month in all: ${[...sure, ...more].map((x) => `${payee(x.u, ctx)} ${rupees(x.u.amount)}`).join('; ')}.`;
+/** A named paid product can be identified even without a cancellation link or a mandate. */
+export const subscriptionProduct = (name: string) => /^(?:Kindle Unlimited|Adobe Creative Cloud|Aha Gold|Sun NXT)$/i.test(name.trim());
+
+function alsoSubscribed(ctx: ToolCtx, facts: Fact[], includeOthers = false): string {
+  const repeats = running(ctx.l.spends, ctx.now, ctx.l.choices);
+  const plans = repeats.filter((u) => repeatIs(u, ctx.l) === 'plan' || subscriptionProduct(u.merchant));
+  const others = repeats.filter((u) => repeatIs(u, ctx.l) === 'other' && !subscriptionProduct(u.merchant));
+  const list = (all: typeof plans, of: string) => {
+    const n = Math.round(monthlyCost(all));
+    facts.push({ amount: n, is: 'monthly', of });
+    const rows = all.map((u) => {
+      facts.push({ amount: Math.round(u.amount), is: 'bill', of });
+      return `${payee(u, ctx)}${all.length === 1 && u.every === 'month' ? '' : ` ${rupees(u.amount)} a ${u.every}`}`;
+    });
+    return `${rupees(n)} a month in all: ${rows.join('; ')}.`;
+  };
+  const known = plans.length ? `RESULT: ${plans.length === 1 ? '1 subscription' : `${plans.length} subscriptions`}, ${list(plans, 'plan')}` : includeOthers ? 'No current subscription was identified.' : '';
+  return [known, includeOthers && others.length && `Other regular payments, purpose unknown: ${list(others, 'other')}`].filter(Boolean).join('\n');
 }
 
 /** What could shrink, beside what everything took, so that "where do I spend most" and "what can I cut" are two answers. */
-function cutBack(ctx: ToolCtx): string {
+function cutBack(ctx: ToolCtx, facts: Fact[]): string {
   const { l, now, lang } = ctx;
   const ways = [...waysFor(l, now, undefined)].sort((a, b) => b.saves - a.saves);
   const { free } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
@@ -105,7 +115,7 @@ function cutBack(ctx: ToolCtx): string {
   for (const e of month) { const k = groupOf(e, l.categories); parts.set(k, (parts.get(k) ?? 0) + e.s.amount); }
   return [
     ways.length ? `RESULT: ${rupees(waysTotal(ways))} a month can be kept with all of these, the largest first: ${ways.map((w) => { const { title, why } = wayWords(w, lang); return `"${title}" keeps ${rupees(w.saves)} (${why.replace(/[.।]$/, '')})`; }).join('; ')}.` : l.spends.length ? 'RESULT: no habit stands out that could simply shrink.' : 'No payment is known yet, so no habit can be named. It shows as soon as payments come in.',
-    alsoSubscribed(ctx, []).replace(/^RESULT: /, 'Beside that: '),
+    alsoSubscribed(ctx, facts).replace(/^RESULT: /, 'Beside that: '),
     parts.size > 0 && `What took the most this month, whether or not it can shrink: ${[...parts].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${partOf(k, ctx)} ${rupees(n)}`).join('; ')}. Nothing in the payments says that any of it was a waste.`,
     free && free.free > 0 && `Another thing, and only once: ${rupees(free.free)} is free in the bank after everything that is due, and could be put aside.`,
   ].filter(Boolean).join('\n');
@@ -115,7 +125,12 @@ export const read: Tool = {
   working: (a: ReadArgs, lang) => { const say = agentCopy[lang].working; return a.topic === 'bills' || a.topic === 'regular' ? say.bills : ['bank', 'cards', 'pay', 'best_card'].includes(a.topic) ? say.bank : say.status; },
   async run(a: ReadArgs, ctx): Promise<Made> {
     const { topic } = a;
-    if (topic in FROM) { const made = await status.run({ of: FROM[topic as keyof typeof FROM], ...(a.place && { place: a.place }) } as never, ctx); return topic === 'cut_back' ? { ...made, text: cutBack(ctx) } : made; }
+    if (topic in FROM) {
+      const made = await status.run({ of: FROM[topic as keyof typeof FROM], ...(a.place && { place: a.place }) } as never, ctx);
+      if (topic !== 'cut_back') return made;
+      const facts = made.facts ?? [];
+      return { ...made, facts, text: cutBack(ctx, facts) };
+    }
     const sheet = sheetOf(ctx);
     const own_ = topic === 'goals' ? goalLines(ctx, sheet.facts) : sheet.lines.filter((x) => LINES[topic]!.test(x));
     const lines = topic === 'cards' ? theCard(ctx, own_) : topic === 'bank' ? [allBanks(ctx), ...own_].filter(Boolean) : topic === 'bills' ? [nextDue(ctx), ...own_].filter(Boolean) : own_;
@@ -123,8 +138,10 @@ export const read: Tool = {
     const of = topic === 'bank' ? 'bank' : topic === 'cards' ? 'card' : topic === 'bills' || topic === 'regular' ? 'bills' : topic === 'budgets' ? 'left' : topic === 'goals' ? 'goal' : undefined;
     // Bills and investing under "how many subscriptions" are another picture.
     const drawn = topic === 'regular' && /\bsubscri|\bauto-?(?:pay|debit)|\brenew/i.test(ctx.heard) ? drawnFor({ as: 'repeats', only: 'plans' }, ctx) : undefined;
-    const own = drawn ? lookCard({ as: 'repeats', only: 'plans' }, drawn, ctx) as Partial<Made> : of && await status.run({ of } as never, ctx);
-    const more = topic === 'budgets' ? budgetsText(ctx) : topic === 'regular' ? alsoSubscribed(ctx, sheet.facts) : topic === 'cards' ? called(ctx) : '';
-    return { text: (topic === 'regular' && more ? [more, ...lines.filter((x) => !/^(?:subscriptions|other regular)/.test(x))] : [...lines, more]).filter(Boolean).join('\n') || 'Nothing is known of it yet.', facts: [...sheet.facts, ...(own?.facts ?? [])], ...(own?.card && { card: own.card, say: own.say }) };
+    const extraPlans = topic === 'regular' && running(ctx.l.spends, ctx.now, ctx.l.choices).some((u) => subscriptionProduct(u.merchant));
+    const own = extraPlans ? undefined : drawn ? lookCard({ as: 'repeats', only: 'plans' }, drawn, ctx) as Partial<Made> : of && await status.run({ of } as never, ctx);
+    const facts = topic === 'regular' ? sheet.facts.filter((f) => f.of !== 'plan' && f.of !== 'other') : sheet.facts;
+    const more = topic === 'budgets' ? budgetsText(ctx) : topic === 'regular' ? alsoSubscribed(ctx, facts, true) : topic === 'cards' ? called(ctx) : '';
+    return { text: (topic === 'regular' && more ? [more, ...lines.filter((x) => !/^(?:subscriptions|other regular)/.test(x))] : [...lines, more]).filter(Boolean).join('\n') || 'Nothing is known of it yet.', facts: [...facts, ...(own?.facts ?? [])], ...(own?.card && { card: own.card, say: own.say }) };
   },
 };

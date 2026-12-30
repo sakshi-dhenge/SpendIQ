@@ -19,7 +19,7 @@ export function monthsSheet(ctx: ToolCtx): Sheet {
   const facts: Fact[] = [];
   const first = bookOf(l.spends).rows.filter((e) => e.paid).map((e) => e.day).sort()[0];
   const lines = [0, 1].flatMap((back) => {
-    const at = back ? new Date(now.getFullYear(), now.getMonth(), 0, 23, 59) : now;
+    const at = back ? new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999) : now;
     const month = monthKey(at);
     const rows = (bookOf(l.spends).months.get(monthOf(at)) ?? []).filter((e) => e.ts <= +at && isSpent(e));
     const apart = apartOf(l.spends, at);
@@ -30,7 +30,7 @@ export function monthsSheet(ctx: ToolCtx): Sheet {
     facts.push({ amount: spent, is: 'spent', of: ALL, month }, ...(besides ? [{ amount: spent + besides, is: 'spent', of: ALL, month, part: 'everything' } as Fact, { amount: besides, is: 'spent', of: 'regular', month } as Fact] : []), ...(cash ? [{ amount: cash, is: 'spent', of: 'kind cash', month, names: ['cash', 'ATM'] } as Fact, { amount: spent - cash, is: 'spent', of: ALL, month, part: 'cash' } as Fact] : []));
     for (const x of apart) facts.push({ amount: Math.round(x.total), is: 'spent', of: x.id === 'subscription' ? 'plan' : x.id, month, part: 'everything' });
     const starts = first && first.startsWith(month) && Number(first.slice(8)) > 3 ? ` The first payment that was seen is from ${day(first)}, so the month isn't whole.` : '';
-    return [`${back ? `last month, all of ${monthName(at, 'en-IN')}` : `this month, 1 to ${day(now)}`}: ${rupees(spent)} spent, from banks and cards alike, with refunds taken off and without paying a card's bill, which was counted when they bought.${besides ? ` Besides that ${apart.map((x) => `${rupees(x.total)} on ${APART[x.id] ?? x.id}`).join(', ')}, so ${rupees(spent + besides)} with everything.` : ''}${cash ? ` ${rupees(cash)} of what was spent is cash from an ATM, and ${rupees(spent - cash)} is without it.` : ''}${starts}`];
+    return [`${back ? `last month, all of ${monthName(at, 'en-IN')}` : `this month, 1 to ${day(now)}`}: ${rupees(spent)} in everyday spending, from banks and cards alike, with refunds taken off and without paying a card's bill, which was counted when they bought.${besides ? ` Besides that ${apart.map((x) => `${rupees(x.total)} on ${APART[x.id] ?? x.id}`).join(', ')}, so ${rupees(spent + besides)} with everything.` : ''}${cash ? ` ${rupees(cash)} of everyday spending is cash from an ATM, and ${rupees(spent - cash)} is everyday spending without it.` : ''}${starts}`];
   });
   const back = bookOf(l.spends).rows.filter((e) => e.s.refunded && e.ts <= +now && +now - e.ts < 62 * 86_400_000);
   if (back.length) lines.push(`came back: ${back.slice(-4).map((e) => { const [paid, off] = [Math.round(paidOf(e.s)), Math.round(e.s.refunded!.amount)]; facts.push({ amount: paid, is: 'spent', of: placeKey(e.name), names: [payeeOf(ctx, e.s.id)] }, { amount: off, is: 'diff', of: placeKey(e.name), names: [payeeOf(ctx, e.s.id)] }); return `${rupees(off)} of the ${rupees(paid)} paid to ${payeeOf(ctx, e.s.id)} on ${day(e.day)}`; }).join('; ')}. Every total has it taken off already.`);
