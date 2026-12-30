@@ -571,4 +571,5 @@ Harder questions, written by others about the people of the demo, got 72 of 144 
 - **Count first questions and follow-ups apart.** 62% and 41% were hidden behind one "50%", and only the second needed a new idea.
 - **One line may call itself the answer.** Six look-ups gave six lines that began with RESULT, and he picked one. The phone now picks it.
 - **Look at the answers that were thrown away.** "₹548 a day" was right and was asked for, and our own rule "never a daily amount" replaced it with a card about something else. A rule about taste gives way when they ask for just that.
+- **Ask the live link the most obvious questions yourself.** After two test sets, "What if I skip 4 food orders?" still gave the whole month's food, and "Which days did I spend the most?" gave one large payment. Hard questions don't cover the easy ones.
 - **Keep some questions that nobody working on it has seen.** 76% on the known ones was 73% on 60 new ones. Once they are read they are known, and the next honest number needs new ones.

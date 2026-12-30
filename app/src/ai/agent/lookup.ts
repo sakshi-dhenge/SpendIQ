@@ -110,10 +110,12 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
       const one = (r: (typeof rows)[number]) => [r.e && `to ${payeeOf(ctx, r.e.s.id)}`, r.ts && `on ${day(dayKey(new Date(r.ts)))}`].filter(Boolean).join(' ');
       const short = `${p.give === 'average' ? 'an average payment to ' : p.give === 'count' ? 'the number of payments to ' : ''}${p.only ? of : `${paid.whom}${/^in all their/.test(paid.when) ? '' : ` ${paid.when}`}`}`;
       // "Where did the most go?" has a place for an answer, and not the whole.
-      if (p.by === 'place' && !p.give && !form.sum && /\bmost\b/i.test(form.meant)) {
-        const by = new Map<string, typeof rows>(); for (const r of rows) if (r.e) { const k = payeeOf(ctx, r.e.s.id); by.set(k, [...(by.get(k) ?? []), r]); }
-        const top = [...by].map(([name, its]) => ({ name, n: sum(its), many: its.length })).sort((x, y) => y.n - x.n), one_ = (x: (typeof top)[number]) => `${rupees(x.n)} to ${x.name}${x.many > 1 ? ` in ${x.many} payments` : ''}`;
-        if (top.length > 1) return { short, value: top[0].n, says: `the most went to ${top[0].name}${top[0].many > 1 ? `, in ${top[0].many} payments` : ''}: ${of}`, more: `After it: ${top.slice(1, 4).map(one_).join('; ')}.` };
+      if ((p.by === 'place' || p.by === 'day') && !p.give && !form.sum && /\b(?:most|highest|largest|biggest)\b/i.test(form.meant)) {
+        // A rent or a SIP falls on its day by itself, so days are told by what was chosen on them.
+        const days = p.by === 'day', on = days ? 'on ' : 'to ';
+        const by = new Map<string, typeof rows>(); for (const r of days && !p.of && paid.everyday.length ? paid.everyday : rows) if (days ? r.ts : r.e) { const k = days ? day(dayKey(new Date(r.ts!))) : payeeOf(ctx, r.e!.s.id); by.set(k, [...(by.get(k) ?? []), r]); }
+        const top = [...by].map(([name, its]) => ({ name, n: sum(its), many: its.length })).sort((x, y) => y.n - x.n), one_ = (x: (typeof top)[number]) => `${rupees(x.n)} ${on}${x.name}${x.many > 1 ? ` in ${x.many} payments` : ''}`;
+        if (top.length > 1) return { short, value: top[0].n, says: `the most went ${on}${top[0].name}${top[0].many > 1 ? `, in ${top[0].many} payments` : ''}: ${days && !p.of ? `everyday spending, ${paid.when}` : of}`, more: `After it: ${top.slice(1, 4).map(one_).join('; ')}.` };
       }
       if (p.give === 'count') return { short, value: rows.length, says: `payments: ${of}` };
       if (!rows.length) return { short, value: 0, says: of };
@@ -263,7 +265,7 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
   else if (free?.value !== undefined && got.every((x) => ['free', 'pay', 'days', 'bank', 'card_bill', 'card_minimum', 'due', 'regular'].includes(x.p.get))) {
     const bill = got.find((x) => x.p.get === 'card_bill'), has = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).accounts.inBank, pay = duesOf(ctx).pay?.on, till = pay ? `the pay around ${day(pay)}` : 'the end of the month';
     value = free.value; fact(value);
-    if (bill?.value && has !== undefined) { const stays = Math.round(has) - bill.value; fact(stays); fact(has); lines.push(`RESULT: ${stays < 0 ? `no, the bank has ${rupees(Math.round(has))}, which is ${rupees(-stays)} too little for the whole bill of ${rupees(bill.value)}` : `the whole bill of ${rupees(bill.value)} can be paid from the ${rupees(Math.round(has))} in the bank, and ${rupees(stays)} is there after it`}. ${value < 0 ? `With everything else until ${till}, budgets and goals too, ${rupees(-value)} is missing in all` : `It is kept aside already, and ${rupees(value)} is free after it, all other bills, the budgets and the goals`}.`); }
+    if (bill?.value && has !== undefined) { const stays = Math.round(has) - bill.value; fact(stays); fact(has); lines.push(`RESULT: ${stays < 0 ? `no, the bank has ${rupees(Math.round(has))}, which is ${rupees(-stays)} too little for the whole bill of ${rupees(bill.value)}` : `${value < 0 ? 'the bank has enough for' : 'yes, there is enough for'} the whole bill of ${rupees(bill.value)}`}. ${value < 0 ? `With everything else until ${till}, budgets and goals too, ${rupees(-value)} is missing in all` : `The bill is kept aside already, so with it, all other bills, the budgets and the goals covered, ${rupees(value)} is free`}.`); }
     else lines.push(value < 0 ? `RESULT: no, ${rupees(-value)} is missing until ${till}, for the bills, the budgets and the goals.` : `RESULT: ${rupees(value)} is free until ${till}, with all bills until then, the budgets and the goals covered already. So the money lasts until then.`);
   } else if (form.sum) {
     const by = (n: number) => new Map(form.parts.flatMap((p): [string, number][] => { const v = got.find((x) => x.p === p)?.value; return v === undefined ? [] : [[p.id.toLowerCase(), COUNTS(p) ? v : v * n]]; }));

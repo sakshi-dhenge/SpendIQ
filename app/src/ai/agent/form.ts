@@ -68,6 +68,8 @@ const isIn = (name: string, text: string[]) => { const all = own(name); return (
 const find = (said: string, among: string[]) => among.find((x) => flat(x) === flat(said)) ?? (among.filter((x) => own(said).length && own(said).every((w) => own(x).some((y) => near(w, y))))).sort((a, b) => a.length - b.length)[0];
 
 const PAY = /\b(?:salary|income|stipend|wages?|job|offer|take[- ]?home|in[- ]hand|pay ?check|earn(?:s|ed|ings?)?)\b|\b(?:my|the|a|new|next|monthly) (?:\w+ )?pay\b|\bpay (?:is|of|comes|becomes|was|were)\b/i;
+const NUMBER = 'one two three four five six seven eight nine ten'.split(' '), COUNTED = '(orders?|deliver(?:y|ies)|rides?|trips?|cabs?|meals?|visits?|coffees?|dinners?|lunch(?:es)?|times)';
+const FEWER = new RegExp(`\\b(?:skip|skipped|skipping|drop|cancel|avoid|miss|cut)\\s+(?:just |only |out )?(\\d+|${NUMBER.join('|')})\\s+((?:[a-z]+\\s+){0,3}?)${COUNTED}\\b`, 'i'), LESS = new RegExp(`\\b(\\d+|${NUMBER.join('|')})\\s+((?:[a-z]+\\s+){0,2}?(?:fewer|less)\\s+(?:[a-z]+\\s+){0,2}?)${COUNTED}\\b`, 'i');
 export type Checked = { form: Form; /** What has to be written again, and why. */ wrong: string[]; /** What the working then leaves out, in plain words. */ left: string[] };
 /** `words` is what they said now and before, with what they were told: a bank, a card or an amount in the form comes from there. */
 /** Six digits in a row are held back as a phone number may be, so large amounts travel as "1,00,000". */
@@ -114,7 +116,7 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
       if (k === 'of' && missing.length && !p.of!.length) { const what = missing.join(', '); for (const f of Object.keys(p)) if (f !== 'id') delete p[f as keyof Part]; Object.assign(p, { get: 'unknown', about: GOAL.includes(x.get) ? `a goal called ${what}` : BUDGET.includes(x.get) ? `a budget for ${what}` : what }); break; }
       // A row of shops that nobody named stands for a kind of spending, and what belongs to it is known here and not to him.
       const own_ = (p.get !== 'spent' ? [] : p[k]!).filter((n) => names.paid.includes(n) && !names.regular.includes(n) && !/^(?:person|payee)_/.test(n) && !isIn(n, text) && !flat(meant).includes(flat(n)));
-      if (own_.length > 1) wrong.push(`Nobody named ${own_.join(', ')}. A kind of spending is written by its id: ${[...names.budgets, ...names.kinds].map((b) => (flat(b.name) === flat(b.id) ? b.id : `${b.id} (${b.name})`)).join(', ')}.`);
+      if (own_.length > 1) wrong.push(`Nobody named ${own_.join(', ')}. A kind of spending is written in their own word, such as eating out or food delivery, or by its id: ${[...names.budgets, ...names.kinds].map((b) => (flat(b.name) === flat(b.id) ? b.id : `${b.id} (${b.name})`)).join(', ')}.`);
       if (missing.length) left.push(k === 'without' ? `${missing.join(', ')} couldn't be left out, so it is still counted.` : `${missing.join(', ')} isn't counted, because no payment has that name.`);
       if (!p[k]!.length || String(p[k]) === 'all') delete p[k];
     }
@@ -135,6 +137,9 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
     if (p.give === 'a_month' && /^(\d{4}-\d\d)(?:-\d\d)?(?: to \1-\d\d)?$/.test(p.when ?? '')) delete p.give;
     // "Where did the most go?" is about a place and all that went there, and not about one payment.
     if (p.get === 'spent' && p.give === 'largest' && !p.by && /\b(?:which|what|where)\b.*\b(?:shops?|stores?|places?|apps?|merchants?|where)\b.*\bmost\b|\bwhere\b.*\bmost\b/i.test(meant)) { delete p.give; p.by = 'place'; }
+    // The same for days and months: one large payment isn't the day that cost the most.
+    const span = p.get === 'spent' && (p.give === 'largest' || !p.by) ? /\b(?:which|what)\s+(day of the week|weekday|days?|dates?|months?)\b.*\b(?:most|highest|largest|biggest)\b/i.exec(meant)?.[1]?.toLowerCase() : undefined;
+    if (span) { delete p.give; p.by = /week/.test(span) ? 'weekday' : span.startsWith('month') ? 'month' : 'day'; }
     // Somebody who is paid every month by name is a regular payment, whoever it is.
     if (p.get === 'spent' && p.only === 'by_itself' && p.of?.length && p.of.every((n) => names.regular.includes(n)) && !(p.when && /\d/.test(p.when))) { p.get = 'regular'; delete p.only; delete p.when; delete p.by; if (p.give !== 'each') delete p.give; }
     if (p.only && p.of?.some((n) => names.paid.includes(n))) delete p.only;
@@ -152,6 +157,15 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   // "How much can I spend on travel?" is about that budget, and not about all that is free.
   const free_ = parts.find((p) => p.get === 'free'), named = free_ && raw.suppose?.spend === undefined ? names.budgets.filter((b) => [b.id, b.name].some((n) => own(n).length && own(n).every((w) => flat(heard).split(' ').includes(w)))) : [];
   if (free_ && named.length && /\bspend\b/i.test(meant) && !parts.some((p) => p !== free_ && p.get !== 'days')) { free_.get = 'budget_left'; free_.of = named.map((b) => b.id); }
+  // "Four orders fewer" keeps four times what one of them costs, and not all that goes there in a month.
+  const fewer = FEWER.exec(meant) ?? LESS.exec(meant), many = fewer && (/^\d+$/.test(fewer[1]) ? Number(fewer[1]) : NUMBER.indexOf(fewer[1].toLowerCase()) + 1);
+  if (many && many <= 31) {
+    const budget_ = names.budgets.find((b) => [b.id, b.name].some((n) => flat(fewer[2]).split(' ').includes(flat(n)))), spent_ = parts.filter((p) => p.get === 'spent');
+    let of = [...new Set(spent_.flatMap((p) => p.of ?? []))]; if (!of.length && budget_) of = [budget_.id]; if (!of.length) of = (raw.suppose?.skip ?? []).flatMap((x) => about(String(x), 'spent') ?? []);
+    if (/^(?:order|deliver)/i.test(fewer[3]) && String(of) === 'food' && names.paid.some((n) => /^(?:swiggy|zomato|eatsure)$/i.test(n))) of = ['food delivery'];
+    const weeks = /\b(?:a|per|each|every) week\b|\bweekly\b/i.test(meant) ? /\b(\d+) weeks\b/i.exec(meant)?.[1] ?? '4' : undefined;
+    if (of.length) { parts.splice(0, parts.length, { id: 'one_of_them', get: 'spent', of, when: 'ever', give: 'average' }); raw = { ...raw, kind: 'save', sum: ['one_of_them', ...[many, Number(weeks ?? 1)].filter((n) => n !== 1)].join(' * '), suppose: undefined }; }
+  }
   let sum = typeof raw.sum === 'string' && raw.sum.trim() ? raw.sum.replace(/[₹{}]/g, '').replace(/[×x](?=\s*[\d(])/g, '*').replace(/÷/g, '/').replace(/(?<=\d),(?=\d)/g, '').replace(/^\s*[\w ]+=(?!=)/, '').trim() : undefined;
   // What is saved for a goal is in the bank already, so the two are never added.
   const [bank_, goal_] = [parts.find((p) => p.get === 'bank'), parts.find((p) => p.get === 'goal_saved')];

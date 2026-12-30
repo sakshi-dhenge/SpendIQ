@@ -105,3 +105,8 @@ test('a payment that two parts of a sum have in them comes off once', () => {
   const both = tally(form([{ id: 'pay', get: 'pay' }, { id: 'all', get: 'regular' }, { id: 'loans', get: 'regular', of: ['loans'] }], { sum: 'pay - all - loans' }), ctxOf(sample, NOW))!, once = tally(form([{ id: 'pay', get: 'pay' }, { id: 'all', get: 'regular' }], { sum: 'pay - all' }), ctxOf(sample, NOW))!;
   assert.equal(both.value, once.value);
 });
+
+test('the day that cost the most is told without what leaves by itself', () => {
+  const made = tally(form([{ id: 'p', get: 'spent', when: 'this_month', by: 'day' }], { meant: 'Which days did I spend the most?' }), ctxOf(sample, NOW))!;
+  assert.match(made.text, /^RESULT: ₹1,840, the most went on 5 Dec, in 4 payments: everyday spending/);
+});

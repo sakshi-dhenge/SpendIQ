@@ -79,3 +79,14 @@ test('a pay or a limit they suppose is an amount of theirs, and not one he told 
   assert.equal(check({ parts: [{ id: 'm', get: 'usual_month' }], suppose: { pay: 12258 } }, 'And if I pay it when my salary comes?', before).form.suppose, undefined);
   assert.equal(check({ kind: 'plan', parts: [{ id: 'm', get: 'usual_month' }], suppose: { pay: 30000 } }, 'Same plan if my take home goes up to 30k?', before).form.suppose?.pay, 30000);
 });
+
+test('some orders fewer keep that many times what one costs', () => {
+  const four = check({ kind: 'save', parts: [{ id: 'food', get: 'spent', of: ['food'], when: 'ever', give: 'a_month' }], suppose: { skip: ['food'] } }, 'What if I skip 4 food orders a month?').form;
+  assert.deepEqual([four.parts, four.sum, four.suppose], [[{ id: 'one_of_them', get: 'spent', of: ['food delivery'], when: 'ever', give: 'average' }], 'one_of_them * 4', undefined]);
+  const weekly = check({ meant: 'If I cut one order a week from Swiggy and person_1, how much do I keep in 4 weeks?', kind: 'save', parts: [{ id: 'a', get: 'spent', of: ['Swiggy'], give: 'average' }], sum: 'a * 4' }, 'swiggy pe har hafte ek order kam karu toh?').form;
+  assert.equal(weekly.sum, 'one_of_them * 4');
+});
+
+test('the days that cost the most are days, and not one large payment', () => {
+  assert.deepEqual(check({ parts: [{ id: 'p', get: 'spent', when: 'this_month', give: 'largest' }] }, 'Which days did I spend the most?').form.parts, [{ id: 'p', get: 'spent', when: 'this_month', by: 'day' }]);
+});
