@@ -533,7 +533,9 @@ function whySo(before: string, reads: Read[] | undefined): Read[] | undefined {
 export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: Talk): Read[] | undefined {
   const t = `${heard} ${spelled(heard)}`;
   // "How do I stop ordering?" wants to know how, and not what it would keep.
-  const last = talk?.turns.at(-1);
+  // A "why?" on the way is no other subject: "should I buy it?", "why?", "what can I do instead?"
+  const at = talk?.turns.findLastIndex((x) => !asksWhySo(x.heard)) ?? -1;
+  const last = talk?.turns.at(at);
   if (asksFun(heard, last)) return [spoken(readStatus('left'), funText)];
   if (MEMBERSHIP.test(heard) && /\bworth\b|\bshould i\b|\bget\b|\bbuy\b|\blu\b|\blena\b|लूँ|लेना|घ्याव/i.test(heard)) return [spoken(readStatus('ways'), membershipText)];
   const named = saidPrices(heard).length || brandIn(heard) ? undefined : guessCategory(heard, l.categories);
@@ -550,7 +552,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (asksWhyNot(heard, last, cantCopy[lang].pays)) return [spoken(readStatus('left'), whyNotText)];
   const grew = last && asksWhySo(heard) && tellsSpending(last.heard) && !brandIn(last.heard) && !saidPrices(last.heard).length ? guessCategory(last.heard, l.categories) : undefined;
   if (grew) return [worked(seen({ as: 'versus', period: 'this_month', budget: grew }), (ctx) => whyHighText(grew, ctx))];
-  const reasons = talk && last && asksWhySo(heard) && !tellsSpending(last.heard) ? whySo(last.heard, needsIn(last.heard, l, now, lang, { ...talk, turns: talk.turns.slice(0, -1) })) : undefined;
+  const reasons = talk && last && asksWhySo(heard) && !tellsSpending(last.heard) ? whySo(last.heard, needsIn(last.heard, l, now, lang, { ...talk, turns: at < 0 ? [] : talk.turns.slice(0, at) })) : undefined;
   if (reasons) return reasons;
   if (BETTER_MONTH.test(heard) && !brandIn(heard) && !guessCategory(heard, l.categories)) return [noted(seen({ as: 'months', period: 'this_month' }), () => 'They ask which month was better, so choose, and say it first with its amount: the better one is the whole month that cost the least, and this month isn\'t over yet. Put the other whole month beside it, and give no reason that isn\'t above.')];
   const cost = answersCost(heard, last);

@@ -1,5 +1,5 @@
 import { nextMonth, repeatIs } from '../../brain/nextMonth.ts';
-import { monthName, rupees } from '../../core/format.ts';
+import { longDate, monthName, rupees } from '../../core/format.ts';
 import { goalState } from '../../core/goal.ts';
 import { categoryState, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
@@ -35,6 +35,17 @@ export function saved(price: number, ctx: ToolCtx): { text: string; facts: Fact[
   const at = new Date(pay.on.getFullYear(), pay.on.getMonth() + n - 1, 1);
   return { text: `${rupees(move)} put aside on every payday has ${rupees(price)} there in ${months(n)}, by ${monthName(at, EN)} ${at.getFullYear()}, with nothing owed and no interest`, facts: [{ amount: move, is: 'suggested', of: 'move' }, { amount: move, is: 'monthly', of: 'move' }, { amount: price, is: 'target', of: 'wish' }] };
 }
+/** The same with what is free today put in first, on the day that the verdict on a large purchase names. */
+function reaches(price: number, ctx: ToolCtx): { text: string; facts: Fact[] } | undefined {
+  const [free, pay, over] = [freeOf(ctx), nextPay(ctx), nextMonth(ctx.l, ctx.now)?.over];
+  const spare = over === undefined ? 0 : Math.floor(over - (goalOf(ctx)?.monthly ?? 0));
+  if (free < 100 || price <= free || spare <= 0 || !pay) return saved(price, ctx);
+  const missing = price - free;
+  const n = Math.ceil(missing / spare);
+  const each = Math.min(spare, Math.ceil(missing / n / 100) * 100);
+  const on = longDate(new Date(pay.on.getFullYear(), pay.on.getMonth() + n - 1, pay.on.getDate()), EN);
+  return { text: `the ${rupees(free)} that is free put aside today, and ${rupees(each)} on every payday, has ${rupees(price)} there on ${on}, in about ${months(n)}, with nothing owed and no interest`, facts: [{ amount: each, is: 'suggested', of: 'move' }, { amount: each, is: 'monthly', of: 'move' }, { amount: price, is: 'target', of: 'wish' }] };
+}
 const EMI = /\bemis?\b|\binstal\w*|\bkist\w*|ईएमआ|किस्त|हप्त/i;
 const MAY = /\b(?:can|could|should) i\b|\bafford\b|\ble (?:sak\w*|lu|loon)\b|\bsak(?:ta|ti|te)\b|\bok(?:ay)? to\b|सकत|लूँ|लूं|परवड|घेऊ/i;
 /** "Can I afford a 60,000 phone on EMI?" */
@@ -63,12 +74,13 @@ const INSTEAD = /\b(?:suggest|recommend|advise|instead|alternatives?|other (?:op
 /** "What would you suggest instead?", after something with a price. */
 export const asksInstead = (heard: string, last: Last) => { const all = last && INSTEAD.test(heard) && words(heard) <= 8 && !saidPrices(heard).length ? saidPrices(last.heard).filter((n) => n >= 3000) : []; return all.length === 1 && !brandIn(heard) ? all[0] : undefined; };
 export function insteadText(price: number, ctx: ToolCtx): Told | undefined {
-  const [wait, half] = [saved(price, ctx), saved(Math.round(price / 2), ctx)];
+  const free = freeOf(ctx);
+  const [wait, half] = [reaches(price, ctx), Math.round(price / 2) <= free ? undefined : reaches(Math.round(price / 2), ctx)];
   if (!wait) return undefined;
   return {
     text: joined([
-      `They ask what to do instead of ${rupees(price)} now. Say one thing first: save for it, and buy it paid. ${wait.text}.`,
-      half && `Sooner: an older model or a refurbished one. At about half the price, ${half.text}.`,
+      `They ask what to do instead of ${rupees(price)} now. Say one thing first: save for it, and buy it paid: ${wait.text}.`,
+      half ? `Sooner: an older model or a refurbished one. At about half the price: ${half.text}.` : `Sooner: an older model or a refurbished one. About half the price fits in the ${rupees(free)} that is free today.`,
       'Two or three sentences. No price of any model, because none is known here.',
     ]),
     facts: [...wait.facts, ...(half?.facts ?? [])],

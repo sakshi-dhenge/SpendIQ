@@ -39,6 +39,8 @@ const CLAIMS = new RegExp([
   String.raw`\b(?:reminder|limit|budget|goal|payment|alert) (?:is|has been) (?:now )?(?:set|added|created|updated|scheduled|moved)\b`,
   String.raw`\b(?:message|text|reminder|draft|split) (?:for \w+ )?is (?:now )?ready\b|\bready to (?:share|send|copy)\b`,
   String.raw`^\W*(?:done|added|noted|logged|reminder set)\b`,
+  String.raw`\bI['’]?a?m (?:now |also )?(?:setting|adding|scheduling|moving|logging)\b|\b(?:set|add|note|schedule|save) kar (?:rah[aei]|det[aei]|d(?:oo|u)n?g[ai])\b`,
+  '(?:सेट|नोट|दर्ज|ऐड) कर (?:रह[ाी]|देत[ाी])',
   String.raw`\byaad dil(?:aa?) d(?:oo|u)n?g[ai]\b|\byaad dilaung[ai]\b|\b(?:jod|add kar|set kar|note kar|darj kar|likh) (?:diy[ae]|di|liya|d(?:oo|u)n?g[ai])\b|\baathvan (?:karun )?dein\b`,
   'याद दिला(?:ऊ| दू)[ँं]ग[ाी]|(?:जोड़|जोड़|दर्ज कर|नोट कर|सेट कर) (?:दिया|दी|दिए|लिया|दू[ँं]ग[ाी])|बता दू[ँं]ग[ाी] जब',
   '(?:मैसेज|रिमाइंडर) तैयार|(?:मेसेज|मॅसेज|रिमाइंडर|आठवण) तयार',
@@ -87,9 +89,14 @@ const fair = (say: string, lang?: Lang) => {
   return lang === 'mr-IN' ? any.replace(/\s?।/g, '.') : any;
 };
 
+const ME = /\b(?:mera|mere|meri|mujhe|mujhko|muje|main|mai)\b/i;
+const SOMEBODY = /\b(?:log\w*|dost\w*|friend\w*|bhai\w*|behen\w*|maa|papa|mummy|parents?|wife|husband|pati|patni|bachch\w*|banks?|company|broker\w*|unhon\w*|woh?|ve)\b/i;
+/** "Yeh unke kaam ka hai", of the person who asked: with nobody else in the talk it can only be them. */
+const toYou = (say: string, heard: string) => (ME.test(heard) && !SOMEBODY.test(`${heard} ${say}`) ? say.replace(/\b(U|u)nk([aei])\b/g, (_, u: string, end: string) => `${u === 'U' ? 'A' : 'a'}apk${end}`).replace(/\b(U|u)n(?:he(?:in|n)?|ko)\b/g, (_, u: string) => `${u === 'U' ? 'A' : 'a'}apko`) : say);
+
 export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; /** What its amounts are. */ said?: Fact[]; /** The amounts among `bad`, each with its sentence. */ wrong?: Wrong[] };
 export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, ready, paidOn, budgets, spent, told = '', proof, card }: { /** Whether any card stands beside it, when that is known. */ card?: boolean; /** What its amounts are held against. Without it, only whether they are there. */ proof?: Proof; /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** Whether something waits for their tap, when that is known. */ ready?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
-  const own = apart(tidy(fair(final.say, lang)), final.next ?? []);
+  const own = apart(tidy(toYou(fair(final.say, lang), heard)), final.next ?? []);
   const say = inParts(cutTo(own.say, WORDS.say)).replace(TOOL, '');
   // Something to ask next is in their words, and a guess in it can't be checked, so one with a new number is dropped.
   const next = own.next.map((x) => plainOf(tidy(x))).filter((x) => x && theirs(x) && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known)) && !(proof && judge(x, proof).bad.length)).slice(0, 3);

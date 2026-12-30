@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { calls, says, server, watch } from './pretend.ts';
+import { check, claims } from './check.ts';
 import { stated } from './stated.ts';
 import type { World } from './context.ts';
 
@@ -14,6 +15,7 @@ console.warn = () => {};
 const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['why, after advice', /They ask why you said that.*₹2,400 a month goes to 1 loan/s, ['should I use my savings to close my loan or keep them?', 'Keep them for now.'], ['Why?', 'A card costs more in interest than anything else you owe.']],
   ['why, after a purchase that is too large', /They ask why you said that.*It was: no, not today\. ₹80,000 is more than the ₹13,731/s, ['should I buy an iphone for 80000?', 'No, not today.'], ['why?', 'It costs more than the **₹13,731** that is free.']],
+  ['what to do instead, after why', /save for it, and buy it paid: the ₹13,731 that is free put aside today, and ₹11,100 on every payday, has ₹80,000 there on 1 June, in about 6 months/, ['should I buy an iphone for 80000?', 'No, not today.'], ['why?', 'It costs more than the **₹13,731** that is free.'], ['ok what can I do instead?', 'Save for it: put the free **₹13,731** aside today and **₹11,100** on every payday, and ₹80,000 is there on 1 June 2027.']],
   ['why, after one that fits', /They ask why you said that.*₹840 is left before it/s, ['can I spend 300 on dinner?', 'Yes.'], ['why?', 'Your food budget still has **₹840**.']],
   ['why, after a total', /₹339 less: All spending/, ['how much did I spend this month?', '**₹14,260**.'], ['why?', 'It is ₹339 less than by this day in November.']],
   ['why, after what food took', /it is how often, and not one large payment/, ['how much did I spend on food?', '**₹5,160**.'], ['why?', 'It is how often: 20 payments, against 11 by this day last month.']],
@@ -333,4 +335,23 @@ test('money a friend wants back, for whoever is short, and money a friend wants 
   };
   assert.match(await saw('my friend wants to borrow 10000, should I give it?', l), /It is money to lend/);
   assert.doesNotMatch(await saw('my friend owes me 10000, should I ask for it now?', l), /money they were lent/);
+});
+
+test('a reminder right after a bill is made, and one that was not made is never told', async () => {
+  const talk = newTalk();
+  const ask = async (heard: string, ...replies: string[]) => {
+    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: replies.map((x) => says(x)), found: [], shop: undefined });
+    return (await watch((on, s) => agentFor({ talk, lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s))).turn;
+  };
+  await ask('mera sbi card ka bill abhi bhar do', 'Main pay nahi kar sakta. Poora bill **₹6,320** hai, 5 January tak.');
+  const made = await ask('theek hai, yaad dila dena');
+  assert.equal(made.by, 'phone');
+  assert.ok(made.cards.length);
+  assert.ok(claims('Main aapke liye reminder set kar raha hoon.') && claims("I'm setting a reminder for you.") && !claims('Aap reminder set kar sakte hain.'));
+});
+
+test('he speaks to them, and not of them', () => {
+  const said = (say: string, heard: string) => check({ say, show: [] }, { known: new Set([150_000]), sources: [], names: undefined as never, heard }).say;
+  assert.match(said('Haan, yeh unke kaam ka ho sakta hai. Pehle unhe regime dekhna hai.', 'mere kaam ka hai?'), /aapke kaam.*aapko regime/);
+  assert.match(said('Haan, unke paas abhi paise kam hain.', 'mera dost paise maang raha hai, du kya?'), /unke/);
 });

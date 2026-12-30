@@ -646,7 +646,7 @@ export function nextRiskText(ctx: ToolCtx): Told | undefined {
 const WHY_SO = /^\s*(?:(?:but|and|so|ok|okay|par|lekin|toh?|पर|लेकिन|पण)[\s,]+)*(?:why(?: (?:so|that|is that|not|though|do you (?:say|think) (?:that|so)))?|how come|(?:aisa )?kyu+n?|kyon|(?:ऐसा )?क्यों|(?:असं )?का)\s*[?.!]*\s*$/i;
 /** "Why?" and nothing else asks for the reason of what was just said. */
 export const asksWhySo = (heard: string) => WHY_SO.test(heard);
-export const REASON_ONLY = 'They ask why you said that. This is what your answer stood on. Say only the reason that weighs the most, in one or two sentences, and don\'t give the answer again.';
+export const REASON_ONLY = 'They ask why you said that. This is what your answer stood on. Give the main reason in plain words, in one or two sentences, and don\'t give the answer again.';
 const IN_BANK = /\b(?:i (?:have|['’]?ve got)|i['’]ve got|there(?:['’]s| is)|mere paas)\b\s*((?:about |around |like )?₹?\s*[\d,.]+\s*(?:k|lakhs?|hazaa?r|thousand)?)\b.{0,16}\b(?:account|bank)\b|\b(?:account|bank) (?:me|mein)\s*(?:toh? |abhi )*(₹?\s*[\d,.]+\s*(?:k|lakhs?|hazaa?r)?)\b/i;
 /** "I have 50k in my account, so can I book for 12k?" What they believe is there comes before what it would leave. */
 function belief(price: number, ctx: ToolCtx): string | undefined {
@@ -671,10 +671,10 @@ function dearIs(price: number, ctx: ToolCtx, waits?: { budget: string }): Told |
   if (free >= price) return {
     text: joined([
       `Say this first: not out of this month's budgets, but the bank can pay it. ${rupees(free)} is free ${after}, and ${rupees(free - price)} of that stays.`,
-      wait || 'That money is also what is there on a bad day, so it is worth it for something they need.',
+      wait || 'That money is also what is there on a bad day, so it is worth it only for something needed.',
       'Two or three sentences.',
     ]),
-    facts: (['stays', 'free'] as const).map((is): Fact => ({ amount: free - price, is, of: 'coming' })),
+    facts: [{ amount: free - price, is: 'stays', of: 'coming' }],
   };
   const missing = Math.round(price - Math.max(0, free));
   const spare = over === undefined ? 0 : Math.floor(over - (g?.monthly ?? 0));

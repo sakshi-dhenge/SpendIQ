@@ -42,7 +42,7 @@ const largest = (all: Bill[]) => [...all].sort((a, b) => b.amount - a.amount);
 const AHEAD = /\b(?:before|pehle|pahle|aadhi)\b|पहले|आधी/i;
 const DAYS_AHEAD = /(\S+) (?:days?|din|divas|दिन|दिवस)(?![\p{L}\p{M}])/iu;
 /** Words with nothing in them but the wish to be reminded: "remind me about it a day before". */
-const NOTHING_ELSE = /^(?:\s|[.!,]|\b(?:please|ok(?:ay)?|and|also|can|you|could|remind|me|about|of|for|to|pay|it|that|this|them|one|the|a|an|day|days|two|three|\d|biggest|largest|highest|costliest|sabse|bad[aei]|wal[aei]|before|then|mujhe|uski|iski|uska|iska|ki|ka|ke|yaad|dila|dilana|dilao|dilaiye|dena|dijiye|do|ek|din|pehle|se|mala|tyachi|aathvan|kar|kara|dya|divas|aadhi)\b|मुझे|मला|उसकी|इसकी|उसके|इसके|की|के|याद|दिला(?:ना|ओ|इए|एँ)?|दो|देना|दीजिए(?:गा)?|एक|दिन|पहले|से|त्याची|आठवण|कर|करा|द्या|दिवस|आधी)+$/iu;
+const NOTHING_ELSE = /^(?:\s|[.!,]|\b(?:please|yes|sure|fine|great|alright|haan?|theek|thik|hai|achh?a|ok(?:ay)?|and|also|can|you|could|remind|me|about|of|for|to|pay|it|that|this|them|one|the|a|an|day|days|two|three|\d|biggest|largest|highest|costliest|sabse|bad[aei]|wal[aei]|before|then|mujhe|uski|iski|uska|iska|ki|ka|ke|yaad|dila|dilana|dilao|dilaiye|dena|dijiye|do|ek|din|pehle|se|mala|tyachi|aathvan|kar|kara|dya|divas|aadhi)\b|मुझे|मला|उसकी|इसकी|उसके|इसके|की|के|याद|दिला(?:ना|ओ|इए|एँ)?|दो|देना|दीजिए(?:गा)?|एक|दिन|पहले|से|त्याची|आठवण|कर|करा|द्या|दिवस|आधी)+$/iu;
 
 /** A reminder for something whose day the phone knows: the day before it is due, so that there is time. */
 export function remindBill(heard: string, talk: About, before: Turn | undefined, l: World, now: Date, lang: Lang): Read | undefined {
@@ -50,7 +50,7 @@ export function remindBill(heard: string, talk: About, before: Turn | undefined,
   const ahead = AHEAD.test(heard);
   if (!ahead && dayIn(digits(heard), now).on) return undefined;
   const all = coming(l, now);
-  const about = lately(talk);
+  const about = lately(talk) ?? (before && which(before.heard, all).length ? 'any' : undefined);
   // "When is my rent?" and then "remind me" is about the rent, and not the first bill of all.
   const bill = which(heard, all)[0] ?? (about && NOTHING_ELSE.test(heard) ? (BIGGEST.test(heard.toLowerCase()) ? largest(all)[0] : undefined) ?? which(before?.heard ?? '', all)[0] ?? (before && BIGGEST.test(before.heard.toLowerCase()) ? largest(all)[0] : undefined) ?? all.find((b) => about === 'any' || b.is === 'card') : undefined);
   if (!bill) return undefined;
