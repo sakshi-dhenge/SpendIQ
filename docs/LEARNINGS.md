@@ -540,3 +540,5 @@ Asked fresh questions by somebody who hadn't seen him, the version that was live
 - **Look for what the harness lost before blaming the model.** After a price of ₹2,10,000 the next question lost all its context: six digits in a row were held back as if they were
   a phone number. It looked like a model that forgets.
 - **Two paid runs side by side break each other.** Together they passed 60 requests a minute, and ten answers of 118 were lost to that alone.
+- **Change the list and never the sum.** `ahead` began with "free" and added a correction for each thing supposed: a late pay, a skipped budget, a purchase. Each correction was right alone, and 25 of
+  the mixtures were wrong. Now what is supposed changes a dated list of payments, and every sentence reads its figure from that.

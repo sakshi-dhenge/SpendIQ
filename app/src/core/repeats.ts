@@ -237,7 +237,9 @@ function groups(spends: Spend[]) {
   return out;
 }
 
-type Detected = { key: string; service?: Service; plans: Plan[] };
+type Detected = { key: string; service?: Service; plans: Plan[]; /** Paid only twice so far. */ two?: Charge[] };
+/** A loan, insurance or an investment paid twice, the same and a month apart. Two don't prove that it goes on. */
+const twice = (all: Charge[]) => (all.length === 2 && all.every((c) => c.owed) && all[0].amount === all[1].amount && Math.abs(stepDayNum(all[1], RHYTHMS[0]) - all[0].dayNum) <= RHYTHMS[0].slip ? all : undefined);
 const detected = new WeakMap<Spend[], { from: number; until: number; charges: Detected[]; byDay: Map<number, Upcoming[]> }>();
 
 function recurring(spends: Spend[], today: Date) {
@@ -254,7 +256,7 @@ function recurring(spends: Spend[], today: Date) {
     past.push(asPaid(s));
   }
   const minLastDay = Number.isFinite(from) ? utcDay(new Date(from)) - MAX_STALE : -Infinity;
-  const charges = groups(past).map(({ key, service, charges }) => ({ key, service, plans: plansIn(charges, service, minLastDay) }));
+  const charges = groups(past).map(({ key, service, charges }) => { const plans = plansIn(charges, service, minLastDay); const two = plans.length ? undefined : twice(charges); return { key, service, plans, ...(two && { two }) }; });
   const entry = { from, until, charges, byDay: new Map<number, Upcoming[]>() };
   detected.set(spends, entry);
   return entry;
@@ -320,6 +322,25 @@ export function upcoming(spends: Spend[], now: Date): Upcoming[] {
     .sort((a, b) => a.inDays - b.inDays);
   if (entry.byDay.size >= 16) entry.byDay.clear();
   entry.byDay.set(todayNum, out);
+  return out;
+}
+
+/** What may go on, because it was paid in the last two months: the day it would leave next. */
+export function mayRepeat(spends: Spend[], now: Date): Upcoming[] {
+  const today = midnight(now);
+  return recurring(spends, today).charges.flatMap(({ key, two }) => {
+    if (!two) return [];
+    const { day: last, merchant, amount, account } = two[1];
+    const on = step(last, RHYTHMS[0], 1);
+    return on < today ? [] : [{ key, merchant, amount, on, inDays: daysBetween(today, on), every: 'month' as const, last, account, mandate: false, owed: true }];
+  });
+}
+/** Every day it is charged, from the next one on and before `until`. */
+export function chargeDays(u: Upcoming, until: Date): Date[] {
+  // The 28 February of what is paid on the 31st leads to 31 March.
+  const anchor = Math.max(u.on.getDate(), u.last.getDate());
+  const out: Date[] = [];
+  for (let on = u.on; on < until; on = step(on, rhythmOf(u.every), 1, anchor)) out.push(on);
   return out;
 }
 

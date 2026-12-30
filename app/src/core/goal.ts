@@ -1,11 +1,10 @@
 import { nextMonth } from '../brain/nextMonth.ts';
 import { accountsNow, type Free } from './accounts.ts';
 import { byDay, categoryState, countsAsSpent, dayKey, goalBy, goalId, goalsOf, hasGoal, inMonth, monthlyPlan, walletOf, type Wallet } from './money.ts';
-import { isFresh, moneyNow, placesOf, type Held } from './moneyNow.ts';
+import { isFresh, moneyNow, placesOf, rentUnseen, type Held } from './moneyNow.ts';
 import { placeFor } from './merchants.ts';
 import { nthPayday, paydays, paydaysTo, usualPay } from './pay.ts';
 import { monthlyTotal, running, type Choices } from './repeats.ts';
-import { paidOf } from './share.ts';
 import type { Goal, Profile, Spend, Told } from './types.ts';
 
 /**
@@ -90,9 +89,7 @@ export function monthLeaves(l: GoalLedger, now: Date): number | undefined {
   const pay = usualPay(l.told ?? NOBODY_TOLD, l.profile?.monthlyPay ?? 0, now);
   const n = pay ? nextMonth({ spends: l.spends, choices: l.choices, categories: l.categories, profile: { ...l.profile, monthlyPay: pay } }, now) : undefined;
   if (n?.over === undefined) return undefined;
-  const { rent } = l.profile ?? {};
-  // Rent they told us of, and that no payment shows.
-  return n.over - (rent && !l.spends.some((s) => paidOf(s) === rent) ? rent : 0);
+  return n.over - rentUnseen(l, now);
 }
 
 /** What can go in the wallet today without taking from anything else: what is free, in round tens. 0 when the bank's number is unknown or old. */
@@ -127,6 +124,9 @@ function waitingPay(l: GoalLedger, now: Date): Omit<PayOffer, 'amount'> | undefi
   const done = l.said?.[id] || l.goal.wallet?.some((r) => r.by === 'pay' && Date.parse(r.at) > Date.parse(last.at) - 20 * DAY);
   return done ? undefined : { id, pay: last.amount, at: last.at };
 }
+
+/** The payday on which `left` is there, when so much is put aside on each. The pay that is here and not answered yet counts. */
+export const reachedWith = (l: GoalLedger, left: number, each: number, now: Date): Date => nthPayday(Math.max(1, Math.ceil(left / each) - (waitingPay(l, now) ? 1 : 0)), l, now);
 
 const TRIP = /trip|travel|tour|holiday|vacation|honeymoon|goa|manali|bali|flight|yatra|यात्रा|ट्रिप|सफर|सहल|छुट्ट|सुट्ट/i;
 /** Days after a payment in which they still know what it was for. */
@@ -227,7 +227,7 @@ function work(l: GoalLedger, now: Date, taken: number, { free, wallets }: Return
   const leaves = all === undefined ? undefined : all - taken;
   const fits = over && (leaves === undefined || monthly <= Math.max(0, leaves));
   const each = leaves === undefined ? monthly : down(leaves, 100);
-  const arrivesOn = fits ? by : each + fed > 0 ? nthPayday(Math.max(1, Math.ceil(left / (each + fed)) - (waitingPay(l, now) ? 1 : 0)), l, now) : undefined;
+  const arrivesOn = fits ? by : each + fed > 0 ? reachedWith(l, left, each + fed, now) : undefined;
   const daysLeft = arrivesOn ? Math.max(1, Math.round((+arrivesOn - +today) / DAY)) : 0;
   const smaller = !fits && over && each > 0 ? down(saved + (each + fed) * Math.max(1, times), 500) : 0;
   return {

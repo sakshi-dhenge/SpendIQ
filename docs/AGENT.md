@@ -33,7 +33,8 @@ question ─▶ 1 understand   the whole question in plain English, its kind, wh
   call until it is done.
 - **What a question names is always looked up.** Subscriptions, the pay, a card's bill and a bank balance each have one place that knows them. The code sees to it that
   this place is asked, and it counts "the last 3 days" itself.
-- **What they suppose is worked out by the phone** (`tools/ahead.ts`): a late pay, a loan to a friend, no food orders until payday. The result begins with a verdict.
+- **What they suppose is worked out by the phone**: a late pay, a loan to a friend, no food orders until payday. `core/ahead.ts` makes one dated list of every payment in and out, what they
+  suppose changes that list, and `tools/ahead.ts` puts what is read from it in words. The result begins with a verdict.
 - **No answer is rewritten.** Sentences of ours put in place of his spoiled more right answers than wrong ones. A check that refuses a right answer does as much harm
   as a wrong answer.
 

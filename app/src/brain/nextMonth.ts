@@ -63,6 +63,19 @@ export function nextMonth(l: Repeats & { categories?: Category[] }, now: Date): 
   };
 }
 
+/** The budget or group a regular payment is spent in, when it isn't kept apart from spending. */
+export function groupIn(u: Upcoming, l: { spends: Spend[]; categories?: Category[] }): string | undefined {
+  const last = chargesOf(u, l.spends).at(-1);
+  const e = last && bookOf(l.spends).byId.get(last.id);
+  return e && isSpent(e) ? groupOf(e, l.categories ?? []) : undefined;
+}
+/** Everyday spending of a usual month by its parts, the largest first, without any regular payment, also when a budget holds that. Unknown before a whole month was seen. */
+export function everyday(l: Repeats & { categories?: Category[] }, now: Date): { id: string; usual: number }[] | undefined {
+  const regular = running(l.spends, now, l.choices);
+  const costs = (id: string) => monthlyCost(regular.filter((u) => groupIn(u, l) === id));
+  return nextMonth(l, now)?.parts.map((p) => ({ id: p.id, usual: Math.round(Math.max(0, p.usual - costs(p.id))) })).filter((p) => p.usual > 0).sort((a, b) => b.usual - a.usual);
+}
+
 /** The next day they are paid, never today. "Last" is the last working day. */
 export function nextPayday(payday: number | 'last', now: Date): Date {
   return nthPayday(1, { payday }, now);
