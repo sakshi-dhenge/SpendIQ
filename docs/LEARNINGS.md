@@ -479,3 +479,15 @@ holds the reasons.
   high. When two changes touch the same payment, one of them speaks.
 - **What comes every month is their income, whoever sends it.** A student's money from home counted for the goal and not for advice, so the same person
   was known on one page and unknown in the chat.
+- **A wrong worked answer is worse than none.** "Can I retire at 45?" was read as a thing for ₹45, and a sum built on the wrong reading is said with full
+  confidence. Before adding an answer, ask who else could say these words and mean something different.
+- **Preview what the phone prepares before paying for the model.** Most bad answers were already bad in the text the model was given. Printing that text for
+  ten kinds of people is free and takes a second.
+- **What is prepared is the answer, not advice on how to answer.** "If they want a third: …" and "The other good use: …" came back word for word, and two uses
+  of the same money became one plan that spends it twice. One verdict, its reason, one step.
+- **Fewer figures read better and hold better.** A muddled answer nearly always had five amounts to choose from. What the next question may need can wait for it.
+- **One amount, one source.** A new goal's part of every month was worked out beside the Goals page and came to another figure. It now asks the goal itself.
+- **The follow-up is half of the question.** "What should I cut first?" after losing a job is about what leaves by itself, and not about ordering food less.
+  Ask every fresh question with the one a person types next.
+- **A small fault is mended on the phone.** One word in the wrong language, or a right sentence too many, needs no second call to the model.
+- **The same model is no judge of itself.** Asked to look over its own answer, it passed the wrong ones and changed the right ones.

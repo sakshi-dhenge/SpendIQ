@@ -73,6 +73,8 @@ he puts it in words:
 - **`aware.ts`**: what they haven't noticed, when they spend the most, their month as a story, why saving fails, something kind.
 - **`extra.ts`**: a bonus, how long the money lasts, retiring, tax, a vehicle against rides, a weekend to plan, a challenge, two shops, one more card.
 - **`insight.ts`** and **`coming.ts`**: how healthy it is, what is usual for them, a raise, and a cost ahead by its day.
+- **`further.ts`**: where a talk goes next: a goal set up in one sentence, FD or SIP, a trip by its month, what to do with money that is over, a
+  rule held against their month, the fees and the interest they pay, and what today has room for.
 - **`brief.ts`** is for all the others: their month in eight lines, each saying what it already contains, so that no budget is taken off twice.
 
 Each of them gives its amounts a meaning in `facts`, or the check would refuse a true sentence. `advice.test.ts`, `aware.test.ts` and
