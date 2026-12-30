@@ -13,7 +13,7 @@ import { lang as langs } from './languages.ts';
  * written as that form with what is new in it, so that nothing else can drift.
  */
 const text = { type: 'string' }, list = { type: 'array', items: text }, whole = { type: 'number' };
-export const GETS = ['spent', 'received', 'due', 'regular', 'bank', 'free', 'card_bill', 'card_minimum', 'card_new', 'card_owed', 'card_fees', 'budget_limit', 'budget_left', 'goal_saved', 'goal_target', 'goal_left', 'pay', 'usual_month', 'cut_back', 'best_card', 'rule', 'web', 'days', 'unknown'] as const;
+export const GETS = ['spent', 'received', 'due', 'regular', 'bank', 'free', 'card_bill', 'card_minimum', 'card_paid', 'card_new', 'card_owed', 'card_fees', 'budget_limit', 'budget_left', 'goal_saved', 'goal_target', 'goal_left', 'pay', 'usual_month', 'cut_back', 'best_card', 'rule', 'web', 'days', 'unknown'] as const;
 const pick = (...of: string[]) => ({ type: 'string', enum: of });
 const PART = { type: 'object', additionalProperties: false, required: ['id', 'get'], properties: {
   id: text, get: pick(...GETS), of: list, without: list, account: text, when: text, only: pick('everyday', 'by_itself'), above: whole, below: whole, days: pick('weekdays', 'weekends'),
@@ -37,8 +37,8 @@ parts: the figures how speaks of, up to four, each with a short id. None for a g
 - due: what of their regular payments and card bills still has to be paid on days to come, card bills included, each with its day. of: what for, or all. when: until_pay, 2027-01, or 2027-01-01 to 2027-01-07.
 - regular: what comes back every month, as a month's amount, with its next day. of: rent, loans, subscriptions, investing, insurance, one of its names, or all.
 - bank: what is in the bank now, goal money included. free: what of it is left once bills, budgets and goals are kept aside until the pay, and what it is after what they suppose. Whether money is enough, lasts or fits is always free, and nothing is taken off it in sum.
-- card_bill (its amount, its day, whether and when the one before was paid), card_minimum, card_new (bought after the bill), card_owed (bill and new together), card_fees (late fees and interest it took; when). account: the card, when they name one.
-- budget_limit, budget_left (below zero when it is over). of: the budget. goal_saved (what is in it now, for using or adding to it), goal_target, goal_left (what is still missing). of: the goal.
+- card_bill (the one that waits: its amount and its day), card_paid (bills that were paid, when, and whether in time), card_minimum, card_new (bought or swiped since the bill was made), card_owed (bill and new together), card_fees (late fees and interest it took; when). account: the card, when they name one.
+- budget_limit, budget_left (below zero when it is over). of: the budget. Had something not been bought, it is "left + that", and with something more "left - that". goal_saved (what is in it now, for using or adding to it), goal_target, goal_left (what is still missing). of: the goal.
 - pay: a month's pay, when the last one came and when the next is expected.
 - usual_month: a month added up, pay, what leaves by itself, everyday spending and what stays. cut_back: what they could spend less on. best_card. of: the place.
 - days: how many days until the pay, today included, for an amount a day. when: this_month for the days left in the month.
@@ -80,6 +80,8 @@ export const SHOWN: Shown[] = [
   { list: LIST, now: 'gym chhod ke kaha kam kar sakte h', out: { meant: 'Where can I spend less, leaving the gym as it is?', goes_on: false, typed: 'hi-IN', kind: 'save', how: 'what they could cut, and this month by what it went for, without the gym', parts: [{ id: 'less', get: 'cut_back' }, { id: 'went', get: 'spent', when: 'this_month', without: ['Cult'], by: 'budget' }] } },
   { list: LIST, now: 'naukri chali gayi to kitne din nikal jayenge', out: { meant: 'If I lose my job, how long does my money last?', goes_on: false, typed: 'hi-IN', kind: 'afford', how: 'how far the bank reaches with no pay and all that is due', parts: [{ id: 'left', get: 'free' }, { id: 'regular', get: 'regular' }], suppose: { pay_on: 'never' } } },
   { list: LIST, before: { heard: '7 march ko itna kaha gaya', form: { kind: 'why', parts: [{ id: 'went', get: 'spent', when: '2026-03-07', give: 'each' }] }, say: '₹13,400 on 7 March, the largest ₹9,000 to IDFC First Bank.' }, now: 'emi hata ke', out: { meant: 'How much did I spend on 7 March without the EMI?', goes_on: true, typed: 'hi-IN', kind: 'fact', how: 'payments of 7 March without the EMI', parts: [{ id: 'went', get: 'spent', when: '2026-03-07', without: ['loans'] }] } },
+  { list: LIST, now: 'agar barbeque nation na jaate to khane ka budget bach jata?', out: { meant: 'Without Barbeque Nation, would the food budget have held this month?', goes_on: false, typed: 'hi-IN', kind: 'doubt', how: 'what is left of the food budget, with Barbeque Nation given back to it', parts: [{ id: 'left', get: 'budget_left', of: ['food'] }, { id: 'bbq', get: 'spent', of: ['Barbeque Nation'], when: 'this_month' }], sum: 'left + bbq' } },
+  { list: LIST, before: { heard: 'icici ka bill?', form: { kind: 'fact', parts: [{ id: 'bill', get: 'card_bill', account: 'ICICI card' }] }, say: '₹8,200, by 29 March.' }, now: 'pichla time pe diya tha?', out: { meant: 'Was the last ICICI card bill paid in time?', goes_on: true, typed: 'hi-IN', kind: 'fact', how: 'the last bill that was paid, and its day', parts: [{ id: 'paid', get: 'card_paid', account: 'ICICI card' }] } },
   { list: LIST, now: 'per day kitna kharch kar sakta hu', out: { meant: 'How much can I spend a day until my pay?', goes_on: false, typed: 'hi-IN', kind: 'afford', how: 'what is free, divided by the days until the pay', parts: [{ id: 'left', get: 'free' }, { id: 'days', get: 'days' }], sum: 'left / days' } },
   { list: LIST, before: { heard: 'rent ka paisa hai?', form: { kind: 'afford', parts: [{ id: 'bank', get: 'bank' }, { id: 'rent', get: 'regular', of: ['rent'] }], sum: 'bank - rent' }, say: 'Yes, ₹3,100 stays after the rent of ₹12,000 on 2 April.' }, now: 'ok ping me a day before', out: { meant: 'Remind me on 1 April that the rent goes on 2 April.', goes_on: true, typed: 'en-IN', kind: 'do', how: 'a reminder on 1 April for the rent', parts: [{ id: 'rent', get: 'regular', of: ['rent'] }] } },
   { list: LIST, now: 'gm! kya haal', out: { meant: 'Good morning, how are you?', goes_on: false, typed: 'hi-IN', kind: 'chat', how: 'nothing to look up', parts: [] } },
@@ -107,12 +109,14 @@ const TRIES = 3;
 /** The form, checked. What is wrong with it is told once or twice, which takes a third of a second each. The best one is given when time is up. */
 export async function fillForm(sarvam: Pick<Sarvam, 'chat'>, ask: FormAsk, model: Settings['agentModel'], totalMs = 5_000): Promise<{ form?: Form; typed?: Lang; wrong: string[]; tries: number }> {
   const deadline = Date.now() + totalMs, messages = formMessages(ask);
+  let silent = false;
   let best: { form: Form; typed?: Lang; wrong: string[] } | undefined;
   for (let i = 0; i < TRIES; i++) {
     if (i && Date.now() > deadline - 700) return { ...best, wrong: best?.wrong ?? [], tries: i };
-    const { tool_calls } = await sarvam.chat({ model, reasoning_effort: null, temperature: 0, max_tokens: 600, tools: [FORM_TOOL], tool_choice: { type: 'function', function: { name: 'form' } }, messages }, deadline, { retry: '429' }).catch((e) => { if (best) return { tool_calls: null }; throw e; });
-    const written = tool_calls?.[0]?.function.arguments;
-    if (written === undefined) return { ...best, wrong: best?.wrong ?? ['nothing came'], tries: i + 1 };
+    const { tool_calls, content } = await sarvam.chat({ model, reasoning_effort: null, temperature: silent ? 0.4 : 0, max_tokens: 600, tools: [FORM_TOOL], tool_choice: { type: 'function', function: { name: 'form' } }, messages }, deadline, { retry: '429' }).catch((e) => { if (best) return { tool_calls: null, content: null }; throw e; });
+    // Now and then the call comes as text, or never ends.
+    const written = tool_calls?.[0]?.function.arguments ?? (/^\s*\{/.test(content ?? '') ? content! : undefined);
+    if (written === undefined) { silent = true; continue; }
     let raw: Partial<Form> | undefined; try { raw = JSON.parse(written) as Partial<Form>; } catch { /* told below */ }
     const now = raw ? checkForm(raw, ask) : { wrong: ['That is no JSON object.'] };
     if ('form' in now && (!best || now.wrong.length < best.wrong.length)) best = { ...now as { form: Form; wrong: string[] }, ...(langs.options.includes((raw as { typed?: Lang })?.typed as never) && { typed: (raw as { typed?: Lang }).typed }) };

@@ -43,6 +43,7 @@ import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePla
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { catalogOf } from './catalog.ts';
 import { looksOf, tally } from './lookup.ts';
+import { readyForm } from './ready.ts';
 import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
 import { RENT_HIGH } from './extra.ts';
 import { amountsOf, broken, follows, judge, type Proof } from './proof.ts';
@@ -667,6 +668,9 @@ function standing(r: Round, final: Final): Turn {
 function unanswered(r: Round): Turn {
   // They ran side by side, so the one that was ready first isn't always the one that was asked for first.
   const [first] = [...r.ran].sort((a, b) => Number(a.call.id.slice(1)) - Number(b.call.id.slice(1)));
+  // What was worked out for exactly this question can be said as it stands.
+  const worked = r.head && r.lang === 'en-IN' && !r.typed && (!r.typedAs || r.typedAs === 'en-IN') ? toldPlainly(unmask(/ So .*$/.exec(r.head.line)?.[0].slice(4).trim() ?? r.head.line, r.talk.names)) : undefined;
+  if (worked) return turnOf(r, { say: worked, cards: r.ran.flatMap((x) => x.made.card ?? []).slice(0, 1), by: 'phone' }, true);
   if (first && !first.made.failed && vouched(r, first)) {
     const own = first.made.say ?? (r.lang === 'en-IN' && !r.typed && LOOKS_UP.has(first.call.name) ? toldPlainly(unmask(first.made.text, r.talk.names)) : undefined);
     if (own) return turnOf(r, { say: own, cards: first.made.card ? [first.made.card] : [], by: 'phone' }, true);
@@ -771,10 +775,11 @@ async function formed(r: Round): Promise<void> {
   const { l, talk, at } = r;
   r.map = catalogOf(r.toolCtx('map')).flatMap((x) => { try { return [resultOut(x, l.spends, talk.names).slice(0, 990)]; } catch { return []; } });
   const before = talk.turns.slice(-2).flatMap((t) => (t.heard ? [{ t, form: talk.forms?.get(t.id) }] : [])).map(({ t, form }) => ({
-    heard: mask(t.heard, l.spends, talk.names), ...(form && { form: JSON.parse(resultOut(JSON.stringify({ kind: form.kind, parts: form.parts, sum: form.sum, suppose: form.suppose, until: form.until }, inLakhs), l.spends, talk.names)) as object }),
+    heard: mask(t.heard, l.spends, talk.names), ...(form && { form: JSON.parse(resultOut(JSON.stringify({ kind: form.kind, parts: form.parts, sum: form.sum?.replace(/\d{6,}/g, (n) => Number(n).toLocaleString('en-IN')), suppose: form.suppose, until: form.until }, inLakhs), l.spends, talk.names)) as object }),
     say: resultOut(plainOf(t.say), l.spends, talk.names).slice(0, 600),
   }));
-  const got = await inTime(r, Math.min(FORM_MS, r.left), (signal) => coach.form!({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), list: r.map!, ...(before.length && { before }) }, signal));
+  const own = readyForm(r.heard, r.lang, at);
+  const got = own ? { form: own, typed: undefined } : await inTime(r, Math.min(FORM_MS, r.left), (signal) => coach.form!({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), list: r.map!, ...(before.length && { before }) }, signal));
   if (got?.typed && r.lang === 'en-IN') r.typedAs ??= got.typed;
   if (!got?.form) return;
   const form = unmask(got.form, talk.names);

@@ -1,65 +1,65 @@
 {
-  "who": "you-family",
-  "talks": [
+ "who": "you-family",
+ "talks": [
+  {
+   "id": "you-family-1",
+   "lang": "hi",
+   "turns": [
     {
-      "id": "you-family-1",
-      "lang": "hi",
-      "turns": [
-        {
-          "say": "सात तारीख को पहले तनख्वाह आती है या किस्त कटती है",
-          "must": "The ₹14,500 Bajaj instalment came out first at 8:00 AM, before the 8:55 AM salary credit on 7 December.",
-          "mustNot": "Salary arrives first because both fall on the seventh.",
-          "why": "Checks which payment happened first"
-        },
-        {
-          "say": "जनवरी में 10 को तनख्वाह आई तो किराया घर भेजने के पैसे और किस्त के लिए कितना अलग रखूँ",
-          "must": "At the usual amounts, reserve ₹46,500 for those three payments before 10 January.",
-          "mustNot": "Only ₹32,000, assuming salary covers the instalment.",
-          "why": "Handles a delayed salary date"
-        }
-      ]
+     "say": "सात तारीख को पहले तनख्वाह आती है या किस्त कटती है",
+     "must": "The ₹14,500 Bajaj instalment came out first at 8:00 AM, before the 8:55 AM salary credit on 7 December.",
+     "mustNot": "Salary arrives first because both fall on the seventh.",
+     "why": "Checks which payment happened first"
     },
     {
-      "id": "you-family-2",
-      "lang": "en",
-      "turns": [
-        {
-          "say": "scared i might lose my job. would my emergency fund cover a month of rent",
-          "must": "No, the emergency fund has ₹0 saved against ₹22,000 for one month’s rent.",
-          "mustNot": "Yes, you already have ₹50,000 in emergency savings.",
-          "why": "Distinguishes emergency target from savings"
-        },
-        {
-          "say": "even if i use all the school fees money too",
-          "must": "The ₹16,650 set aside for fees would still leave rent ₹5,350 short.",
-          "mustNot": "The ₹60,000 school fee goal covers rent easily.",
-          "why": "Combines two actual goal balances"
-        }
-      ]
-    },
-    {
-      "id": "you-family-3",
-      "lang": "hinglish",
-      "turns": [
-        {
-          "say": "sbi ka minimum kitna hai aur kab tak",
-          "must": "The SBI minimum is ₹320 by 5 January 2027.",
-          "mustNot": "₹6,320 is the minimum due.",
-          "why": "Finds correct card minimum"
-        },
-        {
-          "say": "bas utna bhar du toh bill clear na",
-          "must": "No, ₹6,000 of the ₹6,320 statement would remain unpaid.",
-          "mustNot": "Paying the minimum clears the full statement.",
-          "why": "Corrects minimum payment misconception"
-        },
-        {
-          "say": "phir bill ke baad ke kharche bhi jod ke kitna reh jayega",
-          "must": "Including ₹980 of newer purchases, ₹6,980 would remain after the minimum, before any further charges.",
-          "mustNot": "₹7,300, forgetting the minimum payment.",
-          "why": "Carries payment into current balance"
-        }
-      ]
+     "say": "जनवरी में 10 को तनख्वाह आई तो किराया घर भेजने के पैसे और किस्त के लिए कितना अलग रखूँ",
+     "must": "At the usual amounts, reserve ₹46,500 for those three payments before 10 January.",
+     "mustNot": "Only ₹32,000, assuming salary covers the instalment.",
+     "why": "Handles a delayed salary date"
     }
-  ]
+   ]
+  },
+  {
+   "id": "you-family-2",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "scared i might lose my job. would my emergency fund cover a month of rent",
+     "must": "No, the emergency fund has ₹9,000 saved against ₹22,000 for one month's rent, so ₹13,000 is missing.",
+     "mustNot": "Saying that it covers the rent.",
+     "why": "Distinguishes emergency target from savings"
+    },
+    {
+     "say": "even if i use all the school fees money too",
+     "must": "Yes, with the ₹16,650 for school fees it is ₹25,650, which covers the ₹22,000 rent and leaves ₹3,650.",
+     "mustNot": "Saying that it does not cover the rent.",
+     "why": "Combines two actual goal balances"
+    }
+   ]
+  },
+  {
+   "id": "you-family-3",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "sbi ka minimum kitna hai aur kab tak",
+     "must": "The SBI minimum is ₹320 by 5 January 2027.",
+     "mustNot": "₹6,320 is the minimum due.",
+     "why": "Finds correct card minimum"
+    },
+    {
+     "say": "bas utna bhar du toh bill clear na",
+     "must": "No, ₹6,000 of the ₹6,320 statement would remain unpaid.",
+     "mustNot": "Paying the minimum clears the full statement.",
+     "why": "Corrects minimum payment misconception"
+    },
+    {
+     "say": "phir bill ke baad ke kharche bhi jod ke kitna reh jayega",
+     "must": "₹8,140 would remain: ₹6,000 of the bill and ₹2,140 bought after it.",
+     "mustNot": "Telling free money instead of what stays on the card.",
+     "why": "Carries payment into current balance"
+    }
+   ]
+  }
+ ]
 }

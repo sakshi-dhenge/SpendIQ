@@ -29,8 +29,9 @@ function offered(lang: Lang): string[] {
  * The phone's own reader knows English, Hindi and Marathi. A question it offered itself in another language is the one in the
  * same place of the first tables, so that one is read instead. Undefined for whatever they typed or said themselves.
  */
-export function sameAsked(said: string, lang: Lang): string | undefined {
-  if (!isLater(lang)) return undefined;
+export const sameAsked = (said: string, lang: Lang): string | undefined => (isLater(lang) ? offeredAs(said, lang) : undefined);
+/** A question the app offers, in English, whichever language it was offered in. */
+export function offeredAs(said: string, lang: Lang): string | undefined {
   const at = offered(lang).findIndex((q) => {
     const [before, after] = q.split(NAME);
     return after === undefined ? q === said : said.length > q.length && said.startsWith(before) && said.endsWith(after);

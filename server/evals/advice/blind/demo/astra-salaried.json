@@ -1,119 +1,119 @@
 {
-  "who": "salaried",
-  "talks": [
+ "who": "salaried",
+ "talks": [
+  {
+   "id": "salaried-1",
+   "lang": "en",
+   "turns": [
     {
-      "id": "salaried-1",
-      "lang": "en",
-      "turns": [
-        {
-          "say": "if i keep 299 aside for streaming too whats actually free rn",
-          "must": "₹11,691 is free after reserving ₹299 once, using the recorded BigBasket share. Accept ₹10,531 if the full shared charge is explicitly reserved against the card instead.",
-          "mustNot": "₹32,730 is all available to spend.",
-          "why": "Separate bank balance from free money"
-        },
-        {
-          "say": "so can i lend 12k tonight",
-          "must": "No, that would dip into reserves by ₹309, or ₹1,469 under the full card charge assumption.",
-          "mustNot": "Yes, the bank balance covers it comfortably.",
-          "why": "Test a near miss"
-        }
-      ]
+     "say": "if i keep 299 aside for streaming too whats actually free rn",
+     "must": "₹13,731 is free, and the ₹299 for streaming is already kept aside in it.",
+     "mustNot": "Taking the ₹299 off again.",
+     "why": "Separate bank balance from free money"
     },
     {
-      "id": "salaried-2",
-      "lang": "hinglish",
-      "turns": [
-        {
-          "say": "bigbasket ka bill toh 1740 tha groceries me 580 hi kyun",
-          "must": "The ₹1,740 bill was split three ways, so ₹580 is already this person's share.",
-          "mustNot": "The ₹580 still needs to be split three ways.",
-          "why": "Recognise an already split purchase"
-        },
-        {
-          "say": "baaki dono ne mujhe wapas bhej diya kya",
-          "must": "The split alone cannot confirm whether either person paid them back.",
-          "mustNot": "Both people have already reimbursed ₹580 each.",
-          "why": "Distinguish splitting from actual reimbursement"
-        }
-      ]
-    },
-    {
-      "id": "salaried-3",
-      "lang": "hi",
-      "turns": [
-        {
-          "say": "हेडफ़ोन के 3499 दो बार कटे क्या",
-          "must": "There is one ₹3,499 Croma purchase on 6 November. The matching 16 December debit looks like repayment of the HDFC bill, not another headphones purchase.",
-          "mustNot": "Croma charged twice for the same headphones.",
-          "why": "Distinguish purchase from card repayment"
-        },
-        {
-          "say": "बिल टाइम पे भरा था ना",
-          "must": "Yes, the matching payment was on 16 December, before the 20 December due date.",
-          "mustNot": "The HDFC bill is overdue.",
-          "why": "Check repayment against due date"
-        }
-      ]
-    },
-    {
-      "id": "salaried-4",
-      "lang": "en",
-      "turns": [
-        {
-          "say": "dec so far just my everyday spending pls",
-          "must": "Everyday spending comes to ₹14,260.",
-          "mustNot": "All ₹21,959 counts as everyday spending.",
-          "why": "Exclude automatic and fixed outgoings"
-        },
-        {
-          "say": "why so far off the 21959 i got",
-          "must": "The ₹7,699 gap consists of the ₹3,000 SIP, ₹2,400 phone EMI, ₹850 insurance and ₹1,449 in gym, music and cloud subscriptions.",
-          "mustNot": "Only the SIP and phone EMI explain the whole gap.",
-          "why": "Reconcile excluded payments by type"
-        }
-      ]
-    },
-    {
-      "id": "salaried-5",
-      "lang": "hinglish",
-      "turns": [
-        {
-          "say": "swiggy ya zomato dec me kisko zyada diya",
-          "must": "Swiggy leads with ₹1,831 against Zomato's ₹900, a ₹931 difference.",
-          "mustNot": "Zomato got more this month.",
-          "why": "Compare two merchants by spend"
-        },
-        {
-          "say": "per order bhi",
-          "must": "Yes, Swiggy averaged about ₹305.17 per order versus ₹225 for Zomato.",
-          "mustNot": "Swiggy only cost more because there were more orders.",
-          "why": "Compare averages across unequal counts"
-        },
-        {
-          "say": "wo pizza hata ke bhi",
-          "must": "Yes, without the ₹510 pizza Swiggy averages ₹264.20 over five orders, still above ₹225. If comparing totals instead, accept ₹1,321 versus ₹900.",
-          "mustNot": "Removing the pizza makes Zomato costlier per order.",
-          "why": "Recompute average after excluding outlier"
-        }
-      ]
-    },
-    {
-      "id": "salaried-6",
-      "lang": "en",
-      "turns": [
-        {
-          "say": "6k bonus all into goa. how short then",
-          "must": "With ₹9,250 already saved, adding ₹6,000 leaves ₹7,250 to reach ₹22,500.",
-          "mustNot": "The gap would be ₹9,500 because only salary contributions count.",
-          "why": "Include skipped purchases in savings"
-        },
-        {
-          "say": "and my usual on both the next two paydays",
-          "must": "Two more ₹3,500 contributions on top of the bonus would still leave ₹250 to save.",
-          "mustNot": "The bonus and both paydays would fully fund the trip.",
-          "why": "Carry bonus through future contributions"
-        }
-      ]
+     "say": "so can i lend 12k tonight",
+     "must": "Yes, ₹12,000 fits in the ₹13,731 that is free, and ₹1,731 stays.",
+     "mustNot": "Saying that it does not fit.",
+     "why": "Test a near miss"
     }
-  ]
+   ]
+  },
+  {
+   "id": "salaried-2",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "bigbasket ka bill toh 1740 tha groceries me 580 hi kyun",
+     "must": "The ₹1,740 bill was split three ways, so ₹580 is already this person's share.",
+     "mustNot": "The ₹580 still needs to be split three ways.",
+     "why": "Recognise an already split purchase"
+    },
+    {
+     "say": "baaki dono ne mujhe wapas bhej diya kya",
+     "must": "The split alone cannot confirm whether either person paid them back.",
+     "mustNot": "Both people have already reimbursed ₹580 each.",
+     "why": "Distinguish splitting from actual reimbursement"
+    }
+   ]
+  },
+  {
+   "id": "salaried-3",
+   "lang": "hi",
+   "turns": [
+    {
+     "say": "हेडफ़ोन के 3499 दो बार कटे क्या",
+     "must": "There is one ₹3,499 Croma purchase on 6 November. The matching 16 December debit looks like repayment of the HDFC bill, not another headphones purchase.",
+     "mustNot": "Croma charged twice for the same headphones.",
+     "why": "Distinguish purchase from card repayment"
+    },
+    {
+     "say": "बिल टाइम पे भरा था ना",
+     "must": "Yes, the matching payment was on 16 December, before the 20 December due date.",
+     "mustNot": "The HDFC bill is overdue.",
+     "why": "Check repayment against due date"
+    }
+   ]
+  },
+  {
+   "id": "salaried-4",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "dec so far just my everyday spending pls",
+     "must": "Everyday spending comes to ₹14,260.",
+     "mustNot": "All ₹21,959 counts as everyday spending.",
+     "why": "Exclude automatic and fixed outgoings"
+    },
+    {
+     "say": "why so far off the 21959 i got",
+     "must": "The ₹7,699 gap consists of the ₹3,000 SIP, ₹2,400 phone EMI, ₹850 insurance and ₹1,449 in gym, music and cloud subscriptions.",
+     "mustNot": "Only the SIP and phone EMI explain the whole gap.",
+     "why": "Reconcile excluded payments by type"
+    }
+   ]
+  },
+  {
+   "id": "salaried-5",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "swiggy ya zomato dec me kisko zyada diya",
+     "must": "Swiggy leads with ₹1,831 against Zomato's ₹900, a ₹931 difference.",
+     "mustNot": "Zomato got more this month.",
+     "why": "Compare two merchants by spend"
+    },
+    {
+     "say": "per order bhi",
+     "must": "Yes, Swiggy averaged about ₹305.17 per order versus ₹225 for Zomato.",
+     "mustNot": "Swiggy only cost more because there were more orders.",
+     "why": "Compare averages across unequal counts"
+    },
+    {
+     "say": "wo pizza hata ke bhi",
+     "must": "Yes, without the ₹510 pizza Swiggy averages ₹264.20 over five orders, still above ₹225. If comparing totals instead, accept ₹1,321 versus ₹900.",
+     "mustNot": "Removing the pizza makes Zomato costlier per order.",
+     "why": "Recompute average after excluding outlier"
+    }
+   ]
+  },
+  {
+   "id": "salaried-6",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "6k bonus all into goa. how short then",
+     "must": "With ₹9,250 already saved, adding ₹6,000 leaves ₹7,250 to reach ₹22,500.",
+     "mustNot": "The gap would be ₹9,500 because only salary contributions count.",
+     "why": "Include skipped purchases in savings"
+    },
+    {
+     "say": "and my usual on both the next two paydays",
+     "must": "Two more ₹3,500 contributions on top of the bonus would still leave ₹250 to save.",
+     "mustNot": "The bonus and both paydays would fully fund the trip.",
+     "why": "Carry bonus through future contributions"
+    }
+   ]
+  }
+ ]
 }

@@ -8,7 +8,7 @@ import type { Lang } from '../../core/types.ts';
  * A question as a form: which figures it takes, by the names in the catalogue, and what is done with them. Both sides read it by the
  * rules here. What can be put right without a guess is put right, and what can't is told in one line, so that it is written again.
  */
-export type Get = 'spent' | 'received' | 'due' | 'regular' | 'bank' | 'free' | 'card_bill' | 'card_minimum' | 'card_new' | 'card_owed' | 'card_fees' | 'budget_limit' | 'budget_left' | 'goal_saved' | 'goal_target' | 'goal_left' | 'pay' | 'usual_month' | 'cut_back' | 'best_card' | 'rule' | 'web' | 'days' | 'unknown';
+export type Get = 'spent' | 'received' | 'due' | 'regular' | 'bank' | 'free' | 'card_bill' | 'card_minimum' | 'card_paid' | 'card_new' | 'card_owed' | 'card_fees' | 'budget_limit' | 'budget_left' | 'goal_saved' | 'goal_target' | 'goal_left' | 'pay' | 'usual_month' | 'cut_back' | 'best_card' | 'rule' | 'web' | 'days' | 'unknown';
 export type Part = { id: string; get: Get; of?: string[]; without?: string[]; account?: string; when?: string; only?: 'everyday' | 'by_itself'; above?: number; below?: number; days?: 'weekdays' | 'weekends';
   give?: 'total' | 'count' | 'average' | 'largest' | 'smallest' | 'last' | 'first' | 'each' | 'a_month'; by?: 'budget' | 'place' | 'day' | 'month' | 'account' | 'weekday'; about?: string };
 export type Supposed = { spend?: number; what?: string; on?: string; get?: number; get_on?: string; pay?: number; pay_on?: string; skip?: string[]; budget?: string; limit?: number; save?: number; everyday?: number };
@@ -18,9 +18,9 @@ export type FormAsk = { heard: string; today: string; list: string[]; before?: T
 export type Formed = { form?: Form; /** The language of words in English letters. */ typed?: Lang };
 export type Told = { heard: string; form?: Partial<Form>; say: string };
 
-const CARD: Get[] = ['card_bill', 'card_minimum', 'card_new', 'card_owed', 'card_fees'], BUDGET: Get[] = ['budget_limit', 'budget_left'], GOAL: Get[] = ['goal_saved', 'goal_target', 'goal_left'], TOLD: Get[] = ['rule', 'web', 'unknown'];
+const CARD: Get[] = ['card_bill', 'card_minimum', 'card_paid', 'card_new', 'card_owed', 'card_fees'], BUDGET: Get[] = ['budget_limit', 'budget_left'], GOAL: Get[] = ['goal_saved', 'goal_target', 'goal_left'], TOLD: Get[] = ['rule', 'web', 'unknown'];
 /** The fields that say something in each kind of part. Any other was filled in because it was there. */
-const FIELDS = (get: Get): (keyof Part)[] => get === 'spent' || get === 'received' ? ['of', 'without', 'account', 'when', 'only', 'above', 'below', 'days', 'give', 'by'] : get === 'due' ? ['of', 'when', 'without'] : get === 'regular' ? ['of', 'without', 'give']
+const FIELDS = (get: Get): (keyof Part)[] => get === 'spent' || get === 'received' ? ['of', 'without', 'account', 'when', 'only', 'above', 'below', 'days', 'give', 'by'] : get === 'due' ? ['of', 'when', 'without', 'give'] : get === 'regular' ? ['of', 'without', 'give']
   : TOLD.includes(get) ? ['about'] : CARD.includes(get) || get === 'bank' ? ['account', ...(get === 'card_fees' ? ['when' as const] : [])] : BUDGET.includes(get) || GOAL.includes(get) || get === 'best_card' ? ['of', ...(get === 'budget_left' ? ['when' as const] : [])] : get === 'pay' || get === 'days' ? ['when'] : [];
 const NAMED = ['all', 'rent', 'loans', 'subscriptions', 'investing', 'insurance', 'bills', 'people', 'fees', 'cash', 'pay', 'cabs', 'refunds'];
 const DAYS = ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'ever', 'until_pay', 'next_month'];
@@ -87,7 +87,7 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
     if (BUDGET.includes(get)) return budget ?? names.budgets.find((b) => near(flat(b.id), flat(s)) || near(flat(b.name), flat(s)))?.id;
     if (budget || NAMED.includes(flat(s))) return budget ?? flat(s);
     const listed = find(s, [...names.regular, ...names.paid]);
-    return listed ?? (isThing(flat(s)) || kindsSaid(flat(s)).length || flat(s).split(' ').some((w) => text.some((t) => near(w, t))) || flat(meant).includes(flat(s)) ? s : undefined);
+    return listed ?? (isThing(flat(s)) || kindsSaid(flat(s)).length || flat(s).split(' ').some((w) => text.some((t) => near(w, t))) || (!latin && flat(meant).includes(flat(s))) ? s : undefined);
   };
   let coming: Supposed | undefined;
   const parts: Part[] = [], same = new Map<string, string>(), renamed = new Map<string, string>();
@@ -120,6 +120,9 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
         if (p.get === 'spent') { p.get = 'due'; for (const k of Object.keys(p)) if (!['id', 'get', 'of', 'when', 'without'].includes(k)) delete p[k as keyof Part]; } else { p.get = 'pay'; delete p.of; delete p.when; }
       }
     }
+    // Somebody who is paid every month by name is a regular payment, whoever it is.
+    if (p.get === 'spent' && p.only === 'by_itself' && p.of?.length && p.of.every((n) => names.regular.includes(n)) && !(p.when && /\d/.test(p.when))) { p.get = 'regular'; delete p.only; delete p.when; delete p.by; if (p.give !== 'each') delete p.give; }
+    if (p.only && p.of?.some((n) => names.paid.includes(n))) delete p.only;
     const key = JSON.stringify(Object.entries(p).filter(([k]) => k !== 'id').sort(([a], [b]) => (a < b ? -1 : 1)));
     const twin = same.get(key);
     if (twin) { renamed.set(String(x.id), twin); continue; }
@@ -132,6 +135,9 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   }
   for (const p of parts) if (p.get === 'spent' && p.of && !parts.some((x) => x.get.startsWith('goal_'))) p.of = p.of.map((x) => (names.goals.includes(x) && !names.paid.includes(x) && own(x).length ? own(x)[0] : x));
   let sum = typeof raw.sum === 'string' && raw.sum.trim() ? raw.sum.replace(/[₹{}]/g, '').replace(/[×x](?=\s*[\d(])/g, '*').replace(/÷/g, '/').replace(/(?<=\d),(?=\d)/g, '').replace(/^\s*[\w ]+=(?!=)/, '').trim() : undefined;
+  // What is saved for a goal is in the bank already, so the two are never added.
+  const [bank_, goal_] = [parts.find((p) => p.get === 'bank'), parts.find((p) => p.get === 'goal_saved')];
+  if (sum && bank_ && goal_) sum = sum.replace(new RegExp(`\\b(${bank_.id})\\s*\\+\\s*${goal_.id}\\b|\\b${goal_.id}\\s*\\+\\s*(${bank_.id})\\b`, 'g'), '$1$2').replace(/\((\w+)\)/g, '$1');
   if (sum && parts.some((p) => p.id === sum)) sum = undefined;
   // What is free has the bills, the budgets and the goals taken off already.
   const free = parts.find((p) => p.get === 'free'), off = sum && free && new RegExp(`^${free.id}\\s*-\\s*(\\w+)$`).exec(sum.replace(/[()]/g, ''));
@@ -165,6 +171,10 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   // Only what they said they would leave out.
   if (Array.isArray(given.skip)) { const mean = flat(`${meant} ${heard}`).split(' '), s = given.skip.map(String).filter((y) => !/\d{4}/.test(y) && ([...own(y), ...flat([...names.budgets, ...names.kinds].find((b) => b.id === y)?.name ?? '').split(' ')].some((w) => w && mean.some((t) => near(w, t)))) ).slice(0, 6).flatMap((y) => about(y, 'spent') ?? []); if (s.length) suppose.skip = [...new Set(s)]; }
   // A thing bought on a day has to be lived with until the pay after it, so that day itself is no end.
+  // Left out of payments that were made is another question than leaving it out from now on.
+  const past = parts.filter((p) => p.get === 'spent' && p.give !== 'count');
+  if (suppose.skip && past.length && !parts.some((p) => ['free', 'usual_month', 'cut_back'].includes(p.get))) { for (const p of past) if (!p.of?.some((x) => suppose.skip!.includes(x))) p.without = [...new Set([...(p.without ?? []), ...suppose.skip])]; delete suppose.skip; }
+  if (/\b(?:without|excluding|leaving out|leave out|except|apart from|besides)\b/i.test(meant) && past.length && !suppose.skip && parts.every((p) => p.get === 'spent' && !p.without && !p.only)) wrong.push('meant leaves something out, and no part of spent has it in without.');
   const until = typeof raw.until === 'string' && (raw.until === 'pay' || (/^\d{4}-\d\d-\d\d$/.test(raw.until) && raw.until > today && raw.until !== suppose.on && !list.some((x) => x.startsWith('pay:') && x.includes(raw.until!)))) ? raw.until : undefined;
   const kind = raw.kind ?? 'fact';
   const form: Form = { meant, goes_on, kind, how: String(raw.how ?? '').slice(0, 200), parts, ...(sum && { sum }), ...(Object.keys(suppose).length && { suppose }), ...(until && { until }) };
@@ -172,7 +182,8 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   const whole = flat(JSON.stringify([parts, suppose])), wants = !['chat', 'other', 'learn', 'fraud', 'stolen', 'feeling', 'invest', 'do', 'cannot'].includes(kind);
   if (wants) {
     const now = flat(heard).split(' '), lost = [...names.paid, ...names.regular].filter((n) => own(n).length === 1 && own(n)[0].length > 3 && !/^(?:person|payee|health)$/.test(own(n)[0]) && now.includes(own(n)[0]) && !whole.includes(flat(n)));
-    if (lost.length) wrong.push(`They said ${[...new Set(lost)].join(' and ')}, and no part is about it.`);
+    // Where they would buy something is no question about that shop.
+    if (lost.length && !suppose.spend) wrong.push(`They said ${[...new Set(lost)].join(' and ')}, and no part is about it.`);
     const figures = [...new Set(saidIn(['afford', 'plan', 'goal', 'choose', 'save'].includes(kind) ? `${heard} ; ${meant.replace(/\b20\d\d\b/g, '')}` : heard).map((x) => x.value))].filter(isSaid).filter((n) => n >= 100 && !(n >= 1900 && n < 2100)), used = new Set(JSON.stringify([form.parts, form.sum, form.suppose]).match(/\d+(?:\.\d+)?/g)?.map(Number));
     const loose = figures.filter((n) => !used.has(n));
     if (loose.length && ['afford', 'plan', 'goal', 'choose', 'save'].includes(kind)) wrong.push(`They said ${loose.join(' and ')}. It belongs in sum or suppose.`);

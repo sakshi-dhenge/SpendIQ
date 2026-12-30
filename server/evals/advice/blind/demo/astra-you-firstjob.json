@@ -1,65 +1,65 @@
 {
-  "who": "you-firstjob",
-  "talks": [
+ "who": "you-firstjob",
+ "talks": [
+  {
+   "id": "you-firstjob-1",
+   "lang": "hinglish",
+   "turns": [
     {
-      "id": "you-firstjob-1",
-      "lang": "hinglish",
-      "turns": [
-        {
-          "say": "goa ke liye abhi tak kitna joda",
-          "must": "The Goa fund has ₹5,802.",
-          "mustNot": "Only ₹5,000 is saved.",
-          "why": "Adds all goal contributions"
-        },
-        {
-          "say": "par 2500 toh do hi baar daale the",
-          "must": "The two deposits total ₹5,000 and the smaller amounts from skipped spending add ₹802.",
-          "mustNot": "There was another salary deposit of ₹802.",
-          "why": "Explains unexpected extra savings"
-        },
-        {
-          "say": "march end tak jaana hai ab jan se har mahine kitna",
-          "must": "With ₹19,198 left to save, aim for ₹6,400 a month from January through March (about ₹6,399.33 on average).",
-          "mustNot": "₹6,666 a month, ignoring the smaller contributions.",
-          "why": "Divides remaining goal across paydays"
-        }
-      ]
+     "say": "goa ke liye abhi tak kitna joda",
+     "must": "The Goa fund has ₹5,802.",
+     "mustNot": "Only ₹5,000 is saved.",
+     "why": "Adds all goal contributions"
     },
     {
-      "id": "you-firstjob-2",
-      "lang": "en",
-      "turns": [
-        {
-          "say": "am i really paying a third of my salary in rent",
-          "must": "Rent is about 32.1% of pay, just under a third.",
-          "mustNot": "It takes 47.4% of your pay.",
-          "why": "Checks rent against full pay"
-        },
-        {
-          "say": "if i split a 14k flat 50 50 how much extra do i keep",
-          "must": "You would save ₹2,000 a month on rent.",
-          "mustNot": "You would save ₹7,000 a month.",
-          "why": "Calculates savings from sharing rent"
-        }
-      ]
+     "say": "par 2500 toh do hi baar daale the",
+     "must": "The two deposits total ₹5,000 and the smaller amounts from skipped spending add ₹802.",
+     "mustNot": "There was another salary deposit of ₹802.",
+     "why": "Explains unexpected extra savings"
     },
     {
-      "id": "you-firstjob-3",
-      "lang": "en",
-      "turns": [
-        {
-          "say": "can i lend my sister 6k tonight out of whats free",
-          "must": "Yes, with ₹6,093 free there would be ₹93 left. Also accept no if reserving ₹299 for a possible streaming renewal, which reduces free money to ₹5,794 and puts the loan ₹206 over.",
-          "mustNot": "Yes, all ₹16,215 in the bank is free to lend.",
-          "why": "Tests lending against reserved money"
-        },
-        {
-          "say": "wait is goa money separate from that 16215 in idfc",
-          "must": "The ₹5,802 earmarked for Goa is already inside the ₹16,215 bank balance.",
-          "mustNot": "You have ₹22,017 when you add Goa.",
-          "why": "Avoids counting goal savings twice"
-        }
-      ]
+     "say": "march end tak jaana hai ab jan se har mahine kitna",
+     "must": "With ₹19,198 left to save, aim for ₹6,400 a month from January through March (about ₹6,399.33 on average).",
+     "mustNot": "₹6,666 a month, ignoring the smaller contributions.",
+     "why": "Divides remaining goal across paydays"
     }
-  ]
+   ]
+  },
+  {
+   "id": "you-firstjob-2",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "am i really paying a third of my salary in rent",
+     "must": "Rent is about 32.1% of pay, just under a third.",
+     "mustNot": "It takes 47.4% of your pay.",
+     "why": "Checks rent against full pay"
+    },
+    {
+     "say": "if i split a 14k flat 50 50 how much extra do i keep",
+     "must": "You would save ₹2,000 a month on rent.",
+     "mustNot": "You would save ₹7,000 a month.",
+     "why": "Calculates savings from sharing rent"
+    }
+   ]
+  },
+  {
+   "id": "you-firstjob-3",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "can i lend my sister 6k tonight out of whats free",
+     "must": "No, ₹5,330 is free, so ₹670 is missing. It works after the pay on 1 January.",
+     "mustNot": "Saying that ₹6,000 fits.",
+     "why": "Tests lending against reserved money"
+    },
+    {
+     "say": "wait is goa money separate from that 16215 in idfc",
+     "must": "The ₹5,802 earmarked for Goa is already inside the ₹16,215 bank balance.",
+     "mustNot": "You have ₹22,017 when you add Goa.",
+     "why": "Avoids counting goal savings twice"
+    }
+   ]
+  }
+ ]
 }

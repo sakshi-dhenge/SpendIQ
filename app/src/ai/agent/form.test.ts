@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { checkForm, workOut, type Form, type Told } from './form.ts';
+
+const LIST = ['banks: HDFC Bank', 'cards: SBI Card (credit card)', 'budgets: food (Food), shopping (Shopping)', 'goals: Goa trip', 'pay: expected 2027-01-07', 'every month by itself: payee_1 (rent), Netflix', 'paid to: Swiggy, person_1'];
+const check = (raw: object, heard: string, before?: Told[]) => checkForm({ meant: heard, goes_on: !!before, kind: 'fact', how: '', ...raw } as Partial<Form>, { heard, list: LIST, today: '2026-12-29', ...(before && { before }) });
+
+test('a sum gives what arithmetic gives, and nothing for what isn’t one', () => {
+  const v = new Map([['a', 1300], ['b', 550]]);
+  assert.equal(workOut('a - b * 2', v), 200);
+  assert.equal(workOut('(a + b) / 10', v), 185);
+  assert.equal(workOut('a - c', v), undefined);
+  assert.equal(workOut('a / 0', v), undefined);
+});
+
+test('an amount nobody said never gets into the working', () => {
+  assert.ok(check({ parts: [{ id: 'free', get: 'free' }], sum: 'free - 900' }, 'Can I buy shoes?', undefined).wrong.some((w) => w.includes('900')));
+  assert.equal(check({ kind: 'afford', parts: [{ id: 'free', get: 'free' }], suppose: { spend: 900 } }, 'Can I buy shoes?').form.suppose, undefined);
+  assert.equal(check({ kind: 'afford', parts: [{ id: 'free', get: 'free' }], suppose: { spend: 900 } }, 'Can I buy shoes for ₹900?').form.suppose?.spend, 900);
+});
+
+test('what they said and the form leaves out sends it back', () => {
+  assert.ok(check({ kind: 'afford', parts: [{ id: 'free', get: 'free' }] }, 'Can I buy shoes for ₹900?').wrong.some((w) => w.includes('900')));
+  assert.ok(check({ parts: [{ id: 'all', get: 'spent', when: 'this_month' }] }, 'How much went to Swiggy?').wrong.some((w) => w.includes('Swiggy')));
+});
+
+test('rupees are never added to a number that isn’t rupees', () => {
+  const parts = [{ id: 'food', get: 'budget_left', of: ['food'] }, { id: 'days', get: 'days' }];
+  assert.equal(check({ parts, sum: 'food / days' }, 'How much a day for food?').wrong.length, 0);
+  assert.ok(check({ parts, sum: 'food - days' }, 'How much a day for food?').wrong.length);
+});
+
+test('what is free has the bills and the budgets taken off already, and a goal lies inside the bank', () => {
+  assert.equal(check({ parts: [{ id: 'free', get: 'free' }, { id: 'rent', get: 'regular', of: ['rent'] }], sum: 'free - rent' }, 'What is free after rent?').form.sum, undefined);
+  assert.equal(check({ parts: [{ id: 'bank', get: 'bank' }, { id: 'goa', get: 'goal_saved', of: ['Goa trip'] }], sum: 'bank + goa' }, 'Everything I have?').form.sum, undefined);
+});
+
+test('a name that is in no list is sent back, unless it is their own word', () => {
+  assert.ok(check({ parts: [{ id: 'p', get: 'spent', of: ['Blinkit'] }] }, 'How much went to groceries?').wrong.some((w) => w.includes('Blinkit')));
+  assert.deepEqual(check({ parts: [{ id: 'p', get: 'spent', of: ['Blinkit'] }] }, 'How much went to Blinkit?').form.parts[0].of, ['Blinkit']);
+});
+
+test('a follow-up may use what was said before it, and a new question may not', () => {
+  const before: Told[] = [{ heard: 'Can I buy shoes for ₹900?', say: 'Yes.' }], raw = { kind: 'afford', parts: [{ id: 'free', get: 'free' }], suppose: { spend: 900 } };
+  assert.equal(check(raw, 'And next week?', before).form.suppose?.spend, 900);
+  assert.equal(check({ ...raw, goes_on: false }, 'And next week?', before).form.suppose, undefined);
+});

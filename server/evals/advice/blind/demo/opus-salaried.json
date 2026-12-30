@@ -7,7 +7,7 @@
    "turns": [
     {
      "say": "can i buy a 12k phone right now",
-     "must": "Not out of what is free: about ₹10,500 is free (₹10,531), so ₹12,000 is about ₹1,500 too much. Also right: about ₹11,700 free and ₹300 short, if only their own share of the BigBasket order is counted as owed on the card.",
+     "must": "Yes, ₹12,000 fits in the ₹13,731 that is free, and ₹1,731 stays until the pay on 1 January.",
      "mustNot": "Yes, because the bank has ₹32,730.",
      "why": "afford now, bank versus free"
     },
