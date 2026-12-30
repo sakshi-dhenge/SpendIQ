@@ -35,8 +35,8 @@ export type Fact = {
   month?: string;
   /** 0 for what belongs to this week, and 1 for the week before it. */
   week?: 0 | 1;
-  /** Only what the budgets took, when more went outside them. */
-  within?: true;
+  /** Only what the budgets took, everything with loans and investing, all but cash, or what one bank or card paid. The sentence has to say which. */
+  part?: 'budgets' | 'everything' | 'cash' | 'account';
   /** It is for twelve months, and never for one. */
   year?: true;
   /** The day a bank said it, when that is too long ago to be today's. */
@@ -87,7 +87,7 @@ export function standing(l: World, now: Date): Standing {
   add(m.limit, 'limit', { of: ALL });
   const outside = outsideBudgets(l, now);
   if (outside) add(m.spent + outside, 'spent', { of: ALL, month });
-  add(m.spent, 'spent', { of: ALL, month, ...(outside > 0 && { within: true }) });
+  add(m.spent, 'spent', { of: ALL, month, ...(outside > 0 && { part: 'budgets' as const }) });
   signed(m.left, 'left', 'over', { of: ALL, month });
 
   const { accounts: a, free, promised } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);

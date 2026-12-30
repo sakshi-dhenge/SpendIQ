@@ -25,7 +25,9 @@ const LANG: Record<string, Lang> = { en: 'en-IN', hinglish: 'en-IN', hi: 'hi-IN'
 const day = (iso: string) => iso.slice(0, 10);
 
 function worldOf(p: Person): World {
-  const spends: Spend[] = p.payments.filter((x) => x.amount > 0).map((x, i) => ({
+  // The bank's message about paying a card's bill is no payment to a shop, and the app keeps it apart.
+  const repaid = (x: Person['payments'][number]) => /\b(?:bill payment|card (?:bill|payment|repayment|settlement)|bill paid)\b/i.test(x.to) && (p.bills ?? []).some((b) => b.amount === x.amount);
+  const spends: Spend[] = p.payments.filter((x) => x.amount > 0 && !repaid(x)).map((x, i) => ({
     id: `${p.id}-${i}`, at: x.at, merchant: /^atm\b/i.test(x.to) ? 'ATM cash' : x.to, categoryId: x.budget, amount: x.amount, source: 'sms' as const, account: x.card ? card(x.from) : bank(x.from), ...(x.card && { card: true as const }),
   }));
   for (const back of p.payments.filter((x) => x.amount < 0)) {
@@ -36,6 +38,7 @@ function worldOf(p: Person): World {
   const told: Told[] = [
     ...(p.pay ?? []).map((x): Told => ({ kind: 'came', account: bank(x.bank), at: x.at, amount: x.amount, pay: 'said' })),
     ...(p.balances ?? []).map((x): Told => ({ kind: 'balance', account: bank(x.bank), at: x.at, amount: x.amount })),
+    ...p.payments.filter(repaid).map((x): Told => ({ kind: 'bill paid', account: bank(x.from), at: x.at, amount: x.amount })),
     ...(p.bills ?? []).flatMap((x): Told[] => [
       { kind: 'bill', account: card(x.card), at: x.told, amount: x.amount, due: x.due, ...(x.minimum && { least: x.minimum }) },
       ...(x.paidOn ? [{ kind: 'paid', account: card(x.card), at: x.paidOn.length > 10 ? x.paidOn : `${x.paidOn}T12:00:00`, amount: x.amount } as Told] : []),

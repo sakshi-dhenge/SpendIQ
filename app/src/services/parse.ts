@@ -235,7 +235,7 @@ export function itemIn(text: string, cats: CategoryHint[]): string | undefined {
 }
 
 /** Offline reading of a typed or transcribed purchase. Used by the mock and as the live fallback. */
-export function parsePurchase(text: string, cats: CategoryHint[], fallbackCategory = cats[0].id): Intent {
+export function parsePurchase(text: string, cats: CategoryHint[], fallbackCategory = cats[0]?.id ?? 'other'): Intent {
   const item = tokens(text)
     .filter((w) => {
       const l = key(w.toLowerCase());

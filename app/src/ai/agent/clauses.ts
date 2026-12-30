@@ -77,7 +77,7 @@ export function clausesOf(f: Fact, voice: Voice, now: Date): string[] {
   if (f.of === 'plan') { const say = PLAN[voice][f.is]; return say ? [say(rupees(f.amount))] : []; }
   const say = SAY[voice][f.is];
   const ago = f.month === undefined ? undefined : f.month === monthKey(now) ? 0 : f.month === monthKey(now, 1) ? 1 : -1;
-  if (!say || ago === -1 || f.since || f.within || f.of === EVERYDAY) return [];
+  if (!say || ago === -1 || f.since || f.part || f.of === EVERYDAY) return [];
   const lang = voice === 'hinglish' ? 'en-IN' : voice;
   const w = f.budget && categoryWords(lang, f.budget);
   const name = w?.name ?? (f.of === ALL ? '' : f.names?.[0] ?? '');

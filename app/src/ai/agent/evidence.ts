@@ -26,7 +26,7 @@ export const stampOf = (l: World, now: Date): Stamp => ({ spends: l.spends, told
 export const sameStamp = (a: Stamp | undefined, b: Stamp) => a === b || (!!a && (Object.keys(b) as (keyof Stamp)[]).every((k) => a[k] === b[k] || (JSON.stringify(a[k])?.length === JSON.stringify(b[k])?.length && JSON.stringify(a[k]) === JSON.stringify(b[k]))));
 
 export type Found = { call: Call; made: Made; said: Result; /** The ledger it was read from. */ stamp?: Stamp };
-type Asked = { l: World; now: Date; talk: ToolCtx['talk']; ran: Found[]; month?: Month; /** Said by them or by a page. */ given: ReadonlySet<number> };
+type Asked = { l: World; now: Date; talk: ToolCtx['talk']; ran: Found[]; month?: Month; /** Said by them or by a page. */ given: ReadonlySet<number>; /** Of whoever the question names. */ named?: Fact[] };
 
 const isSum = (c?: Card) => c?.is === 'look' && c.look.as === 'sum';
 const looksOf = (cards: Card[]) => cards.flatMap((c) => (c.is === 'look' && c.look.as !== 'route' ? [c] : []));
@@ -65,12 +65,12 @@ export function whyChanged(was: Fact, before: Stamp | undefined, l: World, at: s
   return `${more.length === 1 ? 'a payment' : `${more.length} payments`} ${more.every((s) => s.at < at) ? 'from before' : ''} came in since`.replace('  ', ' ');
 }
 
-export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { /** Amounts a tool gave and nobody said the meaning of, by the call. */ bare: { call: Call; said: Said }[] } {
+export function evidence({ l, now, talk, ran, month, given, named = [] }: Asked): Proof & { /** Amounts a tool gave and nobody said the meaning of, by the call. */ bare: { call: Call; said: Said }[] } {
   const stamp = stampOf(l, now);
   const { facts: firm, unknown } = standing(l, now);
   if (month) firm.push(...monthFacts(month, now));
   firm.push(...sheetOf({ l, now, talk, heard: '', lang: 'en-IN' } as unknown as ToolCtx).facts);
-  const tagged: Fact[] = [];
+  const tagged: Fact[] = [...named];
   const own = new Set(given);
   const supposed = new Set<number>();
   /** What each sum was made from. That it was worked out says nothing of what it is. */

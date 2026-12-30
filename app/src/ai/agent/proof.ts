@@ -175,7 +175,7 @@ function truthFor(c: Claim, p: Proof): Fact[] {
   // With one goal, what is saved is saved for that.
   const subjects = subjectsOf(c).length ? subjectsOf(c) : goals.size === 1 && c.is.every((is) => GOAL.has(is)) ? [...goals] : [];
   const whose = (f: Fact) => (subjects.length ? !!f.of && subjects.some((s) => inside(f.of!, s)) : c.is.includes('usual') ? f.of === 'usual month' : c.is.every((is) => ONE.has(is)));
-  return p.facts.filter((f) => f.of !== WORKED && same(c, f) && whose(f) && (!f.month || f.month === (c.month ?? monthKey(p.now))));
+  return p.facts.filter((f) => f.of !== WORKED && !f.part && !f.of?.endsWith(':paid') && same(c, f) && whose(f) && (!f.month || f.month === (c.month ?? monthKey(p.now))));
 }
 const unknownFor = (c: Claim, p: Proof) => p.unknown.find((u) => c.is.length > 0 && c.is.every((is) => u.is.includes(is) || u.is.includes(familyOf(is))) && (!u.of || c.of.includes(u.of)));
 const dont = (u: Unknown) => `What they have there isn't known, because ${u.why}. Say so without an amount, and that ${u.settles} settles it.`;
@@ -190,6 +190,10 @@ const CARD_BILL = /\bcards?(?:'s)? (?:ka |ki |cha |che )?bills?\b|कार्�
 const BILLS_AND_ALL = /(?:bills?|payments?|बिल) (?:and|aur|और|आणि) (?:\p{L}+ )?(?:spending|expenses|kharch\w*|खर्च\S*)(?! of\s*₹?\s*$)|(?:spending|expenses|kharch|खर्च) (?:and|aur|और|आणि) (?:\p{L}+ )?(?:bills?|बिल)/iu;
 const SPENDING = /(?<![\p{L}\p{M}])(?:spending|expenses|everything|kharch[ae]?|खर्च[ाे]?)(?![\p{L}\p{M}])/iu;
 const BUDGETS = /(?<![\p{L}\p{M}])(?:budgets|बजट|बजेट\S*)(?![\p{L}\p{M}])/iu;
+/** The last bill of a card, once it is paid, is told as one. */
+const WAS_PAID = /\b(?:paid|cleared|settled|last|previous|earlier|bhar\w*|chuk\w*|pichhl\w*)\b|भर|चुक|पिछल|मागच/iu;
+/** The words that say which part of a month's spending an amount is. */
+const PART = { budgets: BUDGETS, everything: /\b(?:emis?|loans?|sips?|invest\w*|insurance|subscri\w*|regular|everything|altogether|in all|includ\w*|incl|outflow|went out|milakar|kul)\b|ईएमआई|लोन|निवेश|मिलाकर|कुल|एकूण|धरून/iu, cash: /\b(?:atm|cash|withdr\w*|nakad)\b|एटीएम|कैश|नकद|रोख/iu, account: /./u } as const;
 /** What can still be spent is what the budgets have left. */
 const CAN_SPEND = /\bcan (?:still |safely |comfortably )*spend\b|\bsafe to spend\b|\bkharch\w* kar sak\w*|खर्च कर सक|खर्च करू शक/i;
 const CAN_SPEND_LATER = new RegExp(CAN_LATER.source, 'u');
@@ -224,7 +228,7 @@ function alike(c: Claim, p: Proof): Fact | undefined {
   for (const is of EACH_HAS) {
     if (!fits(c, { amount: 0, is })) continue;
     const each = new Map<string, number>();
-    for (const f of p.facts) if (f.is === is && f.of && f.of !== ALL && !f.year && f.week === undefined && (!f.month || f.month === (c.month ?? monthKey(p.now))) && !each.has(f.of)) each.set(f.of, f.amount);
+    for (const f of p.facts) if (f.is === is && f.of && f.of !== ALL && !f.of.endsWith(':paid') && !f.year && f.week === undefined && (!f.month || f.month === (c.month ?? monthKey(p.now))) && !each.has(f.of)) each.set(f.of, f.amount);
     // "Cards" holds each card, so the two are never added.
     const own = (all: string[]) => [...each].filter(([of]) => all.some((h) => inside(of, h)) && ![...each.keys()].some((x) => x !== of && inside(x, of)));
     for (const named of [own(here.filter((h) => !here.some((x) => x !== h && inside(x, h)))), own(here)]) if (named.length > 1 && near(c.said, { amount: named.reduce((n, [, x]) => n + x, 0) })) return { amount: c.said.value, is, of: WORKED };
@@ -275,7 +279,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     // "₹0 is free" says as much as any other amount, so it is held against the same figure.
     if (c.said.value === 0) {
       const so = c.said.money && c.is.length && !c.supposed && !c.denied && c.is.every((is) => STANDING.has(is)) ? truthFor(c, p).filter((f) => same(c, f)) : [];
-      if (so.length && so.every((f) => f.amount > 0) && !p.facts.some((f) => f.amount === 0 && fits(c, f))) bad.push({ said: c.said, sentence: c.sentence, why: `${rupees(0)} is not that. ${told(so[0])}.`, fact: so[0], truth: so[0] });
+      // Below zero there is nothing, so ₹0 is true of it.
+      if (so.length && so.every((f) => f.amount > 0 && f.is === familyOf(f.is)) && !p.facts.some((f) => f.amount === 0 && fits(c, f))) bad.push({ said: c.said, sentence: c.sentence, why: `${rupees(0)} is not that. ${told(so[0])}.`, fact: so[0], truth: so[0] });
       continue;
     }
     // Twelve times what is for a year already, whoever worked it out.
@@ -327,9 +332,10 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     const bill = c.is.includes('bank') && !c.denied && THE_BILL.test(c.sentence.slice(0, c.said.at)) ? mine.find((f) => ['bill', 'minimum'].includes(f.is) && isOf(subjectsOf(c), f)) : undefined;
     if (bill && !right.length && p.facts.some((f) => f.is === 'bank' && f.amount >= bill.amount)) { facts.push(bill); continue; }
     if (right.length) {
+      if (right.every((f) => f.of?.endsWith(':paid') || f.part === 'account') && c.is.includes('bill') && !WAS_PAID.test(c.sentence)) { wrong(`${n} is a card bill that is paid already. Say that it was paid.`); continue; }
       // What the budgets took is not all that was spent, when more went outside them.
-      if (right.every((f) => f.within) && !c.pair && !BUDGETS.test(whole)) { const all_ = p.facts.find((f) => f.is === 'spent' && f.of === ALL && !f.within && f.month === right[0].month); wrong(`${n} is only what the budgets took${all_ ? `. In all ${rupees(all_.amount)} was spent` : ''}.`); if (all_) bad.at(-1)!.truth = all_; continue; }
-      if (CARD_BILL.test(c.clause) && c.is.includes('bill') && !c.is.includes('spent') && right.every((f) => f.is === 'spent' && !f.of?.startsWith('cards'))) { wrong(`${told(right[0])}, and no card bill.`); continue; }
+      if (!c.pair && right.every((f) => f.part && !PART[f.part].test(whole))) { const all_ = p.facts.find((f) => f.is === 'spent' && f.of === ALL && !f.part && f.month === right[0].month); wrong(`${n} is ${{ budgets: 'only what the budgets took', everything: 'with loans, investing and other regular payments in it', cash: 'without cash from an ATM', account: 'what one account paid' }[right[0].part!]}${all_ ? `. In all ${rupees(all_.amount)} was spent` : ''}.`); if (all_) bad.at(-1)!.truth = all_; continue; }
+      if (CARD_BILL.test(c.clause) && c.is.includes('bill') && !c.is.includes('spent') && right.every((f) => f.is === 'spent' && (f.part === 'account' || !f.of?.startsWith('cards')))) { wrong(`${told(right[0])}, and no card bill.`); continue; }
       // What a usual month leaves is not what is free now, and nobody knows that while the bank is still being read.
       if (c.is.includes('free') && SPARE_NOW.test(c.clause) && !OF_A_MONTH.test(whole.split(/(?<=[.!?।])\s/).find((x) => bare(x).includes(c.clause.trim())) ?? c.sentence) && right.every((f) => f.is === 'stays' && f.of === 'usual month')) { wrong(`${told(right[0])}, and not what is free now.`); continue; }
       // With money missing, what the budgets still allow is no extra money.
@@ -373,8 +379,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
       if (c.month && c.is.includes('spent') && !c.usual && !c.supposed && !LATER.test(c.sentence) && these.every((f) => ['usual', 'keeps'].includes(f.is) && !f.month)) { const so = truthFor(c, p); wrong(`${told(these[0])}, and not what was spent in that month.${so.length ? ` For what you said it of: ${so.slice(0, 2).map(told).join('; ')}.` : ''}`); continue; }
       const elsewhere = !inBudgets && c.here && !own.length && !c.single && right.every((f) => f.of && !/^(?:at|kind|small|skipped) |^(?:plan|usual month)$/.test(f.of));
       if (elsewhere && (c.is.length || rightAfter(c, p))) { wrong(`${told(right[0])}, and nothing of what you named.`); continue; }
-      const sum = c.most && these.find((f) => p.facts.filter((x) => x.of?.startsWith(`${f.of}:`)).length > 1);
-      if (sum && !these.some((f) => f !== sum && f.of !== sum.of)) { wrong(`${told(sum)}, all of them together and not one.`); continue; }
+      const sum = c.most && these.find((f) => (f.is === 'spent' && f.of === ALL) || p.facts.filter((x) => x.of?.startsWith(`${f.of}:`)).length > 1);
+      if (sum && !these.some((f) => f !== sum && !!f.of && f.of !== sum.of)) { wrong(`${told(sum)}, all of them together and not one.`); continue; }
       const fact = these.find((f) => c.is.includes(f.is)) ?? these[0];
       if (!c.is.length && (made() || isSum(c))) { facts.push(fact); continue; }
       // "For the ₹500 meal" is what something was suggested to cost, beside whatever pays for it.

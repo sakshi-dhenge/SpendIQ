@@ -1,6 +1,6 @@
 import { waysAnswer } from '../../../brain/ways.ts';
 import { current } from '../../../core/about.ts';
-import { answer, leavingNext, monthAnswer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
+import { answer, budgetFor, leavingNext, monthAnswer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
 import { dueDay, longDate, rupees } from '../../../core/format.ts';
 import { categoryState, dayKey, missingStart } from '../../../core/money.ts';
 import { comesFirst, moneyNow } from '../../../core/moneyNow.ts';
@@ -57,7 +57,7 @@ export function routeCard(route: Answered, ctx: ToolCtx): Made {
   // "Can I order dinner?" wants a yes or a no before the amount.
   if (route.kind === 'category_left' && CAN_I.test(ctx.heard) && !missingStart(l, now)) {
     const made = answerCard(of(lang), aloud(of('en-IN')), ctx);
-    const left = categoryState(l.categories.find((c) => c.id === route.categoryId) ?? l.categories[0], l.spends, now).left;
+    const left = categoryState(budgetFor(route.categoryId, l.categories), l.spends, now).left;
     if (left <= 0) return { ...made, say: `${agentCopy[lang].notFrom} ${made.say}` };
     if (canPay(l, now)) return { ...made, say: agentCopy[lang].yesTo(left) };
     // The budget has room, and the bank doesn't or can't be seen. Both are said, and no yes.

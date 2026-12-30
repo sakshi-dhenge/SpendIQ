@@ -87,6 +87,7 @@ import { TOOL } from './tools/index.ts';
 import { canPay } from './tools/status.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
+import { askedSheet } from './asked.ts';
 import { sheetOf } from './sheet.ts';
 import { shownAgain, wishIn, type Wish } from './wishes.ts';
 import { aloudOf, plainOf, tidy, tidied } from './words.ts';
@@ -175,6 +176,8 @@ class Round {
   brief?: Brief;
   /** How their money stands, as he read it last. */
   money: string[] = [];
+  /** What the payments of whoever they named add up to. */
+  named: Fact[] = [];
   early?: Turn;
   /** How they want to see it, read from their own words. */
   wish?: Wish;
@@ -306,7 +309,11 @@ function changedSince(r: Round): string[] {
 /** How their money stands, for every question about money. A fraud and what isn't his to answer go without it. */
 function moneyOf(r: Round): string[] {
   if (isScam(r.heard) || notHis(r.heard)) return [];
-  return sheetOf(r.toolCtx('money')).lines.slice(0, MOST.money).flatMap((x) => { try { return [resultOut(x, r.l.spends, r.talk.names).slice(0, 900)]; } catch { return []; } });
+  const ctx = r.toolCtx('money');
+  const before = r.talk.turns.at(-1);
+  const named = askedSheet(ctx, before && { heard: before.heard, say: plainOf(before.say) });
+  r.named = named.facts;
+  return [...named.lines, ...sheetOf(ctx).lines].slice(0, MOST.money).flatMap((x) => { try { return [resultOut(x, r.l.spends, r.talk.names).slice(0, 900)]; } catch { return []; } });
 }
 function askModel(r: Round, last: boolean, steps = r.steps, /** Asked before, so its voice isn't made ready while it writes, and other words are wanted. */ again = false): Promise<Reply | undefined> {
   return inTime(r, r.left, async (signal) => {
@@ -528,7 +535,7 @@ const holds = (say: string, proof: Proof) => { const { bad, vague } = judge(say,
 /** Everything his amounts may be proven with, as it is at this moment. */
 function proofOf(r: Round): ReturnType<typeof evidence> {
   const month = r.talk.month?.made;
-  return evidence({ l: r.now(), now: r.at, talk: r.talk, ran: r.ran, given: r.known().given, ...(month && { month }) });
+  return evidence({ l: r.now(), now: r.at, talk: r.talk, ran: r.ran, given: r.known().given, named: r.named, ...(month && { month }) });
 }
 /** The days of whatever was looked at for this question, when all of it lies in one month. */
 function paidOn(r: Round): ReadonlySet<number> | undefined {

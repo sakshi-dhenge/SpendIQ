@@ -109,7 +109,7 @@ const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** One change, in the person's language: what happens, and what it means for the other side. */
 export function stepLine(s: Step, categories: Category[], lang: Lang, done = false): { title: string; note: string } {
   const say = planCopy[lang];
-  const words = (id: string) => categoryWords(lang, categories.find((c) => c.id === id) ?? categories[0]);
+  const words = (id: string) => categoryWords(lang, budgetFor(id, categories));
   const day = (key: string) => { const d = new Date(`${key}T00:00:00`); return `${dayName(d, lang)}, ${longDate(d, lang)}`; };
   if (s.do === 'move') return { title: (done ? say.movedOne : say.move)(s.amount, words(s.from)), note: say.moveNote(s.leaves, s.rest && words(s.to)) };
   if (s.do === 'save' || s.do === 'add') return { title: goalCopy[lang].did.add(s.amount, s.goal), note: '' };
@@ -139,7 +139,9 @@ export function monthAnswer(m: MonthPlan, lang: Lang): AskAnswer {
 }
 
 /** The budget something goes in when they didn't name one we know. */
-export const budgetFor = (id: string | undefined, categories: Category[]) => categories.find((x) => x.id === id) ?? categories.find((x) => x.id === 'shopping') ?? categories[0];
+/** Stands in for a budget when they have none, with nothing in it. */
+const NONE: Category = { id: 'other', name: 'Other', icon: 'other', limit: 0, goal: { kind: 'limit' } } as Category;
+export const budgetFor = (id: string | undefined, categories: Category[]): Category => categories.find((x) => x.id === id) ?? categories.find((x) => x.id === 'shopping') ?? categories[0] ?? NONE;
 
 const LOOSE_NAME: Partial<Record<Kind, Loose>> = { person: 'people', health: 'health', fun: 'fun', cash: 'cash', local: 'local' };
 /** What to call a payment no budget covers: their word for it, or its group in "Where it went". */
