@@ -116,4 +116,21 @@ const WHOLE_BILL = /\b(?:full|whole|entire|all of)\b|\b(?:poora|pura|poori)\b|�
 const spared = (sentence: string) => (LEAST.some(([least, none]) => least.test(sentence) && none.test(sentence)) && !WHOLE_BILL.test(sentence) ? 'Paying only the minimum still costs interest on the rest. Only the whole bill, paid by its day, has none.' : undefined);
 
 /** `before` is the sentence before it, and `last` what the last amount told was. */
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence)];
+const ELSE = /(?:everywhere|everything|anything) else|elsewhere|(?:all )?(?:the )?other (?:places|shops)|baaki (?:sab|jagah\w*)|बाकी (?:सब|सभी|जगह\S*)|इतर (?:ठिकाण\S*|सगळ\S*)/iu;
+/** What all the other places took is worked out by the app, so it is that amount or none. */
+function elsewhere(sentence: string, results: string): string | undefined {
+  const at = ELSE.exec(sentence);
+  const said = at && saidIn(sentence).find((x) => x.money && x.at >= at.index + at[0].length && !/[,;]|(?<![\p{L}])(?:and|but)(?![\p{L}])/iu.test(sentence.slice(at.index + at[0].length, x.at)));
+  const known = said ? [...results.matchAll(new RegExp(`(?:${ELSE.source}) ₹([\\d,]+)`, 'giu'))].map((m) => Number(m[1].replace(/,/g, ''))) : [];
+  return known.length && !known.some((n) => Math.abs(n - said!.value) <= Math.max(5, n * 0.02)) ? `${known.map(rupees).join(' or ')} is what everywhere else took, and not ${rupees(said!.value)}.` : undefined;
+}
+const ONE_LARGEST = /\b(?:biggest|largest|highest|costliest)\b[^₹.;]{0,30}\b(?:expense|payment|purchase|order|buy|transaction)\b[^₹.;]{0,24}$|\bsabse bad\w* (?:kharch\w*|payment)\b[^₹.;]{0,20}$|सबसे बड़?[ाी] (?:खर्च|पेमेंट)[^₹।;]{0,20}$/iu;
+/** "Your biggest expense is ₹14,260" names all of the month as one payment. */
+function asOnePayment(sentence: string, p: Proof): string | undefined {
+  const x = saidIn(sentence).find((m) => m.money);
+  if (!x || !ONE_LARGEST.test(bare(sentence.slice(0, x.at)).replace(/₹\s*$/, ''))) return undefined;
+  const all = Math.max(...p.facts.filter((f) => f.is === 'spent' && (!f.of || f.of === ALL) && f.month === monthKey(p.now)).map((f) => f.amount));
+  const one = Math.max(...p.facts.filter((f) => f.is === 'spent' && !!f.of && f.of !== ALL).map((f) => f.amount));
+  return Math.abs(all - x.value) < 1 && one > 0 && one < all ? `${rupees(all)} is everything together, and no single payment.` : undefined;
+}
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p)];

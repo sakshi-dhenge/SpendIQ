@@ -234,7 +234,9 @@ function totalAsOne(sentence: string, p: Proof): string | undefined {
 
 const HOW_MUCH = /^\s*(?:rupees )?(?:(more|higher|zyada|jyada|adhik|ज्यादा|अधिक|जास्त)|less|lower|fewer|kam|कम|कमी)(?![\p{L}\p{M}])/iu;
 /** Nothing but the difference is said, so it is of the two amounts before it. */
-const ONLY_THAT = /^\s*(?:more|less|zyada|jyada|kam|ज्यादा|कम|जास्त|कमी)(?: (?:in all|overall|in total|altogether|now|hai|hua|है|आहे))*\W*$/iu;
+const ONLY_THAT = /^\s*(?:more|less|zyada|jyada|kam|ज्यादा|कम|जास्त|कमी)(?: (?:in all|overall|in total|altogether|now|hai|hua|है|आहे))*[^\p{L}]*$/iu;
+/** "Quick delivery took ₹150 more" is of something else than the two amounts. */
+const OF_THEM = /^(?:[^\p{L}]|(?:that|this|it|so|and|which|is|are|was|were|about|around|only|just|by|you|you['’]ve|spent|have|has|also|the|difference|day|week|month|yaani|yani|yeh?|toh?|matlab|यह|ये|तो|यानी|मतलब|आप|आपने|हे|ते|म्हणजे|तुम्ही)(?![\p{L}\p{M}]))*$/iu;
 const BESIDE = word('against', 'than', 'versus', 'vs', 'compared (?:to|with)');
 /** "₹2,520 against ₹2,650. That is ₹130 more": the difference is right, and its direction isn't. */
 function otherWay(sentence: string, before: string): string | undefined {
@@ -242,7 +244,7 @@ function otherWay(sentence: string, before: string): string | undefined {
   if (!x || weekSaid(sentence, x) === 1) return undefined;
   const text = `${before} ${sentence}`;
   const [one, two, ...more] = moneyIn(before);
-  if (one && two && !more.length && moneyIn(sentence).length === 1 && ONLY_THAT.test(sentence.slice(x.end)) && (BESIDE.test(before.slice(one.end, two.at)) || (weekSaid(before, one) ?? 2) + (weekSaid(before, two) ?? 2) === 1) && !isKnown(x, new Set([Math.abs(one.value - two.value)]))) return `${rupees(one.value)} and ${rupees(two.value)} are ${rupees(Math.abs(one.value - two.value))} apart, and not ${rupees(x.value)}.`;
+  if (one && two && !more.length && moneyIn(sentence).length === 1 && OF_THEM.test(sentence.slice(0, x.at)) && ONLY_THAT.test(sentence.slice(x.end)) && (BESIDE.test(before.slice(one.end, two.at)) || (weekSaid(before, one) ?? 2) + (weekSaid(before, two) ?? 2) === 1) && !isKnown(x, new Set([Math.abs(one.value - two.value)]))) return `${rupees(one.value)} and ${rupees(two.value)} are ${rupees(Math.abs(one.value - two.value))} apart, and not ${rupees(x.value)}.`;
   const all = moneyIn(text).filter((m) => m.value !== x.value);
   for (const [i, b] of all.entries()) {
     const a = all[i - 1];

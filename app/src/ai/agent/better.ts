@@ -53,6 +53,7 @@ const READ_HERE = /^[\p{Script=Latin}\p{Script=Devanagari}\P{L}]*$/u;
 const UNNAMED = /(?:एक|दूसरे|एक और|एका|दुसऱ्या|आणखी एका|इस|या) (?:\S+ )?(?:काम|बदलाव|तरीक|बदल|गोष्ट|कदम|आदत|सवयी)\S* (?:से |ने |मुळे )?[^।.]{0,16}₹|\b(?:ek|dusre|ek aur|is) (?:\w+ )?(?:kaam|badla?a?v|change|tareek\w*|kadam|step|aadat) se\b|\b(?:one|another|a single|this) (?:\w+ )?(?:change|thing|step) (?:keeps|saves|can (?:keep|save))\b/i;
 const amounts = (say: string) => (plainOf(say).match(/₹\s?[\d,]+/g) ?? []).length;
 
+const ROWS = /Write these \d rows out/;
 const OPENING = 160;
 /** `told` is what the results of this question say. */
 export function couldBeBetter(say: string, heard: string, last?: { heard: string; say: string }, told = ''): string[] {
@@ -61,6 +62,7 @@ export function couldBeBetter(say: string, heard: string, last?: { heard: string
     ...(SHOWS_SUM.test(heard) && amounts(say) < 3 && amounts(say) > 0 ? ['They asked how the figure is made. Write the sum out: each part with its amount and what it is, up to the figure. Every part stands in a result.'] : []),
     ...(WHAT_DO.test(heard) && !STEP.test(say) && !GOES.test(say) && !CHANGE.test(say) ? ['They asked what to do. Begin with one thing to do this week that a result gives, such as a change that keeps money or a bill to pay, with its own figure.'] : []),
     ...(VERDICT.test(told) && READ_HERE.test(say) && !SAYS_SO.test(plainOf(say).slice(0, OPENING)) && !saysTheSame(plainOf(say).slice(0, OPENING), told) ? ['They asked yes or no, and the result says which. Begin with it, and then the reason with its figure.'] : []),
+    ...(ROWS.test(told) && READ_HERE.test(say) && amounts(say) < 2 ? ['The rows in the result are the answer, and they are missing. Write each of them with its amount.'] : []),
     ...(PUBLIC.test(heard) && !OWN.test(heard) && OF_THE_MONTH.test(plainOf(say)) ? ['They asked what the market does. Answer that, or say where today\'s figure stands, and leave their own budgets and goals out of it.'] : []),
     ...(UNNAMED.test(plainOf(say)) ? ['It gives an amount for a change without saying which change. Name each one as the result does, such as one fewer food order a week.'] : []),
     ...(isScam(heard) && !/1930/.test(say) ? ['It is a fraud. Say so first, and that 1930 is the number to call at once if a code was given or money has gone.'] : []),

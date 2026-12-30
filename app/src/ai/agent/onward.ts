@@ -46,7 +46,7 @@ export function treatText(ctx: ToolCtx, came?: number): Told | undefined {
   }
   if (came && came >= 1000) {
     const tenth = Math.round(came / 1000) * 100;
-    return { text: `Say this first: yes, up to about ${rupees(tenth)}, a tenth of the ${rupees(came)}. The other ${rupees(came - tenth)} stays where it was going. Something they will remember beats something that comes with a bill every month.\nOne or two warm sentences.`, facts: [{ amount: tenth, is: 'suggested', of: 'once' }, { amount: came - tenth, is: 'stays', of: 'once' }] };
+    return { text: `Say this first: yes, up to about ${rupees(tenth)}, a tenth of the ${rupees(came)}. The other ${rupees(came - tenth)} goes aside first, as said before. They move it themselves. Something they will remember beats something that comes with a bill every month.\nOne or two warm sentences.`, facts: [{ amount: tenth, is: 'suggested', of: 'once' }, { amount: came - tenth, is: 'stays', of: 'once' }] };
   }
   const rooms = ['shopping', 'food'].flatMap((id) => { const c = ctx.l.categories.find((x) => x.id === id && x.limit > 0); const left = c ? categoryState(c, ctx.l.spends, ctx.now).left : 0; return left >= 100 ? [{ name: partOf(id, ctx), left }] : []; });
   if (free !== undefined && free < 0) return { text: `Say this first, kindly: something small and free now, and the rest after the pay, because ${rupees(-free)} is missing for what is due.\nTwo sentences.`, facts: [] };
@@ -74,11 +74,13 @@ export function risesText({ amount, what }: { amount: number; what: string }, ct
   const facts: Fact[] = [{ amount, is: 'suggested', of: 'rise' }, { amount: Math.abs(stays), is: stays >= 0 ? 'stays' : 'short', of: 'coming' }, ...(covers.length > 1 ? [{ amount: kept, is: 'keeps', of: 'all' } as Fact] : [])];
   const goalLine = g && `${name} ${onTime ? `is still on time: it takes ${rupees(g.monthly)} a month, and ${rupees(stays)} stays` : `gets tight: it takes ${rupees(g.monthly)} a month, and only ${rupees(Math.max(0, stays))} stays`}`;
   if (goal && g) return { text: joined([`They ask whether ${name} holds with the ${what} ${rupees(amount)} higher. Say this first: ${onTime ? `yes, still on time. It takes ${rupees(g.monthly)} a month, and ${rupees(stays)} of a usual month stays after the higher ${what}` : `not at this pace. ${goalLine}`}.`, 'One or two sentences.']), facts };
+  const cover = covers.length > 0 && `${covers.map((x) => x!.step).join('. ')}.${covers.length > 1 ? ` The two together keep about ${rupees(kept)} a month, which is ${kept >= amount ? 'all' : kept >= amount * 0.9 ? 'nearly all' : 'a part'} of it.` : ' That covers it.'}`;
+  if (cover && stays >= 0 && /\b(?:what|how|where|which)\b|क्या|कैसे|काय|कसं/i.test(ctx.heard)) return { text: joined([`The ${what} goes up by ${rupees(amount)} a month, and they ask what to change. Say this first: ${covers.length > 1 ? 'two small changes' : 'one small change'}. ${cover}`, `Then that nothing is in danger: a usual month still leaves ${rupees(stays)} after the higher ${what}${goalLine && onTime ? `, and ${name} stays on time` : ''}.`, 'Two or three sentences.']), facts };
   return {
     text: joined([
       `The ${what} goes up by ${rupees(amount)} a month. Say this first: ${stays >= 0 ? `their month carries it. A usual month leaves ${rupees(over)} now, and ${rupees(stays)} after it` : `a usual month doesn't carry it, because ${rupees(-stays)} would be missing`}.`,
       goalLine && `${goalLine}.`,
-      covers.length > 0 && `What covers ${kept >= amount * 0.95 ? 'it' : 'a part of it'} without touching their savings: ${covers.map((x) => x!.text).join('. ')}.${covers.length > 1 ? ` The two together keep about ${rupees(kept)} a month.` : ''}`,
+      covers.length > 0 && `What covers ${kept >= amount * 0.95 ? 'it' : 'a part of it'} without touching their savings: ${cover}`,
       'Two or three sentences: that it fits, the goal, and the change that covers it.',
     ]), facts,
   };
@@ -184,8 +186,9 @@ const REFUSES = /\b(?:say|saying|tell (?:him|her|them)) no\b|\b(?:refuse|decline
 export const asksRefusal = (heard: string, last: Last) => REFUSES.test(heard) && words(heard) <= 14 && (/\b(?:friend|cousin|brother|sister|uncle|colleague|relative|dost|bhai|lend\w*|loan|udha?ar?|borrow\w*|money)\b|दोस्त|भाई|मित्र|उधार|उसन/i.test(`${heard} ${last?.heard ?? ''}`));
 export const refusalText = (): Told => ({
   text: joined([
-    'They want words to say no to somebody who asked for money. Write one short message they can send, between quotes, warm and clear: thanks for trusting them, a plain no without an excuse that can be argued with, and one thing they can do instead of money. Before it one short sentence at most, and after it nothing.',
-    'No amounts, nothing about their bank, goals or bills, and nobody\'s name, because the friend doesn\'t need to know those.',
+    'They want words to say no to somebody who asked for money. Give them this message to send, in the language they speak, in full and between quotes:',
+    '"Thank you for trusting me with this. I can\'t lend money right now, so it has to be a no from me. But I want to help. Shall we sit together this week and look for another way?"',
+    'One short sentence before it, such as that a clear no said early is kinder than a maybe. Nothing after it, no amounts and no names.',
   ]), facts: [],
 });
 
@@ -234,7 +237,7 @@ export function payWentText(ctx: ToolCtx): Told | undefined {
       `- What leaves by itself in a usual month: ${rupees(n.apart)}. ${listed(n.apartOf.map((x) => `${IS[x.is] ?? x.is} ${rupees(x.amount)}`))}.`,
       'Then one sentence: which of these is theirs to change.',
     ]),
-    facts: [{ amount: Math.abs(rest), is: rest > 0 ? 'stays' : 'short', of: 'pay' }, { amount: all + n.apart, is: 'spent' }, { amount: all, is: 'spent' }, { amount: n.apart, is: 'bill' }],
+    facts: [{ amount: Math.abs(rest), is: rest > 0 ? 'stays' : 'short', of: 'pay' }, { amount: all + n.apart, is: 'spent' }, { amount: all, is: 'spent' }, ...(['bill', 'monthly', 'usual', 'spent'] as const).map((is): Fact => ({ amount: n.apart, is, of: 'regular' })), ...n.apartOf.flatMap((x): Fact[] => [{ amount: x.amount, is: 'bill', of: 'regular' }, { amount: x.amount, is: 'monthly', of: 'regular' }])],
   };
 }
 

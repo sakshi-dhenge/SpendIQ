@@ -1,0 +1,150 @@
+import { bookOf, isSpent, monthOf } from '../../core/book.ts';
+import { rupees } from '../../core/format.ts';
+import { goalState } from '../../core/goal.ts';
+import { accountsNow, cardBills } from '../../core/accounts.ts';
+import { categoryState, hasGoal } from '../../core/money.ts';
+import { moneyNow } from '../../core/moneyNow.ts';
+import { monthsOf } from '../../core/months.ts';
+import { running } from '../../core/repeats.ts';
+import { brandIn } from '../../core/where.ts';
+import { nextMonth } from '../../brain/nextMonth.ts';
+import { guessCategory, saidPrices } from '../../services/parse.ts';
+import { monthSoFar } from './aware.ts';
+import type { ToolCtx } from './context.ts';
+import { bank, changesOf, day, joined, listed, nextPay, partOf, payee } from './facts.ts';
+import type { Fact } from './meaning.ts';
+
+/** What their month asks of them: the bills to come in one order, what to put aside, what was the largest and why something is high. */
+
+type Told = { text: string; facts: Fact[] };
+type Last = { heard: string; say: string } | undefined;
+const words = (x: string) => x.trim().split(/\s+/).length;
+const sum = (all: number[]) => all.reduce((n, x) => n + x, 0);
+const freeOf = ({ l, now }: ToolCtx) => { const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free; return free === undefined ? undefined : Math.round(free); };
+const near = (d: Date, now: Date) => { const n = Math.round((+new Date(d.getFullYear(), d.getMonth(), d.getDate()) - +new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `on ${day(d)}`; };
+
+const COMING_BILLS = /\b(?:upcoming|coming|next|pending|due)\b.{0,16}\b(?:bills?|payments?|dues)\b|\b(?:bills?|payments?|dues)\b.{0,20}\b(?:upcoming|coming up|due|pending|left to pay|aa?n[ei] wal\w*|baaki)\b|\bwhat (?:do i|all do i) (?:have|need) to pay\b|(?:आने वाले|बाकी|बाक़ी|अगले) (?:बिल|पेमेंट)|(?:कौन ?से|कोणती|कोणते) (?:बिल|पेमेंट)|(?:येणारी|येणारे|पुढची|पुढचे) (?:बिल|पेमेंट)/i;
+/** "What are my upcoming bills?" */
+export const asksComingBills = (heard: string) => COMING_BILLS.test(heard) && !/\b(?:before|till|until|by|after|today|tomorrow|week|month)\b|से पहले|तक|\bpaid\b|\bdid i\b|\bwhy\b|\blast\b|\bhow much (?:was|were)\b/i.test(heard) && !saidPrices(heard).length && !brandIn(heard) && words(heard) <= 12;
+/** Cards and what renews stand in one order here, because a list without the card bill leaves out the largest. */
+export function comingBillsText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const accounts = accountsNow(l.told ?? [], l.spends, now);
+  const cards = cardBills(accounts, now).map((b) => ({ name: `the ${bank(b.name)} bill`, amount: Math.round(b.amount), on: b.on, late: b.inDays < 0 }));
+  const rest = running(l.spends, now, l.choices).filter((u) => u.inDays <= 31).map((u) => ({ name: payee(u, ctx), amount: Math.round(u.amount), on: u.on, late: false }));
+  const all = [...cards, ...rest].sort((a, b) => +a.on - +b.on);
+  if (all.length < 2 || accounts.uncertainCard) return undefined;
+  const [first, ...others] = all;
+  const [large] = [...others].sort((a, b) => b.amount - a.amount);
+  const total = sum(all.map((x) => x.amount));
+  const free = freeOf(ctx);
+  const line = (x: (typeof all)[number]) => `${x.name} ${rupees(x.amount)} ${x.late ? `was due ${near(x.on, now)}` : near(x.on, now)}`;
+  const rows = others.filter((x) => x.amount >= 500).slice(0, 5);
+  const small = others.filter((x) => !rows.includes(x));
+  return {
+    text: joined([
+      `They ask what is coming. Say this first: next is ${line(first)}, and the largest is ${line(large)}. Then these, as short rows in this order:`,
+      ...rows.map((x) => `- ${line(x)}`),
+      small.length > 0 && `- The small ones: ${listed(small.map((x) => `${x.name} ${rupees(x.amount)}`))}.`,
+      `In all ${rupees(total)} until ${day(all.at(-1)!.on)}.${free !== undefined && free >= 0 ? ' The bank and the pay cover all of it.' : ''}`,
+    ]),
+    facts: [{ amount: total, is: 'bill', of: 'due' }, { amount: total, is: 'monthly', of: 'due' }],
+  };
+}
+
+const PUTS_BY = /\b(?:sav(?:e|ing)|put (?:away|aside)|set aside|bacha\w*|save kar\w*|jod\w*)\b|बचा|जोड़|वाचव|साठव/i;
+const EACH_MONTH = /\b(?:every|each|per|a) month\b|\bmonthly\b|\b(?:har|dar|prati) (?:mah?in\w*|month)\b|\bmah?in\w* (?:ke|ka|mein|me)\b|हर (?:महीन|माह)|महीने (?:के|में|का)|दर ?महिन|महिन्याला/i;
+/** "I want to save 5,000 every month." */
+export const putsBy = (heard: string) => { const all = saidPrices(heard).filter((n) => n >= 100); return all.length === 1 && PUTS_BY.test(heard) && EACH_MONTH.test(heard) && !brandIn(heard) && words(heard) <= 14 && !/\bif\b|\bagar\b|\bwhen\b|\bkab\b|अगर|कब|जर|\bhow long\b|\bgoal\b|\btrip\b|\binvest\w*|\bsip\b|\byears?\b|\bsaal\b|साल|वर्ष|\bhow much\b|कितना|किती|\bkitn\w*|\bwill i\b/i.test(heard) ? all[0] : undefined; };
+export function putsByText(each: number, ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const over = nextMonth(l, now)?.over;
+  const pay = nextPay(ctx);
+  if (over === undefined) return undefined;
+  const g = hasGoal(l.goal) && !l.goal.paused ? goalState(l, now) : undefined;
+  const pace = g && g.checked === 'now' && g.left > 0 ? g.monthly : 0;
+  const [stays, beside] = [Math.round(over - each), Math.round(over - each - pace)];
+  const [top] = changesOf(ctx).filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  const free = freeOf(ctx);
+  return {
+    text: joined([
+      `They want to put ${rupees(each)} aside every month. Say this first: ${stays < 0 ? `not yet, because a usual month leaves ${rupees(Math.max(0, Math.round(over)))}` : `yes, it is there. A usual month leaves ${rupees(Math.round(over))} of the pay`}.`,
+      stays >= 0 && pace > 0 && (beside >= 0 ? `${l.goal.name} takes ${rupees(pace)} of that, and ${rupees(beside)} still stays after both.` : `${l.goal.name} takes ${rupees(pace)} of that, so both together are ${rupees(-beside)} too much. One of the two has to be smaller.`),
+      stays >= 0 && pay && `How: move ${rupees(each)} away on ${day(pay.on)}, when the pay comes, by a standing order, before anything is spent. What is left for the end of the month gets spent.`,
+      free !== undefined && free < 0 && `Begin after what is due is paid: ${rupees(-free)} is missing for that now.`,
+      stays < 0 && top && `What makes room: ${top.text}.`,
+      'Two or three sentences, and no list.',
+    ]),
+    facts: [{ amount: each, is: 'suggested', of: 'move' }, { amount: each, is: 'monthly', of: 'move' }, ...(stays >= 0 ? [{ amount: stays, is: 'stays', of: 'coming' } as Fact] : []), ...(pace && beside >= 0 ? [{ amount: beside, is: 'stays', of: 'coming' } as Fact] : pace ? [{ amount: -beside, is: 'short', of: 'coming' } as Fact] : [])],
+  };
+}
+
+const LARGEST = /^which payment was the biggest\b|\b(?:biggest|largest|highest|costliest|most expensive)\b.{0,20}\b(?:expense|payment|purchase|thing i bought|transaction)\b/i;
+const OTHER_TIME = /\b(?:upi|cash|cards?|payments|expenses|last|previous|week|today|yesterday|year|october|november|january|ever)\b/i;
+/** "What was my biggest expense this month?" is one payment, or the budget that took the most. Both are said, so neither can be mixed up with all of it. */
+export const asksLargest = (heard: string) => LARGEST.test(heard) && !OTHER_TIME.test(heard) && !saidPrices(heard).length && !brandIn(heard) && words(heard) <= 11;
+export function largestText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const rows = [...monthSoFar(ctx)].sort((a, b) => b.s.amount - a.s.amount);
+  if (rows.length < 3) return undefined;
+  const line = (e: (typeof rows)[number]) => `${e.name}, ${rupees(e.s.amount)} on ${day(e.day)}`;
+  const [most] = l.categories.map((c) => ({ c, spent: Math.round(categoryState(c, l.spends, now).spent) })).sort((a, b) => b.spent - a.spent);
+  return {
+    text: joined([
+      `They ask what was the largest. Say this first: the largest single payment this month is ${line(rows[0])}. After it come ${listed(rows.slice(1, 3).map(line))}.`,
+      most?.spent > 0 && `Counted together, ${partOf(most.c.id, ctx)} took the most: ${rupees(most.spent)}.`,
+      'What renews by itself is not in this. Two sentences.',
+    ]),
+    facts: [],
+  };
+}
+
+const WHY_HIGH = /\bwhy\b.*\b(?:so (?:high|much|many)|that (?:high|much)|too (?:high|much)|high|a lot|more)\b|\b(?:itna|itne|itni) (?:zyada|jyada|kharch\w*)?.*\bkyu?n?\b|\bkyu?n?\b.*\b(?:itna|itne|zyada|jyada)\b|(?:इतन[ाेी]|ज़्यादा|ज्यादा).*क्यों|क्यों.*(?:इतन|ज़्यादा|ज्यादा)|(?:इतक|जास्त).*का\b/i;
+/** "Why is it so high?", of a budget they just looked at. */
+export const asksWhyHigh = (heard: string, last: Last, l: Pick<ToolCtx['l'], 'categories'>) => (WHY_HIGH.test(heard) && words(heard) <= 11 && !brandIn(heard) && !saidPrices(heard).length && !/\b(?:bank|limit|budget|goal|emi|loan|rent)\b/i.test(heard) ? guessCategory(heard, l.categories) ?? (last && !brandIn(last.heard) ? guessCategory(last.heard, l.categories) : undefined) : undefined);
+export function whyHighText(id: string, ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const c = l.categories.find((x) => x.id === id);
+  if (!c) return undefined;
+  const { spent, left } = categoryState(c, l.spends, now);
+  const mine = (x: { s: { categoryId?: string } }) => x.s.categoryId === id;
+  const rows = monthSoFar(ctx).filter(mine);
+  const before = (bookOf(l.spends).months.get(monthOf(new Date(now.getFullYear(), now.getMonth() - 1, 1))) ?? []).filter((e) => isSpent(e) && mine(e) && new Date(e.ts).getDate() <= now.getDate());
+  const whole = monthsOf(l.spends, now, (s) => s.categoryId === id).filter((m) => m.whole).slice(0, 3);
+  const usual = whole.length ? Math.round(sum(whole.map((m) => m.spent)) / whole.length) : undefined;
+  if (rows.length < 3 || !usual || spent <= usual) return undefined;
+  const parts = changesOf(ctx).filter((x) => x.budget === id && x.amount > 0);
+  const [top] = parts.filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
+  const what = parts.length ? listed(parts.map((x) => `${x.what} ${rupees(x.amount)}`)) : listed([...rows].sort((a, b) => b.s.amount - a.s.amount).slice(0, 2).map((e) => `${e.name} ${rupees(e.s.amount)}`));
+  const often = before.length > 0 && rows.length >= before.length * 1.3;
+  return {
+    text: joined([
+      `They ask why ${partOf(id, ctx)} is so high. Say the reason first: ${often ? `it is how often, and not one large payment. ${rows.length} payments so far this month, against ${before.length} by the same day of the month before` : `${what} make up most of it`}.`,
+      often && `The largest parts: ${what}.`,
+      `${rupees(Math.round(spent))} so far, against ${rupees(usual)} in a usual whole month${left >= 0 ? `, and ${rupees(Math.round(left))} of the budget is still left` : `, which is ${rupees(Math.round(-left))} over the budget`}.`,
+      top && `What would bring it down: ${top.step}.`,
+      'Three short sentences: the reason, how it stands, the one change.',
+    ]),
+    facts: [{ amount: usual, is: 'usual', of: id }],
+  };
+}
+
+const WAITS = /\b(?:wait|later|next month|january|after (?:the )?(?:salary|pay\w*)|ruk\w*|baad mein|agle mahin\w*)\b|रुक|इंतज़ार|इंतजार|बाद में|अगले महीन|थांब|नंतर|पुढच्या महिन/i;
+/** "And if I wait till January?", after a price. */
+export const asksIfWaits = (heard: string, last: Last) => { const all = last && WAITS.test(heard) && words(heard) <= 9 && !saidPrices(heard).length && !brandIn(heard) ? saidPrices(last.heard).filter((n) => n >= 100) : []; return all.length === 1 && !/\bemi\b|\bloan\b|\blakh\b|\brent\b|\bsav\w*/i.test(last!.heard) ? all[0] : undefined; };
+export function waitsText(price: number, last: Last, ctx: ToolCtx): Told | undefined {
+  const { l } = ctx;
+  const [pay, over] = [nextPay(ctx), nextMonth(l, ctx.now)?.over];
+  const c = l.categories.find((x) => x.id === guessCategory(last?.heard ?? '', l.categories) && x.limit > 0);
+  if (!pay || over === undefined) return undefined;
+  const fits = c ? price <= c.limit : price <= over;
+  return {
+    text: joined([
+      `They ask whether waiting is better. Say this first: ${fits ? `yes, it is easier then. The pay comes on ${day(pay.on)}, and the budgets begin again` : `the pay on ${day(pay.on)} helps, and it still is a lot for one month`}.`,
+      c && (fits ? `${partOf(c.id, ctx)} has ${rupees(c.limit)} for the new month, so ${rupees(price)} fits in it, and ${rupees(c.limit - price)} of it stays.` : `${partOf(c.id, ctx)} has ${rupees(c.limit)} for a month, which is less than ${rupees(price)}.`),
+      !c && `A usual month leaves ${rupees(Math.round(over))} of the pay${fits ? `, and ${rupees(Math.round(over - price))} after this` : ''}.`,
+      'And a few days show whether they still want it. Two sentences.',
+    ]),
+    facts: [{ amount: price, is: 'suggested', of: 'wish' }, ...(c && fits ? [{ amount: c.limit - price, is: 'left', of: c.id } as Fact, { amount: c.limit - price, is: 'stays', of: c.id } as Fact, { amount: price, is: 'suggested', of: c.id } as Fact, { amount: c.limit, is: 'limit', of: c.id } as Fact] : []), ...(!c && fits ? [{ amount: Math.round(over - price), is: 'stays', of: 'coming' } as Fact] : [])],
+  };
+}

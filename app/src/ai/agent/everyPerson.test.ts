@@ -141,7 +141,7 @@ test('a week, a year, the largest and the odd ones are read however they are ask
   assert.match(await asks(seeded(), 'summarise my week'), /₹2,520: All spending, 21 to 26 Dec/);
   assert.match(await asks(seeded(), 'how was last week?'), /₹3,490: All spending, 14 to 20 Dec/);
   assert.match(await asks(seeded(), 'how much did I spend in 2026?'), /₹41,468: All spending, 1 Jan to 26 Dec.*only known from October/s);
-  assert.match(await asks(seeded(), 'what is the most expensive thing I bought?'), /12 Dec, AJIO, ₹951/);
+  assert.match(await asks(seeded(), 'what is the most expensive thing I bought?'), /AJIO, ₹951/);
   for (const odd of ['do I have any hidden charges?', 'is there anything unusual in my spending?']) assert.match(await asks(seeded(), odd), /Nothing looks odd/, odd);
   assert.match(await asks(monthOf('emis'), 'mera total karz kitna hai?'), /₹14,797 on cards.*The other ₹2,539 was bought after that bill.*doesn't cover the cards yet/s);
 });

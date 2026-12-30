@@ -41,7 +41,7 @@ const tens = (n: number) => Math.round(n / 10) * 10;
 export const joined = (all: (string | false | undefined)[]) => all.filter(Boolean).join('\n');
 export const listed = (all: string[]) => (all.length < 2 ? all.join('') : `${all.slice(0, -1).join(', ')} and ${all.at(-1)}`);
 /** A bank by its name alone: the digits of an account stay on the phone. */
-const bank = (account: string) => bankOf(account).replace(/[^\p{L}]*\d[\d\s]*$/u, '').trim() || 'The bank';
+export const bank = (account: string) => bankOf(account).replace(/[^\p{L}]*\d[\d\s]*$/u, '').trim() || 'The bank';
 export const partOf = (id: string, ctx: ToolCtx) => partName({ key: id, name: '', amount: 0, count: 0, ids: [] }, 'budget', ctx.l, namesIn(ctx));
 
 const IS: Record<RepeatIs, string> = {
@@ -184,7 +184,7 @@ function usualText({ l, now }: ToolCtx): string | undefined {
   return n.over < 0 ? `A usual month is ${rupees(-n.over)} short: ${how}. ${name} starts that way too, before anything new is added, and a new EMI makes it worse.` : `${name}, if it goes like a usual month: ${how}. ${rupees(n.over)} of that month's pay stays over.`;
 }
 
-type Change = { kind: Kind; text: string; keeps: number; amount: number; what: string; budget: string };
+type Change = { kind: Kind; text: string; /** The change alone, with what it keeps. */ step: string; keeps: number; amount: number; what: string; budget: string };
 /** What they choose most, the largest first, and what a little less of each would keep. A plan for a month its pay doesn't cover needs more than a little. */
 export function changesOf(ctx: ToolCtx, plan?: { short: boolean }, most = 4): Change[] {
   const { l, now } = ctx;
@@ -209,7 +209,7 @@ export function changesOf(ctx: ToolCtx, plan?: { short: boolean }, most = 4): Ch
       : kind === 'quick' ? 'These are things they need, so the change is fewer and larger orders. It saves the fee each order carries, and how much that is isn\'t known'
       : halve ? `Half as many keep about ${rupees(half)} a month`
         : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month${half > keeps ? `, half as many about ${rupees(half)}` : ''}` : '';
-    return [{ kind, what, amount, keeps, budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : kind === 'eating_out' ? ', delivery not counted' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)})${keep && `. ${keep}`}` }];
+    return [{ kind, what, amount, keeps, step: halve ? `Half as many keep about ${rupees(half)} a month` : way ? `${wayWords(way, EN).title} keeps about ${rupees(keeps)} a month` : '', budget: groupOf(mine[0], l.categories), text: `${what}${kind === 'quick' ? ', groceries and small things, not meals' : kind === 'eating_out' ? ', delivery not counted' : ''}: ${rupees(amount)} ${when} in ${mine.length}, usually about ${rupees(Math.round(each))} each (${topOf(mine)})${keep && `. ${keep}`}` }];
   }).sort((a, b) => b.amount - a.amount).slice(0, most);
 }
 /** Single large purchases of this month, which explain it and don't come back by themselves. */

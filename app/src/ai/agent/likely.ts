@@ -183,7 +183,6 @@ export function loanOrGoalText(ctx: ToolCtx): Told | undefined {
   return {
     text: spare > 0 ? joined([
       `They ask what comes first, the loan or ${name}. Say this first: both, from the pay. ${rupees(g.monthly)} a month keeps ${name} on time, and ${rupees(spare)} of a usual month stays after it, so the extra for the loan comes out of that.`,
-      `When only one is possible: a loan above about 10% interest goes first, because no saving earns that. ${name} can wait, and a loan's interest can't.`,
       'Two or three sentences.',
     ]) : joined([`They ask what comes first, the loan or ${name}. Say this first: the EMI on its day, always, and then ${name}. A usual month doesn't leave enough for both, so paying the loan early waits until one change makes room.`, 'Two sentences.']),
     facts: spare > 0 ? [{ amount: spare, is: 'stays', of: 'coming' }] : [],

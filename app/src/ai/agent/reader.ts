@@ -164,12 +164,16 @@ export const speaksOf = (text: string, month: string, now: Date) => AGO.some(([i
 const THIS_WEEK = /(?<![\p{L}\p{M}])(?:this week|is+ haf\w*|इस (?:हफ|सप्ताह)\S*|(?:या|ह्या) आठवड\S*)(?![\p{L}\p{M}])/iu;
 const LAST_WEEK = /(?<![\p{L}\p{M}])(?:(?:the )?week before(?! (?:last|that))|(?:last|previous|past) week|pich\w* haf\w*|पिछले (?:हफ|सप्ताह)\S*|(?:मागच्या|गेल्या|आधीच्या) आठवड\S*)(?![\p{L}\p{M}])/iu;
 const THAN_WEEK = /than (?:in |the |your )*(?:last week|previous week|week before)|(?:pich\w* haf\w*|पिछले हफ\S*) (?:se|ke|से|के)(?![\p{L}\p{M}])|(?:मागच्या|गेल्या) आठवड\S*पेक्षा/giu;
+/** "And everywhere else ₹750" is not of the shop before it. */
+const ELSEWHERE = /(?<![\p{L}\p{M}])(?:everywhere else|elsewhere|(?:all )?(?:the )?other (?:places|shops|payments)|baaki (?:sab|jagah\w*)|बाकी (?:सब|सभी|जगह\S*)|इतर (?:ठिकाण\S*|सगळ\S*))(?![\p{L}\p{M}])/iu;
 /** Which week the words right after an amount give it, or else the ones before it. What it is compared with is another amount's. */
 export function weekSaid(sentence: string, said: Said): 0 | 1 | undefined {
   const all = saidIn(sentence).filter((x) => x.money && x.at >= 0);
   const [next, last] = [all.find((x) => x.at >= said.end)?.at, all.filter((x) => x.end <= said.at).at(-1)?.end ?? 0];
   const week = (text: string) => { const x = text.replace(THAN_WEEK, ' '); const [a, b] = [THIS_WEEK.test(x), LAST_WEEK.test(x)]; return a === b ? undefined : a ? 0 : 1; };
-  return week(sentence.slice(said.end, next).split(/,|;|(?<![\p{L}])(?:against|than|versus)(?![\p{L}])/iu)[0]) ?? week(sentence.slice(last, said.at).split(/,|;|(?<![\p{L}\p{M}])(?:and|aur|against|versus|और|आणि)(?![\p{L}\p{M}])/iu).at(-1)!);
+  // "This week took ₹2,520, and last week took ₹3,490": what follows the comma is the other one's.
+  const own = /,\s*$/.test(said.text) ? '' : sentence.slice(said.end, next).split(/,|;|(?<![\p{L}\p{M}])(?:and|aur|against|than|versus|और|आणि)(?![\p{L}\p{M}])/iu)[0];
+  return week(own) ?? week(sentence.slice(last, said.at).split(/,|;|(?<![\p{L}\p{M}])(?:and|aur|against|versus|और|आणि)(?![\p{L}\p{M}])/iu).at(-1)!);
 }
 export const speaksOfLastWeek = (text: string) => LAST_WEEK.test(text);
 /** Two months in one breath are compared, so neither is this amount's for sure. */
@@ -239,6 +243,7 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
       const clause = sentence.slice(a, b);
       const here = [...new Set([...names].flatMap(([name, of]) => (nameHere(name, clause) ? [of] : [])))];
       if (here.length) named = here;
+      else if (ELSEWHERE.test(clause)) named = [];
       since = [...new Set([...since, ...here])];
       const mine = all.filter((x) => x.at >= a && x.at < b);
       if (!mine.length) continue;
@@ -259,6 +264,7 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
       const wholes = new Set(mine.flatMap((x, n) => { const next = mine[n + 1]; const between = next && sentence.slice(x.end, next.at); return !next ? [] : OF.test(between!) ? [next] : OUT_OF.test(between!) ? [x] : []; }));
       mine.forEach((x, n) => { const next = mine[n + 1]; if (next && (wholes.has(next) || wholes.has(x))) { found.get(x)!.pair = { value: next.value, whole: wholes.has(x) }; found.get(next)!.pair = { value: x.value, whole: wholes.has(next) }; } });
       if (!cues.length && here.length && !STILL.test(clause) && [...names.keys()].some((n) => spentOn(n, clause))) for (const x of mine) Object.assign(found.get(x)!, { is: ['spent'], loose: true });
+      if (!cues.length && ELSEWHERE.test(clause) && found.size > mine.length) for (const x of mine) Object.assign(found.get(x)!, { is: ['spent'], loose: true });
       const best = new Map<Said, { gap: number; is: Is[]; loose: boolean }>();
       for (const cue of [...cues].sort((p, q) => Number(p.weak) - Number(q.weak))) {
         const gaps = mine.filter((x) => !wholes.has(x) || (definite.has(x) && cue.from + a >= x.end) || cue.is.some((is) => WHOLES.has(is))).map((x) => {

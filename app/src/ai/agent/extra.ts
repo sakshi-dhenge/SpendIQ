@@ -143,7 +143,7 @@ export function challengeText(ctx: ToolCtx, hard = false): Told | undefined {
       hard || week === 1 ? `The challenge: none of it at all for seven days. A usual week has about ${week}, so that keeps about ${rupees(one * week)}${goal}.` : `The challenge: one fewer than usual in seven days. A usual week has about ${week}, so at most ${week - 1}. That keeps about ${rupees(one)} this week${goal}.`,
       'Say exactly what they do and how they will know that they made it, in two or three playful sentences, with that one amount. One challenge, no list.',
     ]),
-    facts: [{ amount: hard ? one * week : one, is: 'keeps', of: 'challenge' }],
+    facts: [{ amount: hard ? one * week : one, is: 'keeps', of: 'challenge' }, { amount: hard ? one * week : one, is: 'keeps', of: top.kind === 'food_app' ? 'orders' : `habit:${top.kind}` }, ...(goal && l.goal.id ? [{ amount: hard ? one * week : one, is: 'keeps', of: l.goal.id } as Fact] : [])],
   };
 }
 
@@ -415,7 +415,7 @@ export function vehicleText(price: number, big: 'car' | 'bike', ctx: ToolCtx, on
       onLoan ? `Say this first: ${fits ? 'the EMI would fit' : 'no, the EMI is too much for their month'}. ${loan}`
         : instead && RIDES.test(ctx.heard) ? `Say this first: keep the rides for now. ${instead}` : `Say this first: ${fits ? 'yes, their month carries it' : 'not at this price'}. ${loan}`,
       onLoan ? instead && `Still worth saying: ${instead}` : RIDES.test(ctx.heard) ? instead && `If they want it for more than getting around: ${loan}` : instead && `Also: ${instead}`,
-      free && (free.free >= price ? `${rupees(free.free)} is free today, so it could be paid at once.` : `${free.free > 0 ? `${rupees(free.free)} is` : 'Nothing is'} free today, so it can't be paid at once.`),
+      free && free.free >= price && `${rupees(free.free)} is free today, so it could be paid at once.`,
       'Nothing about this month\'s budgets.',
     ]),
     facts: [
@@ -443,7 +443,7 @@ export function tipsText(ctx: ToolCtx): Told | undefined {
   const asked = Number(/\b[2-5]\b/.exec(ctx.heard)?.[0]) || Object.entries(COUNT).find(([w]) => new RegExp(`(?<![\\p{L}\\p{M}])${w}(?![\\p{L}\\p{M}])`, 'iu').test(ctx.heard))?.[1] || 3;
   const all = changesOf(ctx).filter((x) => x.keeps > 0).sort((a, b) => b.keeps - a.keeps).slice(0, asked);
   if (!all.length) return undefined;
-  return { text: joined([`They want ways to spend less. Write ${all.length} short rows, one for each of these and in this order: what to change, and what that keeps a month. Nothing else before them than one short sentence, and no other amount:`, ...all.map((x, i) => `${i + 1}. ${x.text}.`)]), facts: [] };
+  return { text: joined([`They want ${all.length} tips. Write these ${all.length} rows out, each with its amount, after one short sentence, and nothing after them:`, ...all.map((x, i) => `${i + 1}. ${x.step}.${i ? '' : ` ${x.what} took ${rupees(x.amount)} in ${x.text.match(/ in (\d+), usually/)?.[1] ?? 'several'} payments so far.`}`)]), facts: [] };
 }
 
 export const SMART_NOW = /\baaj (?:main |mai |hi |phir )?kya kar\w*|\bwhat (?:should|do|can) i do (?:first )?today\b|आज (?:मैं |मी |फिर )?(?:क्या|काय) कर|\b(?:smart|best|wis|right|single|one|useful|important)\w* (?:\w+ )?(?:thing|move|step|use|action)\b.*\b(?:money|today|now|finances?)\b|\bwhat (?:should|do|can) i do with (?:my|the|this) (?:extra |spare |free )?money\b|\baaj (?:kya|sabse)\b.*\bpais\w*|\bwhat (?:should|do|can) i do with (?:my|the) money(?: this month| now)?\b/i;

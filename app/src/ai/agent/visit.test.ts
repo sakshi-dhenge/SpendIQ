@@ -11,6 +11,15 @@ console.warn = () => {};
 
 /** Each row is a talk: what they say and what he answers. The last answer has to reach them as it is, from what was worked out for it. */
 const TALKS: [string, RegExp, ...[string, string][]][] = [
+  ['the bills to come', /next is Video streaming ₹299 tomorrow, and the largest is the SBI Card bill ₹6,320/, ['what are my upcoming bills?', 'Next is Video streaming, **₹299** tomorrow. The largest is your SBI card bill:\n- SBI card bill: ₹6,320 on 5 January\n- HDFC Mutual Fund: ₹3,000 on 5 January\n- Bajaj Finance: ₹2,400 on 7 January\n- Gym membership: ₹1,200 on 12 January\n- HDFC Life: ₹850 on 15 January\nIn all ₹14,318 until 18 January, and your bank and your pay cover it.']],
+  ['a sum put aside every month', /yes, it is there\. A usual month leaves ₹18,398/, ['mujhe har mahine 5000 bachane hai', 'Haan, ho jayega. Aam mahine mein **₹18,398** bachte hain. Goa trip ke ₹6,630 ke baad bhi ₹6,768 rahenge. 1 January ko salary aate hi ₹5,000 alag kar dijiye.']],
+  ['more than a month leaves', /not yet, because a usual month leaves ₹18,398/, ['I want to save 50000 every month', 'Not yet. A usual month leaves **₹18,398** of your pay, so ₹50,000 is more than there is.']],
+  ['the largest payment', /largest single payment this month is AJIO, ₹951 on 12 Dec/, ['what was my biggest expense this month?', 'Your largest single payment was AJIO, **₹951** on 12 December. Counted together, Food took the most: ₹5,160.']],
+  ['why food is high', /it is how often, and not one large payment\. 20 payments/, ['show me my food spending', '₹5,160 so far.'], ['why is it so high?', 'It is how often, not one large payment: **20 payments** so far this month, against 11 by the same day last month. Delivery apps took ₹2,731 and eating out ₹2,429. One fewer food order a week keeps about ₹1,040 a month.']],
+  ['waiting for the new month', /Shopping has ₹4,000 for the new month, so ₹3,000 fits/, ['is it ok to buy shoes for 3000 today?', 'Yes, if ₹1,350 comes from another budget.'], ['and if I wait till january?', 'Yes, it is easier then. Shopping has **₹4,000** for the new month, so ₹3,000 fits in it and ₹1,000 stays.']],
+  ['a rent that rises, and what to change', /two small changes\. One fewer food order a week/, ['my rent is going up by 2000, what should I change?', 'Two small changes. One fewer food order a week keeps about ₹1,040 a month, and one fewer online order a month keeps about ₹900. Together they keep about **₹1,940 a month**, nearly all of it, and a usual month still leaves ₹16,398.']],
+  ['a challenge for a week', /at most 2\. That keeps about ₹270 this week/, ['give me a small challenge', 'For the next seven days, at most 2 food orders. If you manage it, you keep about **₹270** this week for your Goa trip.']],
+  ['which plan to stop', /the ones they hardly used this month/, ['which subscriptions should I cancel?', 'The ones you hardly used this month. If the gym is one of them, it keeps the most: **₹1,200 a month**, ₹14,400 a year. Decide on Video streaming first, because it renews tomorrow.']],
   ['proof of what he knows', /from their own month.*22 of the 50 payments/s, ['are you better than chatgpt?', 'Those know about money in general.'], ['prove it', '22 of your 50 payments this month were under ₹200, and together they took **₹2,291**. Each one is too small to notice.']],
   ['a treat from a bonus', /up to about ₹2,000, a tenth of the ₹20,000/, ['I got a bonus of 20000, what should I do with it?', 'Move most of it to a reserve.'], ['can I treat myself a little?', 'Yes, up to about **₹2,000**, a tenth of it. The other ₹18,000 stays where it was going.']],
   ['a price for one evening', /yes\. All the budgets together have ₹4,190 left, and ₹2,190/, ['how much can I spend this weekend?', 'You have ₹4,190 left in your budgets.'], ['is a 2000 party ok?', 'Yes, enjoy it. Your budgets have ₹4,190 left together, and **₹2,190** stays after it, until your pay comes on 1 January.']],
@@ -23,7 +32,7 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['what was saved', /₹18,250 so far, ₹9,250 for Goa trip and ₹9,000/, ['how much did I save this month?', 'You put aside **₹5,750** for the Goa trip: ₹3,500 on payday and ₹2,250 from what you skipped.'], ['and this year?', '**₹18,250** so far: ₹9,250 for the Goa trip and ₹9,000 for Emergency money. Your payments here begin in October, so I can\'t see earlier months.']],
   ['a card used well', /1\. Pay the whole bill, ₹6,320 by 5 Jan/, ['should I get another credit card?', 'No need for another.'], ['how do I use mine well?', '1. Pay the whole bill, **₹6,320 by 5 January**, and never only the minimum.\n2. Use SBI Cashback for what you buy online. It gives back about ₹310 a month.\n3. No EMI on small things, and no cash from it.']],
   ['a bike, and when', /about ₹2,950 a month fits.*10 months, by October 2027/, ['I want to buy a bike for 90000', 'Yes, your month carries it.'], ['when can I get it?', 'On a loan, now: about **₹2,950 a month** fits. Without a loan, ₹9,100 put aside on every payday has ₹90,000 there in 10 months, by October 2027.']],
-  ['a kind no', /one short message they can send/, ['a friend asked me for 10000, should I lend it?', 'You can, the bank has it to spare.'], ['how do I say no nicely?', '"Thank you for trusting me with this. I can\'t lend money right now, but I\'m happy to sit with you and work out a plan."']],
+  ['a kind no', /Thank you for trusting me with this/, ['a friend asked me for 10000, should I lend it?', 'You can, the bank has it to spare.'], ['how do I say no nicely?', '"Thank you for trusting me with this. I can\'t lend money right now, but I\'m happy to sit with you and work out a plan."']],
   ['this week and the last', /₹970 less/, ['how much did I spend this week?', '₹2,520 so far.'], ['is that more than last week?', 'No, **₹970 less** so far: ₹2,520 this week against ₹3,490 last week.']],
   ['a plan by its name', /No payment is called netflix, but there is "Video streaming"/, ['do I still need netflix?', 'Keep it only if you opened it in most of the last few weeks. No payment is called Netflix, but "Video streaming" may be it: **₹299 a month**, ₹3,588 a year, and it renews tomorrow.']],
   ['three tips', /which is the easiest. One only, said first: stopping Video streaming/, ['give me 3 tips for january', '1. One fewer food order a week keeps about ₹1,040 a month.\n2. One fewer online order a month keeps about ₹900.\n3. One fewer meal out a week keeps about ₹680.'], ['which one is the easiest?', 'Stopping Video streaming, if you no longer open it. It takes two minutes and keeps **₹299 a month**. It renews tomorrow.']],
@@ -139,4 +148,29 @@ test('a day beside its date is the right one', async () => {
     ['It is due tomorrow, 27 December.', 'It is due tomorrow, 27 December.'],
     ['Today you have ₹840 left till 31 December.', 'Today you have ₹840 left till 31 December.'],
   ]) assert.equal(rightDays(say, now), so);
+});
+test('two weeks side by side, and everywhere else, are said in plain words', async () => {
+  for (const [heard, say] of [
+    ['is this week more than last week?', '₹970 less so far. This week took ₹2,520, and last week took ₹3,490.'],
+    ['is this week more than last week?', '₹970 less so far. This week took ₹2,520 and last week ₹3,490. Swiggy came down, but quick delivery took ₹150 more.'],
+    ['how much did I spend this week?', 'You spent ₹2,520 this week. Blinkit took ₹560 and everywhere else ₹750.'],
+  ]) {
+    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says(say), says('X')], found: [], shop: undefined });
+    await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));
+    assert.equal(server.asked.length, 1, JSON.stringify(server.asked[1]?.steps.at(-1)?.results ?? '').slice(0, 700));
+  }
+  for (const [heard, say] of [
+    ['is this week more than last week?', 'This week took ₹3,490, and last week took ₹2,520.'],
+    ['how much did I spend this week?', 'You spent ₹2,520 this week. Blinkit took ₹560 and everywhere else ₹900.'],
+    ['what was my biggest expense this month?', 'Your biggest single expense this month is ₹14,260 in all spending.'],
+  ]) {
+    Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says(say), says('X')], found: [], shop: undefined });
+    await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));
+    assert.ok(server.asked.length > 1, say);
+  }
+});
+test('three tips without a single amount are written again', async () => {
+  Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('In January, three changes can free up money. Start with the largest gap first.'), says('1. One fewer food order a week keeps about ₹1,040 a month.\n2. One fewer online order a month keeps about ₹900 a month.\n3. One fewer meal out a week keeps about ₹680 a month.')], found: [], shop: undefined });
+  const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('give me 3 tips for january', on, s));
+  assert.ok(server.asked.length >= 2); assert.match(turn.say, /₹1,040[^]*₹900[^]*₹680/);
 });

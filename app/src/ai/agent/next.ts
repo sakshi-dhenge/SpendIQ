@@ -92,7 +92,7 @@ export function targetNext(ctx: ToolCtx, is: 'real' | 'begin'): Told | undefined
       short ? top && `What would help the most: ${top.text}.` : 'What could spoil it: one expensive month, or doing it at the end of the month out of what is left. So the first payday decides.',
       'Two or three sentences, and only the amounts that carry the answer.',
     ]) : joined([
-      `They ask how to begin with ${rupees(coming.price)}. Say this first: on ${day(pay.on)}, when the pay comes, move ${rupees(each)} away before anything else is spent, by a standing order, so that it happens by itself every month.`,
+      `They ask how to begin with ${rupees(coming.price)}. Say this first: on ${day(pay.on)}, when the pay comes, move ${rupees(each)} away before anything else is spent, by a standing order, so that it happens by itself every month. That is for this alone${hasGoal(ctx.l.goal) && !ctx.l.goal.paused ? `, beside what ${ctx.l.goal.name} takes` : ''}.`,
       free >= 1000 && `They can begin today as well: ${rupees(free)} is free in the bank, and a part of it put into this same target now makes every later month easier.`,
       top && `What makes it easy to keep up: ${top.text}.`,
       'Two or three sentences. One first step.',
@@ -132,8 +132,8 @@ export function whichPlanText(ctx: ToolCtx): Told | undefined {
   const others = plans.filter((x) => x !== big && x !== soon);
   return {
     text: joined([
-      `They ask which subscription to stop, so choose. Say this first: ${payee(big, ctx)}, ${rupees(big.amount)}, if it was hardly used this month. It is the largest: ${rupees(year)} a year. It renews on ${day(big.on)}.`,
-      soon !== big && `Then ${payee(soon, ctx)}, ${rupees(soon.amount)}, because it renews first, ${soon.inDays <= 1 ? `${soon.inDays < 1 ? 'today' : 'tomorrow'}, ` : ''}on ${day(soon.on)}.`,
+      `They ask which subscription to stop. Say this first, with its condition: the ones they hardly used this month, because only they know which. If ${payee(big, ctx)} is one of them, it keeps the most: ${rupees(big.amount)} a month, ${rupees(year)} a year. It renews on ${day(big.on)}.`,
+      soon !== big && `The one to decide first is ${payee(soon, ctx)}, ${rupees(soon.amount)}, because it renews ${soon.inDays <= 1 ? `${soon.inDays < 1 ? 'today' : 'tomorrow'}, ` : ''}on ${day(soon.on)}.`,
       others.length > 0 && `The others are small: ${listed(others.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}`))}.`,
       plans.length > 1 && `Subscriptions, ${plans.length} of them: ${rupees(all)} a month together.`,
       'Whether they use one, only they know, and any of them can be started again. The card lists them, so two or three sentences and no list.',
