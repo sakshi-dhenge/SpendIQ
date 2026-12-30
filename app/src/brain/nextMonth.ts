@@ -12,11 +12,15 @@ export type RepeatIs = 'plan' | 'loan' | 'invest' | 'insurance' | 'bills' | 'ren
 type Repeats = { spends: Spend[]; choices?: Choices; profile?: Partial<Profile> };
 /** "House rent", "Sobha Rentals". Hiring a car or a chair for a day is another thing. */
 const RENT = /\b(?:rent|rentals?|kiraya|bhada)\b(?! an? )/i;
+/** A named paid product can be identified even without a cancellation link or a mandate. */
+export const subscriptionProduct = (name: string) => /^(?:Kindle Unlimited|Adobe Creative Cloud|Aha Gold|Sun NXT)$/i.test(name.trim());
+/** The one test of what a regular payment is. A plan is only what is known as one, and "other" is what nobody can tell. */
 export function repeatIs(u: Upcoming, l: Repeats): RepeatIs {
   const last = chargesOf(u, l.spends).at(-1);
   const apart = last && keptApart(last);
   const kind: Kind | undefined = apart === 'goal' ? undefined : apart ?? (last && placeFor(last)?.kind);
   if (RENT.test(u.merchant)) return 'rent';
+  if (subscriptionProduct(u.merchant)) return 'plan';
   if (kind === 'loan' || kind === 'invest' || kind === 'insurance' || kind === 'bills') return kind;
   if (l.profile?.rent && u.amount === l.profile.rent) return 'rent';
   if (kind === 'person') return 'person';

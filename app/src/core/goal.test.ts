@@ -235,3 +235,12 @@ test('on each of the 90 days of every invented person, every rupee has one place
   }
   assert.ok(looked > 5000, `${looked}`);
 });
+
+test('a pay that is used up already is no future saving, and only what is free now makes the rest smaller', () => {
+  const now = new Date(day('2026-12-02'));
+  // The pay of 1 December is here, and three more come before the day.
+  const plan = (has: number) => { const g = goalState(of({ told: [...paid30, bank(has, day('2026-12-01', '09:01'))], goal: trip([], { target: 12_000, startedOn: '2026-12-01', planDays: 95 }) }), now); return [g.now ?? 0, g.monthly]; };
+  assert.deepEqual(plan(20_000), [3000, 3000]);
+  assert.deepEqual(plan(1000), [1000, 3670]);
+  assert.deepEqual(plan(0), [0, 4000]);
+});

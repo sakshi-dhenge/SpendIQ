@@ -1,3 +1,4 @@
+import { subscriptionProduct } from '../../../brain/nextMonth.ts';
 import { bookOf, creditsOf, dayPart, groupOf, refundsOf, type Entry } from '../../../core/book.ts';
 import { isCard } from '../../../core/banks.ts';
 import { monthName, rupees } from '../../../core/format.ts';
@@ -13,7 +14,7 @@ import { ALL, placeKey, type Fact } from '../meaning.ts';
 import { SORTS, WHEN, type GROUPED } from '../tools.ts';
 import { placeSaid } from '../which.ts';
 import { drawnFor, lookCard } from './look.ts';
-import { goalLines, subscriptionProduct } from './read.ts';
+import { goalLines } from './read.ts';
 import { dueRow, duesOf } from '../sheet.ts';
 
 type Sort = (typeof SORTS)[number];

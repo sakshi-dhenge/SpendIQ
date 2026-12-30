@@ -14,6 +14,7 @@ import type { AheadArgs } from './tools/ahead.ts';
 const { newTalk } = await import('./run.ts');
 const { standing } = await import('./meaning.ts');
 const { aheadText, monthText } = await import('./tools/ahead.ts');
+const { read: read_ } = await import('./tools/read.ts');
 
 const read = (path: string) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 type L = ToolCtx['l'];
@@ -120,4 +121,100 @@ test('a late pay leaves the same bank for longer, and the sample stays as Home s
   assert.match(say({ spend: 3000, budget: 'food' }), /₹840 of it is what Food has left anyway and only ₹2,160 is new\. ₹11,571 is still free/);
   const late = daysAhead(sample, NOW, { pay: new Date(2027, 0, 6) });
   assert.equal(rupees(late.on(NOW)!.free.free), '₹7,908');
+});
+
+const SUBS = /[Ss]ubscriptions?,? (?:₹)?([\d,]+)(?! sub)/;
+const readText = async (topic: string, l: L, now: Date) => (await read_.run({ topic } as never, ctxOf(l, now))).text;
+const first = (text: string, find: RegExp) => { const m = find.exec(text); return m ? Number(m[1].replace(/,/g, '')) : 0; };
+
+test('subscriptions are the same payments in all three tools, and nothing unidentified is stopped with them', async () => {
+  for (const [who, l, now] of people) {
+    const [all, month, stopped] = [await readText('regular', l, now), monthText({}, ctxOf(l, now)).text, say({ skip: ['subscriptions'] }, l, now)];
+    const n = first(all, /RESULT: \d+ subscriptions?, ₹([\d,]+)/);
+    assert.equal(first(month, SUBS), n, who);
+    assert.equal(first(stopped, /leaves ₹([\d,]+) a month more/), n, who);
+    for (const name of (/Not counted as subscriptions: (.+?)\. What/.exec(stopped)?.[1] ?? '').split(/, | and /).filter(Boolean)) assert.ok(!(/Supposed: .*/.exec(stopped)?.[0] ?? '').includes(name), `${who}: ${name}`);
+  }
+});
+
+test('a payment is stopped by its own name, and a word that two of them have stops neither', () => {
+  assert.match(say({ skip: ['HDFC Life'] }), /Supposed: HDFC Life ₹850 is stopped/);
+  assert.match(say({ skip: ['my HDFC Mutual Fund SIP'] }), /Supposed: HDFC Mutual Fund ₹3,000 is stopped/);
+  assert.match(say({ skip: ['hdfc insurance'] }), /Supposed: HDFC Life ₹850 is stopped/);
+  const both = say({ skip: ['HDFC'] });
+  assert.doesNotMatch(both, /stopped\./);
+  assert.match(both, /Nothing was taken off for HDFC, because it can be HDFC Mutual Fund or HDFC Life/);
+});
+
+test('a pay late in the month is counted for one month only, and both cases are said when nobody can tell', () => {
+  const came = sample.told!.find((t) => t.kind === 'came')!;
+  const early = { ...sample, told: [...sample.told!, { ...came, at: '2026-12-26T08:00:00' }, { ...sample.told!.find((t) => t.kind === 'balance')!, at: '2026-12-26T08:01:00', amount: 72_730 }] } as L;
+  const now = new Date('2026-12-26T09:10:00');
+  assert.match(say({ spend: 50_000, on: '2027-01-03' }, early, now), /^VERDICT: it depends on the ₹40,000 that came on 26 Dec\. If that was the pay for 1 Jan already, ₹50,000 doesn't fit on 3 Jan: ₹28,233 is free, so ₹21,767 is missing\. If a pay of ₹40,000 comes on 1 Jan too, it fits, and ₹18,233 is still free/);
+  assert.match(say({ spend: 5000, on: '2027-01-03' }, early, now), /^VERDICT: yes, ₹5,000 fits on 3 Jan\. ₹23,233 is still free/);
+});
+
+test('no yes before the days until the money comes are covered', () => {
+  const far = say({ pay_on: 'never', get: 75_000, get_on: '2027-02-01', spend: 5000, on: '2027-02-02' });
+  assert.match(far, /^VERDICT: not before a gap is covered: the bank runs out on 22 Jan, and ₹5,717 is missing until the ₹75,000 comes on 1 Feb\. With that covered, yes, ₹5,000 fits on 2 Feb/);
+  assert.match(say({ pay_on: 'never', get: 75_000, get_on: '2027-02-01' }), /^RESULT: the bank runs out on 22 Jan, and ₹5,717 is missing until/);
+  assert.match(far, /nothing coming in, the bank reaches until about 21 Jan/);
+  assert.match(say({ pay_on: 'never', get: 5000, get_on: '2026-12-28' }), /only the ₹5,000 of 28 Dec coming in, the bank reaches until about 29 Jan/);
+  eachOne((l, now, who) => {
+    for (const get of [2000, 90_000]) {
+      const on = plus(now, 40), d = daysAhead(l, now, { day: on, pay: 'never', gets: { amount: get, on }, buys: { amount: 100, on } });
+      const gap = d.dry(on, true);
+      if (!gap) continue;
+      assert.ok(gap.short > 0 && gap.from < gap.until && +gap.until <= +on, who);
+      // With just that much more in the bank there is none.
+      const more = { ...l, told: l.told!.map((t) => (t.kind === 'balance' ? { ...t, amount: t.amount + gap.short + 1 } : t)) } as L;
+      if (d.accounts.banks.length === 1) assert.equal(daysAhead(more, now, { day: on, pay: 'never', gets: { amount: get, on }, buys: { amount: 100, on } }).dry(on, true), undefined, who);
+    }
+  });
+});
+
+test('the amount named for a bank nobody knows is just what makes it fit, with every promise kept', () => {
+  const other = { ...sample.spends.find((s) => s.source === 'sms' && s.account)!, id: 'other-bank', account: 'Canara', amount: 10, at: '2026-12-20T10:00:00' };
+  const goal = { ...sample.goal, wallet: [{ id: 'w1', at: '2026-12-02T10:00:00', amount: 30_000, by: 'you' }] };
+  const l = { ...sample, goal, spends: [...sample.spends, other] } as unknown as L;
+  const text = say({ spend: 3000 }, l);
+  assert.match(text, /^VERDICT: not for sure\. By what is known/);
+  const needed = first(text, /with ₹([\d,]+) there it works/);
+  const told = (amount: number) => ({ ...l, told: [...l.told!, { kind: 'balance', account: 'Canara', at: '2026-12-26T08:00:00', amount }] }) as L;
+  assert.match(say({ spend: 3000 }, told(needed)), /^VERDICT: yes, .*₹0 is still free/);
+  assert.match(say({ spend: 3000 }, told(needed - 1)), /^VERDICT: no/);
+});
+
+test('what they buy is one of the payments in the way through', () => {
+  const poor = { ...sample, told: sample.told!.map((t) => (t.kind === 'balance' ? { ...t, amount: 1200 } : t.kind === 'bill' ? { ...t, due: '2026-12-28' } : t)) } as L;
+  const [without, bought] = [say({ get: 50_000, get_on: '2026-12-30' }, poor), say({ get: 50_000, get_on: '2026-12-30', on: '2026-12-30', spend: 5000 }, poor)];
+  const left = /After the payments that fit, ₹([\d,]+) is left/;
+  assert.match(bought, /what they buy, ₹5,000, on 30 Dec/);
+  assert.equal(first(without, left) - first(bought, left), 5000);
+});
+
+test('a budget left alone gives only its room, and nothing of it is kept for the month after', () => eachOne((l, now, who) => {
+  for (const c of l.categories) {
+    const [all, d] = [daysAhead(l, now), daysAhead(l, now, { skip: [c.id] })];
+    if (!all.on(now) || !d.on(now)) continue;
+    const { left } = categoryState(c, l.spends, now);
+    const prepaid = +all.ends[0] > +new Date(now.getFullYear(), now.getMonth() + 1, 7);
+    const gives = all.on(now)!.free.budgets - d.on(now)!.free.budgets;
+    assert.ok(gives >= 0 && gives <= Math.max(0, left) + (prepaid ? c.limit : 0) + 1, `${who}, ${c.id}: ${gives}`);
+    if (prepaid) assert.ok(gives >= c.limit - 1, `${who}, ${c.id}: ${gives}`);
+  }
+}));
+
+test('an extra is monthly by its own words only', () => {
+  const over = (what: string, heard: string, save?: number) => monthText({ months: 3, extra: 2500, what, ...(save && { save }) }, ctxOf(sample, NOW, heard)).text;
+  for (const text of [over('moving fee', 'If I save 5000 every month and pay a moving fee of 2500, what stays over three months?', 5000), over('one-time fee', 'I save 5000 monthly, a one-time fee of 2,500 comes on top', 5000), over('fee', 'what stays every month if I pay 2500 once?')]) assert.match(text, /with the ₹2,500 paid once/);
+  for (const text of [over('gym', 'I save 5000 and pay 2500 every month for a gym', 5000), over('bike EMI', 'can I take it for 2500', 5000), over('club', 'a club that costs 2,500 a month')]) assert.match(text, /with the ₹2,500 paid in each/);
+});
+
+test('the bank view says the same doubt beside what is free as ahead does', async () => {
+  const lic = (at: string): L['spends'][number] => ({ id: at, at, merchant: 'LIC', amount: 2100, categoryId: 'other', source: 'sms', account: 'HDFC' });
+  const l = { ...sample, spends: [...sample.spends, lic('2026-10-29T10:00:00'), lic('2026-11-29T10:00:00')] } as L;
+  const doubt = /Not certain: ₹2,100 went to LIC .*? is (?:free|missing)\./;
+  assert.ok(doubt.exec(say({}, l))?.[0]);
+  assert.equal(doubt.exec(await readText('bank', l, NOW))?.[0], doubt.exec(say({}, l))?.[0]);
 });

@@ -56,10 +56,10 @@ function leaves(l: Bills, now: Date, budgets?: Set<string>): number {
   return rentWaits(l, now) + chargesTo(bills, l, now, budgets).reduce((n, c) => n + (c.held ? 0 : c.u.amount), 0);
 }
 
-/** What the budgets still need, for as long as today's money has to last. */
-function budgetsNeed(s: Held, now: Date): number {
+/** What the budgets still need, for as long as today's money has to last. `later` are the budgets of the month after this one, when the pay for that is here. */
+export function budgetsNeed(s: Pick<Held, 'told' | 'spends' | 'categories' | 'payday'>, now: Date, later = s.categories): number {
   const { days, next } = moneyLasts(s.told, now, s.payday);
-  const all = s.categories.reduce((n, c) => n + c.limit, 0);
+  const all = later.reduce((n, c) => n + c.limit, 0);
   const still = stillToSpend(s, now);
   if (next) return still + all;
   if (!days) return still;
