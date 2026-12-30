@@ -32,7 +32,7 @@ export const SKILLS: Record<Kind, Skill> = {
   afford: {
     when: 'can I buy, book, give, lend or pay it, how much is free after bills and budgets, is it enough, will it last, how much can I spend, what if the pay is late or never comes, what if I get money, after my pay, I need money by a day',
     looks: 'ahead, with everything they suppose now or supposed before in this talk: the amount, its day, a late pay, money that comes, a budget they would skip. After the pay: on is the day of the next pay. To a person: also find of that person, ever',
-    how: 'What VERDICT or RESULT says, first. Then one line with what makes it so.',
+    how: 'What VERDICT or RESULT says, first, with the condition it names: a yes that hangs on a pay is no plain yes, and what can\'t be told is neither yes nor no. Then one line with what makes it so.',
   },
   plan: {
     when: 'a plan or budget of a month, what can I save from a pay, how do I get out of a gap or a loan',
