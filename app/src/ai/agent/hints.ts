@@ -37,7 +37,7 @@ import { nextMonth } from '../../brain/nextMonth.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBERSHIP, membershipText, PUSH, pushText, STRESSED, stressedText, tooMuchOnText, WASTES, wasteText } from './open.ts';
 import { againstLastWeek, AM_I_GOOD, asksEasiest, asksPayWent, asksProof, asksRefusal, asksSaved, asksTreat, asksWorth, easiestText, isPriceOk, needsPlan, needsPlanText, payWentText, priceOkText, proofText, reachesThen, refusalText, risesBy, risesText, savedText, treatText, useCardText, usesCard, vehicleWhenText, wantsTips, whenVehicle, worthItText } from './onward.ts';
-import { asksComingBills, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
+import { asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
 import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
 import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
 import { answersCost, anotherWayText, asksEnough, asksFun, asksItsCost, asksMeal, asksWhatThen, wontCook, asksTrust, asksWhyNot, brokeText, saysBroke, wantsOneStep, whyNotText, costFitsText, endsSip, endsSipText, enoughText, fromWhere, fromWhereText, funText, getsRich, getsRichText, itsCostText, mealText, saysNoToWay, skipsWeek, thenWhen, trustText, weekText, byWhenText, whoTheyPay } from './visit.ts';
@@ -400,6 +400,7 @@ function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard
   if (asksProof(heard, last)) return [spoken(readStatus('left'), proofText)];
   const before = last ? saidPrices(last.heard).filter((n) => n >= 100) : [];
   if (asksComingBills(heard)) return [worked(readStatus('bills'), comingBillsText)];
+  if (asksCovers(heard, last)) return [worked(readStatus('free'), coversText)];
   const by = putsBy(heard);
   if (by) return [worked(readStatus('next_month'), (ctx) => putsByText(by, ctx))];
   if (asksLargest(heard)) return [worked(seen({ as: 'list', period: 'this_month' }), largestText)];

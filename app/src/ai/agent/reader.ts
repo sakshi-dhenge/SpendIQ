@@ -251,7 +251,7 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
       since = [];
       const one = mine.length === 1;
       const monthOf = (x: Said, n: number) => (one ? monthIn(clause, now) ?? monthIn(quiet, now) : monthBeside(sentence.slice(n ? mine[n - 1].end : a, x.at), sentence.slice(x.end, mine[n + 1]?.at ?? b), now));
-      for (const [n, x] of mine.entries()) { const month = monthOf(x, n); Object.assign(found.get(x)!, { group, clause, monthly: one ? MONTHLY.test(clause) : BESIDE_MONTHLY.test(sentence.slice(x.end, b)), of: here.length ? here : named, here: here.length > 0, beside: here.length > 0 && apart(clause.replace(/\d[\d,.]*/g, ' ').replace(WHEN, ' '), names) === 0, all: TOGETHER.test(clause), usual: USUAL.test(clause), ...(month && { month }) }); }
+      for (const [n, x] of mine.entries()) { const month = monthOf(x, n); Object.assign(found.get(x)!, { group, clause, monthly: one ? MONTHLY.test(clause) : BESIDE_MONTHLY.test(sentence.slice(x.end, b)), of: !ours && mine.length > 1 && /^\s*[:：]/.test(sentence.slice(x.end)) ? [...new Set([...names].flatMap(([name, of]) => (nameHere(name, sentence.slice(a, x.at)) ? [of] : [])))] : here.length ? here : named, here: here.length > 0, beside: here.length > 0 && apart(clause.replace(/\d[\d,.]*/g, ' ').replace(WHEN, ' '), names) === 0, all: TOGETHER.test(clause), usual: USUAL.test(clause), ...(month && { month }) }); }
       const denied = !ours && NOT.test(clause);
       // "Not paid yet" and "no more than" deny something else. Only a plain no beside the word itself is one.
       if (denied && !DENIED.test(clause)) continue;
@@ -317,6 +317,8 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
         if (of.length === 1) Object.assign(x, { of, here: true });
       }
       if (AT_MOST.test(tail) || NO_MORE.test(head)) Object.assign(x, { is: [...CEILING], denied: false });
+      // "It would go ₹1,350 over" is no spending.
+      if (/\b(?:go|goes|going|went)\s*(?:about |around )?₹?\s*$/iu.test(head) && /^\s*(?:over|above|past)\b/iu.test(tail)) x.is = ['over'];
       // "What is missing to reach ₹22,500" names the whole of it.
       if (TO_REACH.test(head)) Object.assign(x, { is: ['target'], loose: true });
       // "Most of your ₹14,260 went to Food" names a part, and the amount is all of it.

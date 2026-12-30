@@ -552,7 +552,10 @@ function trimmed(r: Round, given: Final): Turn | undefined {
   const [first] = sentencesOf(final.say);
   const { bad } = judge(first, proof, whole);
   if (bad.length && !(bad.length === 1 && bad[0].truth && mendedIn(r)(bad[0].truth))) return undefined;
-  const left = without(final.say, proof, whole, mendedIn(r));
+  const [mend, one] = [mendedIn(r), bad[0]?.truth];
+  // Our own words stand in for the sentence that answers. Any other one that is wrong is left out, when enough of his stays without it.
+  const lean = without(final.say, proof, whole, (f) => (one && f.is === one.is && f.of === one.of && f.amount === one.amount ? mend(f) : undefined));
+  const left = amountsOf(lean).length && sentencesOf(lean).length > 1 ? lean : without(final.say, proof, whole, mend);
   const say = withoutFaults(r, left);
   if (!hasHis(say, final.say) || wordsIn(say) < 4 || (!bad.length && !say.startsWith(first.trim()))) return undefined;
   return alone(say).turn;

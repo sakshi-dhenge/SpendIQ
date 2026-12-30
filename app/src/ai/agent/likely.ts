@@ -242,7 +242,7 @@ export function whereCutText(ctx: ToolCtx): Told | undefined {
   return {
     text: joined([
       `They ask where to cut. ${two ? 'Two places, the first one first' : 'One place'}, each with its change and what that keeps, "a week" or "a month" said with it:`,
-      `1. ${one.text}.`, two && `2. ${two.text}.`,
+      `1. ${one.what}: ${one.step}. ${rupees(one.amount)} so far this month.`, two && `2. ${two.what}: ${two.step}. ${rupees(two.amount)} so far.`,
       'Two or three sentences or two short rows. No other places.',
     ]),
     facts: [],

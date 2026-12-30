@@ -10,7 +10,7 @@ import { brandIn } from '../../core/where.ts';
 import { nextMonth } from '../../brain/nextMonth.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import { monthSoFar } from './aware.ts';
-import type { ToolCtx } from './context.ts';
+import { payeeOf, type ToolCtx } from './context.ts';
 import { bank, changesOf, day, joined, listed, nextPay, partOf, payee } from './facts.ts';
 import type { Fact } from './meaning.ts';
 
@@ -52,6 +52,23 @@ export function comingBillsText(ctx: ToolCtx): Told | undefined {
   };
 }
 
+const ENOUGH = /\b(?:do i have|have i got|is there|will i have|got) (?:the )?(?:enough|money|cash)\b|\bcan i (?:pay|cover|manage|afford)\b|\benough\b|\bcovered?\b|\b(?:kaafi|kafi|bas) (?:hai|hoga|honge)\b|\bho jaye?ga\b|काफ़?ी|पर्याप्त|पुरेस|हो जाएगा/i;
+/** "Do I have enough for them?", after the bills. */
+export const asksCovers = (heard: string, last: Last) => !!last && asksComingBills(last.heard) && ENOUGH.test(heard) && words(heard) <= 9 && !saidPrices(heard).length;
+export function coversText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const [free, pay] = [freeOf(ctx), nextPay(ctx)];
+  if (free === undefined || free < 0 || !pay) return undefined;
+  const soon = sum([...cardBills(accountsNow(l.told ?? [], l.spends, now), now).map((b) => ({ amount: b.amount, on: b.on })), ...running(l.spends, now, l.choices).map((u) => ({ amount: u.amount, on: u.on }))].filter((x) => x.on < pay.on).map((x) => Math.round(x.amount)));
+  return {
+    text: joined([
+      `They ask whether there is enough for the bills. Say this first: yes. ${soon ? `Only ${rupees(soon)} of them is due before the pay comes on ${day(pay.on)}` : `None of them is due before the pay comes on ${day(pay.on)}`}, and ${rupees(free)} stays free now after the card bills and the budgets.`,
+      'Two sentences, and no list of the bills again.',
+    ]),
+    facts: soon ? [{ amount: soon, is: 'bill', of: 'due' }] : [],
+  };
+}
+
 const PUTS_BY = /\b(?:sav(?:e|ing)|put (?:away|aside)|set aside|bacha\w*|save kar\w*|jod\w*)\b|बचा|जोड़|वाचव|साठव/i;
 const EACH_MONTH = /\b(?:every|each|per|a) month\b|\bmonthly\b|\b(?:har|dar|prati) (?:mah?in\w*|month)\b|\bmah?in\w* (?:ke|ka|mein|me)\b|हर (?:महीन|माह)|महीने (?:के|में|का)|दर ?महिन|महिन्याला/i;
 /** "I want to save 5,000 every month." */
@@ -87,7 +104,7 @@ export function largestText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
   const rows = [...monthSoFar(ctx)].sort((a, b) => b.s.amount - a.s.amount);
   if (rows.length < 3) return undefined;
-  const line = (e: (typeof rows)[number]) => `${e.name}, ${rupees(e.s.amount)} on ${day(e.day)}`;
+  const line = (e: (typeof rows)[number]) => `${payeeOf(ctx, e.s.id)}, ${rupees(e.s.amount)} on ${day(e.day)}`;
   const [most] = l.categories.map((c) => ({ c, spent: Math.round(categoryState(c, l.spends, now).spent) })).sort((a, b) => b.spent - a.spent);
   return {
     text: joined([
@@ -115,7 +132,7 @@ export function whyHighText(id: string, ctx: ToolCtx): Told | undefined {
   if (rows.length < 3 || !usual || spent <= usual) return undefined;
   const parts = changesOf(ctx).filter((x) => x.budget === id && x.amount > 0);
   const [top] = parts.filter((x) => x.keeps).sort((a, b) => b.keeps - a.keeps);
-  const what = parts.length ? listed(parts.map((x) => `${x.what} ${rupees(x.amount)}`)) : listed([...rows].sort((a, b) => b.s.amount - a.s.amount).slice(0, 2).map((e) => `${e.name} ${rupees(e.s.amount)}`));
+  const what = parts.length ? listed(parts.map((x) => `${x.what} ${rupees(x.amount)}`)) : listed([...rows].sort((a, b) => b.s.amount - a.s.amount).slice(0, 2).map((e) => `${payeeOf(ctx, e.s.id)} ${rupees(e.s.amount)}`));
   const often = before.length > 0 && rows.length >= before.length * 1.3;
   return {
     text: joined([

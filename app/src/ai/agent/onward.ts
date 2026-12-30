@@ -187,7 +187,7 @@ export const asksRefusal = (heard: string, last: Last) => REFUSES.test(heard) &&
 export const refusalText = (): Told => ({
   text: joined([
     'They want words to say no to somebody who asked for money. Give them this message to send, in the language they speak, in full and between quotes:',
-    '"Thank you for trusting me with this. I can\'t lend money right now, so it has to be a no from me. But I want to help. Shall we sit together this week and look for another way?"',
+    '"Thank you for trusting me with this. Lending money is not possible for me right now, so it has to be a no. But I do want to help. Shall we sit together this week and look for another way?"',
     'One short sentence before it, such as that a clear no said early is kinder than a maybe. Nothing after it, no amounts and no names.',
   ]), facts: [],
 });
@@ -259,15 +259,17 @@ export function priceOkText(price: number, ctx: ToolCtx): Told | undefined {
   const left = own ? Math.round(categoryState(own, l.spends, now).left) : undefined;
   const lacks = left !== undefined && left < price ? price - Math.max(0, left) : 0;
   const wait = saved(price, ctx);
+  // What one budget lacks comes out of one other, or it is better named as over.
+  const helps = lacks ? l.categories.filter((c) => c !== own && c.limit > 0).map((c) => ({ c, left: Math.round(categoryState(c, l.spends, now).left) })).filter((x) => x.left >= lacks).sort((a, b) => b.left - a.left)[0] : undefined;
   const missing = free !== undefined && free < 0;
   const fits = !missing && price <= rooms;
   const paid = !missing && free !== undefined && price <= free;
-  const facts: Fact[] = [{ amount: price, is: 'suggested', of: 'wish' }, ...(!fits && !paid && wait ? wait.facts : []), ...(lacks && fits ? [{ amount: lacks, is: 'short', of: own!.id } as Fact, { amount: lacks, is: 'suggested', of: 'move' } as Fact] : []), ...(fits ? [{ amount: rooms - price, is: 'left', of: 'wish' } as Fact, { amount: rooms - price, is: 'stays', of: 'wish' } as Fact] : []), ...(!fits && paid ? [{ amount: free! - price, is: 'stays', of: 'coming' } as Fact] : [])];
+  const facts: Fact[] = [{ amount: price, is: 'suggested', of: 'wish' }, ...(!fits && !paid && wait ? wait.facts : []), ...(lacks ? [{ amount: lacks, is: 'short', of: own!.id } as Fact, { amount: lacks, is: 'over', of: own!.id } as Fact, { amount: own!.limit, is: 'limit', of: own!.id } as Fact, { amount: lacks, is: 'suggested', of: 'move' } as Fact] : []), ...(fits ? [{ amount: rooms - price, is: 'left', of: 'wish' } as Fact, { amount: rooms - price, is: 'stays', of: 'wish' } as Fact] : []), ...(!fits && paid ? [{ amount: free! - price, is: 'stays', of: 'coming' } as Fact] : [])];
   return {
     text: joined([
-      `They ask whether ${rupees(price)} for it is fine. Say this first: ${missing ? `not now, because ${rupees(-free!)} is missing for what is due already` : fits && lacks ? `yes, if ${rupees(lacks)} of it comes from another budget, because ${partOf(own!.id, ctx)} has ${rupees(Math.max(0, left!))} left. All the budgets together have ${rupees(rooms)}, and ${rupees(rooms - price)} of that stays after it` : fits ? `yes. All the budgets together have ${rupees(rooms)} left, and ${rupees(rooms - price)} of that stays after it` : paid ? `it can be paid, but not from the budgets: they have ${rupees(rooms)} left together. ${rupees(free!)} is free in the bank, and ${rupees(free! - price)} of it stays` : `it is more than what is there: the budgets have ${rupees(rooms)} left together${free !== undefined ? `, and ${rupees(free)} is free in the bank` : ''}`}.`,
+      `They ask whether ${rupees(price)} for it is fine. Say this first: ${missing ? `not now, because ${rupees(-free!)} is missing for what is due already` : lacks && helps ? `yes, if ${rupees(lacks)} of it comes from ${partOf(helps.c.id, ctx)}, because ${partOf(own!.id, ctx)} has ${rupees(Math.max(0, left!))} left` : lacks && paid ? `the bank has it, and ${partOf(own!.id, ctx)} doesn't. ${rupees(free!)} is free in the bank, and ${partOf(own!.id, ctx)} has ${rupees(Math.max(0, left!))} left, so it would go ${rupees(lacks)} over${pay && price <= own!.limit ? `. If it can wait until ${day(pay.on)}, it fits in the new month's ${rupees(own!.limit)}` : ''}` : fits ? `yes. All the budgets together have ${rupees(rooms)} left, and ${rupees(rooms - price)} of that stays after it` : paid ? `it can be paid, but not from the budgets: they have ${rupees(rooms)} left together. ${rupees(free!)} is free in the bank, and ${rupees(free! - price)} of it stays` : `it is more than what is there: the budgets have ${rupees(rooms)} left together${free !== undefined ? `, and ${rupees(free)} is free in the bank` : ''}`}.`,
       !fits && !paid && !missing && wait && `When it is: ${wait.text}.`,
-      pay && fits && `That has to last until ${day(pay.on)}, when the pay comes.`,
+      pay && fits && !lacks && `That has to last until ${day(pay.on)}, when the pay comes.`,
       'One or two sentences, warm, and no list.',
     ]), facts,
   };

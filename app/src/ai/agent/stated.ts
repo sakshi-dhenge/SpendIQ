@@ -124,6 +124,11 @@ function elsewhere(sentence: string, results: string): string | undefined {
   const known = said ? [...results.matchAll(new RegExp(`(?:${ELSE.source}) ₹([\\d,]+)`, 'giu'))].map((m) => Number(m[1].replace(/,/g, ''))) : [];
   return known.length && !known.some((n) => Math.abs(n - said!.value) <= Math.max(5, n * 0.02)) ? `${known.map(rupees).join(' or ')} is what everywhere else took, and not ${rupees(said!.value)}.` : undefined;
 }
+const COUNT_WORD = 'one|two|three|four|five|six|seven|eight|nine|ten|\\d{1,2}';
+const SPAN = new RegExp(`\\b(?:${COUNT_WORD}) (?:to|or|-|–) (?:${COUNT_WORD}) (?:times|orders|payments|rides|meals)\\b`, 'iu');
+const ADVICE = /\b(?:limit|try|aim|pick|choose|keep|only|at most|cut|plan|allow|just|down to|instead)\b/i;
+/** "About six to eight times a month" is a guess: every count here is known. */
+const guessesCount = (sentence: string, results: string): string | undefined => { const x = SPAN.exec(sentence)?.[0]; return x && !ADVICE.test(sentence) && !results.toLowerCase().includes(x.toLowerCase()) ? `"${x}" is a guess. Say the count that a result gives, or leave it out.` : undefined; };
 const ONE_LARGEST = /\b(?:biggest|largest|highest|costliest)\b[^₹.;]{0,30}\b(?:expense|payment|purchase|order|buy|transaction)\b[^₹.;]{0,24}$|\bsabse bad\w* (?:kharch\w*|payment)\b[^₹.;]{0,20}$|सबसे बड़?[ाी] (?:खर्च|पेमेंट)[^₹।;]{0,20}$/iu;
 /** "Your biggest expense is ₹14,260" names all of the month as one payment. */
 function asOnePayment(sentence: string, p: Proof): string | undefined {
@@ -133,4 +138,4 @@ function asOnePayment(sentence: string, p: Proof): string | undefined {
   const one = Math.max(...p.facts.filter((f) => f.is === 'spent' && !!f.of && f.of !== ALL).map((f) => f.amount));
   return Math.abs(all - x.value) < 1 && one > 0 && one < all ? `${rupees(all)} is everything together, and no single payment.` : undefined;
 }
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p)];
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];

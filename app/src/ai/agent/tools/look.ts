@@ -178,13 +178,15 @@ function monthsMove(all: MonthPart[]): string | undefined {
   return `${seen.slice(1).map((m, i) => `${name(m)} is ${m.amount === seen[i].amount ? 'the same as' : `${moreBy(m.amount - seen[i].amount)} than`} ${name(seen[i])}`).join('; ')}. The highest is ${name(top)}, ${rupees(top.amount)}.`;
 }
 /** The same money by this day of the month before. */
-function beside(d: Extract<Drawn, { as: 'total' | 'split' }>, { l, now }: ToolCtx): string | undefined {
+function beside(d: Extract<Drawn, { as: 'total' | 'split' }>, ctx: ToolCtx): string | undefined {
+  const { l, now } = ctx;
   const back = monthsBack(d.of, now);
   const v = d.count && back !== undefined ? draw({ as: 'versus', of: d.of, than: 'last_month' }, l, now) : undefined;
   if (v?.as !== 'versus') return undefined;
   const [a, b] = v.slices;
   const m = monthName(new Date(now.getFullYear(), now.getMonth() - back! - 1, 1), EN);
-  return v.whole ? `${m}${v.till < 31 ? ' by the same day' : ''}: ${rupees(b.amount)}, ${pays(b.count)}. That is ${a.amount === b.amount ? 'the same' : `${moreBy(a.amount - b.amount)} now`}.` : `It can't be compared with ${m}, because ${v.gap ? why(v.gap, now) : 'not all of it was seen'}.`;
+  const [grew] = a.amount > b.amount ? v.movers.filter((x) => x.key !== REST && x.now > x.before).sort((x, y) => y.now - y.before - (x.now - x.before)) : [];
+  return v.whole ? `${m}${v.till < 31 ? ' by the same day' : ''}: ${rupees(b.amount)}, ${pays(b.count)}. That is ${a.amount === b.amount ? 'the same' : `${moreBy(a.amount - b.amount)} now`}.${grew ? ` What grew the most: ${grew.name && grew.ids[0] ? who(ctx, grew.ids[0], grew.name) : partName(grew, 'reason', l, namesIn(ctx))}, by ${rupees(Math.round(grew.now - grew.before))}.` : ''}` : `It can't be compared with ${m}, because ${v.gap ? why(v.gap, now) : 'not all of it was seen'}.`;
 }
 const insideIds = (d: Extract<Drawn, { as: 'total' }>, { l, now }: ToolCtx) => { const all = draw({ as: 'list', of: d.of, order: 'latest' }, l, now); return all?.as === 'list' ? all.ids.map((id) => bookOf(l.spends).byId.get(id)!) : []; };
 /** Where most of it went, by place, and how much is everything else. */

@@ -10,6 +10,7 @@ import { bigThing, LOAN, safeEmi, toPayday } from './advice.ts';
 import type { ToolCtx } from './context.ts';
 import { changesOf, joined, nextPay, orderText, payee, repeatsText } from './facts.ts';
 import { normalText, signsOf } from './insight.ts';
+import { saved } from './likely.ts';
 import type { Fact } from './meaning.ts';
 import { monthKey } from './reader.ts';
 import { emiFor } from './sums.ts';
@@ -408,19 +409,20 @@ export function vehicleText(price: number, big: 'car' | 'bike', ctx: ToolCtx, on
   const lasts = rides ? Math.floor(price / (rides * 12)) : 0;
   const fits = emi <= safe.most;
   const most = safe.most >= 500 ? `A safe EMI for them is up to about ${rupees(safe.most)}` : safe.over < 0 ? `A usual month is already ${rupees(-safe.over)} short` : `A usual month leaves only ${rupees(safe.over)}`;
+  const wait = saved(price, ctx);
   const instead = lasts >= 3 && `Travel takes about ${rupees(rides)} in a usual month, so ${rupees(price)} is more than ${lasts} years of that, before fuel, insurance and service.`;
   const loan = `On a loan over ${years} years, at a rate of about ${rate}%, the EMI is about ${rupees(emi)} a month. ${most}, so it ${fits ? 'fits' : 'is too much'}. The bank's own rate decides, so call it rough.`;
   return {
     text: joined([
       onLoan ? `Say this first: ${fits ? 'the EMI would fit' : 'no, the EMI is too much for their month'}. ${loan}`
         : instead && RIDES.test(ctx.heard) ? `Say this first: keep the rides for now. ${instead}` : `Say this first: ${fits ? 'yes, their month carries it' : 'not at this price'}. ${loan}`,
-      onLoan ? instead && `Still worth saying: ${instead}` : RIDES.test(ctx.heard) ? instead && `If they want it for more than getting around: ${loan}` : instead && `Also: ${instead}`,
+      onLoan ? instead && `Still worth saying: ${instead}` : RIDES.test(ctx.heard) ? instead && `If they want it for more than getting around: ${loan}` : wait && `Without a loan: ${wait.text}.`,
       free && free.free >= price && `${rupees(free.free)} is free today, so it could be paid at once.`,
       'Nothing about this month\'s budgets.',
     ]),
     facts: [
       { amount: price, is: 'target', of: big }, ...(['suggested', 'bill', 'monthly'] as const).map((is): Fact => ({ amount: emi, is, of: 'loan:new' })), ...(safe.most >= 500 ? (['suggested', 'bill', 'limit'] as const).map((is): Fact => ({ amount: safe.most, is, of: 'loan:safe' })) : []), ...(safe.over < 0 ? [{ amount: -safe.over, is: 'short' } as Fact] : []),
-      ...(rides ? [{ amount: Math.round(rides), is: 'usual', of: 'travel' } as Fact] : []),
+      ...(rides ? [{ amount: Math.round(rides), is: 'usual', of: 'travel' } as Fact] : []), ...(wait?.facts ?? []),
     ],
   };
 }
@@ -443,7 +445,7 @@ export function tipsText(ctx: ToolCtx): Told | undefined {
   const asked = Number(/\b[2-5]\b/.exec(ctx.heard)?.[0]) || Object.entries(COUNT).find(([w]) => new RegExp(`(?<![\\p{L}\\p{M}])${w}(?![\\p{L}\\p{M}])`, 'iu').test(ctx.heard))?.[1] || 3;
   const all = changesOf(ctx).filter((x) => x.keeps > 0).sort((a, b) => b.keeps - a.keeps).slice(0, asked);
   if (!all.length) return undefined;
-  return { text: joined([`They want ${all.length} tips. Write these ${all.length} rows out, each with its amount, after one short sentence, and nothing after them:`, ...all.map((x, i) => `${i + 1}. ${x.step}.${i ? '' : ` ${x.what} took ${rupees(x.amount)} in ${x.text.match(/ in (\d+), usually/)?.[1] ?? 'several'} payments so far.`}`)]), facts: [] };
+  return { text: joined([`They want ${all.length} tips. Write these ${all.length} rows out, each with its amount, after one short sentence, and nothing after them:`, ...all.map((x, i) => `${i + 1}. ${x.step}.`)]), facts: [] };
 }
 
 export const SMART_NOW = /\baaj (?:main |mai |hi |phir )?kya kar\w*|\bwhat (?:should|do|can) i do (?:first )?today\b|आज (?:मैं |मी |फिर )?(?:क्या|काय) कर|\b(?:smart|best|wis|right|single|one|useful|important)\w* (?:\w+ )?(?:thing|move|step|use|action)\b.*\b(?:money|today|now|finances?)\b|\bwhat (?:should|do|can) i do with (?:my|the|this) (?:extra |spare |free )?money\b|\baaj (?:kya|sabse)\b.*\bpais\w*|\bwhat (?:should|do|can) i do with (?:my|the) money(?: this month| now)?\b/i;
