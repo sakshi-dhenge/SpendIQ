@@ -11,7 +11,7 @@ import type { Form, Part } from './form.ts';
 import './pretend.ts';
 
 const { newTalk } = await import('./run.ts');
-const { looksOf, tally } = await import('./lookup.ts');
+const { looksOf, settled, tally } = await import('./lookup.ts');
 const { readyForm } = await import('./ready.ts');
 const { catalogOf } = await import('./catalog.ts');
 const { checkForm } = await import('./form.ts');
@@ -68,4 +68,18 @@ test('a figure that isn’t known is said to be unknown, and no sum is made with
 
 test('the index names what there is and holds no amount', () => {
   for (const [who, l, now] of people) { const list = catalogOf(ctxOf(l, now)); assert.ok(list.length > 4, who); assert.doesNotMatch(list.join('\n'), /₹/, who); assert.ok(list.join('\n').length < 3500, who); }
+});
+
+test('a bill that is kept aside already isn’t taken off what is free a second time', () => {
+  const ctx = ctxOf(sample, NOW), ask = form([{ id: 'left', get: 'free' }], { meant: 'What is free if I keep ₹299 for Video streaming?', kind: 'afford', suppose: { spend: 299, what: 'Video streaming' } });
+  const free = Math.round(moneyNow({ ...sample, told: sample.told ?? [] }, NOW, sample.choices).free!.free);
+  assert.ok(tally(settled(ask, ctx), ctx)!.text.includes(`left: ${rupees(free)},`));
+  assert.ok(tally(settled({ ...ask, meant: 'Can I buy a cap for ₹299?', suppose: { spend: 299, what: 'cap' } }, ctx), ctx)!.text.includes(`left: ${rupees(free - 299)},`), 'and a purchase of the same amount is');
+});
+
+test('a share says what is missing or left over, and a purchase what it does to the budget', () => {
+  const ctx = ctxOf(sample, NOW), free = tally(form([{ id: 'x', get: 'free' }]), ctx)!.value!;
+  assert.ok(tally(form([{ id: 'x', get: 'free' }], { sum: `x / ${free + 700}` }), ctx)!.text.endsWith(`₹700 is missing.`));
+  assert.ok(tally(form([{ id: 'x', get: 'free' }], { sum: `x / ${free - 700}` }), ctx)!.text.endsWith(`enough for 1, and ₹700 stays over.`));
+  assert.match(tally(form([{ id: 'f', get: 'budget_left', of: ['food'] }], { suppose: { spend: 1000 } }), ctx)!.text, /₹1,000 more puts the budget ₹160 over/);
 });

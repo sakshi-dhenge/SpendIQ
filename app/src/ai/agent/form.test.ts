@@ -60,3 +60,9 @@ test('one figure is never counted twice', () => {
   const due = check({ parts: [{ id: 'free', get: 'free' }, { id: 'due', get: 'due' }, { id: 'least', get: 'card_minimum' }], sum: 'free - due - least' }, 'What stays after all of it?');
   assert.equal(due.form.sum, undefined);
 });
+
+test('what stands after "without" is left out of every part', () => {
+  const parts = [{ id: 'a', get: 'spent', of: ['Swiggy'] }, { id: 'b', get: 'spent', of: ['shopping'] }];
+  const { form, wrong } = check({ meant: 'How much more went to Swiggy than to shopping, without pizza?', parts, sum: 'a - b' }, 'and without pizza, swiggy or shopping?');
+  assert.deepEqual([wrong, form.parts.map((p) => p.without)], [[], [['pizza'], ['pizza']]]);
+});

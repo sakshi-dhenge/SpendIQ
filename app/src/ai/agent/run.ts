@@ -796,7 +796,7 @@ async function understood(r: Round): Promise<void> {
   }
   for (let i = 0; i < looks.length; i += 4) await runCalls(r, looks.slice(i, i + 4).map((x, n) => ({ ...x, id: `c${n + 1}` })));
   // How many times something goes into something is said in many ways.
-  if (made?.value && !got.left?.length && /^RESULT/m.test(made.text) && !/ = [\d.]+(?:, so \d+ whole)?\.$/m.test(made.text) && TOLD_FIRST.has(form.kind)) r.head = { value: Math.abs(made.value), line: /^RESULT.*$/m.exec(made.text)![0] };
+  if (made?.value && !got.left?.length && /^RESULT/m.test(made.text) && !/ = \d+(?:\.\d+)?(?:, so \d+ whole)?\.(?: So it|$)/m.test(made.text) && TOLD_FIRST.has(form.kind)) r.head = { value: Math.abs(made.value), line: /^RESULT.*$/m.exec(made.text)![0] };
   r.failures = 0;
   r.last = undefined;
 }

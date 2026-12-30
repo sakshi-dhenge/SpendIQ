@@ -161,7 +161,7 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
       if (!mine.length) return { says: 'there is no such budget', unknown: true };
       const names = mine.length === l.categories.length && mine.length > 1 ? 'all budgets' : `the ${listed(mine.map((x) => partOf(x.c.id, ctx)))} ${mine.length > 1 ? 'budgets' : 'budget'}`;
       const left = Math.round(mine.reduce((n, x) => n + x.left, 0));
-      return p.get === 'budget_limit' ? { value: Math.round(mine.reduce((n, x) => n + x.c.limit, 0)), says: `the limit of ${names}` } : { value: left, says: left < 0 ? `${names}, over the limit` : `left in ${names} this month` };
+      return p.get === 'budget_limit' ? { value: Math.round(mine.reduce((n, x) => n + x.c.limit, 0)), says: `the limit of ${names}` } : { value: left, says: `${left < 0 ? `${names}, over the limit` : `left in ${names} this month`}${s?.spend && !form.sum && mine.length === 1 ? `. ${s.spend > left ? `${rupees(s.spend)} more puts the budget ${rupees(s.spend - left)} over` : `After ${rupees(s.spend)} more, ${rupees(left - s.spend)} of it is still left`}` : ''}` };
     }
     case 'goal_saved': case 'goal_target': case 'goal_left': {
       if (!hasGoal(l.goal)) return { says: 'there is no goal yet', unknown: true };
@@ -225,7 +225,7 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
     const by = (n: number) => new Map(form.parts.flatMap((p): [string, number][] => { const v = got.find((x) => x.p === p)?.value; return v === undefined ? [] : [[p.id.toLowerCase(), COUNTS(p) ? v : v * n]]; }));
     value = workOut(form.sum, by(1));
     // What has to be put aside each time is rounded up, or the last rupee is missing.
-    if (value && value > 100 && form.parts.some((p) => p.get === 'months') && form.parts.some((p) => p.get === 'goal_left')) value = Math.ceil(value / 10) * 10;
+    if (value && value > 100 && /\//.test(form.sum) && form.parts.some((p) => p.get === 'goal_left') && !form.parts.some((p) => p.get === 'goal_saved')) value = Math.ceil(value / 10) * 10;
     if (value === undefined) lines.push(`The sum can't be done, because this isn't known: ${form.parts.filter((p) => new RegExp(`\\b${p.id}\\b`, 'i').test(form.sum!) && !known.some((x) => x.p === p)).map((p) => p.of?.join(', ') ?? p.id).join(', ') || 'one of its figures'}.`);
     else {
       // With every rupee twice as large, a share stays what it is and an amount doubles.
@@ -237,7 +237,11 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
       const n = rupees(Math.abs(Math.round(value)));
       // What is left of a budget with something more or less spent is still that budget. Any other sum with it is not.
       const gets = got.map((g) => g.p.get), room = (first === 'budget_left' && gets.every((g) => g === 'budget_left' || g === 'spent') && !/[*/]/.test(form.sum)) || (first === 'budget_limit' && !gets.includes('budget_left') && /^\s*\w+\s*-\s*\w+\s*$/.test(form.sum));
-      const comes = percent ? `${plain(value)}%${piece(value)}` : share ? `${plain(value)}${value > 1 && !Number.isInteger(value) ? `, so ${Math.floor(value)} whole` : ''}` : written(value);
+      // "0.4 of a rent" says less than what is missing for one.
+      const cut = share && !percent ? /^(.+)\/\s*(\w+|\([^()]*\))\s*$/.exec(form.sum) : null, [have, one] = cut ? [workOut(cut[1], by(1)), workOut(cut[2], by(1))] : [];
+      const goes = have !== undefined && one !== undefined && have > 0 && one >= 100 ? (value < 1 ? `. So it doesn't reach for one: ${rupees(Math.round(one - have))} is missing` : `. So it is enough for ${Math.floor(value + 1e-9)}, and ${rupees(Math.round(have - Math.floor(value + 1e-9) * one))} stays over`) : undefined;
+      if (goes) for (const x of [have!, one!, Math.abs(one! - have!), have! - Math.floor(value + 1e-9) * one!]) fact(x);
+      const comes = goes ? `${plain(value)}${goes}` : percent ? `${plain(value)}%${piece(value)}` : share ? `${plain(value)}${value > 1 && !Number.isInteger(value) ? `, so ${Math.floor(value)} whole` : ''}` : written(value);
       const means = share || !value ? '' : first && HAVE.has(first) ? (value < 0 ? ` So it isn't enough: ${n} is missing.` : `${form.kind === 'afford' ? ' So it is enough, and' : ' So'} ${n} is left.`) : room && first === 'budget_left' && /^\s*\w+(?:\s*\+\s*\w+)+\s*$/.test(form.sum) ? (value < 0 ? ` So also without that the budget would be over, by ${n}.` : ` So without that the budget would not be over, and ${n} of it would be left.`) : room ? (value < 0 ? ` So it is ${n} over the budget.` : ` So ${n} of the budget is left.`) : x && y && x.value !== undefined && y.value !== undefined ? ` So ${against(x, y)}.` : apart(form.sum, by(1));
       lines.push(`RESULT: ${working} = ${comes}.${means}`);
     }
