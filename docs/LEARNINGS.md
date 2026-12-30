@@ -542,3 +542,13 @@ Asked fresh questions by somebody who hadn't seen him, the version that was live
 - **Two paid runs side by side break each other.** Together they passed 60 requests a minute, and ten answers of 118 were lost to that alone.
 - **Change the list and never the sum.** `ahead` began with "free" and added a correction for each thing supposed: a late pay, a skipped budget, a purchase. Each correction was right alone, and 25 of
   the mixtures were wrong. Now what is supposed changes a dated list of payments, and every sentence reads its figure from that.
+- **Refine, don't strip.** Asked for a chat that is cleaner and easier to read, one version left out the charts and the lists. It was clean and it was worse. What helped was
+  the same content with more order: one text column, one size for all amounts of a list, a question that is clearly theirs, more room between two questions than inside one.
+- **White on nearly white has no edge.** Cards and pills looked unfinished on the calm ground of the chat, though the same ones look right on the sky. A rim of half a point and a soft
+  shade were enough. The rim is part of the shade, so it moves no word.
+- **A colour links two places or it goes.** The day in the calendar and the picture of its row in the list are the same blue, so nobody has to match the dates.
+- **Two names for one thing are two figures.** "Everyday spending" and "all that was paid" were both called spending, and each was right. Now both are said, each by its name.
+- **Where two readings are possible, give none.** "max(60,340)" was read as one number of five digits. The calculator now takes a reading only when no other one works, and
+  otherwise asks for it to be written again.
+- **Check with a calculator that shares no code.** The tests passed while 25 mixtures of `ahead` were wrong, because they came from the same head as the code. A second program, written from the raw
+  payments by somebody else, compared 44,000 figures in half an hour and named the cause of each difference.

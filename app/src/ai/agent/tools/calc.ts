@@ -12,12 +12,13 @@ import { counts, isSaid } from './workOut.ts';
  * one that a result has or that they said, so a sum can be long and never begins with a guess.
  */
 export type CalcArgs = { steps: { what: string; sum: string; unit?: 'rupees' | 'number' | 'percent' }[] };
-const whole = (n: number) => Math.max(1, Math.round(n));
+/** A time that can be: a loan is paid back over one month at least, and money that waits no month has grown by nothing. */
+const whole = (n: number, least = 0) => (Math.round(n) < least ? NaN : Math.round(n));
 /** The second one given is a yearly rate, wherever there is one. */
 const RATED = new Set(['emi', 'sip', 'grow', 'loan_left']);
 const DOES: Functions = {
   min: { takes: [1, 9], run: Math.min }, max: { takes: [1, 9], run: Math.max }, round: { takes: [1, 1], run: Math.round }, ceil: { takes: [1, 1], run: Math.ceil }, floor: { takes: [1, 1], run: Math.floor }, abs: { takes: [1, 1], run: Math.abs },
-  emi: { takes: [3, 3], run: (amount, rate, months) => emiFor(amount, rate, whole(months)) },
+  emi: { takes: [3, 3], run: (amount, rate, months) => emiFor(amount, rate, whole(months, 1)) },
   sip: { takes: [3, 3], run: (monthly, rate, months) => savedAfter(monthly, whole(months), rate) },
   grow: { takes: [3, 3], run: (amount, rate, months) => depositAfter(amount, rate, whole(months)) },
   loan_left: { takes: [3, 3], run: (emi, rate, months) => owedOn(emi, rate, whole(months)) },
@@ -33,7 +34,7 @@ export function calcText({ steps }: CalcArgs, ctx: ToolCtx): Made {
   for (const [i, step] of steps.entries()) {
     const sum = step.sum.replace(/[{}]/g, '').replace(/^\s*[\w ]+=(?!=)/, '');
     const read = formula(sum, names, DOES);
-    if (!read) return failed(`Step ${i + 1}, "${step.sum}", can't be worked out. Write numbers, + - * / ( ), s1 for the first step, and ${Object.keys(DOES).join(', ')}. Never divide by zero.`);
+    if (!read) return failed(`Step ${i + 1}, "${step.sum}", can't be worked out. Write numbers, + - * / ( ), s1 for the first step, and ${Object.keys(DOES).join(', ')}. Write a number without commas, and part two of them with a comma and a space. Never divide by zero.`);
     const made = read.written.find((n) => !counts(n, ctx.known) && !isSaid(n, ctx.known));
     if (made !== undefined) return failed(`${made} in step ${i + 1} is in no result, and they never said it. Look it up first, or ask them.`);
     const rate = read.calls.find((c) => RATED.has(c.name) && !ctx.given.has(c.given[1]))?.given[1];

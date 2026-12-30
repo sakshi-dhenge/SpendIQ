@@ -7,10 +7,30 @@ export type Read = { value: number; /** The numbers written in it, without those
 
 const TOKEN = /\s*(?:(\d[\d,]*(?:\.\d+)?|\.\d+)|([a-z_][a-z0-9_]*)|([-+*/(),×÷−]))/giy;
 const LONGEST = 300;
+/** "5,00,000". */
+const GROUPED = /(?<![\d,])\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)/g;
+const joined = (n: string) => n.replace(/,/g, '');
+/** The same formula with every comma inside a function parting two numbers, unless that call shows by a space after another comma how it parts them. */
+function parted(source: string): string {
+  return source.replace(GROUPED, (n, at: number) => {
+    let [depth, open] = [0, at];
+    while (open-- > 0) { if (source[open] === ')') depth++; else if (source[open] === '(' && !depth--) break; }
+    if (open < 0 || !/[a-z_]\w*\s*$/i.test(source.slice(0, open))) return joined(n);
+    let own = '';
+    for (let [i, deep] = [open + 1, 0]; i < source.length && (deep || source[i] !== ')'); i++) { if (source[i] === '(') deep++; else if (source[i] === ')') deep--; else if (!deep) own += source[i]; }
+    return /,\s/.test(own) ? joined(n) : n;
+  });
+}
+
 export function formula(text: string, names: ReadonlyMap<string, number> = new Map(), functions: Functions = {}): Read | undefined {
   if (!text.trim() || text.length > LONGEST) return undefined;
-  // A comma parts what a function is given, and inside a number it only groups the digits: "5,00,000".
-  const source = text.replace(/₹/g, '').replace(/(?<![\d,])\d{1,3}(?:,\d{2,3})*,\d{3}(?!\d)/g, (n) => n.replace(/,/g, ''));
+  const plain = text.replace(/₹/g, '');
+  // "max(60,340)" can be two numbers or one. Where only one of them can be read that one is meant, and where both can, nobody knows.
+  const [one, two] = [...new Set([plain.replace(GROUPED, joined), parted(plain)])].flatMap((x) => readOne(x, names, functions) ?? []);
+  return two && two.value !== one.value ? undefined : one;
+}
+
+function readOne(source: string, names: ReadonlyMap<string, number>, functions: Functions): Read | undefined {
   const all: { n?: number; name?: string; op?: string }[] = [];
   TOKEN.lastIndex = 0;
   for (let at = 0; source.slice(at).trim(); at = TOKEN.lastIndex) {

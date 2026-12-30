@@ -25,3 +25,16 @@ test('it tells which numbers were written, so each can be held against what is k
   const read = formula('s1 - 6,000 + half(80)', new Map([['s1', 10_000]]), F)!;
   assert.deepEqual([read.value, read.written, read.calls], [4_040, [6_000, 80], [{ name: 'half', given: [80] }]]);
 });
+
+test('a comma nobody can be sure of gives no number, and where only one reading works that one is taken', () => {
+  const does = { max: { takes: [1, 9] as [number, number], run: Math.max }, round: { takes: [1, 1] as [number, number], run: Math.round }, three: { takes: [3, 3] as [number, number], run: (a: number, b: number, c: number) => a + b + c } };
+  const read = (x: string) => formula(x, new Map(), does)?.value;
+  assert.equal(read('max(60,340)'), undefined);
+  assert.equal(read('max(60, 340)'), 340);
+  assert.equal(read('max(1,20,000, 90,000)'), 120000);
+  assert.equal(read('max(4200,900)'), 4200);
+  assert.equal(read('round(1,20,000)'), 120000);
+  assert.equal(read('three(500,12,120)'), 632);
+  assert.equal(read('max(60,340, max(1, 2))'), 60340);
+  assert.equal(read('5,00,000 - (1,20,000 + 300) * 2'), 259400);
+});
