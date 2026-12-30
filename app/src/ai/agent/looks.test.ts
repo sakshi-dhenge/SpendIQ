@@ -65,6 +65,16 @@ test('an amount that stands nowhere goes back once with every tool still there, 
   assert.match(turn.say, /5,160/, 'what was asked for first still answers');
 });
 
+test('a price of a lakh and more is still known in the next question', async () => {
+  const ctx = ctxOf();
+  ready('Can I buy a bike for ₹2,10,000?', [{ name: 'ahead', args: { spend: 210000, what: 'bike' } }], 'afford');
+  server.replies = [says('Not yet.'), says('Not in June either.')];
+  await ask('bike for 2.1 lakh?', ctx);
+  await ask('what if i wait till june', ctx);
+  assert.equal(asks.length, 2);
+  assert.match(JSON.stringify(asks[1]), /2,10,000/);
+});
+
 test('without any answer nothing else is told in its place', async () => {
   ready('How much is a three month stash of rent?', [{ name: 'month', args: { months: 3 } }, { name: 'read', args: { topic: 'goals' } }], 'plan');
   server.replies = [new Error('offline')];
@@ -99,6 +109,21 @@ test('ahead begins with the same free as Home, and takes off what they suppose',
   assert.match((await look('ahead', { spend: 1000 })).text, new RegExp(`^VERDICT: yes, ₹1,000 fits now\\. ${rupees(free - 1000).replace(/[₹,]/g, '.')} is still free`));
   assert.match((await look('ahead', { spend: free + 500 })).text, /^VERDICT: no, .* so ₹500 is missing/);
   assert.match((await look('ahead', { spend: 1000 }, '', world({ told: [] }))).text, /^VERDICT: it can't be told, neither yes nor no/, 'an unknown balance is no yes');
+});
+
+test('ahead stops what leaves by itself, and says when a name is nothing they pay', async () => {
+  const [one, stopped] = [await look('ahead', {}), await look('ahead', { skip: ['Video streaming'] })];
+  assert.match(stopped.text, /RESULT: stopping Video streaming leaves ₹299 a month more, and ₹299 of that already before the pay/);
+  assert.notEqual(stopped.text, one.text);
+  assert.match((await look('ahead', { skip: ['zumba'] })).text, /Nothing was taken off for zumba/);
+});
+
+test('who can’t pay all that is due gets a way through that the bank can pay', async () => {
+  const poor = (due: string) => world({ told: l.told!.map((t) => (t.kind === 'balance' ? { ...t, amount: 1200, at: DEMO_NOW } : t.kind === 'bill' ? { ...t, due } : t)) });
+  const now = (await look('ahead', {}, '', poor('2026-12-28'))).text;
+  assert.match(now, /What can be done with the ₹1,200 in the bank, in this order: 1\. at least the minimum of the .+ bill, ₹320, on 28 Dec/);
+  assert.match(now, /the rest of the .+ bill, ₹\S+, on 1 Jan, when the pay comes/);
+  assert.match((await look('ahead', {}, 'what should I do first', poor('2027-01-05'))).text, /nothing that can't wait is due before the pay/);
 });
 
 test('month adds up a month with what they name', async () => {

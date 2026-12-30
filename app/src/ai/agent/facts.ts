@@ -126,7 +126,7 @@ export function whyQuiet({ l, now }: Pick<ToolCtx, 'l' | 'now'>, accounts: strin
     const last = (l.told ?? []).filter((r) => r.kind === 'balance' && r.account === account && Date.parse(r.at) <= +now).sort((a, b) => b.at.localeCompare(a.at))[0];
     return `${bank(account)}: ${!last ? 'its messages come, for payments and pay, but none of them says a balance' : +now - Date.parse(last.at) > FRESH_BALANCE ? `the last one it told is from ${day(last.at)}, too old to count on` : 'its last messages don\'t add up to one balance'}`;
   });
-  return `Why it isn't known: ${why.join('; ')}. Nothing is being read now, and waiting changes nothing. They tap "Your bank" on Home and add today's balance once, and it is counted on from there.`;
+  return `Why it isn't known: ${why.join('; ')}. Nothing is being read now, and waiting changes nothing. The bank's own app, an ATM or the passbook shows today's balance. They tap "Your bank" on Home and add it once, and it is counted on from there.`;
 }
 export function cardLines({ l, now }: ToolCtx, cards = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards): string[] {
   return cards.map((k) => {
@@ -135,7 +135,7 @@ export function cardLines({ l, now }: ToolCtx, cards = moneyNow({ ...l, told: l.
     const next = since > 0 ? `. ${rupees(since)} was bought after that bill and comes in the next one, so ${rupees(k.owed)} is owed on it in all` : '';
     if (k.bill && k.bill.due < dayKey(now)) return `${cardName(k.account)}: a bill ${lateBill(k.bill, now)}${next}.`;
     const more = k.bill && minimumAdds(k.bill);
-    return `${cardName(k.account)}: ${k.bill ? `a bill of ${rupees(k.bill.left)} is due on ${day(k.bill.due)}${k.bill.least ? `, minimum ${rupees(k.bill.least)}${more ? `. Paying all of it by then adds no interest. Paying only the minimum adds about ${rupees(more)} of interest a month` : ''}` : ''}${next}` : `${k.owed > 0 ? `${rupees(k.owed)} used` : 'nothing is owed on it'}, no bill waiting`}.`;
+    return `${cardName(k.account)}: ${k.bill ? `a bill of ${rupees(k.bill.left)} is due on ${day(k.bill.due)}${k.bill.least ? `, minimum ${rupees(k.bill.least)}${more ? `. Paying all of it by then adds no interest. Paying only the minimum leaves ${rupees(k.bill.left - k.bill.least)} of the bill to pay and adds about ${rupees(more)} of interest a month. Paid after that day, interest is added, and when it is more than ${GRACE} days late, a late fee comes on top and it is reported as late` : ''}` : ''}${next}` : `${k.owed > 0 ? `${rupees(k.owed)} used` : 'nothing is owed on it'}, no bill waiting`}.`;
   });
 }
 /** What the bank has against what leaves before the next pay. */

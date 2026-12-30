@@ -18,10 +18,10 @@ export const TOOLS = ['find', 'read', 'ahead', 'month', 'calc', 'look', 'work_ou
 export type ToolName = (typeof TOOLS)[number];
 
 /** The kinds of questions he knows. What is special about each is on the server, in `skills.ts`. */
-export const KINDS = ['fact', 'why', 'afford', 'plan', 'save', 'doubt', 'choose', 'learn', 'invest', 'fraud', 'feeling', 'do', 'chat', 'other'] as const;
+export const KINDS = ['fact', 'why', 'afford', 'plan', 'goal', 'save', 'doubt', 'dispute', 'choose', 'learn', 'invest', 'fraud', 'stolen', 'feeling', 'do', 'cannot', 'chat', 'other'] as const;
 export type Kind = (typeof KINDS)[number];
 /** A question as it was understood before anything of theirs was read: whole and in English, its kind, and what to look up. */
-export type Prepared = { question?: string; kind?: Kind; /** The language of words in English letters. */ typed?: Lang; looks: Omit<Call, 'id'>[] };
+export type Prepared = { question?: string; kind?: Kind; /** The language of words in English letters. */ typed?: Lang; /** The sum it takes, in words, when no look-up gives the number. */ sum?: string; looks: Omit<Call, 'id'>[] };
 
 /* Between the phone and our server. */
 
@@ -49,6 +49,8 @@ export type Request = {
   full?: string;
   /** What kind of question it is, as it was understood before anything was looked up. */
   kind?: Kind;
+  /** The sum it takes, in words: "(rent + EMI) x 6 months". It is worked out by the calculator, and never in his head. */
+  sum?: string;
 };
 export type Final = {
   /**

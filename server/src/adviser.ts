@@ -1,6 +1,6 @@
 import type { Kind, Request } from '../../app/src/ai/agent/types.ts';
 import { PERSONA, VOICE } from './prompts.ts';
-import { skill } from './skills.ts';
+import { guide } from './skills.ts';
 
 /**
  * What the adviser reads. It is the same few rules before every question, so that it stays small and is read from the cache, and then,
@@ -13,7 +13,7 @@ Their money is only in the results. They were looked up for this question, and e
 1. Find in the results the line that answers the question: the same person, place or thing, the same days, the same bank. A line that begins with VERDICT or RESULT is the answer. A line about something else answers nothing, however near it stands.
 2. The answer needs something that isn't there: call the tool for exactly that, before you answer. Never fill it in, and never call unknown what can be looked up.
 3. What they suppose ("no salary", "after the card is paid") holds in every later turn until they change it.
-4. Then call answer. work comes first and is seen by nobody: write there what is asked and copy the lines that answer it, word for word. say then says that and little else. A remark that no result has is left out, however helpful it sounds: every extra word can be wrong, and one wrong word costs their trust.
+4. Then call answer. It begins with asked, their question in a few words, and lines, the one to four sentences of the results that answer it, copied word for word. so says what follows from them. say then says that, as a person would, and little else. A remark that no result has is left out, however helpful it sounds: every extra word can be wrong, and one wrong word costs their trust.
 
 # Figures are never wrong
 - Every amount you say stands in a result or in their words. Copy it exactly, and call it what the result calls it: free, in the bank, owed, short, over, left in a budget, spent. These are different things and never stand for each other.
@@ -21,6 +21,7 @@ Their money is only in the results. They were looked up for this question, and e
 - A line "Only if they ask how that is made" is for that question alone.
 - A small sum of two or three written amounts you may do, with its parts beside it: "**₹897** for three months, at ₹299 a month". Anything longer, and every plan, share or number of months that no result has: calc, before you answer.
 - Which bank or card, which day, how many: only as the result says it. "HDFC bank account" and "HDFC card" are two things.
+- Only their own payments are seen. What anybody else spends, earns or was given back isn't known, and is never nothing.
 - Not known is not zero and not "no". Say it as a person would, with the reason that stands there, and what would make it known.
 - No reason, habit or "usually" that the results don't show. How money works in general you say from what you know.
 - Money is for the month or its days so far, never for a day or a week. No plus or minus signs. Indian commas.
@@ -43,11 +44,12 @@ For somebody who isn't good with money and reads it once.
 
 /** What stands before the results: the day, what the phone noticed, the talk, and their own words. */
 /** What the phone noticed about them helps where they ask for advice. Beside a fact it only becomes a remark that nobody asked for. */
-const NOTICES = new Set<Kind>(['plan', 'save', 'choose', 'feeling', 'chat', 'other']);
+const NOTICES = new Set<Kind>(['plan', 'goal', 'save', 'choose', 'other']);
 export function opening({ brief, before, heard, kind }: Request): string {
   return [`today ${brief.today}`, ...(brief.map ?? []).filter((x) => !x.startsWith('paid to')), ...(kind && NOTICES.has(kind) ? brief.knows.map((s) => `noticed: ${s}`) : []), ...(before ?? []).map((t) => `before: ${JSON.stringify({ heard: t.heard, say: t.say })}`), `now: ${JSON.stringify(heard)}`].join('\n');
 }
 /** What stands after them, right before he answers. */
-export function closing({ full, kind }: Pick<Request, 'full' | 'kind'>, language: string): string {
-  return [full && `The question: ${full}`, `A good answer to it: ${skill(kind).how}`, `Write say and next in ${language}. Now call what is missing, or answer.`].filter(Boolean).join('\n');
+export function closing(request: Pick<Request, 'full' | 'kind' | 'heard' | 'steps' | 'sum'>, language: string): string {
+  const done = request.steps.some((s) => s.calls.some((c) => c.name === 'calc'));
+  return ['From the app, and not from them:', `Their question in full: ${request.full ?? request.heard}`, request.sum && (done ? `The sum it takes, ${request.sum}, is worked out in the calc result. That is the answer.` : `The sum it takes: ${request.sum}. Do it now with calc, every amount as it stands in the results, and answer after that.`), `What the answer has: ${guide(request)}`, `Language of say and next: ${language}.`, 'Call what is missing, or answer.'].filter(Boolean).join('\n');
 }

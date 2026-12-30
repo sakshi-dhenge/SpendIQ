@@ -26,6 +26,8 @@ export type FindArgs = {
   of: string[]; when: string; without?: string[]; account?: string; above?: number; below?: number;
   days?: Money['days']; time?: Money['time']; by?: (typeof GROUPED)[number]; each?: 'yes';
 };
+/** "My biggest expense" is one payment, and no budget. */
+const LARGEST = /\b(?:biggest|largest|highest|costliest|most expensive) (?:single |one )?(?:expenses?|payments?|purchases?|transactions?|thing|spend)\b/i;
 const APART: Partial<Record<Sort, string>> = { loans: 'loan', investing: 'invest', insurance: 'insurance', subscriptions: 'subscription' };
 const SORT: Record<Sort, string> = { all: 'everything they spent', loans: 'loans and EMIs', investing: 'investing', insurance: 'insurance', subscriptions: 'subscriptions', cash: 'cash taken out', refunds: 'refunds', money_in: 'money that came in' };
 const [ROWS, FEW, PARTS] = [12, 4, 8];
@@ -191,7 +193,8 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     const [top, low] = [[...mine].sort((x, y) => y.s.amount - x.s.amount)[0], [...mine].sort((x, y) => x.s.amount - y.s.amount)[0]];
     const each = Math.round(sum / mine.length);
     facts.push({ amount: each, is: 'spent', ...of });
-    lines.push(`The largest: ${rupees(top.s.amount)} to ${payeeOf(ctx, top.s.id)} on ${day(top.day)}. ${mine.length > 2 ? `On average ${rupees(each)} a payment. The smallest: ${rupees(low.s.amount)} on ${day(low.day)}.` : ''}`.trim());
+    const largest = `The largest${LARGEST.test(ctx.heard) ? ' single payment' : ''}: ${rupees(top.s.amount)} to ${payeeOf(ctx, top.s.id)} on ${day(top.day)}. ${mine.length > 2 ? `On average ${rupees(each)} a payment. The smallest: ${rupees(low.s.amount)} on ${day(low.day)}.` : ''}`.trim();
+    if (LARGEST.test(ctx.heard)) lines.unshift(`RESULT: ${largest}`); else lines.push(largest);
   }
   if (byMonth.length > 1 && (!from || a.by === 'month' || +at(to) - +at(from) > 45 * 86_400_000)) lines.push(`By month: ${byMonth.map((m) => { const some = mine.filter((e) => monthOf(e.day) === m); facts.push({ amount: total(some), is: 'spent', ...of, ...part, month: m }); return `${monthSaid(m, now)}${m === monthOf(today) ? ' so far' : ''} ${rupees(total(some))} in ${some.length}`; }).join('; ')}.`);
   // One month stands beside the one before it, up to the same day.

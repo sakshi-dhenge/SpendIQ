@@ -4,7 +4,7 @@ import { dueDate, rupees } from '../../core/format.ts';
 import { goalsNow } from '../../core/goal.ts';
 import { categoryState, dayKey, hasGoal, missingStart, monthState, validLimits } from '../../core/money.ts';
 import { isFresh, moneyNow, rentWaits } from '../../core/moneyNow.ts';
-import { moneyLasts, paydays } from '../../core/pay.ts';
+import { moneyLasts, paydays, type Paid } from '../../core/pay.ts';
 import { monthlyTotal, running } from '../../core/repeats.ts';
 import { monthsSheet, paidBill, usedLately } from './months.ts';
 import type { Spend } from '../../core/types.ts';
@@ -52,6 +52,14 @@ const KIND: Partial<Record<RepeatIs, string>> = { loan: 'a loan', rent: 'rent', 
 /** A name that is held back still says what the payment is for. */
 const calledFor = (name: string, is: RepeatIs) => (/^(?:payee|person)_\d+$/.test(name) && KIND[is] ? `${name}, ${KIND[is]},` : name);
 const inDays = (on: Date, now: Date) => { const n = Math.round((+new Date(on.getFullYear(), on.getMonth(), on.getDate()) - +new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000); return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`; };
+
+/** The last pays, and whether they came on such different days that no day can be named for the next. */
+export function payMoves({ l, now }: Pick<ToolCtx, 'l' | 'now'>): { paid: Paid[]; moves: boolean } {
+  const paid = paydays(l.told ?? [], now).slice(-3);
+  // Counted from the middle of each month's pays, so that the 31st and the 1st are a day apart.
+  const at = paid.map((x) => { const d = new Date(x.at).getDate(); return d > 20 ? d - 30 : d; });
+  return { paid, moves: paid.length > 1 && Math.max(...at) - Math.min(...at) > 6 };
+}
 
 export type Sheet = { lines: string[]; /** What the sums in it mean, where no other part of the ledger says so. */ facts: Fact[] };
 export function sheetOf(ctx: ToolCtx): Sheet {
@@ -101,11 +109,8 @@ export function sheetOf(ctx: ToolCtx): Sheet {
     return ` ${late.length ? `With what is late it is ${rupees(all)}. ` : ''}The bank has ${rupees(a.inBank)}, so ${rest < 0 ? `${rupees(-rest)} is missing for these alone` : `${rupees(rest)} is left after these alone, before any everyday spending`}.`;
   };
   const came = (l.told ?? []).filter((r) => r.kind === 'came' && Date.parse(r.at) <= +now).sort((x, y) => x.at.localeCompare(y.at));
-  const paid = paydays(l.told ?? [], now).slice(-3);
-  const last = paid.at(-1);
-  // Counted from the middle of each month's pays, so that the 31st and the 1st are a day apart.
-  const at = paid.map((x) => { const d = new Date(x.at).getDate(); return d > 20 ? d - 30 : d; });
-  const moves = paid.length > 1 && Math.max(...at) - Math.min(...at) > 6;
+  const last = paydays(l.told ?? [], now).at(-1);
+  const { paid, moves } = payMoves(ctx);
   const pays = paid.map((x) => `${rupees(x.amount)} on ${day(x.at)}`).join(', ');
   const rent = rentWaits(l, now);
   lines.push(

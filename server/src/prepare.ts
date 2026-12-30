@@ -51,12 +51,13 @@ ${KINDS.map((k) => `- ${k}: ${SKILLS[k].when}. Look up: ${SKILLS[k].looks}.`).jo
 looks: what has to be looked up, one to three, the most important first. The adviser sees only this, so leave out nothing the question needs.
 - find: payments that were made, never what is still to come. of: what question names, and nothing wider: a budget id from the map, a name from "paid to" as it stands there, also when misheard or in another script, a thing (petrol, rent, coffee, gym), or one of ${SORTS.join(', ')}. all only when question names nothing. money_in with a name: did somebody pay back. when: ${WHEN.join(', ')}, a month as 2026-11, or two days as 2026-11-03 to 2026-11-09. Did I pay, how much so far, when did I last: ever. without: only what they say to leave out. account: a bank or card from the map. by: ${GROUPED.join(', ')}. above, below, days, time. each: yes, when they want to see the payments.
 - read: how they stand now, and what comes. topic: bank, cards (the bill, minimum and day of a card; Regalia, Millennia, Ace, Coral, Cashback and the like are kinds of cards and no shops), bills (what is due and when), pay (when the salary comes, and the last one), regular (subscriptions, rent, EMIs), budgets, goals, cut_back, loans, small_payments, best_card.
-- ahead: the days ahead with what they suppose. spend, what, on, budget, get and get_on (other money they may get, never their pay), pay_on (the day the pay comes instead, or never), skip (only when they say they would spend nothing on a budget). on alone: until a day they name, such as "by the 3rd". It knows their bank, bills and pay already: give only what they said themselves.
+- ahead: the days ahead with what they suppose. spend, what, on, budget, get and get_on (other money they may get, never their pay), pay_on (the day the pay comes instead, or never), skip (only when they say so: a budget they would spend nothing on, or something they would stop paying, such as a SIP or a subscription, by its name). on alone: until a day they name, such as "by the 3rd". It knows their bank, bills and pay already: give only what they said themselves.
 - month: one month added up with what they suppose. pay, everyday, save (put aside every month), extra (one cost, such as a repair or a trip), what, months. Give only what they said themselves.
 - known: how money works, in a few English words in about.
+sum: only when the answer is a number that no look-up gives by itself: some of the amounts added, an amount times months, what it comes to in a year, a share, how many months until an amount. The sum in plain words with the names of what goes into it, "(rent + scooter EMI) x 3 months". Nothing is worked out here. Else leave it out.
 typed: the language now is written in.`;
 
-type Shown = { map?: string; before?: PrepareRequest['before']; now: string; out: { meant: string; question: string; kind: Kind; looks: Look[]; typed: Lang } };
+type Shown = { map?: string; before?: PrepareRequest['before']; now: string; out: { meant: string; question: string; kind: Kind; looks: Look[]; sum?: string; typed: Lang } };
 const find = (args: object): Look => ({ name: 'find', args: args as Look['args'] });
 const SHOWN: Shown[] = [
   { now: 'nanna dudda elli hogtide?', out: { meant: 'my money where is it going', question: 'Where is my money going this month?', kind: 'why', looks: [find({ of: ['all'], when: 'this_month', by: 'budget' })], typed: 'kn-IN' } },
@@ -70,6 +71,10 @@ const SHOWN: Shown[] = [
   { before: [{ heard: 'card ka bill kitna hai', means: 'How much is my HDFC card bill?', looked: '[{"look":"read","topic":"cards"}]', say: 'HDFC card ka bill ₹4,200 hai, 25 March tak.' }], now: 'pura bharu ya minimum', out: { meant: 'should I pay full or minimum', question: 'Should I pay the full HDFC card bill or only the minimum?', kind: 'choose', looks: [{ name: 'read', args: { topic: 'cards' } }, { name: 'ahead', args: {} }], typed: 'hi-IN' } },
   { now: 'millennia card bill when n how much', out: { meant: 'Millennia card bill, when and how much', question: 'When is my HDFC Millennia card bill due and how much is it?', kind: 'fact', looks: [{ name: 'read', args: { topic: 'cards' } }], typed: 'en-IN' } },
   { before: [{ heard: 'last week kitna gaya', means: 'How much did I spend last week?', looked: '[{"look":"find","of":["all"],"when":"last_week"}]', say: '₹9,400 gaye.' }], now: 'rent wala hata ke', out: { meant: 'leaving out the rent one', question: 'How much did I spend last week, leaving out the rent?', kind: 'fact', looks: [find({ of: ['all'], when: 'last_week', without: ['rent'] })], typed: 'hi-IN' } },
+  { now: 'emergency ke liye 4 mahine ka rent aur scooter emi kitna hoga', out: { meant: 'for emergency how much will 4 months of rent and scooter EMI be', question: 'How much are 4 months of my rent and scooter EMI, for an emergency fund?', kind: 'goal', looks: [{ name: 'read', args: { topic: 'regular' } }], sum: '(rent + scooter EMI) x 4 months', typed: 'hi-IN' } },
+  { before: [{ heard: 'how much was it last month', means: 'How much did I spend in February?', looked: '[{"look":"find","of":["all"],"when":"last_month"}]', say: '₹31,000 in February.' }], now: 'on what', out: { meant: 'on what', question: 'What did I spend it on in February?', kind: 'why', looks: [find({ of: ['all'], when: 'last_month', by: 'budget' })], typed: 'en-IN' } },
+  { now: 'if i stop spotify and youtube what do i get in a year', out: { meant: 'if I stop Spotify and YouTube, what do I get in a year', question: 'If I cancel Spotify and YouTube, how much do I keep in a year?', kind: 'save', looks: [{ name: 'read', args: { topic: 'regular' } }], sum: '(Spotify + YouTube a month) x 12', typed: 'en-IN' } },
+  { now: '5 lakh kab tak ho jayenge mere paas', out: { meant: 'by when will I have 5 lakh', question: 'By when will I have ₹5,00,000 saved?', kind: 'goal', looks: [{ name: 'read', args: { topic: 'bank' } }, { name: 'month', args: {} }], sum: 'months until 5,00,000: (5,00,000 - what the bank has) / what a usual month leaves', typed: 'hi-IN' } },
   { now: 'what is a balance transfer, does it help me', out: { meant: 'what is a balance transfer, does it help me', question: 'What is a balance transfer, and would it help with my credit card?', kind: 'learn', looks: [{ name: 'known', args: { about: 'credit card balance transfer' } }, { name: 'read', args: { topic: 'cards' } }], typed: 'en-IN' } },
 ];
 const text = { type: 'string' }, list = { type: 'array', items: text }, whole = { type: 'integer' };
@@ -81,10 +86,10 @@ const USES: Partial<Record<Look['name'], (keyof typeof FIELDS)[]>> = {
   find: ['of', 'when', 'without', 'account', 'by', 'above', 'below', 'days', 'time', 'each'], read: ['topic', 'place'], ahead: ['spend', 'what', 'on', 'budget', 'get', 'get_on', 'pay_on', 'skip'], month: ['pay', 'everyday', 'save', 'extra', 'what', 'months'], known: ['about'],
 };
 const TOOL = { type: 'function', function: { name: 'ready', description: 'The question in full, its kind, and what to look up for it', parameters: { type: 'object', additionalProperties: false, required: ['meant', 'question', 'kind', 'looks', 'typed'], properties: {
-  meant: text, question: text, kind: { type: 'string', enum: [...KINDS] }, looks: { type: 'array', maxItems: 3, items: { type: 'object', additionalProperties: false, required: ['look'], properties: { look: { type: 'string', enum: Object.keys(USES) }, ...FIELDS } } }, typed: { type: 'string', enum: [...langs.options] } } } } };
+  meant: text, question: text, kind: { type: 'string', enum: [...KINDS] }, looks: { type: 'array', maxItems: 3, items: { type: 'object', additionalProperties: false, required: ['look'], properties: { look: { type: 'string', enum: Object.keys(USES) }, ...FIELDS } } }, sum: text, typed: { type: 'string', enum: [...langs.options] } } } } };
 
 const asked = ({ heard, before, today, map }: PrepareRequest) => [calendar(today), ...map, ...(before ?? []).map((t) => `before: ${JSON.stringify(t)}`), `now: ${JSON.stringify(heard)}`].join('\n');
-const flat = ({ looks, typed, ...out }: Shown['out']) => JSON.stringify({ ...out, looks: looks.map(({ name, args }) => ({ look: name, ...args })), typed });
+const flat = ({ looks, sum, typed, ...out }: Shown['out']) => JSON.stringify({ ...out, looks: looks.map(({ name, args }) => ({ look: name, ...args })), ...(sum && { sum }), typed });
 const EXAMPLES: Message[] = SHOWN.flatMap(({ before, now, out }, i): Message[] => [
   { role: 'user', content: asked({ heard: now, today: '2026-03-18', map: ['next pay expected 2026-04-01', 'budgets: food (Food), groceries (Groceries), travel (Travel)', 'banks and cards: SBI bank account, HDFC card (Millennia)', 'paid to: Swiggy, BigBasket, person_1, person_2'], ...(before && { before }) }) },
   { role: 'assistant', content: null, tool_calls: [{ id: `r${i}`, type: 'function', function: { name: 'ready', arguments: flat(out) } }] },
@@ -138,8 +143,49 @@ function dayIn(question: string, today: string): string | undefined {
   const it = on(year) > today || x[3] ? on(year) : on(year + 1);
   return it > today && !Number.isNaN(Date.parse(it)) ? it : undefined;
 }
+/**
+ * What the question names and only one look-up knows. The question is in plain English here, so its words can be held against what will
+ * be looked up. Payments of everything, searched for "my subscriptions" or "my salary", would otherwise say that there are none.
+ */
+const KNOWS: { says: RegExp; topic: (typeof TOPICS)[number]; also?: RegExp }[] = [
+  { says: /\bsubscriptions?\b|\bauto-?(?:pay|debit)|\brenews?\b/i, topic: 'regular', also: /subscription/i },
+  { says: /\b(?:salary|pay|wages?|pension|stipend|payday)\b(?=[^.?]*\b(?:come|came|arrived?|credited|received|expected|due|next)\b)|\b(?:next|last) (?:salary|pay|payday)\b/i, topic: 'pay' },
+  { says: /\b(?:minimum|total) due\b|\bcard(?:'s)? (?:bill|dues?|payment)\b|\bbills? (?:for|of|on) (?:my |the )?[\w ]{0,24}\bcard\b/i, topic: 'cards' },
+  { says: /\b(?:bank|account) balances?\b|\bbalances?\b(?=[^.?]*\b(?:bank|account)\b)/i, topic: 'bank' },
+];
+const wide = (x: Look) => x.name === 'find' && [x.args.of].flat().every((of) => /^(?:all|pay|salary|income|wages?|cards?|bills?|balance|bank)$/i.test(String(of))) && !x.args.by && !x.args.account && !x.args.above && !x.args.below;
+function cover(looks: Look[], question: string) {
+  // What they suppose about the pay is for the days ahead, which know it.
+  if (looks.some((x) => x.name === 'ahead' || x.name === 'month')) return;
+  for (const { says, topic, also } of KNOWS) {
+    if (!says.test(question) || looks.some((x) => (x.name === 'read' && x.args.topic === topic) || (also && x.name === 'find' && also.test(String(x.args.of))))) continue;
+    const at = looks.findIndex(wide);
+    looks.splice(at < 0 ? looks.length : at, at < 0 ? 0 : 1, { name: 'read', args: { topic } });
+  }
+  // Nobody is called "salary", so a search among those they paid only says that it never came.
+  const pay = looks.some((x) => x.name === 'read' && x.args.topic === 'pay') ? looks.findIndex((x) => x.name === 'find' && [x.args.of].flat().every((of) => /^(?:pay|salary|income|wages?)$/i.test(String(of)))) : -1;
+  if (pay >= 0) looks.splice(pay, 1);
+}
+/** "Has my salary come?" is about the last one. A month that only the step here put in makes it another question. */
+const MONTH_IN = /\s*\b(?:for|in|of|during) (?:the month of )?(january|february|march|april|may|june|july|august|september|october|november|december)\b(?: 20\d\d)?/gi;
+function withoutMonth(question: string, meant: string): string {
+  // "Last month" and "till the 5th" are months too, once they are written out.
+  if (/\b(?:months?|last|next|previous|this|weeks?|days?|since|until|till|by|before|after|then|when|ago|yesterday|today|tomorrow|\d{1,2}(?:st|nd|rd|th)?)\b/i.test(meant)) return question;
+  return question.replace(MONTH_IN, (all, name: string) => (new RegExp(`\\b${name.slice(0, 3)}`, 'i').test(meant) ? all : ''));
+}
+/** "The last 3 days" with today, and "the last 2 weeks". A model that counts days back gets them wrong. */
+const COUNTS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
+function daysIn(question: string, today: string): string | undefined {
+  const all = [...question.matchAll(/\b(?:last|past|previous) (\d{1,2}|two|three|four|five|six|seven|eight|nine|ten) (day|week)s\b/gi)];
+  if (all.length !== 1) return undefined;
+  const n = (Number(all[0][1]) || COUNTS.indexOf(all[0][1].toLowerCase()) + 1) * (/week/i.test(all[0][2]) ? 7 : 1);
+  return n > 1 && n < 99 ? `${day(new Date(Date.parse(today) - (n - 1) * 86_400_000))} to ${today}` : undefined;
+}
 function supposedIn(looked: string | undefined): { spend?: unknown; what?: unknown } | undefined {
-  try { return (JSON.parse(looked ?? '[]') as { look?: string; spend?: unknown; what?: unknown }[]).find((x) => x.look === 'ahead' && x.spend !== undefined); } catch { return undefined; }
+  try {
+    const x = (JSON.parse(looked ?? '[]') as { look?: string; spend?: unknown; what?: unknown }[]).find((x) => x.look === 'ahead' && x.spend !== undefined);
+    return x && { ...x, spend: Number(String(x.spend).replace(/,/g, '')) };
+  } catch { return undefined; }
 }
 const AMOUNTS = ['spend', 'get', 'pay', 'everyday', 'save', 'extra', 'above', 'below'];
 const numbersOf = (s: string) => new Set([...(s.replace(/(?<=\d),(?=\d)/g, '').match(/\d+(?:\.\d+)?/g) ?? []).map(Number), ...saidIn(s).map((x) => x.value)]);
@@ -155,12 +201,12 @@ function fitting(name: Look['name'], args: Look['args'], said: ReadonlySet<numbe
   }
 }
 function readReady(written: string, { payees, said, told, next, today, was }: { payees: string[]; said: string; told: string; today: string; /** The day their pay is expected. */ next?: string; /** What they supposed in the turn before. */ was?: { spend?: unknown; what?: unknown } }): { prepared: Prepared; wrong: string[] } {
-  let raw: { question?: unknown; kind?: unknown; typed?: unknown; looks?: unknown };
+  let raw: { question?: unknown; kind?: unknown; typed?: unknown; looks?: unknown; sum?: unknown };
   try { raw = JSON.parse(written) as typeof raw; } catch { return { prepared: { looks: [] }, wrong: ['Arguments must be a JSON object.'] }; }
-  const question = typeof raw.question === 'string' ? raw.question.trim().split('\n')[0].slice(0, 400) : undefined;
+  const question = typeof raw.question === 'string' ? withoutMonth(raw.question.trim().split('\n')[0].slice(0, 400), `${String((raw as { meant?: unknown }).meant ?? '')} ${said}`) : undefined;
   // "What should I do?" asks for advice, and nothing is done for it.
   const said_ = KINDS.find((k) => k === raw.kind);
-  const kind = said_ === 'do' && /\bwhat (?:should|can|could|do|shall) (?:i|we) (?:do|pay)\b/i.test(question ?? '') ? (/\b(?:says?|said|claims?|owes?)\b/i.test(question ?? '') ? 'doubt' : 'afford') : said_;
+  const kind = said_ === 'do' && /\bwhat (?:should|can|could|do|shall) (?:i|we) (?:do|pay)\b/i.test(question ?? '') ? (/\b(?:says?|said|claims?|owes?)\b/i.test(question ?? '') ? 'dispute' : 'afford') : said_ === 'do' && /\b(?:can|could|will|would|please) (?:you )?(?:please )?(?:pay|send|transfer|recharge|order|book|buy|cancel|block|delete)\b(?! (?:a |the )?(?:message|reminder))/i.test(question ?? '') ? 'cannot' : said_;
   const [own, his] = [numbersOf(said), numbersOf(told)];
   const amounts = new Set([...own, ...[...numbersOf(question ?? '')].filter((n) => !his.has(n))]);
   const wrong: string[] = [];
@@ -181,11 +227,19 @@ function readReady(written: string, { payees, said, told, next, today, was }: { 
     return problem ? [] : [{ name, args: fit }];
   });
   const whole = `${said} ${question ?? ''}`;
+  const sum = typeof raw.sum === 'string' && /[-+x×*/÷]|\b(?:times|of|per|by|until)\b/i.test(raw.sum) ? raw.sum.trim().slice(0, 160) : undefined;
+  // Whoever says which amounts to add asks for that, and a whole month beside it is another answer.
+  if (sum && looks.length > 1 && !/\b(?:sav\w*|set aside|put aside|left|leaves|salary|pay|income|afford|reach)\b/i.test(question ?? '')) { const at = looks.findIndex((x) => x.name === 'month'); if (at >= 0) looks.splice(at, 1); }
+  cover(looks, question ?? '');
+  const days = daysIn(question ?? '', today);
+  if (days) for (const x of looks) if (x.name === 'find') x.args.when = days;
   const one = [...saidIn(question ?? '')].filter((x) => x.money && x.value >= 100).map((x) => x.value);
   if (kind === 'afford' && !looks.some((x) => x.name === 'ahead' || x.name === 'month')) looks.unshift({ name: 'ahead', args: one.length === 1 && !/how (?:much|long)/i.test(question ?? '') ? { spend: one[0] } : {} });
   for (const { name, args } of [...looks]) {
     if (name === 'month' && args.extra && args.everyday === undefined && DAILY.test(question ?? '')) { args.everyday = args.extra; delete args.extra; }
     if (name === 'find' && args.without && !LEFT_OUT.test(whole)) delete args.without;
+    // Everything at once is told by what it went for. By its shops, most of it is "everything else".
+    if (name === 'find' && args.by === 'place' && String(args.of) === 'all' && !/\b(?:shops?|places?|stores?|merchants?|apps?|who|whom|largest|biggest)\b/i.test(question ?? '')) args.by = 'budget';
     if (name === 'ahead' && args.skip && !LEFT_OUT.test(whole)) delete args.skip;
     if (name !== 'ahead') continue;
     // Going on about the same thing, they don't say its price again.
@@ -203,11 +257,14 @@ function readReady(written: string, { payees, said, told, next, today, was }: { 
   }
   // Whoever names one thing asks about that thing, and everything else beside it only pulls the answer away.
   const names = looks.some((x) => x.name === 'find' && (x.args.of as string[]).some((of) => !(SORTS as readonly string[]).includes(of)));
-  const always = (kind && !(names && kind === 'save') && skill(kind).always) || [];
+  // So does whoever says which amounts go into a sum.
+  const always = (kind && !((names || sum) && kind === 'save') && !(sum && kind === 'goal') && skill(kind).always) || [];
   // One question supposes one thing, however many look-ups it was put into.
   for (const name of ['ahead', 'month'] as const) { const [first, ...more] = looks.filter((x) => x.name === name); for (const x of more) { Object.assign(first.args, x.args); looks.splice(looks.indexOf(x), 1); } }
   // What a kind always needs stands behind what was asked for, unless the same thing was asked for in more detail.
-  const all = [...looks, ...always.filter((x) => !looks.some((y) => same(x, y) || (x.name === y.name && x.name !== 'read')))];
+  // Everything by its size makes the largest payment look like the waste.
+  const asked_ = kind === 'save' && !names && !sum ? looks.filter((x) => x.name !== 'find') : looks;
+  const all = [...asked_, ...always.filter((x) => !asked_.some((y) => same(x, y) || (x.name === y.name && x.name !== 'read')))];
   const typed = langs.options.find((x) => x === raw.typed) as Lang | undefined;
-  return { prepared: { ...(question && !/[ऀ-෿]/.test(question) && { question }), ...(kind && { kind }), ...(typed && { typed }), looks: all.filter((x, i) => all.findIndex((y) => same(x, y)) === i).slice(0, MOST_LOOKS) }, wrong };
+  return { prepared: { ...(question && !/[ऀ-෿]/.test(question) && { question }), ...(kind && { kind }), ...(typed && { typed }), ...(sum && { sum }), looks: all.filter((x, i) => all.findIndex((y) => same(x, y)) === i).slice(0, MOST_LOOKS) }, wrong };
 }

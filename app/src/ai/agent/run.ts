@@ -198,6 +198,7 @@ class Round {
   map?: string[];
   /** What kind of question it is. */
   kind?: Kind;
+  sum?: string;
   /** What the payments of whoever they named add up to. */
   named: Fact[] = [];
   early?: Turn;
@@ -349,7 +350,7 @@ function askModel(r: Round, last: boolean, steps = r.steps, /** Asked before, so
     const money = r.money = LOOKS ? [] : moneyOf(r);
     const before = beforeOf(r);
     const request: Request = {
-      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief: { ...brief, ...(money.length && { money }), ...(LOOKS && { map: r.map ?? [] }) }, ...(before.length && { before }), steps: steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }), ...(again && { again: true as const }), ...(r.typedAs && { typed: r.typedAs }), ...(r.plain && { full: mask(r.plain, l.spends, talk.names) }), ...(r.kind && { kind: r.kind }),
+      heard: r.heard && mask(r.heard, l.spends, talk.names), lang, brief: { ...brief, ...(money.length && { money }), ...(LOOKS && { map: r.map ?? [] }) }, ...(before.length && { before }), steps: steps.slice(-MOST_STEPS), ...((last || r.last) && { last: true as const }), ...(again && { again: true as const }), ...(r.typedAs && { typed: r.typedAs }), ...(r.plain && { full: mask(r.plain, l.spends, talk.names) }), ...(r.kind && { kind: r.kind }), ...(r.sum && { sum: mask(r.sum, l.spends, talk.names) }),
     };
     const onLead = r.spoken && !again ? (raw: string) => {
       const text = digits(plainOf(tidy(r.lang === 'mr-IN' ? raw.replace(/\s?।/g, '.') : raw)));
@@ -960,6 +961,8 @@ function takenBack(r: Round): Turn {
 }
 
 const BUSY_MS = 2_500;
+/** Six digits in a row are held back as a phone number may be, and ₹2,10,000 is none. */
+const inLakhs = (_: string, x: unknown) => (typeof x === 'number' && x >= 100_000 ? x.toLocaleString('en-IN') : x);
 const PREPARE_MS = 5_000;
 /** What they mean, with what it takes from the talk, and what has to be looked up for it, done. */
 async function understood(r: Round): Promise<void> {
@@ -967,7 +970,7 @@ async function understood(r: Round): Promise<void> {
   const { l, talk, at } = r;
   r.map = moneyOut(mapOf(r.toolCtx('map')), l.spends, talk.names);
   const before = talk.turns.slice(-3).flatMap((t) => (t.heard ? [{ t, was: talk.asked?.get(t.id) }] : [])).map(({ t, was }) => ({
-    heard: mask(t.heard, l.spends, talk.names), ...(was?.question && { means: mask(was.question, l.spends, talk.names) }), ...(was?.looks.length && { looked: JSON.stringify(was.looks.map((x) => ({ look: x.name, ...(masked(x.args, r) as object) }))).slice(0, 700) }),
+    heard: mask(t.heard, l.spends, talk.names), ...(was?.question && { means: mask(was.question, l.spends, talk.names) }), ...(was?.looks.length && { looked: JSON.stringify(was.looks.map((x) => ({ look: x.name, ...(masked(x.args, r) as object) })), inLakhs).slice(0, 700) }),
     say: resultOut(plainOf(t.say), l.spends, talk.names).slice(0, 600),
   }));
   const got = await inTime(r, Math.min(PREPARE_MS, r.left), (signal) => coach.prepare!({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), map: r.map!, ...(before.length && { before }) }, signal));
@@ -977,6 +980,7 @@ async function understood(r: Round): Promise<void> {
   // A figure of theirs that got lost on the way makes it another question.
   if (full && figuresIn(r.heard).every((n) => figuresIn(full).some((x) => x.startsWith(n)))) { r.plain = full; (talk.plain ??= new Map()).set(r.id, full); }
   r.kind = got.kind;
+  r.sum = got.sum;
   if (got.typed && r.lang === 'en-IN') r.typedAs ??= got.typed;
   if (got.looks.length) await runCalls(r, got.looks.map((x, i) => ({ ...x, id: `c${i + 1}` })));
   // A look-up that couldn't be made is told to him, and he may still make another.
@@ -1277,6 +1281,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     r.works('look', agentCopy[lang].working.think);
     await understood(r);
     if (signal.aborted) return stopped(r);
+    if (r.plain && speaksOfDying(r.plain)) return finish(r, turnOf(r, { say: scopeCopy[lang].dying, cards: [], by: 'phone' }));
     const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });
     return signal.aborted ? stopped(r) : finish(r, turn ?? unanswered(r));
   }

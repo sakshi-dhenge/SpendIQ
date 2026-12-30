@@ -4,7 +4,7 @@ Chanakya is an agent: a model that says what it needs, a phone that looks it up 
 `answer`. This page is the whole design. The types are in `app/src/ai/agent/types.ts`.
 
 ```
-question ─▶ 1 understand   the whole question in plain English, its kind, and what to look up          /v1/prepare
+question ─▶ 1 understand   the whole question in plain English, its kind, what to look up, the sum      /v1/prepare
              │             reads names only: budgets, banks, goals, places. No figure is in sight
              ▼
             2 look up      find · read · ahead · month · calc · known · shops · web · do                the phone
@@ -27,7 +27,12 @@ question ─▶ 1 understand   the whole question in plain English, its kind, an
 - **Understanding comes before answering.** "And last month?" becomes "How much did I spend on food in November?" in a step of its own. It takes a second,
   and everything after it is about the right thing.
 - **Every kind of question has its own guide** (`server/src/skills.ts`): how it is told from the others, what is looked up for it, and what a good answer to
-  it has. A new kind is one entry there, and the prompt of the others doesn't grow.
+  it has. A new kind is one entry there, and the prompt of the others doesn't grow. No guide says "if": a model of this size does what the "if" says also when it isn't
+  so. What hangs on the case is chosen by code from what was looked up.
+- **The sum is named before any figure is seen.** For "six months of both EMIs" the first step writes "(both EMIs) x 6", and the calculator is the only tool he may
+  call until it is done.
+- **What a question names is always looked up.** Subscriptions, the pay, a card's bill and a bank balance each have one place that knows them. The code sees to it that
+  this place is asked, and it counts "the last 3 days" itself.
 - **What they suppose is worked out by the phone** (`tools/ahead.ts`): a late pay, a loan to a friend, no food orders until payday. The result begins with a verdict.
 - **No answer is rewritten.** Sentences of ours put in place of his spoiled more right answers than wrong ones. A check that refuses a right answer does as much harm
   as a wrong answer.
@@ -40,7 +45,7 @@ How it is measured is in [`server/evals/advice`](../server/evals/advice/README.m
 |---|---|---|
 | `find` | Payments that were made: of whom, what or which budget, when, from which bank, grouped how. It tells "nothing" from "never seen" and "not known" | phone |
 | `read` | How they stand now: bank, cards, bills, pay, what is regular, budgets, goals, what they could cut, loans | phone |
-| `ahead` | The days to come, with what they suppose | phone |
+| `ahead` | The days to come, with what they suppose: a price, a late pay, a SIP they would stop. When the bank doesn't reach for all that is due, the way through, step by step | phone |
 | `month` | One month added up, with what they want to earn, spend or put aside in it | phone |
 | `calc` | His own sum, written as steps: `62000 - 20000`, then `s1 / 3`. Also `emi`, `sip`, `grow`, `loan_left` and `months_for` (`core/formula.ts`) | phone |
 | `known` | Checked facts on cards, loans, UPI, fraud, saving, insurance and tax, each with its source and a date to check it again (`docs/KNOWN.md`) | phone |
@@ -58,6 +63,7 @@ A new ability is first a new argument or topic of one of these, and a new tool o
 - **Sums are never done in his head.** He writes the formula and the phone works it out. Every number in it has to be known already, so a made-up one stops there.
 - **What he supposes for them is thrown out.** An amount, a late pay or a budget to skip that nobody spoke of is dropped from a look-up by code (`readReady` in
   `server/src/prepare.ts`), and what the question says and the look-up forgot is put in.
+- **No look-up is silent about what it left out.** A name it doesn't know, a balance nobody told, a pay day that moves: the result says so.
 - **What a tool returns is short**, amounts written out, and says which of its amounts are only the working. The start of every request is the same from call to call, so
   nearly all of it is read from the cache.
 - **Nobody is named.** Results pass through `ai/outbound.ts` like everything else, with the bank's name and never an account number.

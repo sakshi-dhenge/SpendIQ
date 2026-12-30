@@ -34,8 +34,10 @@ const forModel = tools.map(t => {
 /** The way before had `look` and `status` for what `find`, `read`, `ahead` and `month` do. */
 const LOOKING = ['find', 'read', 'ahead', 'month', 'calc'];
 const TOOLS_BEFORE = forModel.filter((t) => !LOOKING.includes(t.function.name));
-const ANSWER = { type: 'function' as const, function: { name: 'answer', description: 'The answer, once the results have all it needs. Never beside another call.', parameters: { type: 'object', additionalProperties: false, required: ['work', 'say', 'show', 'next'], properties: {
-  work: { type: 'string', maxLength: 900, description: 'Seen by nobody: what is asked, the lines that answer it copied with their amounts and what each is, and any sum with its parts' },
+const ANSWER = { type: 'function' as const, function: { name: 'answer', description: 'The answer, once the results have all it needs. Never beside another call.', parameters: { type: 'object', additionalProperties: false, required: ['asked', 'lines', 'so', 'say', 'show', 'next'], properties: {
+  asked: { type: 'string', maxLength: 160, description: 'Seen by nobody: what exactly they want to know, in a few English words' },
+  lines: { type: 'array', minItems: 0, maxItems: 4, items: { type: 'string', maxLength: 300 }, description: 'Seen by nobody: the sentences of the results that answer it, copied word for word, the one that answers first' },
+  so: { type: 'string', maxLength: 300, description: 'Seen by nobody: the answer these lines give to exactly that, in one plain English sentence, and what of it they leave open' },
   say: { type: 'string', maxLength: 1200, description: 'The whole answer in their language, the first sentence answering alone' },
   show: { type: 'array', maxItems: 1, items: { type: 'string' }, description: 'The id of the result to draw under it, or []' },
   next: { type: 'array', maxItems: 2, items: { type: 'string', maxLength: 120 }, description: 'What they may ask next, in their words and language' },
@@ -104,7 +106,7 @@ function namedRate(heard: string, rate: number) {
 /** A picture that isn't there or a suggestion too many is dropped. Asking again for that would cost them three seconds. */
 function eased(args: unknown, current: Set<string>): unknown {
   if (!args || typeof args !== 'object') return args;
-  const { show, next, pick, told, asked, work, ...rest } = args as Partial<Final> & { asked?: unknown; work?: unknown };
+  const { show, next, pick, told, asked, lines, so, ...rest } = args as Partial<Final> & { asked?: unknown; lines?: unknown; so?: unknown };
   const shown = Array.isArray(show) ? [...new Set(show)].filter(id => current.has(id)).slice(0, 3) : [];
   const asks = Array.isArray(next) ? next.filter(x => typeof x === 'string' && x.trim() && x.length <= 120).slice(0, 3) : [];
   return { ...rest, show: shown, ...(asks.length && { next: asks }), ...(pick?.rows?.length && { pick }), ...(Array.isArray(told) && told.length && { told }) };
@@ -231,10 +233,12 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
   const have = new Set(request.steps.flatMap(s => s.calls.map(sameCall)));
   const deadline = Date.now() + sarvam.answerMs;
   let finish = !!request.last;
+  // The sum was named when the question was understood. He does it with the calculator before he may answer.
+  const reckons = !!request.sum && request.steps.length > 0 && !request.steps.some((s) => s.calls.some((c) => c.name === 'calc'));
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const chatReq = {
       model, reasoning_effort: null, tools: request.brief.map ? TOOLS_NOW : TOOLS_BEFORE, messages,
-      tool_choice: finish ? { type: 'function', function: { name: 'answer' } } : 'required',
+      tool_choice: finish ? { type: 'function', function: { name: 'answer' } } : reckons && attempt === 0 ? { type: 'function', function: { name: 'calc' } } : 'required',
       parallel_tool_calls: true, temperature: request.again ? 0.5 : 0, max_tokens: 1400,
     };
     let leadSent = false;

@@ -3,6 +3,7 @@ import type { Made, Tool, ToolCtx } from '../context.ts';
 import { goalsNow } from '../../../core/goal.ts';
 import { rupees } from '../../../core/format.ts';
 import { hasGoal } from '../../../core/money.ts';
+import { moneyNow } from '../../../core/moneyNow.ts';
 import { monthlyCost, running } from '../../../core/repeats.ts';
 import { repeatIs } from '../../../brain/nextMonth.ts';
 import { isCard } from '../../../core/banks.ts';
@@ -25,7 +26,7 @@ const FROM = { cut_back: 'ways', loans: 'loans', small_payments: 'small', best_c
 export function goalLines(ctx: ToolCtx, facts: Fact[]): string[] {
   const { l, now } = ctx;
   if (!hasGoal(l.goal)) return ['They have no goal yet. They can set one with a name, an amount and a date.'];
-  return goalsNow(l, now).map(({ goal, g }) => {
+  return named(goalsNow(l, now).map(({ goal, g }) => {
     const saved = `goal ${goal.name}: ${rupees(g.saved)} of ${rupees(goal.target)} is saved, ${Math.floor((g.saved / goal.target) * 100)}%`;
     if (g.left <= 0) return `${saved}. It is reached.`;
     const on = (d: Date) => `${day(d)} ${d.getFullYear()}`;
@@ -34,7 +35,7 @@ export function goalLines(ctx: ToolCtx, facts: Fact[]): string[] {
     const months = Math.max(1, Math.round(g.left / Math.max(1, g.monthly)));
     facts.push({ amount: g.monthly, is: 'monthly', of: 'goal' });
     return `${saved}, ${rupees(g.left)} to go by ${on(g.by)}. That takes ${rupees(g.monthly)} a month, ${months} more ${months === 1 ? 'month' : 'months'}.${g.leaves === undefined ? '' : ` A usual month leaves ${rupees(Math.max(0, g.leaves))}, so ${g.fits ? 'it is on time' : `that is ${rupees(g.monthly - Math.max(0, g.leaves))} a month too little${g.arrivesOn ? `, and with what a month leaves it is reached around ${on(g.arrivesOn)}` : ''}`}.`}`;
-  });
+  }), /^goal /, (x) => (/(?<=^goal )[^:]+/.exec(x)?.[0] ?? '').toLowerCase().split(/\W+/).some((w) => w.length > 3 && ctx.heard.toLowerCase().includes(w)));
 }
 
 /** "The Regalia" is the name on the card, and the bank's messages only say HDFC. */
@@ -42,6 +43,25 @@ function called({ l, now }: ToolCtx): string {
   const cards = [...new Set(l.spends.flatMap((s) => (s.account && isCard(s.account) ? [s.account] : [])))];
   const names = cards.flatMap((a) => { const k = cardOf(l, a, now); return k ? [`${cardName(a)} is the ${k.name}`] : []; });
   return names.length ? `The names of their cards: ${names.join('; ')}.` : cards.length === 1 ? 'It is the only card they have, so when they call it by another name, such as Regalia or Millennia, they mean this one.' : '';
+}
+/** What the banks call their cards. People say "my Regalia", and the messages only say HDFC. */
+const CARDS_OF: [RegExp, RegExp][] = [
+  [/\b(?:regalia|millennia|infinia|diners|moneyback|tata neu)\b/i, /hdfc/i], [/\b(?:magnus|atlas|my ?zone|ace)\b/i, /axis/i],
+  [/\b(?:coral|rubyx|sapphiro|amazon pay)\b/i, /icici/i], [/\b(?:simply ?(?:click|save)|cashback)\b/i, /sbi/i],
+];
+/** The one they ask about stands first and as the answer. In a list of two bills the first is taken, whichever they named. */
+function named(lines: string[], start: RegExp, isIt: (line: string) => boolean): string[] {
+  const all = lines.filter((x) => start.test(x));
+  const mine = all.filter(isIt);
+  if (all.length < 2 || mine.length !== 1) return lines;
+  return [`RESULT, the one they ask about: ${mine[0]}`, ...lines.filter((x) => x !== mine[0]).map((x) => (start.test(x) ? `Not asked about: ${x}` : x))];
+}
+function theCard(ctx: ToolCtx, lines: string[]): string[] {
+  const { accounts: a } = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices);
+  const own = CARDS_OF.find(([name]) => name.test(ctx.heard))?.[1];
+  const has = a.inBank === undefined || a.reading ? undefined : Math.round(a.inBank);
+  const short = (a.sure ?? a.cards).filter((k) => has !== undefined && k.bill && k.bill.left > has).map((k) => `The ${rupees(has!)} in the bank isn't enough for the whole ${cardName(k.account)} bill now${k.bill!.least && k.bill!.least <= has! ? `, and it is enough for its minimum, ${rupees(k.bill!.least)}. The minimum now and the rest when the pay comes costs some interest, and no more late fee` : ''}.`);
+  return [...named(lines, /^card:/, (x) => { const [bank] = /(?<=^card: )\S+/.exec(x) ?? ['']; return own ? own.test(bank) : new RegExp(`\\b${bank.replace(/\W/g, '')}\\b`, 'i').test(ctx.heard); }), ...short];
 }
 /** A gym or an app that no list knows is a subscription to whoever pays it every month. */
 export function alsoSubscribed(ctx: ToolCtx, facts: Fact[]): string {
@@ -59,7 +79,8 @@ export const read: Tool = {
     const { topic } = a;
     if (topic in FROM) return status.run({ of: FROM[topic as keyof typeof FROM], ...(a.place && { place: a.place }) } as never, ctx);
     const sheet = sheetOf(ctx);
-    const lines = topic === 'goals' ? goalLines(ctx, sheet.facts) : sheet.lines.filter((x) => LINES[topic]!.test(x));
+    const own_ = topic === 'goals' ? goalLines(ctx, sheet.facts) : sheet.lines.filter((x) => LINES[topic]!.test(x));
+    const lines = topic === 'cards' ? theCard(ctx, own_) : own_;
     // The picture and the phone's own sentence are the ones the app has for it.
     const of = topic === 'bank' ? 'bank' : topic === 'cards' ? 'card' : topic === 'bills' || topic === 'regular' ? 'bills' : topic === 'budgets' ? 'left' : topic === 'goals' ? 'goal' : undefined;
     const own = of && await status.run({ of } as never, ctx);

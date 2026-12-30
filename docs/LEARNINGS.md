@@ -509,3 +509,34 @@ holds the reasons.
 - **Leave a minute between paid runs, and tell the range.** Two runs back to back met the limit of requests a minute, and the phone's own answers were
   counted as the model's. The same version scored 81 and 87 of 95 on two runs, so the best run is never the number to quote.
 - **The same model is no judge of itself.** Asked to look over its own answer, it passed the wrong ones and changed the right ones.
+
+## Rebuilding how Chanakya reads their money
+
+Asked fresh questions by somebody who hadn't seen him, the version that was live gave a wrong main answer to 40 of 63. After this change it was 10 of 63, and
+15 of 50 on talks it had never been tried on. The round after that, with the last six points below, got 10 of 52 wrong on another set nobody had looked at.
+
+- **Show the names of what there is, not the figures.** Sixty lines about their money went with every question. The right row was in it, and the model took its
+  neighbour. A map without one amount, and a look-up for exactly what was asked, took away most of the wrong figures.
+- **Understand first, in a step of its own.** One short call turns "aur november me?" into a whole question, says what kind it is and what to look up. Half of the wrong
+  answers before had been good answers to another question.
+- **A guide for each kind of question, read last.** What makes a good answer to "can I buy it?" stands right before he answers, and the other thirteen kinds stay out of his sight.
+- **The first line of a result answers.** `VERDICT: no, ₹3,270 is missing` is repeated rightly. The same figure in the fourth line of six was not.
+- **The step that understands makes things up as well.** It added a late salary, or named eleven shops for "the wedding". Whatever nobody said is dropped by code, and the thing
+  itself is asked for.
+- **Check whether an amount stands somewhere, and stop there.** A cleverer check, which judged what every amount meant, sent back fifteen answers in two runs. It was right
+  about four, and it replaced several true answers by something else. Read what a check threw away before trusting it.
+- **Never put another answer in the place of a missing one.** "You haven't picked a goal yet" stood under a question about rent, because that was the nearest thing the phone had.
+- **He writes the sum and the phone does it.** A small formula language with named steps, where every number has to be known already, gives a model all the arithmetic it
+  needs and leaves it nowhere to invent.
+- **Count wrong main answers apart from wrong remarks.** Every extra sentence can be wrong, so a longer answer always scored worse. Short answers fixed more than any rule.
+- **Tune on one set and believe another.** The set that was worked on said 26% when fresh talks said 32%. Only a cause that would help every question of its kind goes in.
+- **No "if" in a guide.** A model of this size does what an "if" says also when it isn't so: "if they gave an OTP, call the bank" was told to somebody who asked "and now?".
+  Code knows which case it is, so each guide says only what holds.
+- **Name the sum while understanding the question.** Asked for six months of both EMIs, he took the nearest figure that stood there. Now the step that understands writes "(both EMIs) x 6",
+  and he has to do it with the calculator before he may answer.
+- **What a question names is looked up, whatever the model picks.** "How many subscriptions do I have?" was once searched for in all payments, which says that there are none.
+- **A look-up never ignores what it doesn't know.** "Without my SIP" was dropped in silence, and the answer spoke as if it were in the sum. A tool says what it left out.
+- **"What should I do first?" needs a way the bank can pay.** The minimum today, the EMI on its day, time asked for the rent, the rest on payday. "₹14,280 is due" to somebody with ₹5,230 is no advice.
+- **Look for what the harness lost before blaming the model.** After a price of ₹2,10,000 the next question lost all its context: six digits in a row were held back as if they were
+  a phone number. It looked like a model that forgets.
+- **Two paid runs side by side break each other.** Together they passed 60 requests a minute, and ten answers of 118 were lost to that alone.

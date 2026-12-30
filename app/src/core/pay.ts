@@ -69,6 +69,9 @@ function usualDay(paid: Paid[]): number {
 /** The day of the month they are paid: when it usually came, else as they said, else the 1st, when a month begins. */
 function dayOfPay(told: Told[], said: number | 'last' | undefined, now: Date): number {
   const seen = paydays(told, now);
+  // The 30th three times is the 30th, also in a month that has a 31st.
+  const days = seen.slice(-4).map((p) => new Date(p.at));
+  if (days.length > 1 && days.every((d) => d.getDate() === days[0].getDate()) && days.some((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getDate() !== 1)) return days[0].getDate();
   if (seen.length) { const d = usualDay(seen); return d > 0 ? d : d >= -1 ? 31 : 31 + d; }
   return said === 'last' ? 31 : said ?? 1;
 }
