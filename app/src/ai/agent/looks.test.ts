@@ -93,6 +93,11 @@ test('a follow-up says what is new, and speaks of no results', async () => {
   const before = (asks[1] as { before: { means: string; looked: string }[] }).before[0];
   assert.equal(before.means, 'How much went on food this month?');
   assert.match(before.looked, /"look":"find"/);
+  ready('Where was the food money spent?', [{ name: 'find', args: { of: ['food'], when: 'this_month', by: 'place' } }]);
+  server.replies = [says('Food took ₹5,160 this month. The largest place is Swiggy with ₹1,831.')];
+  await ask('zigzag where', ctx);
+  server.replies = [says('Food took ₹5,160 this month. The largest place is Swiggy with ₹1,831.')];
+  assert.match((await ask('zigzag where again', ctx)).turn.say, /Swiggy with ₹1,831/, 'the sentence that answers stays, also when it was said before');
 });
 
 test('find tells never seen, not then and nothing apart', async () => {
@@ -116,6 +121,14 @@ test('ahead stops what leaves by itself, and says when a name is nothing they pa
   assert.match(stopped.text, /RESULT: stopping Video streaming leaves ₹299 a month more, and ₹299 of that already before the pay/);
   assert.notEqual(stopped.text, one.text);
   assert.match((await look('ahead', { skip: ['zumba'] })).text, /Nothing was taken off for zumba/);
+});
+
+test('until a day months away every pay counts, and every month takes its part', async () => {
+  const text = (await look('ahead', { spend: 20000, what: 'trip', on: '2027-04-15' })).text;
+  assert.match(text, /VERDICT: yes, ₹20,000 fits on 15 Apr, if every month until then goes as usual\. 4 pays come by then/);
+  const [, there, takes] = /comes, so ₹([\d,]+) is there\. A usual month then takes ₹([\d,]+)/.exec(text)!.map((x) => Number(x.replace(/,/g, '')));
+  const by = Number(/what they leave comes to ₹([\d,]+)/.exec(text)![1].replace(/,/g, ''));
+  assert.equal(by, there + 3 * (40000 - takes) - Math.round((takes * 14) / 30));
 });
 
 test('who can’t pay all that is due gets a way through that the bank can pay', async () => {

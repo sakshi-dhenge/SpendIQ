@@ -60,7 +60,7 @@ export const SKILLS: Record<Kind, Skill> = {
   dispute: {
     when: 'they never made a payment that is there, or somebody says that they owe, paid or got something else: he says I still owe him, she says it was less, and what to do about that',
     looks: 'find of that person or place, ever',
-    how: 'What the payments show, each with its day, amount and bank. Then one step: look for that payment in the history of the app it was paid with, or go through the list with that person, and pay nothing more before it is clear. What can\'t be seen is said as not known. No guess at what could explain it.',
+    how: 'What the payments show, each with its day, amount and bank. What can\'t be seen is said as not known. No guess at what could explain it.',
   },
   choose: {
     when: 'this or that, which first, full or minimum, keep or stop, is it worth it, about their bills, loans and spending',
@@ -137,6 +137,10 @@ export function guide({ kind, steps = [], full, heard }: Asked): string {
     ahead?.spend === undefined ? 'The amount that is free and until which day, and as another thing what this month\'s budgets have left.' : 'When it doesn\'t fit, from which day it does.',
     person && 'What that person was given before.', /\bwhat (?:should|can|could|do) (?:i|we)\b|\bneed\b/i.test(full ?? heard) && 'What can be done, as the result lists it, the first thing first.',
   );
+  if (kind === 'dispute') own.push(person
+    ? 'Then one step: ask that person for their own list, each amount with its day, and hold it against these payments before anything more is paid.'
+    : 'Then one step: look for that payment in the history of the app or card it was paid with, and call the bank today when it isn\'t known there either.');
+  if ((kind === 'choose' || kind === 'save') && args('read').some((a) => a.topic === 'regular')) own.push('Name the two or three that do the same job or cost the most, each with its amount, and what a month without them keeps. Which of them they really use only they know.');
   // One thing they named is the whole matter, and no list of other changes belongs to it.
   if (kind === 'save' && calls.length > 0 && !args('read').some((a) => a.topic === 'cut_back')) return 'First what leaving that one thing out keeps: what it took in the month they name, or what it costs a month, and in a year when they ask for that. Then at most one sentence more.';
   return [skill(kind).how, ...new Set(own.filter((x): x is string => !!x))].join(' ');

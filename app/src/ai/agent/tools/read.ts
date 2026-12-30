@@ -2,13 +2,16 @@ import { agentCopy } from '../../../i18n/agent.ts';
 import type { Made, Tool, ToolCtx } from '../context.ts';
 import { goalsNow } from '../../../core/goal.ts';
 import { rupees } from '../../../core/format.ts';
-import { hasGoal } from '../../../core/money.ts';
+import { dayKey, hasGoal } from '../../../core/money.ts';
+import { bookOf, groupOf, isSpent } from '../../../core/book.ts';
 import { moneyNow } from '../../../core/moneyNow.ts';
 import { monthlyCost, running } from '../../../core/repeats.ts';
 import { repeatIs } from '../../../brain/nextMonth.ts';
+import { waysFor, waysTotal } from '../../../brain/ways.ts';
+import { wayWords } from '../../../i18n/ways.ts';
 import { isCard } from '../../../core/banks.ts';
 import { cardOf } from '../../../core/cards.ts';
-import { budgetsText, cardName, day, payee } from '../facts.ts';
+import { bank, budgetsText, cardName, day, held, listed, partOf, payee } from '../facts.ts';
 import type { Fact } from '../meaning.ts';
 import { sheetOf } from '../sheet.ts';
 import type { TOPICS } from '../tools.ts';
@@ -56,6 +59,13 @@ function named(lines: string[], start: RegExp, isIt: (line: string) => boolean):
   if (all.length < 2 || mine.length !== 1) return lines;
   return [`RESULT, the one they ask about: ${mine[0]}`, ...lines.filter((x) => x !== mine[0]).map((x) => (start.test(x) ? `Not asked about: ${x}` : x))];
 }
+/** One bank that isn't known makes the whole unknown, and that is easily left out when it stands last. */
+function allBanks({ l, now }: ToolCtx): string {
+  const { accounts: a } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  const has = a.banks.map((b) => `${held(b.amount)} in ${bank(b.account)}`);
+  if (a.reading || a.banks.length + a.quiet.length < 2 || !has.length) return '';
+  return a.quiet.length ? `RESULT: ${listed(has)}. What ${listed(a.quiet.map(bank))} has isn't known, so what they have in all can't be told.` : a.inBank === undefined ? '' : `RESULT: ${held(a.inBank)} in all their banks together: ${listed(has)}.`;
+}
 function theCard(ctx: ToolCtx, lines: string[]): string[] {
   const { accounts: a } = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices);
   const own = CARDS_OF.find(([name]) => name.test(ctx.heard))?.[1];
@@ -70,17 +80,34 @@ export function alsoSubscribed(ctx: ToolCtx, facts: Fact[]): string {
   if (!sure.length && !more.length) return '';
   const n = Math.round(monthlyCost([...sure, ...more].map((x) => x.u)));
   facts.push({ amount: n, is: 'monthly', of: 'plan' });
-  return `RESULT: ${sure.length + more.length} ${more.length ? 'subscriptions and other things renew by themselves and can be stopped' : 'subscriptions renew by themselves'}, ${rupees(n)} a month in all: ${[...sure, ...more].map((x) => `${payee(x.u, ctx)} ${rupees(x.u.amount)}`).join('; ')}.`;
+  return `RESULT: ${sure.length + more.length === 1 ? '1 subscription renews by itself' : `${sure.length + more.length} ${more.length ? 'subscriptions and other things renew by themselves and can be stopped' : 'subscriptions renew by themselves'}`}, ${rupees(n)} a month in all: ${[...sure, ...more].map((x) => `${payee(x.u, ctx)} ${rupees(x.u.amount)}`).join('; ')}.`;
+}
+
+/** What could shrink, beside what everything took, so that "where do I spend most" and "what can I cut" are two answers. */
+function cutBack(ctx: ToolCtx): string {
+  const { l, now, lang } = ctx;
+  const ways = [...waysFor(l, now, undefined)].sort((a, b) => b.saves - a.saves);
+  const { free } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  const first = `${dayKey(now).slice(0, 7)}-01`;
+  const month = bookOf(l.spends).rows.filter((e) => isSpent(e) && e.day >= first && e.day <= dayKey(now));
+  const parts = new Map<string, number>();
+  for (const e of month) { const k = groupOf(e, l.categories); parts.set(k, (parts.get(k) ?? 0) + e.s.amount); }
+  return [
+    ways.length ? `RESULT: ${rupees(waysTotal(ways))} a month can be kept with all of these, the largest first: ${ways.map((w) => { const { title, why } = wayWords(w, lang); return `"${title}" keeps ${rupees(w.saves)} (${why.replace(/[.।]$/, '')})`; }).join('; ')}.` : l.spends.length ? 'RESULT: no habit stands out that could simply shrink.' : 'No payment is known yet, so no habit can be named. It shows as soon as payments come in.',
+    alsoSubscribed(ctx, []).replace(/^RESULT: /, 'Beside that: '),
+    parts.size > 0 && `What took the most this month, whether or not it can shrink: ${[...parts].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${partOf(k, ctx)} ${rupees(n)}`).join('; ')}. Nothing in the payments says that any of it was a waste.`,
+    free && free.free > 0 && `Another thing, and only once: ${rupees(free.free)} is free in the bank after everything that is due, and could be put aside.`,
+  ].filter(Boolean).join('\n');
 }
 
 export const read: Tool = {
   working: (a: ReadArgs, lang) => { const say = agentCopy[lang].working; return a.topic === 'bills' || a.topic === 'regular' ? say.bills : ['bank', 'cards', 'pay', 'best_card'].includes(a.topic) ? say.bank : say.status; },
   async run(a: ReadArgs, ctx): Promise<Made> {
     const { topic } = a;
-    if (topic in FROM) return status.run({ of: FROM[topic as keyof typeof FROM], ...(a.place && { place: a.place }) } as never, ctx);
+    if (topic in FROM) { const made = await status.run({ of: FROM[topic as keyof typeof FROM], ...(a.place && { place: a.place }) } as never, ctx); return topic === 'cut_back' ? { ...made, text: cutBack(ctx) } : made; }
     const sheet = sheetOf(ctx);
     const own_ = topic === 'goals' ? goalLines(ctx, sheet.facts) : sheet.lines.filter((x) => LINES[topic]!.test(x));
-    const lines = topic === 'cards' ? theCard(ctx, own_) : own_;
+    const lines = topic === 'cards' ? theCard(ctx, own_) : topic === 'bank' ? [allBanks(ctx), ...own_].filter(Boolean) : own_;
     // The picture and the phone's own sentence are the ones the app has for it.
     const of = topic === 'bank' ? 'bank' : topic === 'cards' ? 'card' : topic === 'bills' || topic === 'regular' ? 'bills' : topic === 'budgets' ? 'left' : topic === 'goals' ? 'goal' : undefined;
     const own = of && await status.run({ of } as never, ctx);

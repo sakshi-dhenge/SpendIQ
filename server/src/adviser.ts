@@ -49,7 +49,8 @@ export function opening({ brief, before, heard, kind }: Request): string {
   return [`today ${brief.today}`, ...(brief.map ?? []).filter((x) => !x.startsWith('paid to')), ...(kind && NOTICES.has(kind) ? brief.knows.map((s) => `noticed: ${s}`) : []), ...(before ?? []).map((t) => `before: ${JSON.stringify({ heard: t.heard, say: t.say })}`), `now: ${JSON.stringify(heard)}`].join('\n');
 }
 /** What stands after them, right before he answers. */
-export function closing(request: Pick<Request, 'full' | 'kind' | 'heard' | 'steps' | 'sum'>, language: string): string {
+export function closing(request: Pick<Request, 'full' | 'kind' | 'heard' | 'steps' | 'sum' | 'before'>, language: string): string {
+  const said = request.before?.at(-1)?.say.split('\n')[0].slice(0, 200);
   const done = request.steps.some((s) => s.calls.some((c) => c.name === 'calc'));
-  return ['From the app, and not from them:', `Their question in full: ${request.full ?? request.heard}`, request.sum && (done ? `The sum it takes, ${request.sum}, is worked out in the calc result. That is the answer.` : `The sum it takes: ${request.sum}. Do it now with calc, every amount as it stands in the results, and answer after that.`), `What the answer has: ${guide(request)}`, `Language of say and next: ${language}.`, 'Call what is missing, or answer.'].filter(Boolean).join('\n');
+  return ['From the app, and not from them:', `Their question in full: ${request.full ?? request.heard}`, said && `Said to them already, so they know it and it isn't said again: ${said}`, request.sum && (done ? `The sum it takes, ${request.sum}, is worked out in the calc result. That is the answer.` : `The sum it takes: ${request.sum}. Do it now with calc, every amount as it stands in the results, and answer after that.`), `What the answer has: ${guide(request)}`, `Language of say and next: ${language}.`, 'Call what is missing, or answer.'].filter(Boolean).join('\n');
 }

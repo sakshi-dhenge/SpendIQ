@@ -73,6 +73,8 @@ test('days are counted here, with today', async () => {
   assert.deepEqual(petrol, { name: 'find', of: ['petrol'], when: 'ever', by: 'month' });
   const [year] = await looks({ question: 'What is my largest payment this year?', kind: 'fact', looks: [{ look: 'find', of: ['all'], when: 'today' }] });
   assert.equal((year as { when?: string }).when, '2026-01-01 to 2026-12-29');
+  const [day] = await looks({ question: 'What did I pay for yesterday?', kind: 'fact', looks: [{ look: 'find', of: ['all'], when: '2026-12-27' }] });
+  assert.equal((day as { when?: string }).when, 'yesterday');
   const [weeks] = await looks({ question: 'How much went on food in the past two weeks?', kind: 'fact', looks: [{ look: 'find', of: ['food'], when: 'last_week' }] });
   assert.equal((weeks as { when?: string }).when, '2026-12-16 to 2026-12-29');
 });
@@ -81,6 +83,8 @@ test('a sum they ask for is named, and nothing else is looked up beside it', asy
   const { got } = await ready({ question: 'How much are 3 months of rent and bike EMI?', kind: 'goal', looks: [{ look: 'read', topic: 'regular' }], sum: '(rent + bike EMI) x 3 months' });
   assert.equal(got.sum, '(rent + bike EMI) x 3 months');
   assert.deepEqual(got.looks, [{ name: 'read', args: { topic: 'regular' } }]);
+  const names = await looks({ question: 'When will I have ₹1,00,00,000?', kind: 'goal', looks: [{ look: 'read', topic: 'goals' }], sum: '(1,00,00,000 - what the bank has) / what a usual month leaves' });
+  assert.deepEqual(names.map((x) => x.topic ?? x.name).sort(), ['bank', 'goals', 'month']);
   assert.equal((await ready({ question: 'How much is left for food?', kind: 'fact', looks: [{ look: 'read', topic: 'budgets' }], sum: 'food budget' })).got.sum, undefined);
 });
 

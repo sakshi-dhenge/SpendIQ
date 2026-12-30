@@ -153,13 +153,13 @@ const KNOWS: { says: RegExp; topic: (typeof TOPICS)[number]; also?: RegExp }[] =
   { says: /\bsubscriptions?\b|\bauto-?(?:pay|debit)|\brenews?\b/i, topic: 'regular', also: /subscription/i },
   { says: /\b(?:salary|pay|wages?|pension|stipend|payday)\b(?=[^.?]*\b(?:come|came|arrived?|credited|received|expected|due|next)\b)|\b(?:next|last) (?:salary|pay|payday)\b/i, topic: 'pay' },
   { says: /\b(?:minimum|total) due\b|\bcard(?:'s)? (?:bill|dues?|payment)\b|\bpay\w*\b(?=[^.?]*₹)[^.?]*\bon (?:my |the )?[\w ]{0,24}\bcard\b|\bbills? (?:for|of|on) (?:my |the )?[\w ]{0,24}\bcard\b/i, topic: 'cards' },
-  { says: /\b(?:bank|account) balances?\b|\bbalances?\b(?=[^.?]*\b(?:bank|account)\b)/i, topic: 'bank' },
+  { says: /\b(?:bank|account) balances?\b|\bbalances?\b(?=[^.?]*\b(?:bank|account)\b)|\bwhat the bank has\b/i, topic: 'bank' },
 ];
 const wide = (x: Look) => x.name === 'find' && [x.args.of].flat().every((of) => /^(?:all|pay|salary|income|wages?|cards?|bills?|balance|bank)$/i.test(String(of))) && !x.args.by && !x.args.account && !x.args.above && !x.args.below;
 const PAY_ONLY = /^(?:pay|salary|income|wages?|pension|stipend)$/i;
 function cover(looks: Look[], question: string) {
   // The days ahead know the pay and the bank already, with what they suppose about them.
-  const ahead = looks.some((x) => x.name === 'ahead' || x.name === 'month');
+  const ahead = looks.some((x) => x.name === 'ahead');
   for (const { says, topic, also } of KNOWS) {
     if (ahead && (topic === 'pay' || topic === 'bank')) continue;
     if (!says.test(question) || looks.some((x) => (x.name === 'read' && x.args.topic === topic) || (also && x.name === 'find' && also.test(String(x.args.of))))) continue;
@@ -181,6 +181,7 @@ function withoutMonth(question: string, meant: string): string {
 const COUNTS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'];
 function daysIn(question: string, today: string): string | undefined {
   const all = [...question.matchAll(/\b(?:last|past|previous) (\d{1,2}|two|three|four|five|six|seven|eight|nine|ten) (day|week)s\b/gi)];
+  if (!all.length && /(?<!before )\byesterday\b/i.test(question)) return 'yesterday';
   if (!all.length && /\bthis year\b/i.test(question)) return `${today.slice(0, 4)}-01-01 to ${today}`;
   if (all.length !== 1) return undefined;
   const n = (Number(all[0][1]) || COUNTS.indexOf(all[0][1].toLowerCase()) + 1) * (/week/i.test(all[0][2]) ? 7 : 1);
@@ -234,10 +235,14 @@ function readReady(written: string, { payees, said, told, next, today, was }: { 
   const whole = `${said} ${question ?? ''}`;
   const sum = typeof raw.sum === 'string' && /[-+x×*/÷]|\b(?:times|of|per|by|until)\b/i.test(raw.sum) ? raw.sum.trim().slice(0, 160) : undefined;
   // Whoever says which amounts to add asks for that, and a whole month beside it is another answer.
-  if (sum && looks.length > 1 && !/\b(?:sav\w*|set aside|put aside|left|leaves|salary|pay|income|afford|reach)\b/i.test(question ?? '')) { const at = looks.findIndex((x) => x.name === 'month'); if (at >= 0) looks.splice(at, 1); }
-  cover(looks, question ?? '');
+  if (sum && looks.length > 1 && !/\b(?:sav\w*|set aside|put aside|left|leaves?|stays|salary|pay|income)\b/i.test(`${question ?? ''} ${sum}`)) { const at = looks.findIndex((x) => x.name === 'month'); if (at >= 0) looks.splice(at, 1); }
+  // The sum names what goes into it, and each of those has to be looked up.
+  cover(looks, `${question ?? ''}${sum ? `. ${sum}` : ''}`);
+  if (sum && /\bmonth leaves\b/i.test(sum) && !looks.some((x) => x.name === 'month')) looks.push({ name: 'month', args: {} });
   const days = daysIn(question ?? '', today);
-  if (days) for (const x of looks) if (x.name === 'find') x.args.when = days;
+  // Two stretches side by side are a comparison, and stay as they are.
+  const finds = looks.filter((x) => x.name === 'find');
+  if (days && finds.every((x) => x.args.when === finds[0].args.when)) for (const x of finds) x.args.when = days;
   // "How much goes on petrol a month" is about the months they had, and not about this one.
   if (/\bhow (?:much|many)\b/i.test(question ?? '') && /\b(?:per|a|each|every) month\b|\bmonthly\b/i.test(question ?? '') && !/\b(?:this|last) month\b/i.test(question ?? '')) for (const x of looks) if (x.name === 'find' && x.args.when === 'this_month') Object.assign(x.args, { when: 'ever', by: 'month' });
   const one = [...saidIn((question ?? '').replace(THEIRS, ''))].filter((x) => x.money && x.value >= 100).map((x) => x.value);

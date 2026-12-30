@@ -852,7 +852,9 @@ function unsaid(r: Round, say: string): string {
   const [first, ...rest] = plainer_.split(/(?<=[.!?।])(\s+)|(\n+)/).filter((x) => x !== undefined);
   let out = first;
   for (let i = 0; i < rest.length; i += 2) if (rest[i + 1] !== undefined && (/^\s*-/.test(rest[i + 1]) || !again(rest[i + 1]))) out += rest[i] + rest[i + 1];
-  return out.trim();
+  // When nothing new is left, what was dropped was the answer: "where?" is answered with a place that was named before.
+  const left_ = amountsOf(plainOf(out));
+  return left_.length > 0 && left_.every((a) => amounts.has(a.value)) ? plainer_ : out.trim();
 }
 
 async function rounds(r: Round): Promise<Turn | undefined> {

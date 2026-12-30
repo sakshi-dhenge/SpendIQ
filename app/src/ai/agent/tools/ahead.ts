@@ -5,6 +5,7 @@ import { rupees } from '../../../core/format.ts';
 import { goalsNow } from '../../../core/goal.ts';
 import { categoryState, dayKey, hasGoal, monthState } from '../../../core/money.ts';
 import { moneyNow } from '../../../core/moneyNow.ts';
+import { paydaysTo } from '../../../core/pay.ts';
 import { monthlyCost, running } from '../../../core/repeats.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
 import { failed, type Made, type Tool, type ToolCtx } from '../context.ts';
@@ -128,7 +129,18 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
     const over = Math.round(pay.amount) - takes + (gets && !early ? gets : 0);
     const there = add(before + Math.round(pay.amount) + (gets && !early ? gets : 0), 'stays');
     const then = add(before + over, before + over < 0 ? 'short' : 'free');
-    if (after) {
+    // Until a day months away more than one pay comes, and each month leaves something or takes from it.
+    const comes = after ? paydaysTo(at(a.on!), l, now).filter((d) => +d >= +pay.on) : [];
+    const pays = Math.max(1, comes.length);
+    if (after && pays > 1) {
+      // The month after the last of these pays has taken its part by that day.
+      const lived = Math.round(takes * Math.min(1, (+at(a.on!) - +comes.at(-1)!) / (30 * 86_400_000)));
+      const sum = there + over * (pays - 1) - lived;
+      const by = add(sum, sum < 0 ? 'short' : 'stays');
+      const rest = add(by - spend!, by - spend! < 0 ? 'short' : 'stays');
+      say(rest >= 0, `${rupees(spend!)} ${rest >= 0 ? `fits on ${day(a.on!)}, if every month until then goes as usual. ${pays} pays come by then, and what they leave comes to ${rupees(by)}, so ${rupees(rest)} stays` : `doesn't fit on ${day(a.on!)} either, also when every month until then goes as usual. ${pays} pays come by then, and what they leave comes to ${by < 0 ? 'nothing' : rupees(by)}, so ${rupees(-rest)} is missing`}.`);
+      if (l.goal && hasGoal(l.goal)) lines.push(`What the goal still needs, ${listed(goalsNow(l, now).filter(({ g }) => g.left > 0).map(({ goal: x, g }) => `${rupees(g.left)} for ${x.name}`)) || 'nothing'}, comes out of the same money.`);
+    } else if (after) {
       const rest = add(there - spend!, there - spend! < 0 ? 'short' : 'stays');
       const end = add(then - spend!, then - spend! < 0 ? 'short' : 'stays');
       say(rest >= 0 && end >= 0, rest < 0 ? `${rupees(spend!)} doesn't fit on ${day(a.on!)} either, ${rupees(-rest)} is missing.` : end < 0 ? `${rupees(spend!)} could be paid on ${day(a.on!)}, but then the month after it is ${rupees(-end)} short.` : `${rupees(spend!)} fits on ${day(a.on!)}, after the pay. ${rupees(rest)} is there right after it, and ${rupees(end)} is still free once a usual month is paid from that.`);
