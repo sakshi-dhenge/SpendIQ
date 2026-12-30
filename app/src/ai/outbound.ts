@@ -23,11 +23,13 @@ import { spokenText } from './spoken.ts';
 import { MOST, type Brief, type Out, type StoryAsk } from './wire.ts';
 
 /**
- * The only door to our server. Everything that leaves the phone is made here, and `services/live.ts` takes nothing else.
- * Shops, dates, amounts, budgets and the goal may go. People, health places and payees we don't recognise go as tags.
- * The balance, the card bills, pay and what is left after them go with a question, with the bank's name.
- * Whoever a question names goes with it too, with all that was paid there: a person as a tag.
- * Email addresses, phone numbers, UPI IDs and account digits never go.
+ * The only door to our server. Everything that leaves the phone is made here, and `services/live.ts` takes nothing else but the live
+ * sound of the microphone, which goes as it is.
+ * A question goes to Sarvam first with the names of what there is to look up, and no figure but those in
+ * their words and the talk before. Then only what was looked up for it goes, with amounts and the bank's name: payments, and the
+ * balance, card bills and pay when it needs them.
+ * The summary of the month (`briefFor`) goes along to our server. Of it Sarvam gets only `knows`, and only when advice is asked for.
+ * People, health places and payees we don't recognise go as tags. Email addresses, phone numbers, UPI IDs and account digits never go.
  */
 
 const PRIVATE = /@|\p{Nd}{6}/u;

@@ -131,8 +131,9 @@ about it. It never does a sum. It may repeat an amount, and the phone looks for 
 
 | | Goes | Never goes |
 |---|---|---|
-| A question (`/v1/agent`) | Their words, budgets, up to 24 places with amounts and counts, month totals, the goal, up to 8 things we know, up to four earlier turns. How their money stands, in up to 40 lines: balance, card bills, pay, regular payments, budgets, and what is free, with the bank's name. What was paid to whoever the question names, or the question before it | Names of people, health places and unknown payees (tags instead), emails, phone numbers, UPI IDs, account and card digits |
-| What a tool found (`/v1/agent`) | A few short lines with amounts. When single payments are needed, up to 40 at a time: day, time, place, amount. | The same |
+| Understanding a question (`/v1/prepare`) | Their words, the day, up to three earlier turns with what was looked up for them, and the names of what there is to look up: budgets, banks, cards, goals with their days, the next payday, up to 90 places they paid | Any amount that isn't in their words or an earlier turn. Names of people, health places and unknown payees (tags instead), emails, phone numbers, UPI IDs, account and card digits |
+| Answering it (`/v1/agent`) | Their words, up to four earlier turns, the same names without the places, and what was looked up: short lines with amounts and the bank's name, up to 12 single payments in one look-up with day, place, bank and amount. The balance, card bills, pay and what is free only when they were looked up. For advice, up to 8 things we know. | The same names and numbers |
+| Beside it, to our server only (`/v1/agent`) | Budgets, up to 24 places with amounts and counts, month totals, the goal. The server doesn't pass them to Sarvam | The same |
 | The day (`/v1/notice`) | With AI on, at most once a day. Finished sentences of the phone: up to 10 facts it proved, 2 on where the month stands, 10 questions, up to 5 facts for each of 4 budgets that are low or over, and up to 8 things that would bring the picked goal closer, each with the days it wins. Which kinds they opened before | Any sentence with a person, a health place, or an unknown or mail-only name. The balance, pay, and how often an app was opened. The model chooses by marks such as `f1`, and the phone shows its own sentence |
 | The month's pages (`/v1/recap`) | With AI on, once a day for a month that is opened. For each page the phone could draw: a fixed English title, its figures, and how unusual it is for them | The names of shops, people, goals and skipped things, single payments, and the charts. The model chooses the pages and their order |
 | The month's story (`/v1/story`) | With AI on, at most once a day and only when the story is opened. Nothing in the app leads to it now. Three to five finished sentences with their amounts, to be said more warmly. The phone keeps its own sentence when a number in the new one differs | Names of people, health places and unknown payees (tags instead), individual payments |
@@ -142,12 +143,12 @@ about it. It never does a sum. It may repeat an amount, and the phone looks for 
 | A shop to sort (`/v1/places`) | Its name, if it was paid by card | Amounts, dates, anything only an email told |
 | A line to read aloud (`/v1/speak`) | The sentence, with amounts rounded and in words | Lines that name a person |
 
-- **Where it is enforced:** `ai/outbound.ts` makes everything that is sent, and `services/live.ts` takes nothing else. `ai/names.ts`
+- **Where it is enforced:** `ai/outbound.ts` makes everything that is sent, and `services/live.ts` takes nothing else but the live sound of the microphone. `ai/names.ts`
   decides who may be named: what we recognise as a shop, and nobody else. The server refuses `@`, six digits in a row and unknown
   fields. `ai/canary.test.ts` sends invented people through every call.
 - **When:** questions and sorting wait for one switch, `useAI`. A yes in the sample month doesn't count for their own.
   Speaking to the first run or the price card sends that recording either way.
-- **They can check:** "What AI sees" in More shows what a question would send now, made by the same code.
+- **They can check:** "What AI sees" in More shows what a question would send now, made by the same code. What is looked up for it is only described.
 - **Without it** the phone's own reader answers, with the same sums.
 
 What it doesn't hide: this is one person's month, so we don't call it anonymous. An unusual name in their own words can slip past

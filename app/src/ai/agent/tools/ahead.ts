@@ -74,7 +74,8 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
   const goal = a.what && spend !== undefined ? goalsNow(l, now).find((x) => x.goal.name.toLowerCase().split(/\s+/).some((w) => w.length > 3 && a.what!.toLowerCase().includes(w))) : undefined;
   const kept = goal ? Math.min(Math.round(goal.g.saved), free?.goal ?? 0) : 0;
   const before = free && Math.round(free.free) - total(moved.filter((d) => !stopped(d))) - more + (early ? gets : 0) + kept + spared;
-  const after = spend !== undefined && !!a.on && !!pay && at(a.on) >= pay.on;
+  const later = !!a.on && !!pay && at(a.on) >= pay.on;
+  const after = spend !== undefined && later;
   let verdict = '';
   const say = (fits: boolean, text: string) => { verdict = `VERDICT: ${fits ? 'yes' : 'no'}, ${text}`; };
 
@@ -101,7 +102,7 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
       add(each, 'keeps', 'monthly'); add(spared, 'keeps');
       lines.push(`RESULT: stopping ${n} leaves ${rupees(each)} a month more${spared ? `, and ${rupees(spared)} of that already ${until}` : `, and nothing more ${until}, because nothing of it falls due by then`}.`);
     }
-    lines.push(`${spend === undefined && !verdict && !stops.length ? 'RESULT: ' : ''}${before < 0 ? `nothing is free to spend ${until}, ${rupees(-before)} is missing for what has to be paid` : `${before > 0 ? rupees(before) : 'nothing'} is free to spend ${until}, with every bill, budget and goal already kept aside`}.`, `${HOW}: ${rupees(free.bank)} in the bank${early ? ` and the ${rupees(gets)} that comes` : ''}, less ${listed(parts.filter(([n]) => n > 0).map(([n, what]) => `${rupees(n)} ${what}`)) || 'nothing'}.`);
+    lines.push(`${spend === undefined && !verdict && !stops.length && !later ? 'RESULT: ' : ''}${before < 0 ? `nothing is free to spend ${until}, ${rupees(-before)} is missing for what has to be paid` : `${before > 0 ? rupees(before) : 'nothing'} is free to spend ${until}, with every bill, budget and goal already kept aside${pay && spend === undefined ? '. So the money lasts until that pay, also when every budget is used up' : ''}`}.`, `${HOW}: ${rupees(free.bank)} in the bank${early ? ` and the ${rupees(gets)} that comes` : ''}, less ${listed(parts.filter(([n]) => n > 0).map(([n, what]) => `${rupees(n)} ${what}`)) || 'nothing'}.`);
     if (kept) lines.push(`${rupees(kept)} set aside for the goal ${goal!.goal.name} is counted as there for it.`);
   } else {
     // One balance or bill that nobody told: what is known still says something.
@@ -130,13 +131,19 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
     const there = add(before + Math.round(pay.amount) + (gets && !early ? gets : 0), 'stays');
     const then = add(before + over, before + over < 0 ? 'short' : 'free');
     // Until a day months away more than one pay comes, and each month leaves something or takes from it.
-    const comes = after ? paydaysTo(at(a.on!), l, now).filter((d) => +d >= +pay.on) : [];
+    const comes = later ? paydaysTo(at(a.on!), l, now).filter((d) => +d >= +pay.on) : [];
     const pays = Math.max(1, comes.length);
-    if (after && pays > 1) {
+    const until_ = () => {
       // The month after the last of these pays has taken its part by that day.
       const lived = Math.round(takes * Math.min(1, (+at(a.on!) - +comes.at(-1)!) / (30 * 86_400_000)));
       const sum = there + over * (pays - 1) - lived;
-      const by = add(sum, sum < 0 ? 'short' : 'stays');
+      return add(sum, sum < 0 ? 'short' : 'stays');
+    };
+    if (later && spend === undefined && !verdict) {
+      const by = until_();
+      verdict = `RESULT: by ${day(a.on!)}, if every month until then goes as usual, ${pays === 1 ? 'one pay comes' : `${pays} pays come`} and ${by < 0 ? `${rupees(-by)} is missing` : `${rupees(by)} is there beyond bills, budgets and goals`}.`;
+    } else if (after && pays > 1) {
+      const by = until_();
       const rest = add(by - spend!, by - spend! < 0 ? 'short' : 'stays');
       say(rest >= 0, `${rupees(spend!)} ${rest >= 0 ? `fits on ${day(a.on!)}, if every month until then goes as usual. ${pays} pays come by then, and what they leave comes to ${rupees(by)}, so ${rupees(rest)} stays` : `doesn't fit on ${day(a.on!)} either, also when every month until then goes as usual. ${pays} pays come by then, and what they leave comes to ${by < 0 ? 'nothing' : rupees(by)}, so ${rupees(-rest)} is missing`}.`);
       if (l.goal && hasGoal(l.goal)) lines.push(`What the goal still needs, ${listed(goalsNow(l, now).filter(({ g }) => g.left > 0).map(({ goal: x, g }) => `${rupees(g.left)} for ${x.name}`)) || 'nothing'}, comes out of the same money.`);
@@ -235,6 +242,7 @@ export function monthText(a: MonthArgs, ctx: ToolCtx): Made {
   if (live === undefined) lines.push('What a usual month takes isn\'t known yet, because no whole month was seen.');
   const out = regular + (live ?? 0) + (a.extra ?? 0) + (a.save ?? 0);
   const [before, over_] = [regular + (a.save ?? 0) + (a.extra ?? 0), [`${rupees(regular)} leaves by itself`, a.save && `${rupees(a.save)} is put aside`, a.extra && `${rupees(a.extra)} goes for ${a.what ?? 'the extra'}`].filter(Boolean) as string[]];
+  if (a.pay && own && Math.round(own) !== a.pay) { add(a.pay - own, 'diff'); lines.push(`RESULT: ${rupees(a.pay)} a month is ${rupees(Math.abs(a.pay - own))} ${a.pay > own ? 'more' : 'less'} than their pay now, ${rupees(own)}.`); }
   if (pay === undefined) lines.push(`RESULT: ${rupees(out)} is needed for the month. Their pay isn't known, so what stays can't be told. They can say how much comes in.`);
   else {
     add(pay, 'pay');

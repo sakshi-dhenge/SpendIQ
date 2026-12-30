@@ -140,7 +140,7 @@ function check(choice: Choice, request: Request, current: Set<string>, earlier: 
     const answer = args as Final;
     if (answer.pick && !current.has(answer.pick.id)) return { error: answer.pick.id + ' is not a result of this turn. Pick from a current one or leave pick out.' };
     const own = mayLook ? ownAmounts(answer.say, request) : [];
-    if (own.length) return { error: own.join(', ') + (own.length > 1 ? ' are' : ' is') + notWritten(request.brief.map ? 'calc' : 'work_out') + (own.length > 1 ? 'them' : 'it') };
+    if (own.length) return { reckon: !!request.brief.map, error: own.join(', ') + (own.length > 1 ? ' are' : ' is') + notWritten(request.brief.map ? 'calc' : 'work_out') + (own.length > 1 ? 'them' : 'it') };
     return { answer };
   }
   if (name === 'work_out') {
@@ -234,11 +234,11 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
   const deadline = Date.now() + sarvam.answerMs;
   let finish = !!request.last;
   // The sum was named when the question was understood. He does it with the calculator before he may answer.
-  const reckons = !!request.sum && request.steps.length > 0 && !request.steps.some((s) => s.calls.some((c) => c.name === 'calc'));
+  let reckons = !!request.sum && request.steps.length > 0 && !request.steps.some((s) => s.calls.some((c) => c.name === 'calc'));
   for (let attempt = 0; attempt < TRIES; attempt++) {
     const chatReq = {
       model, reasoning_effort: null, tools: request.brief.map ? TOOLS_NOW : TOOLS_BEFORE, messages,
-      tool_choice: finish ? { type: 'function', function: { name: 'answer' } } : reckons && attempt === 0 ? { type: 'function', function: { name: 'calc' } } : 'required',
+      tool_choice: finish ? { type: 'function', function: { name: 'answer' } } : reckons ? { type: 'function', function: { name: 'calc' } } : 'required',
       parallel_tool_calls: true, temperature: request.again ? 0.5 : 0, max_tokens: 1400,
     };
     let leadSent = false;
@@ -252,6 +252,7 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
           if (lead) { leadSent = true; if (!ownAmounts(lead, request).length) onLead(lead); }
         }, deadline, { retry: '429', timeoutMs: sarvam.answerMs })
       : await sarvam.chat(chatReq, deadline, { retry: '429', timeoutMs: sarvam.answerMs });
+    reckons = false;
     const choices = (tool_calls ?? []).slice(0, MAX_CALLS + 1).map(c => c.function);
     const errors: { choice: Choice; error: string }[] = [];
     let answer: Final | undefined, again = false;
@@ -259,6 +260,8 @@ export async function nextRound(sarvam: Sarvam, request: Request, model: Setting
       // Only while a tool may still be called. The last try goes to the phone as it is, which checks every answer anyway.
       const result = check(choice, request, current, earlier, !finish && attempt < TRIES - 1);
       if (result.error) errors.push({ choice, error: result.error });
+      // An amount he worked out in his head is worked out once more, with the calculator.
+      if (result.reckon) reckons = true;
       answer ??= result.answer;
       if (result.call) {
         const key = sameCall(result.call);

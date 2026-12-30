@@ -41,19 +41,20 @@ The short version is in the [README](../README.md#privacy). This page has all of
 
 **AI is off until you turn it on**, with one switch. A yes in the sample month doesn't count for your own money.
 
-- **What goes with a question:** your words, the last three questions and answers of that chat, and the names of what there is to look
-  up: your budgets, banks, cards and goals, the day your next pay is expected, and up to 90 places you paid. With them go your budgets with
+- **What goes with a question:** your words, up to four earlier questions and answers of that chat with the amounts in them, and the names of what there is to look
+  up: your budgets, banks, cards and goals with their days, the day your next pay is expected, how many payments were seen and since when, and up to 90 places you paid. With them go your budgets with
   what was spent, the places where most money went, the totals of earlier months, and a few things you told it, such as rent or a gym you want
-  to keep. The names are what Sarvam reads to understand the question, and what you told it goes to Sarvam only when you ask for
-  advice. The other amounts beside them reach only our server, which keeps nothing.
+  to keep. The names are what Sarvam reads to understand the question. What you told it, what it noticed, such as most shopping being at weekends, and the budget nearest
+  its limit go to Sarvam only when you ask for advice, or when the question is of no usual kind. A rent or a loan is in there with its amount. The other amounts beside them
+  reach only our server, which keeps nothing.
 - **What is looked up for it:** the AI says what it needs, your phone looks that up, and only those lines go to Sarvam. "What did food take
   this month?" sends that total, how many payments it was, the largest, the month before and the limit. Up to 12 single payments can be
-  in it: day, place, bank and amount.
+  in one look-up: day, place, bank and amount. When you ask what came in, it is the day, bank and amount of up to 12 sums.
 - **Which language it is:** when a question is typed in English letters and the phone can't tell the language, Sarvam's Language ID gets
   the same words, with the same names already hidden, and nothing else.
 - **How your money stands:** the balance, the card bills and their days, your pay, regular payments, and what is free after all of
   them go when a question needs them, such as "can I buy it?", as amounts with the bank's name and never an account number. "What AI sees" shows
-  the exact lines.
+  the lines these are taken from.
 - **What never goes with it:** phone numbers, emails, UPI IDs, and account and card numbers. People, clinics and payees we
   don't recognise go as tags such as `person_1`, and the names of people you pay stay on the phone. The one exception is a
   name you say aloud: it goes to Sarvam in the recording. A rule can also miss an unusual name that you type yourself.
@@ -85,7 +86,8 @@ The short version is in the [README](../README.md#privacy). This page has all of
 
 ## How you can check
 
-"What AI sees" in More shows exactly what a question would send right now, made by the same code. Under an answer from
+"What AI sees" in More shows what a question would send right now, made by the same code. What is looked up for
+it isn't known before you ask, so that is described there and not shown. Under an answer from
 Chanakya, one tap shows what he did to get there.
 
 ## What we don't claim
@@ -98,7 +100,7 @@ Chanakya, one tap shows what he did to get there.
 
 ## Where it is enforced
 
-Everything that leaves is made in one file, [`outbound.ts`](../app/src/ai/outbound.ts). Any text with an `@` or six
+Everything that goes to our server is made in one file, [`outbound.ts`](../app/src/ai/outbound.ts), except the live sound of the microphone, which goes as it is. Any text with an `@` or six
 digits in a row is held back there, and the server refuses the same. A test,
 [`canary.test.ts`](../app/src/ai/canary.test.ts), sends an invented person, clinic, phone number and UPI ID through the
 calls for questions, recordings, uploads, shop names, prices and speech, and fails if one gets out.

@@ -69,7 +69,7 @@ const en = {
     test: 'A test model on this computer, in Sarvam’s place',
     alone: 'Your phone read the question and answered it alone.',
     here: 'Worked out on your phone', took: (s: string) => `${s} seconds`,
-    stays: 'People’s names, phone numbers and account numbers stayed here.', sees: 'See what AI gets',
+    stays: 'People’s names, phone numbers and account numbers stayed here, unless you said one aloud.', sees: 'See what AI gets',
     /** The public demo has no server, so this says what Sarvam would do for the question just asked, and that it hasn't. */
     sarvam: {
       open: 'How Sarvam does this', note: 'This demo has no server, so your phone answered alone and Sarvam was not called. With Sarvam on, the same question goes like this.',

@@ -101,11 +101,11 @@ red. There is one light theme and one dark, as the phone is set or as they choos
 
 - **The model understands; our code calculates.** Every rupee, hour and date shown comes from `src/core/`, or was read
   from the person's own words or document.
-- **Everything that leaves goes through `src/ai/outbound.ts`.** Shops, dates, amounts, budgets and the goal may go, once they
-  turn AI on (`useAI`), and so do the balance, the card bills and pay, with the bank's name. A person's name, email, phone number, UPI ID,
+- **Everything that leaves goes through `src/ai/outbound.ts`.** Once they turn AI on (`useAI`), a question goes to Sarvam with the names of
+  what there is to look up, and then only with what was looked up for it: shops, dates, amounts, budgets, the goal, and the balance, card bills and pay, with the bank's name. A person's name, email, phone number, UPI ID,
   account or card digits never do.
-  People, health places and payees we don't recognise go as tags, and the names come back on the phone. A recording and an
-  uploaded file go whole, and the app says so. The server refuses `@` and long digits, and keeps nothing.
+  People, health places and payees we don't recognise go as tags, and the names come back on the phone. A recording, a receipt and a
+  screenshot go whole, and the app says so. A bank statement goes only as the copy they approved. The server refuses `@` and long digits, and keeps nothing.
   `src/ai/canary.test.ts` fails when a name gets out or another file calls the server. A price search may carry only a usual
   pack or a shoe size (`MAY_LEAVE` in `core/about.ts`).
 - **Shops are read-only.** We look up prices and open a page. We never fill a cart, order or pay.

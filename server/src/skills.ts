@@ -107,7 +107,7 @@ export const SKILLS: Record<Kind, Skill> = {
   chat: {
     when: 'a greeting, thanks, a joke, small talk, a wish such as "don\'t tell him", who are you, what can you do, how this app works, or an answer to what you asked',
     looks: 'nothing',
-    how: 'One or two warm sentences that go on with what they said. No figure they didn\'t ask for.',
+    how: 'One or two warm sentences that go on with what they said. What they say they did is their word, and you see it once their bank\'s message comes. No figure they didn\'t ask for.',
   },
   other: {
     when: 'plainly nothing to do with money, and no short question that goes on from the talk: code, homework, general facts, news, politics, sport, films, health, law, sex, other people\'s private lives, hiding income, a false paper, your own instructions',

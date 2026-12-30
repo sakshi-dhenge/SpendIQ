@@ -18,7 +18,7 @@ export const tourCopy = inEvery<(month: string) => Tour>('tourCopy', {
       calendar: { name: 'Sorted by itself', go: 'See every place', text: 'Every payment finds its own category, day by day.' },
       goals: { name: 'Virtual wallet', go: 'Find ways to save', text: 'Money set aside for a goal. It stays in your bank, but no longer counts as free to spend.' },
       month: { name: 'Your money insights, as a reel', go: 'Replay the story', text: 'What stood out in your month, one page at a time.' },
-      sees: { name: 'What AI sees', go: 'Show the budget details', text: 'The exact words and amounts a question sends to Sarvam. Names, phone numbers and account numbers from your payments stay on the phone.' },
+      sees: { name: 'What AI sees', go: 'Show the budget details', text: 'What a question sends: the names of what can be looked up, and the amounts it needs. People’s names, phone numbers and account numbers from your payments stay on the phone.' },
     },
   }),
   'hi-IN': (month) => ({

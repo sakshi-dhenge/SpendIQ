@@ -5,7 +5,7 @@ Chanakya is an agent: a model that says what it needs, a phone that looks it up 
 
 ```
 question ─▶ 1 understand   the whole question in plain English, its kind, what to look up, the sum      /v1/prepare
-             │             reads names only: budgets, banks, goals, places. No figure is in sight
+             │             reads names only: budgets, banks, goals, places. No figure but of the talk before
              ▼
             2 look up      find · read · ahead · month · calc · known · shops · web · do                the phone
              │             each result is a few lines, and its first line answers
@@ -116,8 +116,7 @@ so is the phone's own picture when it is sure what was asked (`early` in `run.ts
 nothing the person already tapped is lost.
 
 The phone reads every question first, so it has an answer of its own for most of what people ask: `plainly` in `hints.ts` for what a
-question clearly wants, and `nearest` for the closest thing it has. With the AI on, what it found goes along as a first step, so most questions
-take one round. With no network, or when Sarvam is slow, it is the answer. A sentence with amounts of its own never gets a nearest answer,
+question clearly wants, and `nearest` for the closest thing it has. With the AI on, only what was looked up for the question goes to it. With no network, or when Sarvam is slow, it is the answer. A sentence with amounts of its own never gets a nearest answer,
 and a question about what something means gets an honest no.
 
 A short second question is read against the card before it (`followUps.ts`): the same bill for five people, the ride before that, another

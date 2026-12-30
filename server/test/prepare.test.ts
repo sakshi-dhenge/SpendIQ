@@ -95,6 +95,47 @@ test('a guess at every payee goes back once, and the thing they named is looked 
   assert.equal(seen.length, 2);
 });
 
+test('words that only stand near a rule change nothing', async () => {
+  const kept = async (all: { look: string; [k: string]: unknown }[], question: string, kind: string, before?: Before) => assert.deepEqual(await looks({ question, kind, looks: all }, question, before), all.map(({ look, ...args }) => ({ name: look, ...args })), question);
+  const find = (when: string, more: object = {}) => ({ look: 'find', of: ['all'], when, ...more });
+  // Two stretches side by side, and one that doesn't end today.
+  await kept([find('2026-12-23 to 2026-12-29'), find('2026-12-16 to 2026-12-22')], 'Did I spend more in the last 7 days than in the 7 days before?', 'fact');
+  await kept([find('2026-11-26 to 2026-11-30')], 'How much did I spend in the last 5 days of November?', 'fact');
+  await kept([find('2026-11')], 'How much did I spend in November this year?', 'fact');
+  // The salary as a time, and a card or subscriptions left out.
+  await kept([find('2026-12-07 to 2026-12-29')], 'How much have I spent since my salary came on 7 December?', 'fact');
+  await kept([find('this_month', { without: ['card bill'] })], 'How much did I spend this month, leaving out the card bill?', 'fact');
+  await kept([find('this_month', { time: 'night' })], 'Am I spending too much at night?', 'save');
+  await kept([{ look: 'find', of: ['food'], when: 'this_month' }], 'How much of my monthly budget has gone on food?', 'fact');
+  // Many names, and a short one, that were all said.
+  await kept([{ look: 'find', of: ['Swiggy', 'Uber', 'Zara', 'Croma', 'H&M'], when: 'ever' }], 'How much did I pay Swiggy, Uber, Zara, Croma and H&M?', 'fact');
+  // What they have, earn or owe is no price, and this or that are two things.
+  await kept([{ look: 'ahead' }], 'Is ₹10,000 enough until my next salary?', 'afford');
+  await kept([{ look: 'ahead' }], 'I get ₹60,000 a month. Will my money last until my next pay?', 'afford');
+  await kept([{ look: 'ahead', spend: 3000, what: 'shoes' }, { look: 'ahead', spend: 5000, what: 'watch' }], 'Can I buy shoes for ₹3,000 or a watch for ₹5,000?', 'afford');
+  await kept([{ look: 'ahead', spend: 3000, what: 'two tickets' }], 'Can I buy 2 tickets for ₹1,500 each?', 'afford');
+  await kept([{ look: 'ahead', what: 'shirt' }], 'Can I buy a shirt?', 'afford', { heard: 'lens for 62000?', looked: '[{"look":"ahead","spend":62000,"what":"lens"}]', say: 'Not yet.' });
+  // No pay at all, said in other words, and something they would stop.
+  await kept([{ look: 'ahead', pay_on: 'never' }], 'I was laid off. How long can I manage?', 'afford');
+  await kept([{ look: 'ahead', spend: 25000, what: 'trip', skip: ['SIP'] }], 'Can I afford the ₹25,000 trip if I pause my SIP?', 'afford');
+});
+
+test('an amount he named is theirs once they want to pay it', async () => {
+  const before = { heard: 'card bill?', looked: '[{"look":"read","topic":"cards"}]', say: 'It is ₹12,480, and the minimum is ₹624.' };
+  assert.deepEqual((await looks({ question: 'Should I pay the full card bill of ₹12,480 or send only the minimum of ₹624?', kind: 'choose', looks: [{ look: 'read', topic: 'cards' }, { look: 'ahead', spend: 12480 }] }, 'full or minimum', before))[1], { name: 'ahead', spend: 12480 });
+});
+
+test('money from somebody comes on its own day, whatever else is paid', async () => {
+  assert.deepEqual(await looks({ question: 'Can I pay my rent if a client pays me ₹40,000 on 4 January 2027?', kind: 'afford', looks: [{ look: 'ahead', get: 40000, pay_on: '2027-01-04' }] }), [{ name: 'ahead', get: 40000, get_on: '2027-01-04' }]);
+});
+
+test('a message about paying is written, and paying is not done', async () => {
+  const kind = async (question: string) => (await ready({ question, kind: 'do', looks: [] })).got.kind;
+  assert.equal(await kind('Write a message to person_1: please transfer your ₹3,000 share of the rent.'), 'do');
+  assert.equal(await kind('Can you send person_1 a polite reminder?'), 'do');
+  assert.equal(await kind('Can you send ₹500 to person_1?'), 'cannot');
+});
+
 test('an address or a long number is refused before anything is asked', () => {
   for (const heard of ['', 'mail asha@example.com', 'call 9876543210']) assert.throws(() => readPrepare({ heard, today: '2026-12-29', map: [] }), /private/);
 });

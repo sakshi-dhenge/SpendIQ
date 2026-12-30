@@ -8,8 +8,8 @@ const en = {
   owed: 'I can’t keep track of what others owe you yet, and nothing was added. I can remind you to ask.',
   askFor: (who: string | undefined, n: number) => `Remind me on Sunday to ask ${who ?? 'them'} for ${rupees(n)}`,
   live: 'I can’t look that up. What I know is your payments, budgets, bills and goal.',
-  sample: 'These payments are invented, so you can look around safely. In your own month they come from bank messages, bank emails, statements and what you tell me, and they stay on this phone.',
-  own: 'These are your own payments. They come from bank messages, bank emails, statements and what you told me, and they stay on this phone.',
+  sample: 'These payments are invented, so you can look around safely. In your own month they come from bank messages, bank emails, statements and what you tell me, and they are kept on this phone.',
+  own: 'These are your own payments. They come from bank messages, bank emails, statements and what you told me, and they are kept on this phone.',
   leave: 'Okay. Nothing was changed.',
   atHome: 'I can’t see what you have at home, so I won’t guess. Give me a list, and I’ll compare what it costs.',
   onOpening: 'I can’t keep a message for when an app opens. What you’ve spent shows there by itself, and I can remind you at a time you choose.',
@@ -18,7 +18,7 @@ const en = {
   newGoal: 'Say its name, amount and month, such as “new goal Bike, 90,000 by August”. You can also add it on the Goals page, and I work out what to put by each month.',
   can: 'Tell me before you buy something, and I show what stays in your month.\n\nI can also:\n- find where to cut, and what each change keeps\n- plan a goal and say when you reach it\n- set a budget or a reminder for a bill\n- work out an EMI or a “what if”\n- say whether a message is a scam\n\nTry it with: what if I stop ordering food?',
   languages: 'Eleven: English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. You can also type yours in English letters, and switch in the middle of a talk.',
-  why: 'Other apps show what you spent. I answer before you spend: say what you want to buy and its price, and I show what it leaves for this month and what it does to your goal. In your own words, in eleven languages, and your payments stay on your phone.',
+  why: 'Other apps show what you spent. I answer before you spend: say what you want to buy and its price, and I show what it leaves for this month and what it does to your goal. In your own words, in eleven languages, and your payments are kept on your phone.',
   whyNotAi: 'Those know about money in general. I know your month: your payments, your bills and your goal. Every sum is worked out on your phone, and I speak up before you spend, not after.',
   web: 'That is on the web, and this demo has no server to look with. In the full app I search, tell you what I found and show the page it came from.',
   webOwn: 'That is on the web. Turn AI on and I can look it up, and show you the page it came from.',
@@ -29,7 +29,7 @@ const en = {
   comesIn: 'I follow what goes out, and not what comes in, so I can’t tell you that. Your bank app can.',
   howAdd: 'Just tell me: “chai 20” or “600 at Zomato yesterday”. I put it under the right budget. Bank messages and emails come in by themselves once you allow them.',
   howLimit: 'Say the budget and the amount, like “shopping budget 5,000”. It holds from this month on, and you can change it back the same way.',
-  lost: 'Your payments are only on this phone, so nobody else has them, and they would be gone with it. On a new phone your bank messages, emails or a statement can fill the months again.',
+  lost: 'Your payments are saved only on this phone, so they would be gone with it. On a new phone your bank messages, emails or a statement can fill the months again.',
   borrowed: 'I can’t keep track of money you borrow yet, so nothing was added. I can remind you to give it back.',
   giveBack: (n: number) => `Remind me on Sunday to give back ${rupees(n)}`,
   anAi: `I’m ${VOICE_NAME}, the assistant inside SpendIQ, and not a person. `,
@@ -39,7 +39,7 @@ const en = {
   modelOwn: 'SpendIQ is built on Sarvam: Saaras v4 hears you, sarvam-105b understands and chooses what to look up, and Bulbul v4 speaks. This phone does every sum.',
   maker: 'A team of two, for Sarvam’s Year-End Hackathon. One designs, one builds.',
   free: 'Yes, it is a free prototype. I never pay, order or move money, so nothing here can cost you anything.',
-  safe: 'I never see a password, a PIN or an OTP. Your payments are kept on this phone. AI is off until you turn it on. After that, your question goes to Sarvam’s AI with the shops, amounts and dates it needs, and without phone numbers, account numbers, emails or the names of people you pay, unless you say one aloud. “What AI sees” in More shows every word that would go.',
+  safe: 'I never see a password, a PIN or an OTP. Your payments are kept on this phone. AI is off until you turn it on. After that, your question goes to Sarvam’s AI with the shops, amounts and dates it needs, and without phone numbers, account numbers, emails or the names of people you pay, unless you say one aloud. “What AI sees” in More shows what goes with a question.',
 };
 /** The later languages say `why` for it. */
 type Copy = Omit<typeof en, 'whyNotAi' | 'can'> & { whyNotAi?: string; can?: string };

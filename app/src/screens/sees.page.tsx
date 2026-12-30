@@ -5,9 +5,12 @@ import { newNames } from '../ai/names.ts';
 import { newTalk, type ToolCtx } from '../ai/agent/context.ts';
 import { mapOf } from '../ai/agent/map.ts';
 import { moneyOut, sheetOf } from '../ai/agent/sheet.ts';
-import { briefFor, mask, requestFor } from '../ai/outbound.ts';
+import { tightest } from '../ai/agent/run.ts';
+import { briefFor, mask, prepareOut, requestFor } from '../ai/outbound.ts';
+import { MOST } from '../ai/wire.ts';
 import { current } from '../core/about.ts';
 import { monthName } from '../core/format.ts';
+import { dayKey } from '../core/money.ts';
 import { seesCopy } from '../i18n/sees.ts';
 import { useCopy } from '../i18n/useCopy.ts';
 import { categoryWords } from '../i18n/words.ts';
@@ -23,7 +26,7 @@ import { Row } from '../ui/Row.tsx';
 import { Screen } from '../ui/Screen.tsx';
 import { c, PAD, radius } from '../ui/tokens.ts';
 
-/** Exactly what a question would send now, made by the same code that sends it. */
+/** What a question would send now, made by the same code that sends it. What is looked up for it is known only once it is asked. */
 export default function Sees() {
   const s = useStore();
   const book = useAbout((x) => x.book);
@@ -42,12 +45,15 @@ export default function Sees() {
     try {
       const ctx = { l: s, now, talk: { ...newTalk(), names }, heard: '', lang: 'en-IN' } as unknown as ToolCtx;
       const money = moneyOut(sheetOf(ctx).lines, s.spends, names);
-      return { first: requestFor({ heard: mask(say.question, s.spends, names), lang, brief: { ...briefFor(s, current(book, now), now, names), ...(money.length && { money }), map: moneyOut(mapOf(ctx), s.spends, names) }, steps: [] }), hidden: [...names.real] };
+      const [heard, map, brief] = [mask(say.question, s.spends, names), moneyOut(mapOf(ctx), s.spends, names), briefFor(s, current(book, now), now, names)];
+      const tight = tightest({ l: s, at: now, lang, heard: '' });
+      const first = requestFor({ heard, lang, brief: { ...brief, budgets: brief.budgets.map((b) => ({ ...b, name: categoryWords(lang, b).name })), knows: [...brief.knows.slice(0, MOST.knows - 1), ...(tight ? [tight] : [])], map }, steps: [] });
+      return { understood: prepareOut({ heard, today: dayKey(now), map }), first, money, hidden: [...names.real] };
     } catch { return undefined; }
   }, [s, book, now.getTime(), lang]);
   const daily = useMemo(() => { const d = todaysOffer(world(), now); return d ? [...d.facts, ...d.hello, ...d.asks, ...d.banners.flat(), ...(d.goal ?? [])].map((x) => x.line) : []; }, [s, now.getTime(), lang]);
   const ai = coach.standIn?.() ? say.test : say.sarvam;
-  const { budgets = [], places = [], months = [], goal, knows = [], money = [], map = [] } = sent?.first.brief ?? {};
+  const { budgets = [], places = [], months = [], goal, knows = [], map = [] } = sent?.first.brief ?? {};
   // Every other place goes by its name alone, so that a question about it is understood.
   const others = map.filter((x) => x.startsWith('paid to: ')).flatMap((x) => x.slice(9).split(', ')).filter((x) => !places.some((p) => p.who === x));
   const list = (id: string, title: string, note: string, lines: string[], first?: boolean) => (lines.length ? (
@@ -65,9 +71,9 @@ export default function Sees() {
       {list('knows', say.knows, say.knowsNote(knows.length), knows)}
       {list('day', say.day.title, say.day.note(daily.length), daily)}
       <Row title={say.found.title} note={say.found.note} />
-      {list('bank', say.bank.title, say.bank.note, money)}
+      {list('bank', say.bank.title, say.bank.note, sent.money)}
       <Row title={say.read.title} note={say.read.note} open={open === 'all'} onPress={() => setOpen(open === 'all' ? undefined : 'all')}>
-        <Raw json={JSON.stringify(sent.first)} />
+        <View style={{ gap: 8 }}><Raw json={sent.understood} /><Raw json={JSON.stringify(sent.first)} /></View>
       </Row>
     </>
   ) : null;
@@ -97,7 +103,7 @@ export default function Sees() {
 }
 
 /** The same characters, with each entry on a line of its own. */
-const inLines = (json: string) => json.replace(/\},\{|,(?="(?:brief|steps|budgets|places|months|goal|knows|money)")/g, (x) => (x === ',' ? ',\n' : '},\n{'));
+const inLines = (json: string) => json.replace(/\},\{|,(?="(?:brief|steps|budgets|places|months|goal|knows|map)")/g, (x) => (x === ',' ? ',\n' : '},\n{'));
 const Raw = ({ json }: { json: string }) => <View style={{ backgroundColor: c.soft, borderRadius: radius.inner, padding: 12 }}><T size="small" selectable>{inLines(json)}</T></View>;
 
 /** One name as it is on the phone, and what stands in its place. The first is the heading of both. */

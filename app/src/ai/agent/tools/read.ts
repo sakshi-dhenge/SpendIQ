@@ -13,7 +13,8 @@ import { isCard } from '../../../core/banks.ts';
 import { cardOf } from '../../../core/cards.ts';
 import { bank, budgetsText, cardName, day, held, listed, partOf, payee } from '../facts.ts';
 import type { Fact } from '../meaning.ts';
-import { sheetOf } from '../sheet.ts';
+import { drawnFor, lookCard } from './look.ts';
+import { dueRow, duesOf, sheetOf } from '../sheet.ts';
 import type { TOPICS } from '../tools.ts';
 import { status } from './status.ts';
 
@@ -58,6 +59,16 @@ function named(lines: string[], start: RegExp, isIt: (line: string) => boolean):
   const mine = all.filter(isIt);
   if (all.length < 2 || mine.length !== 1) return lines;
   return [`RESULT, the one they ask about: ${mine[0]}`, ...lines.filter((x) => x !== mine[0]).map((x) => (start.test(x) ? `Not asked about: ${x}` : x))];
+}
+/** "Anything urgent?" is answered by the first thing that has to be paid, and not by a sum of all. */
+function nextDue(ctx: ToolCtx): string {
+  const { late, soon, then } = duesOf(ctx);
+  const [first] = [...late, ...soon, ...then];
+  if (!first) return '';
+  const days = Math.round((+new Date(`${dayKey(first.on)}T00:00:00`) - +new Date(`${dayKey(ctx.now)}T00:00:00`)) / 86_400_000);
+  const { accounts: a } = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices);
+  const least = first.is === 'card' ? (a.sure ?? a.cards).find((k) => first.of === `cards:${k.account}`)?.bill?.least : undefined;
+  return `RESULT: ${late.length ? 'late already' : 'the next to be paid'}: ${dueRow(first)}, ${days < 0 ? `${-days} ${days === -1 ? 'day' : 'days'} ago, and no payment for it was seen` : days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}${least ? `, its minimum is ${rupees(least)}` : ''}.`;
 }
 /** One bank that isn't known makes the whole unknown, and that is easily left out when it stands last. */
 function allBanks({ l, now }: ToolCtx): string {
@@ -107,10 +118,12 @@ export const read: Tool = {
     if (topic in FROM) { const made = await status.run({ of: FROM[topic as keyof typeof FROM], ...(a.place && { place: a.place }) } as never, ctx); return topic === 'cut_back' ? { ...made, text: cutBack(ctx) } : made; }
     const sheet = sheetOf(ctx);
     const own_ = topic === 'goals' ? goalLines(ctx, sheet.facts) : sheet.lines.filter((x) => LINES[topic]!.test(x));
-    const lines = topic === 'cards' ? theCard(ctx, own_) : topic === 'bank' ? [allBanks(ctx), ...own_].filter(Boolean) : own_;
+    const lines = topic === 'cards' ? theCard(ctx, own_) : topic === 'bank' ? [allBanks(ctx), ...own_].filter(Boolean) : topic === 'bills' ? [nextDue(ctx), ...own_].filter(Boolean) : own_;
     // The picture and the phone's own sentence are the ones the app has for it.
     const of = topic === 'bank' ? 'bank' : topic === 'cards' ? 'card' : topic === 'bills' || topic === 'regular' ? 'bills' : topic === 'budgets' ? 'left' : topic === 'goals' ? 'goal' : undefined;
-    const own = of && await status.run({ of } as never, ctx);
+    // Bills and investing under "how many subscriptions" are another picture.
+    const drawn = topic === 'regular' && /\bsubscri|\bauto-?(?:pay|debit)|\brenew/i.test(ctx.heard) ? drawnFor({ as: 'repeats', only: 'plans' }, ctx) : undefined;
+    const own = drawn ? lookCard({ as: 'repeats', only: 'plans' }, drawn, ctx) as Partial<Made> : of && await status.run({ of } as never, ctx);
     const more = topic === 'budgets' ? budgetsText(ctx) : topic === 'regular' ? alsoSubscribed(ctx, sheet.facts) : topic === 'cards' ? called(ctx) : '';
     return { text: (topic === 'regular' && more ? [more, ...lines.filter((x) => !/^(?:subscriptions|other regular)/.test(x))] : [...lines, more]).filter(Boolean).join('\n') || 'Nothing is known of it yet.', facts: [...sheet.facts, ...(own?.facts ?? [])], ...(own?.card && { card: own.card, say: own.say }) };
   },

@@ -13,7 +13,10 @@ export type Out<T> = T & { readonly [checked]: true };
 
 export const MOST = { heard: 500, budgets: 12, places: 24, months: 13, knows: 8, money: 80 } as const;
 
-/** The month at a glance, so the model can choose its first tools without asking. `ref` names a line. */
+/**
+ * The month at a glance. With `map` in it the budgets, places, months and goal stay at our server, which uses them to read what the model
+ * wrote and to find amounts of its own. `ref` names a line.
+ */
 export type Brief = {
   /** 2026-12-26 */
   today: string;
@@ -23,11 +26,11 @@ export type Brief = {
   /** Whole months, the latest first. */
   months: { month: string; spent: number }[];
   goal?: { name?: string; target: number; saved: number; by?: string };
-  /** What they have, owe and wait for at this moment, one line each, and why something isn't known. Every question takes it along, except one about a fraud and one that isn't his to answer. */
+  /** What they have, owe and wait for at this moment, one line each. Only the way before `map` sends it. Now such lines go as a result, when they were looked up. */
   money?: string[];
   /** What there is to look up, by name and without a figure. With it he reads no figures before he asks for them. */
   map?: string[];
-  /** What they told us that changes advice, as short lines: "keeps the gym", "shares groceries with 3". */
+  /** What they told us or we noticed that changes advice, as short lines: "keeps the gym", "pays rent" with its amount, the budget nearest its limit. The model gets them when advice is asked for. */
   knows: string[];
 };
 

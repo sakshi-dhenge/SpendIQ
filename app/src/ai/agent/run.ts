@@ -574,7 +574,7 @@ function spentIn(r: Round): ReadonlySet<number> {
   return new Set(r.ran.flatMap((x) => (x.made.card?.is === 'look' && !x.made.failed && x.made.card.drawn.as !== 'odd' ? [Math.round(leading(x.made.card.drawn))] : [])).filter((n) => !balances.has(n)));
 }
 /** The budget nearest its limit, so that whatever he says of a budget without looking is so. */
-function tightest(r: Round): string | undefined {
+export function tightest(r: { l: Pick<World, 'categories' | 'spends'>; at: Date; lang: Lang; heard: string }): string | undefined {
   const [first] = r.l.categories.map((c) => ({ name: categoryWords(namesIn(r), c).name, limit: c.limit, left: categoryState(c, r.l.spends, r.at).left })).filter((x) => x.limit > 0).sort((a, b) => a.left / a.limit - b.left / b.limit);
   return first && (first.left < 0 ? `the budget most over is ${first.name}, by ${rupees(-first.left)}` : `the budget nearest its limit is ${first.name}: ${rupees(first.left)} left of ${rupees(first.limit)}`);
 }
