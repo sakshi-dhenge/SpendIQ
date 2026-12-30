@@ -443,9 +443,9 @@ export function myInterestText(ctx: ToolCtx): Told {
   };
 }
 
-const RUNS_OUT = /\bwhy\b.*\b(?:run(?:s|ning)? out|run short)\b|\b(?:month ?end|mahine ke (?:end|aa?khir))\b.*\bkyu+n?\b.*\b(?:khatam|bacht\w*)|\bpais\w* .*\b(?:khatam|nahi bacht\w*)\b.*\bkyu+n?\b|\bkyu+n?\b.*\bkhatam\b|क्यों.*(?:ख़?त्म|नहीं बच)|(?:ख़?त्म|नहीं बच).*क्यों|का .*(?:संपत|उरत नाही)/i;
+const RUNS_OUT = /\bkuchh? nah?i\w* bach\w*.*\bkyu+n?\b|\bkyu+n?\b.*\bkuchh? nah?i\w* bach\w*|\bwhy\b.*\b(?:run(?:s|ning)? out|run short)\b|\b(?:month ?end|mahine ke (?:end|aa?khir))\b.*\bkyu+n?\b.*\b(?:khatam|bacht\w*)|\bpais\w* .*\b(?:khatam|nahi bacht\w*)\b.*\bkyu+n?\b|\bkyu+n?\b.*\bkhatam\b|क्यों.*(?:ख़?त्म|नहीं बच)|(?:ख़?त्म|नहीं बच).*क्यों|का .*(?:संपत|उरत नाही)/i;
 /** "Why do I always run out before the month ends?" First whether that is so. */
-export const asksRunsOut = (heard: string) => RUNS_OUT.test(heard) && plain(heard) && words(heard) <= 16;
+export const asksRunsOut = (heard: string) => RUNS_OUT.test(heard) && !/नहीं बचा (?:पात|सकत)/.test(heard) && plain(heard) && words(heard) <= 16;
 export function runsOutText(ctx: ToolCtx): Told | undefined {
   const n = nextMonth(ctx.l, ctx.now);
   const free = freeOf(ctx);
@@ -456,7 +456,7 @@ export function runsOutText(ctx: ToolCtx): Told | undefined {
   if (over > 0 && (free ?? 0) >= 0) return {
     text: joined([
       `Say this first: from what you can see it does reach. A usual month leaves ${rupees(over)}.`,
-      `Why it can feel short: ${rupees(apart)} of regular payments leaves early, and what stays sits beside the spending money until it is spent.`,
+      'Why it can feel short: the regular payments leave early, and what stays sits beside the spending money until it is spent. No amount for this part.',
       'The step: on payday, move what is for later first, and live on the rest. Three sentences and no other amount.',
     ]),
     facts: [],

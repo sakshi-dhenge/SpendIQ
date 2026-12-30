@@ -42,7 +42,7 @@ function reaches(price: number, ctx: ToolCtx): { text: string; facts: Fact[] } |
   if (free < 100 || price <= free || spare <= 0 || !pay) return saved(price, ctx);
   const missing = price - free;
   const n = Math.ceil(missing / spare);
-  const each = Math.min(spare, Math.ceil(missing / n / 100) * 100);
+  const each = n === 1 ? missing : Math.min(spare, Math.ceil(missing / n / 100) * 100);
   const on = longDate(new Date(pay.on.getFullYear(), pay.on.getMonth() + n - 1, pay.on.getDate()), EN);
   return { text: `the ${rupees(free)} that is free put aside today, and ${rupees(each)} on every payday, has ${rupees(price)} there on ${on}, in about ${months(n)}, with nothing owed and no interest`, facts: [{ amount: each, is: 'suggested', of: 'move' }, { amount: each, is: 'monthly', of: 'move' }, { amount: price, is: 'target', of: 'wish' }] };
 }

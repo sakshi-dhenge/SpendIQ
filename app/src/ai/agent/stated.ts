@@ -209,6 +209,34 @@ function isAbove(sentence: string, p: Proof): string | undefined {
   const under = p.facts.find((f) => f.is === 'overdrawn');
   return under && IS_ABOVE.test(sentence) ? `The bank is ${rupees(under.amount)} below zero now. Say so.` : undefined;
 }
+const OUT_OF_IT = /\bout of (?:that|it|this|which)\b|(?<!\bbecause )\bof (?:that|which)\b|\bfrom (?:that|it|this)\b|\b(?:us|is)(?:me|mein| mein| me)(?: se)?\b|(?:उस|इस)में से|त्यातून|त्यातले|यातून/iu;
+const amountsIn = (x: string) => [...bare(x).matchAll(/₹([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
+/**
+ * What is free, and what a usual month leaves, are what stays after the bills. So nothing of those comes off them once more:
+ * "₹18,398 is left, and out of it ₹7,998 of bills", or "₹13,731 is free, so without the ₹6,320 bill ₹7,411 is".
+ */
+function offAgain(sentence: string, before: string, p: Proof): string | undefined {
+  const free = p.facts.find((f) => f.is === 'free' && !f.of)?.amount;
+  const month = p.facts.find((f) => f.is === 'stays' && f.of === 'usual month')?.amount;
+  const goals = new Set(p.facts.flatMap((f) => (f.is === 'target' && f.of ? [f.of] : [])));
+  const offOf = (kinds: string[]) => p.facts.filter((f) => kinds.includes(f.is) && !(f.of && goals.has(f.of)) && f.of !== 'coming' && !p.given.has(f.amount)).map((f) => f.amount);
+  const off = (from: number) => (from === free ? offOf(['bill', 'owed', 'minimum']) : from === month ? offOf(['bill', 'usual']) : []);
+  const why = (from: number, x: number) => `${rupees(from)} is what stays after ${rupees(x)} is paid already, so nothing of it comes off again.`;
+  const s = bare(sentence);
+  const at = OUT_OF_IT.exec(s);
+  if (at) {
+    const from = amountsIn(s.slice(0, at.index)).at(-1) ?? amountsIn(before).at(-1);
+    const [next] = amountsIn(s.slice(at.index));
+    if (from && next && off(from).includes(next)) return why(from, next);
+  }
+  const known = new Set(p.facts.map((f) => f.amount));
+  const near = `${before.split(/(?<=[.!?।])\s+/).slice(-2).join(' ')} ${sentence}`;
+  for (const from of [free, month]) {
+    if (!from || !amountsIn(near).includes(from)) continue;
+    for (const x of amountsIn(s)) { const less = off(from).find((n) => from - n === x && amountsIn(near).includes(n)); if (less && !known.has(x) && !p.given.has(x)) return `${why(from, less)} Leave ${rupees(x)} out.`; }
+  }
+  return undefined;
+}
 const IN_MONTHS = /\bin (?:about )?(\d+) months?\b/g;
 const SAYS_MONTHS = /(?<![\d₹,.])(\d{1,2})(?:\s*(?:to|-|–|se)\s*(\d{1,2}))?\s*(?:months?|mahin\w*|paydays?)(?![\p{L}\p{M}])|(?<![\d₹,.])(\d{1,2})(?:\s*(?:से|ते|-)\s*(\d{1,2}))?\s*(?:महीन|महिन)/iu;
 const GETS_THERE = /\b(?:reach\w*|there|pace|save up|buy it|get it|afford|works?|ready|possible|time|lagenge|lagega|pahunch\w*|ho jaa?y\w*)\b|लगेंगे|पहुँच|लागतील/i;
@@ -229,4 +257,4 @@ function smallIsMost(sentence: string, results: string): string | undefined {
   const share = Number(/payments this month were under ₹[^%\n]*? (\d+)% of all spending/.exec(results)?.[1]);
   return share < 50 ? `The small payments took ${share}% of the spending, which is not most of it. Say how many there were and what they took together.` : undefined;
 }
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [isAbove(sentence, p), otherDay(sentence, before, results), otherMore(sentence, results), otherMonths(sentence, results), hasEmi(sentence, p), beforeGoals(sentence, p), intoBudget(sentence, p), smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [isAbove(sentence, p), offAgain(sentence, before, p), otherDay(sentence, before, results), otherMore(sentence, results), otherMonths(sentence, results), hasEmi(sentence, p), beforeGoals(sentence, p), intoBudget(sentence, p), smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];

@@ -498,6 +498,9 @@ holds the reasons.
   away as too long, twice, and one bare line of the phone stood there. What repeats is now cut, and what came before it is kept.
 - **Money that will be there is not money that is there.** "₹35,500 in the bank, so you are above zero" was told to somebody ₹4,500 below it, because the
   prepared answer had marked the balance after payday as the bank's.
+- **What stays after the bills has the bills off already.** "₹18,398 is left, and ₹7,998 of bills goes out of it" and "₹13,731 is free, less the ₹6,320 bill"
+  were both true amounts in a false sum. Nothing that was taken off may come off again, and the check now knows what was.
+- **After every release, ask the live app a few questions and read the answers.** Two of the first four had a fault that no test had.
 - **A usual amount is not what was spent.** "₹645 was spent on cabs this month" passed the check, because a usual month was close enough in kind. A claim
   with a month in it now needs a figure of that month.
 - **Leave a minute between paid runs, and tell the range.** Two runs back to back met the limit of requests a minute, and the phone's own answers were

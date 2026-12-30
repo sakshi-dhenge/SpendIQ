@@ -382,3 +382,13 @@ test('a bank below zero is never called above it', () => {
   assert.match(said('You have ₹35,500, so the bank is already above zero.'), /₹4,500 below zero now/);
   assert.equal(said('Your pay brings it back above zero on 1 January.'), '');
 });
+
+test('nothing comes off again from what is left after the bills', () => {
+  const p = { facts: [{ amount: 13_731, is: 'free' }, { amount: 18_398, is: 'stays', of: 'usual month' }, { amount: 7_998, is: 'bill', of: 'regular' }, { amount: 6_320, is: 'bill', of: 'cards' }, { amount: 6_630, is: 'monthly', of: 'goa' }, { amount: 22_500, is: 'target', of: 'goa' }], given: new Set(), names: [], now: new Date(DEMO_NOW) } as never;
+  const said = (x: string, before = '') => stated(x, before, [], '', () => [], p).filter(Boolean).join(' ');
+  assert.match(said('एक आम महीने में ₹18,398 बचते हैं, पर उसमें से ₹7,998 की किस्तें और बिल पहले निकल जाते हैं।'), /₹18,398 is what stays after ₹7,998 is paid already/);
+  assert.match(said('That leaves ₹7,411 still needed.', 'Put the ₹13,731 aside today, and keep ₹6,320 for the card bill.'), /Leave ₹7,411 out/);
+  assert.match(said('Usmein se ₹6,320 card ka bill jayega.', 'Aapke paas ₹13,731 free hai.'), /nothing of it comes off again/);
+  assert.equal(said('Out of that, ₹6,630 goes to the Goa trip.', 'A usual month leaves ₹18,398.'), '');
+  assert.equal(said('Out of that, ₹8,460 is owed on cards.', 'The bank has ₹32,730.'), '');
+});
