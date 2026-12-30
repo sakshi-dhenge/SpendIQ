@@ -32,9 +32,9 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['room for a weekend', /it has to last until 31 December: Food ₹840, Shopping ₹1,650, Travel ₹800|it has to last until 31 December/, ['how much can I spend today?', '₹4,190 is left this month.'], ['and this weekend?', 'What your budgets still have, and it has to last until 31 December: Food **₹840**, Shopping ₹1,650 and Travel ₹800. Pick one thing for the weekend and leave the rest for the other days.']],
   ['something interesting', /22 of the 50 payments this month were under ₹200, and together they took ₹2,291, 16% of all spending/, ['tell me something interesting about my spending', '**22** of your 50 payments this month were under ₹200, and together they took **₹2,291**. Each one is too small to notice.']],
   ['what may be spent today', /₹4,190 is left in the budgets, and it has to last until 31 December/, ['how much can I spend today?', '**₹4,190** is left in your budgets, and it has to last until 31 December. Be careful with Food, which has only **₹840**.']],
-  ['an EMI as a share of the pay', /Say this first: no\. ₹2,400 is 6% of a pay of ₹40,000/, ['is my EMI too high?', 'No. **₹2,400** is only 6% of your pay of ₹40,000, and all EMIs together should stay under 40%. A usual month still leaves ₹18,398 after it.']],
+  ['an EMI as a share of the pay', /Say this first: no\. They pay ₹2,400 a month, which is 6% of a pay of ₹40,000/, ['is my EMI too high?', 'No. **₹2,400** is only 6% of your pay of ₹40,000, and all EMIs together should stay under 40%. A usual month still leaves ₹18,398 after it.']],
   ['and closing it early', /not yet\. The ₹13,731 that is free is worth more as a reserve/, ['is my EMI too high?', 'No, it is 6% of your pay.'], ['should I close it early?', 'Not yet. The **₹13,731** that is free is worth more as a reserve. Ask Bajaj Finance for the amount that closes it today, its rate and the charge on paying early.']],
-  ['the EMI in Hinglish', /₹2,400 is 6% of a pay/, ['kya mera EMI zyada hai?', 'Nahi. **₹2,400** aapki ₹40,000 ki salary ka sirf 6% hai.']],
+  ['the EMI in Hinglish', /₹2,400 a month, which is 6% of a pay/, ['kya mera EMI zyada hai?', 'Nahi. **₹2,400** aapki ₹40,000 ki salary ka sirf 6% hai.']],
   ['the gift from the trip, in Hinglish', /₹15,250 is still to save then/, ['kya main 2000 ka gift le sakta hoon?', 'Haan, agar ₹350 travel se lein.'], ['goa ke paise se?', 'Ho sakta hai. Tab **₹15,250** aur jodne honge, ₹6,630 ki jagah **₹7,630** mahine ke, aur trip 26 February ko hi rahegi.']],
   ['a trip in Hinglish, and an amount for it', /₹60,000 can be there by June/, ['mujhe Thailand jaana hai june mein, kitna chahiye?', 'Yeh din, flight aur hotel par depend karta hai.'], ['60000 mein ho jayega?', '**₹60,000** June tak ho sakte hain, 6 paydays par ₹10,000 har baar.']],
   ['a pay that came, in Hinglish', /₹8,720 aside first/, ['meri salary aa gayi', 'Pehle **₹8,720** alag rakhiye bills ke liye, phir **₹6,630** Goa trip ke liye.']],
@@ -46,6 +46,7 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['the trip in another month', /yes, it works\. By 26 March it takes ₹4,420 a month instead of ₹6,630/, ['goa trip feb me hai, paise pure nhi hue. ho payega?', 'Haan, ₹13,250 aur chahiye.'], ['aur march me karu to?', 'Haan, ho jayega. 26 March tak **₹4,420 mahine ke** lagenge, ₹6,630 ki jagah.']],
   ['how to stop', /Take the saved card out of the app/, ['i order too much food. how do i stop', 'Take your saved card out of Swiggy and Zomato, and turn off their notifications this week. One fewer order a week keeps about **₹1,040 a month**.']],
   ['no apps at all', /up to about ₹2,\d{3} a month, which is what the delivery apps take/, ['i order too much food. how do i stop', 'One fewer order a week.'], ['what if i just delete the apps', 'It would keep up to about **₹2,600 a month**, though cooking costs something too. Try it for one week first.']],
+  ['and if they wait', /waiting works, and not for long: on 1 January, when pay comes, if ₹11,269 of it goes there first/, ['can I buy a phone for 25000?', 'No, not today. ₹11,269 is missing.'], ['on emi?', 'About ₹2,084 a month for a year, before interest.'], ['ok what if I wait?', 'Waiting works, and not for long. On **1 January**, when your pay comes, put **₹11,269** of it there first. No interest, and the Goa trip keeps its part.']],
   ['a job that may go', /about 1 month and 3 days.*Four short sentences.*stop the subscriptions, ₹1,748 a month/s, ['what if I lose my job tomorrow?', 'Without pay, your bank would last about **1 month and 3 days**. Today, stop the subscriptions, ₹1,748 a month. Keep the ₹6,320 of the card bill aside, and halve the food orders, which keeps about ₹1,300 a month.']],
   ['the same in Hinglish', /about 1 month and 3 days/, ['agar meri job chali gayi toh?', 'Bina salary ke aapka bank lagbhag **1 mahina aur 3 din** chalega. Aaj hi subscriptions band kijiye, ₹1,748 mahine ke. Card bill ke ₹6,320 alag rakhiye.']],
   ['and what goes first then', /They ask what to stop first.*the subscriptions/s, ['what if I lose my job tomorrow?', 'Without pay, your bank would last about 1 month and 3 days.'], ['what should I cut first?', 'The subscriptions first, ₹1,748 a month. Then pause investing, ₹3,000 a month, which stays yours.']],
@@ -288,6 +289,12 @@ test('all of the bank is never extra, goals come off what a month leaves, and th
   assert.equal(said('A usual month leaves ₹18,398 after the bills.'), '');
   assert.match(said('Then put ₹6,050 into Food and the other budgets.'), /goes to no budget/);
   assert.equal(said('Put ₹6,050 into the Goa trip.'), '');
+  const once = '₹5,000 put in only once, now, with the monthly saving as it is: ₹8,250 left to save, reached on 3 February 2027, 23 days sooner.';
+  const day = (x: string, before = '') => stated(x, before, [], once, () => [], { facts: [], names: [], now: new Date(DEMO_NOW) } as never).filter(Boolean).join(' ');
+  assert.match(day('Put that in today, and you finish on 3 February 2027.', 'You have ₹13,731 free.'), /₹5,000 put in once/);
+  assert.equal(day('It finishes on 3 February 2027 then.', 'Put ₹5,000 in today.'), '');
+  const pays = { facts: [{ amount: 2_400, is: 'monthly', of: 'loan' }], names: [], now: new Date(DEMO_NOW) } as never;
+  assert.match(stated('Right now there is no EMI due.', '', [], '', () => [], pays).filter(Boolean).join(' '), /They pay ₹2,400 a month/);
 });
 
 test('the whole bank called extra is sent back in Hinglish too', async () => {

@@ -721,3 +721,31 @@ export function noAppsText(ctx: ToolCtx): Told | undefined {
     facts: (['keeps', 'usual', 'monthly', 'suggested'] as const).map((is): Fact => ({ amount: all, is, of: 'apps' })),
   };
 }
+
+const WAITS = /\b(?:what if|if) i (?:just )?wait\b|\bshould i wait\b|\bwhen (?:can|could|will) i (?:buy|get|take|afford) (?:it|that|one)\b|\bthen when\b|\bagar (?:ruk\w*|wait kar\w*)\b|\b(?:ruk jau\w*|wait kar(?:u|oon|lu)\w*)\b|\bkab (?:le|kharid) (?:sakt[ai]|paunga|paungi)\b|अगर (?:रुक|इंतज़ार|इंतजार)|कब (?:ले|ख़?रीद) (?:सक|पा)/i;
+const BUYING = /\b(?:buy|get|afford|purchase|order|leni|lena|lu|loon|kharid\w*|khareed\w*)\b|ख़?रीद|लेना|लेनी/i;
+/** "Ok, what if I wait?", a turn or two after what they thought of buying. */
+export const asksWait = (heard: string, turns: { heard: string }[]): number | undefined => {
+  if (!WAITS.test(heard) || saidPrices(heard).length || words(heard) > 10) return undefined;
+  const bought = turns.slice(-3).reverse().find((t) => BUYING.test(t.heard) && saidPrices(t.heard).filter((n) => n >= 500).length === 1);
+  return bought && saidPrices(bought.heard).find((n) => n >= 500);
+};
+/** The day a purchase works, and what waiting is worth. */
+export function waitText(price: number, ctx: ToolCtx): Told | undefined {
+  const free = freeOf(ctx);
+  const [spare, pay] = [spareOf(ctx), nextPay(ctx)];
+  if (free === undefined || spare === undefined || !pay) return undefined;
+  const missing = Math.round(price - free);
+  if (missing <= 0) return { text: joined([`Say this first: waiting is fine, and nothing forces it. ${rupees(free)} is free now, so ${rupees(price)} can be paid on any day.`, 'What waiting is good for: seeing in a week whether they still want it, and keeping the reserve until then. Two sentences.']), facts: [] };
+  if (spare <= 0) return { text: joined([`Say this first: waiting alone doesn't make it possible, because a usual month leaves nothing for it.`, 'What would: one habit less, or a smaller one. Two sentences.']), facts: [] };
+  const months = Math.ceil(missing / spare);
+  const on = longDate(new Date(pay.on.getFullYear(), pay.on.getMonth() + months - 1, pay.on.getDate()), 'en-IN');
+  return {
+    text: joined([
+      `Say this first: waiting works, ${months === 1 ? `and not for long: on ${on}, when pay comes, if ${rupees(missing)} of it goes there first` : `it takes about ${months} months, until ${on}, from what a usual month leaves`}.`,
+      `Why it is better than an EMI: no interest and no new monthly payment${goalOf(ctx) ? `, and ${ctx.l.goal.name} keeps its part` : ''}.`,
+      'Two or three sentences and no other amount.',
+    ]),
+    facts: (['short', 'to_go', 'need', 'suggested'] as const).map((is): Fact => ({ amount: missing, is, of: 'wish' })),
+  };
+}

@@ -167,7 +167,7 @@ export function emiHighText(ctx: ToolCtx): Told | undefined {
   const high = share > 40;
   return {
     text: joined([
-      `Say this first: ${high ? 'yes, it is high' : s.over < 0 ? 'the EMI itself is not too high, but the month is' : 'no'}. ${rupees(s.has)} is ${share}% of a pay of ${rupees(s.pay)}, and all EMIs together should stay under 40%.`,
+      `Say this first: ${high ? 'yes, it is high' : s.over < 0 ? 'the EMI itself is not too high, but the month is' : 'no'}. They pay ${rupees(s.has)} a month, which is ${share}% of a pay of ${rupees(s.pay)}. All EMIs together should stay under 40%.`,
       s.over < 0 ? `A usual month takes ${rupees(-s.over)} more than the pay, so ask the lender for a smaller EMI over more months before a date is missed.` : `A usual month still leaves ${rupees(s.over)} after it.`,
       'Two sentences.',
     ]),

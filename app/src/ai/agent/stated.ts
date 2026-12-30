@@ -179,6 +179,18 @@ function intoBudget(sentence: string, p: Proof): string | undefined {
   const about = p.facts.filter((f) => f.amount === amount);
   return about.length && about.every((f) => ['saved', 'to_go', 'bill'].includes(f.is)) && about.some((f) => f.is === 'saved') ? `${rupees(amount)} is already kept for their goals, and goes to no budget. Leave it out.` : undefined;
 }
+const NO_EMI = /\bno emis? (?:is |are )?(?:due|running|now|left|to pay)\b|\b(?:don['’]?t|do not) (?:have|pay) (?:any |an )emis?\b|\bkoi emi nahi\b/i;
+/** "There is no EMI due", to somebody who pays one every month. */
+function hasEmi(sentence: string, p: Proof): string | undefined {
+  const emi = NO_EMI.test(sentence) ? p.facts.find((f) => f.of === 'loan' && (f.is === 'monthly' || f.is === 'bill')) : undefined;
+  return emi && `They pay ${rupees(emi.amount)} a month of EMI.`;
+}
+const ONCE_IN = /₹([\d,]+) put in only once, now, with the monthly saving as it is: [^.\n]*?reached on (\d{1,2} \p{L}+)/u;
+/** The day that goes with a small sum put in once, told of putting in everything. */
+function otherDay(sentence: string, before: string, results: string): string | undefined {
+  const [, sum, day] = ONCE_IN.exec(results) ?? [];
+  return sum && bare(sentence).includes(day.toLowerCase()) && !`${before} ${sentence}`.includes(sum) ? `${day} is the day with ₹${sum} put in once, and with nothing else. Leave that day out.` : undefined;
+}
 const MOST = /\b(?:most|the bulk|a majority|the majority|more than half) of (?:your |the |all |this month['’]s )*(?:money|spending|expenses?)\b|\b(?:sabse zyada|zyadatar|zyada) (?:paisa|kharch)\b|(?:सबसे ज़्यादा|सबसे ज्यादा|ज़्यादातर|ज्यादातर) (?:पैसा|खर्च)/i;
 const SMALLS = /\b(?:small|tiny|little|chhot[aei]) (?:payments?|things|spends?|amounts?|kharch\w*)\b|\b(?:under|below) ₹|छोट[ेीा] /i;
 /** "Most of your money went to small payments", when they took 16% of it. */
@@ -187,4 +199,4 @@ function smallIsMost(sentence: string, results: string): string | undefined {
   const share = Number(/payments this month were under ₹[^%\n]*? (\d+)% of all spending/.exec(results)?.[1]);
   return share < 50 ? `The small payments took ${share}% of the spending, which is not most of it. Say how many there were and what they took together.` : undefined;
 }
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [beforeGoals(sentence, p), intoBudget(sentence, p), smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [otherDay(sentence, before, results), hasEmi(sentence, p), beforeGoals(sentence, p), intoBudget(sentence, p), smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];

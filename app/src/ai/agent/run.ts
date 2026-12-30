@@ -39,7 +39,7 @@ import { briefFor, mask, monthFor, requestFor, resultOut, type Month } from '../
 import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
-import { andWeekend, asksFromGoal, asksGoalMonth, asksNextRisk, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
+import { andWeekend, asksFromGoal, asksGoalMonth, asksNextRisk, asksWait, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
 import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
@@ -929,7 +929,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
   // A new price for what they are deciding about is a question again. Only "bought it" makes it a payment.
-  const deciding = again ? undefined : newPrice(words, talk.last, l.categories) ?? nextMonthInstead(words, talk.last, at) ?? samePlan(words, talk.last);
+  // "What if I wait?" is worked out for him: the day it becomes possible, and not the same card again.
+  const deciding = again ? undefined : newPrice(words, talk.last, l.categories) ?? (ctx.ai && asksWait(heard, talk.turns) ? undefined : nextMonthInstead(words, talk.last, at)) ?? samePlan(words, talk.last);
   const single = again || deciding ? undefined : boughtIt(words, talk.last) ?? paymentIn(words, l.categories, at);
   const payments = again || deciding ? undefined : paymentsIn(words, l.categories, at) ?? (single && [single]);
   if (payments) {
