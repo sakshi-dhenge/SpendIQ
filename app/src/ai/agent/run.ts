@@ -82,6 +82,7 @@ import { TOOL } from './tools/index.ts';
 import { canPay } from './tools/status.ts';
 import type { Before, Call, Card, Final, How, Kind, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
+import type { Formed } from './form.ts';
 import { mapOf } from './map.ts';
 import { moneyOut } from './sheet.ts';
 import { shownAgain, wishIn, type Wish } from './wishes.ts';
@@ -669,7 +670,7 @@ function unanswered(r: Round): Turn {
   // They ran side by side, so the one that was ready first isn't always the one that was asked for first.
   const [first] = [...r.ran].sort((a, b) => Number(a.call.id.slice(1)) - Number(b.call.id.slice(1)));
   // What was worked out for exactly this question can be said as it stands.
-  const worked = r.head && r.lang === 'en-IN' && !r.typed && (!r.typedAs || r.typedAs === 'en-IN') ? toldPlainly(unmask(/ So .*$/.exec(r.head.line)?.[0].slice(4).trim() ?? r.head.line, r.talk.names)) : undefined;
+  const worked = r.head && (/ So /.test(r.head.line) || !/ = /.test(r.head.line)) && r.lang === 'en-IN' && !r.typed && (!r.typedAs || r.typedAs === 'en-IN') ? toldPlainly(unmask(/ So .*$/.exec(r.head.line)?.[0].slice(4).trim() ?? r.head.line, r.talk.names)) : undefined;
   if (worked) return turnOf(r, { say: worked, cards: r.ran.flatMap((x) => x.made.card ?? []).slice(0, 1), by: 'phone' }, true);
   if (first && !first.made.failed && vouched(r, first)) {
     const own = first.made.say ?? (r.lang === 'en-IN' && !r.typed && LOOKS_UP.has(first.call.name) ? toldPlainly(unmask(first.made.text, r.talk.names)) : undefined);
@@ -779,24 +780,27 @@ async function formed(r: Round): Promise<void> {
     say: resultOut(plainOf(t.say), l.spends, talk.names).slice(0, 600),
   }));
   const own = readyForm(r.heard, r.lang, at);
-  const got = own ? { form: own, typed: undefined } : await inTime(r, Math.min(FORM_MS, r.left), (signal) => coach.form!({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), list: r.map!, ...(before.length && { before }) }, signal));
+  const got: Formed | undefined = own ? { form: own } : await inTime(r, Math.min(FORM_MS, r.left), (signal) => coach.form!({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), list: r.map!, ...(before.length && { before }) }, signal));
   if (got?.typed && r.lang === 'en-IN') r.typedAs ??= got.typed;
   if (!got?.form) return;
   const form = unmask(got.form, talk.names);
   (talk.forms ??= new Map()).set(r.id, form);
   r.plain = form.meant.trim(); (talk.plain ??= new Map()).set(r.id, r.plain);
   r.kind = form.kind;
-  const looks = looksOf(form, r.toolCtx('form')), made = tally(form, r.toolCtx('form'));
+  const looks = looksOf(form, r.toolCtx('form')), made = withLeft(tally(form, r.toolCtx('form')), got.left);
   if (made && /^RESULT/m.test(made.text)) r.sum = form.how.slice(0, 190) || 'the figures of the question';
   if (made) {
     const id = nextId(talk), call: Call = { id, name: 'calc', args: { steps: [{ what: form.how.slice(0, 80) || 'figures', sum: (form.sum ?? form.parts.map((p) => p.id).join(', ')).slice(0, 200) }] } };
     r.steps.push({ calls: [{ ...call, args: masked(call.args, r) }], results: [r.take(call, made)] });
   }
   for (let i = 0; i < looks.length; i += 4) await runCalls(r, looks.slice(i, i + 4).map((x, n) => ({ ...x, id: `c${n + 1}` })));
-  if (made?.value && /^RESULT/m.test(made.text) && TOLD_FIRST.has(form.kind)) r.head = { value: Math.abs(made.value), line: /^RESULT.*$/m.exec(made.text)![0] };
+  // How many times something goes into something is said in many ways.
+  if (made?.value && !got.left?.length && /^RESULT/m.test(made.text) && !/ = [\d.]+(?:, so \d+ whole)?\.$/m.test(made.text) && TOLD_FIRST.has(form.kind)) r.head = { value: Math.abs(made.value), line: /^RESULT.*$/m.exec(made.text)![0] };
   r.failures = 0;
   r.last = undefined;
 }
+/** What he couldn't put into the working has to be said, or a figure is taken for more than it is. */
+const withLeft = (made: Made | undefined, left?: string[]): Made | undefined => (left?.length ? { ...made, text: [...(made ? [made.text] : []), `NOT COUNTED: ${left.join(' ')} Say that in the answer, and never that it was done.`].join('\n') } : made);
 /** Where the figure that was worked out is the answer, and not only something to go by. */
 const TOLD_FIRST = new Set<Kind>(['fact', 'afford', 'goal', 'doubt']);
 /** What was worked out for the question isn't in his answer, so he told another figure. */

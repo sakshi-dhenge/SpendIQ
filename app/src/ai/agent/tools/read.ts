@@ -111,9 +111,11 @@ export function alsoSubscribed(ctx: ToolCtx, facts: Fact[], includeOthers = fals
 }
 
 /** What could shrink, beside what everything took, so that "where do I spend most" and "what can I cut" are two answers. */
-function cutBack(ctx: ToolCtx, facts: Fact[]): string {
+function cutBack(ctx: ToolCtx, facts: Fact[], budget?: string): string {
   const { l, now, lang } = ctx;
-  const ways = [...waysFor(l, now, undefined)].sort((a, b) => b.saves - a.saves);
+  const ways = [...waysFor(l, now, budget)].sort((a, b) => b.saves - a.saves), narrow = !!budget && ways.length > 0 && ways.every((w) => w.budget === budget);
+  // Asked about food, a subscription or an online order is no answer.
+  if (narrow) return `RESULT: ${ways.map((w) => { const { title, why } = wayWords(w, lang); return `"${title}" keeps ${rupees(w.saves)} a month (${why.replace(/[.।]$/, '')})`; }).join('; ')}.${ways.length > 1 ? ` In all ${rupees(waysTotal(ways))} a month.` : ''} That is what could shrink of ${partOf(budget, ctx)}.`;
   const { free } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   const first = `${dayKey(now).slice(0, 7)}-01`;
   const month = bookOf(l.spends).rows.filter((e) => isSpent(e) && e.day >= first && e.day <= dayKey(now));
@@ -132,11 +134,11 @@ export const read: Tool = {
   async run(a: ReadArgs, ctx): Promise<Made> {
     const { topic } = a;
     if (topic in FROM) {
-      const made = await status.run({ of: FROM[topic as keyof typeof FROM], ...(a.place && { place: a.place }) } as never, ctx);
+      const made = await status.run({ of: FROM[topic as keyof typeof FROM], ...(a.place && (topic === 'cut_back' ? { budget: a.place } : { place: a.place })) } as never, ctx);
       if (topic === 'loans' && /\b(?:when|until|till|how (?:long|many)|end|over|finish\w*|left|remaining|close[ds]?|closing)\b/i.test(ctx.heard)) return { ...made, text: `RESULT: when a loan ends, and how many EMIs or how much of it is left, isn't known: no message of the bank says it. The lender's own app or the loan statement does.\n${made.text}` };
       if (topic !== 'cut_back') return made;
       const facts = made.facts ?? [];
-      return { ...made, facts, text: cutBack(ctx, facts) };
+      return { ...made, facts, text: cutBack(ctx, facts, a.place) };
     }
     const sheet = sheetOf(ctx);
     const own_ = topic === 'goals' ? goalLines(ctx, sheet.facts) : sheet.lines.filter((x) => LINES[topic]!.test(x));

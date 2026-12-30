@@ -2,11 +2,11 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { newNames } from '../ai/names.ts';
+import { catalogOf } from '../ai/agent/catalog.ts';
 import { newTalk, type ToolCtx } from '../ai/agent/context.ts';
-import { mapOf } from '../ai/agent/map.ts';
 import { moneyOut, sheetOf } from '../ai/agent/sheet.ts';
 import { tightest } from '../ai/agent/run.ts';
-import { briefFor, mask, prepareOut, requestFor } from '../ai/outbound.ts';
+import { askFormOut, briefFor, mask, requestFor } from '../ai/outbound.ts';
 import { MOST } from '../ai/wire.ts';
 import { current } from '../core/about.ts';
 import { monthName } from '../core/format.ts';
@@ -45,10 +45,10 @@ export default function Sees() {
     try {
       const ctx = { l: s, now, talk: { ...newTalk(), names }, heard: '', lang: 'en-IN' } as unknown as ToolCtx;
       const money = moneyOut(sheetOf(ctx).lines, s.spends, names);
-      const [heard, map, brief] = [mask(say.question, s.spends, names), moneyOut(mapOf(ctx), s.spends, names), briefFor(s, current(book, now), now, names)];
+      const [heard, map, brief] = [mask(say.question, s.spends, names), moneyOut(catalogOf(ctx), s.spends, names), briefFor(s, current(book, now), now, names)];
       const tight = tightest({ l: s, at: now, lang, heard: '' });
       const first = requestFor({ heard, lang, brief: { ...brief, budgets: brief.budgets.map((b) => ({ ...b, name: categoryWords(lang, b).name })), knows: [...brief.knows.slice(0, MOST.knows - 1), ...(tight ? [tight] : [])], map }, steps: [] });
-      return { understood: prepareOut({ heard, today: dayKey(now), map }), first, money, hidden: [...names.real] };
+      return { understood: askFormOut({ heard, today: dayKey(now), list: map }), first, money, hidden: [...names.real] };
     } catch { return undefined; }
   }, [s, book, now.getTime(), lang]);
   const daily = useMemo(() => { const d = todaysOffer(world(), now); return d ? [...d.facts, ...d.hello, ...d.asks, ...d.banners.flat(), ...(d.goal ?? [])].map((x) => x.line) : []; }, [s, now.getTime(), lang]);
@@ -103,7 +103,7 @@ export default function Sees() {
 }
 
 /** The same characters, with each entry on a line of its own. */
-const inLines = (json: string) => json.replace(/\},\{|,(?="(?:brief|steps|budgets|places|months|goal|knows|map)")/g, (x) => (x === ',' ? ',\n' : '},\n{'));
+const inLines = (json: string) => json.replace(/\},\{|,(?="(?:brief|steps|budgets|places|months|goal|knows|map|list)")/g, (x) => (x === ',' ? ',\n' : '},\n{'));
 const Raw = ({ json }: { json: string }) => <View style={{ backgroundColor: c.soft, borderRadius: radius.inner, padding: 12 }}><T size="small" selectable>{inLines(json)}</T></View>;
 
 /** One name as it is on the phone, and what stands in its place. The first is the heading of both. */

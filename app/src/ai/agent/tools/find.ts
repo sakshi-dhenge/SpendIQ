@@ -336,9 +336,10 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made & { paid?: Paid } {
   if (month && back && until && first <= monthOf(back) + '-04' && !credit && !refund && !debits) {
     const compared = (rows: Row[], then: Row[]) => { const [n, was] = [total(rows), total(then)]; return `${show(was, { month: monthOf(back) })} in ${pays(then.length)}, so ${n === was ? 'it is the same' : `${show(Math.abs(n - was), { is: 'diff' })} ${n > was ? 'more' : 'less'} in ${monthSaid(month, now)}`}`; };
     const label = `${monthSaid(monthOf(back), now)}${until < lastDay(back) ? `, also 1 to ${Number(until.slice(8))}` : ''}`;
-    lines.push(both ? `${label}: ${spending} ${compared(everyday, daily(before))}. In all ${compared(mine, before)}.` : `${label}: ${compared(mine, before)}.`);
+    // Split into parts, the whole is what is compared. Two totals beside each other were taken for one another.
+    lines.push(both ? `${label}: ${a.by ? '' : `${spending} ${compared(everyday, daily(before))}. `}${a.by ? 'in' : 'In'} all ${compared(mine, before)}.` : `${label}: ${compared(mine, before)}.`);
     // Beside the same days, the whole month before is what they remember.
-    if (until < lastDay(back) && !paidWith && !a.above && !a.below && !a.days && !a.time) {
+    if (until < lastDay(back) && !(both && a.by) && !paidWith && !a.above && !a.below && !a.days && !a.time) {
       const month_ = daily(all.filter((e) => monthOf(e.day) === monthOf(back) && parts.some((p) => p.has(e)) && !out.some((p) => p.has(e)) && e.s.amount > 0).map((e) => ({ e, amount: e.s.amount, ts: e.ts, account: e.s.account })));
       if (month_.length) lines.push(`The whole of ${monthSaid(monthOf(back), now)}, which is no fair comparison before this month is over: ${show(total(month_), { month: monthOf(back) })} in ${pays(month_.length)}.`);
     }

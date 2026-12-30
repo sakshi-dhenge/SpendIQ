@@ -220,6 +220,8 @@ export const doTool: Tool = {
     if (a.what === 'share') return a.amount && ![...ctx.known].some(n => Math.round(n) === a.amount) ? failed('Work out what each one pays first, with work_out.') : share(a, ctx);
     if (a.what === 'open') return open(a, ctx);
     if (a.what === 'remind') {
+      // He sometimes leaves out the day they said.
+      const day = a.on ? undefined : dayIn(heard, now).on; if (day) a.on = dayKey(day);
       if (!a.on || a.on < dayKey(now)) return failed('A reminder needs a day that is still to come, in on.');
       const title = a.text ?? a.item ?? '';
       return title ? ready(ctx, title.replace(/^\p{L}/u, (x) => x.toUpperCase()), { do: 'remind', title, on: a.on, ...(a.time && { time: a.time }) }, `a date for their calendar on ${a.on}${a.time ? ` at ${a.time}` : ''}`, agentCopy[lang].done.remind(a.on, a.time ? new Date(`${a.on}T${a.time}:00`) : undefined)) : failed('Say what to be reminded of, in text.');

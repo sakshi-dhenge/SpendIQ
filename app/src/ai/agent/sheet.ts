@@ -150,7 +150,7 @@ export function sheetOf(ctx: ToolCtx): Sheet {
       unsure.length > 0 && `card not known: ${unsureLine(unsure)}`,
       ...(a.settled ?? []).map((k) => `card: ${cardName(k.account)}: ${paidLine(k.account) || 'its bill is paid'}, and nothing is waiting.`),
       ...usedLately(ctx, [...known, ...(a.settled ?? [])].map((k) => k.account).concat(unsure)).map((account) => `card: ${cardName(account)} was used lately, and nothing on it this month. No bill for it was seen, so what is due on it isn't known.`),
-      !a.uncertainCard && !a.cards.length && !a.settled?.length && !usedLately(ctx, []).length && 'cards: no card was seen in their payments.',
+      !a.uncertainCard && !a.cards.length && !a.settled?.length && !usedLately(ctx, []).length && 'cards: no credit card was seen, so there is no card bill.',
       `late: ${late.length ? `${late.map(dueRow).join('; ')}, unpaid as far as their messages show` : unsure.length ? 'none of the others' : 'no bill that was seen is late'}.`,
     );
   }

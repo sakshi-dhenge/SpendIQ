@@ -67,7 +67,7 @@ export function looksOf(form: Form, ctx: ToolCtx): Look[] {
     else if (p.get.startsWith('goal_')) add('read', { topic: 'goals' });
     else if (p.get === 'pay') add('read', { topic: 'pay' });
     else if (p.get === 'usual_month') add('month', monthArgs);
-    else if (p.get === 'cut_back') add('read', { topic: 'cut_back' });
+    else if (p.get === 'cut_back') add('read', { topic: 'cut_back', ...(p.of && ctx.l.categories.some((c) => c.id === p.of![0]) && { place: p.of[0] }) });
     else if (p.get === 'best_card') add('read', { topic: 'best_card', ...(p.of && { place: p.of[0] }) });
     else if (p.get === 'rule' && p.about) add('known', { about: p.about });
     else if (p.get === 'web' && p.about) add('web', { query: p.about });
@@ -82,10 +82,13 @@ export function looksOf(form: Form, ctx: ToolCtx): Look[] {
 type Got = { value?: number; says: string; /** What it is in two or three words, for a comparison. */ short?: string; /** The payments before the latest one, and what they come to. */ more?: string; /** Where the figure can't be told. */ unknown?: true };
 const sum = (all: { amount: number }[]) => Math.round(all.reduce((n, x) => n + x.amount, 0));
 
+/** The day the last bill of a card was made. */
+const madeOn = (account: string, { l, now }: ToolCtx): string | undefined => (l.told ?? []).filter((r) => r.kind === 'bill' && r.account === account && Date.parse(r.at) <= +now).map((r) => dayKey(new Date(r.at))).sort().at(-1);
+
 /** One figure of a form, to the rupee, with what it is in words. */
 function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
   const { l, now } = ctx, money = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices), a = money.accounts, s = form.suppose;
-  const cards = (a.sure ?? a.cards).filter((c) => !p.account || cardName(c.account) === p.account), theirs = p.account ?? (cards.length === 1 ? cardName(cards[0].account) : 'their cards');
+  const cards = (a.sure ?? a.cards).filter((c) => !p.account || cardName(c.account) === p.account), theirs = p.account ?? (cards.length === 1 ? cardName(cards[0].account) : cards.length ? 'all cards' : 'a card');
   switch (p.get) {
     case 'spent': case 'received': {
       if (p.get === 'received' && !p.when && !p.of) { const pay = nextPay(ctx); return pay && { value: pay.amount, says: 'the usual pay' }; }
@@ -111,7 +114,7 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
     case 'due': {
       const { from, to } = toCome(p.when, ctx), all = duesOf(ctx).all.filter((d) => (!from || dayKey(d.on) >= from) && dayKey(d.on) <= to), is = (d: (typeof all)[number], x: string) => KIND[x] === d.is || same(d.name, x) || (x === 'cards' && d.is === 'card');
       const mine = all.filter((d) => (!p.of || p.of.some((x) => is(d, x))) && !p.without?.some((x) => is(d, x)));
-      if (p.give === 'first' && mine.length) return { value: mine[0].amount, says: `the next to be paid: ${mine[0].name} on ${day(mine[0].on)}`, ...(mine.length > 1 && { more: `After it: ${mine.slice(1, 5).map((d) => `${d.name} ${rupees(d.amount)} on ${day(d.on)}`).join('; ')}.` }) };
+      if (p.give === 'first' && mine.length) return { value: mine[0].amount, says: `the next to be paid: ${mine[0].name} on ${day(mine[0].on)}`, ...(mine.length > 1 && { more: `After it: ${mine.slice(1, 5).flatMap((d, i) => { const pay = duesOf(ctx).pay?.on, was = mine[i].on, row = `${d.name} ${rupees(d.amount)} on ${day(d.on)}`; return pay && dayKey(was) < dayKey(pay) && dayKey(d.on) >= dayKey(pay) ? [`then the pay comes, around ${day(pay)}`, row] : [row]; }).join('; ')}.` }) };
       return { value: sum(mine), short: 'what is due', says: `due ${from ? `from ${day(from)} ` : ''}to ${day(to)}${mine.length ? `: ${listed(mine.map((d) => `${d.name} ${rupees(d.amount)} on ${day(d.on)}`))}` : ', nothing'}` };
     }
     case 'regular': {
@@ -128,16 +131,16 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
     case 'free': {
       const [look] = looksOf({ ...form, parts: [p] }, ctx);
       if (look?.name === 'ahead') { const { value } = aheadText(look.args as never, ctx); return value === undefined ? undefined : { value: value - (s?.spend ?? 0), short: 'free', says: s?.spend ? `free after ${rupees(s.spend)} for it is taken off` : 'free with what they suppose' }; }
-      return money.free ? { value: Math.round(money.free.free), says: 'free until the pay, after bills, budgets and goals' } : { says: 'what is free isn\'t known', unknown: true };
+      return money.free ? { value: Math.round(money.free.free), says: money.free.free < 0 ? `so nothing is free to spend until the pay, and ${rupees(-Math.round(money.free.free))} is missing for the bills, budgets and goals` : 'free until the pay, after bills, budgets and goals' } : { says: 'what is free isn\'t known', unknown: true };
     }
-    case 'card_bill': { const bills = cards.filter((c) => c.bill); return { short: 'the bill', value: sum(bills.map((c) => ({ amount: c.bill!.left }))), says: bills.length ? `the bill of ${theirs}, by ${listed(bills.map((c) => day(c.bill!.due)))}` : `no bill of ${theirs} waits` }; }
+    case 'card_bill': { const bills = cards.filter((c) => c.bill); return { short: 'the bill', value: sum(bills.map((c) => ({ amount: c.bill!.left }))), says: bills.length ? `the bill of ${theirs}${bills.length === 1 && madeOn(bills[0].account, ctx) ? `, made on ${day(madeOn(bills[0].account, ctx)!)}` : ''}, to be paid by ${listed(bills.map((c) => day(c.bill!.due)))}` : `no bill of ${theirs} waits` }; }
     case 'card_paid': {
       const all = cards.flatMap((c) => billsPaid(ctx, c.account).map((b) => ({ ...b, name: cardName(c.account) }))).sort((x, y) => y.on.localeCompare(x.on)), in_ = (b: (typeof all)[number]) => `${rupees(b.amount)} to ${b.name} on ${day(b.on)}${b.due ? `, ${b.on <= b.due ? 'in time' : 'late'} for its day, ${day(b.due)}` : ''}`;
       if (!all.length) return { says: `no payment of a bill of ${theirs} was seen`, unknown: true };
       return { value: all[0].amount, short: 'the last bill that was paid', says: `the last bill that was paid: ${in_(all[0])}`, ...(all.length > 1 && { more: `Paid before it: ${all.slice(1, 4).map(in_).join('; ')}.` }) };
     }
     case 'card_minimum': { const bills = cards.filter((c) => c.bill?.least); return bills.length ? { short: 'the minimum', value: sum(bills.map((c) => ({ amount: c.bill!.least! }))), says: `the minimum of ${theirs}, by ${listed(bills.map((c) => day(c.bill!.due)))}` } : undefined; }
-    case 'card_new': return { value: Math.round(cards.reduce((n, c) => n + c.owed - (c.bill?.left ?? 0), 0)), says: `bought on ${theirs} after the bill` };
+    case 'card_new': return { value: Math.round(cards.reduce((n, c) => n + c.owed - (c.bill?.left ?? 0), 0)), says: `bought on ${theirs} after ${cards.length === 1 && madeOn(cards[0].account, ctx) ? `its bill of ${day(madeOn(cards[0].account, ctx)!)}` : 'the bill'}` };
     case 'card_owed': return { value: Math.round(cards.reduce((n, c) => n + c.owed, 0)), says: `owed on ${theirs} in all, bill and new purchases` };
     case 'card_fees': {
       const span = stretch(p.when ?? 'ever', now), mine = matching('fees', l.spends.filter((x) => x.account && isCard(x.account) && (!p.account || cardName(x.account) === p.account) && x.source !== 'plan' && Date.parse(x.at) <= +now)).filter((x) => { const k = dayKey(new Date(x.at)); return !span || ((!span.from || k >= span.from) && k <= span.to); });
@@ -158,11 +161,19 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
     }
     case 'pay': { const pay = nextPay(ctx); return pay ? { value: Math.round(s?.pay ?? pay.amount), says: s?.pay ? 'the pay they suppose' : `a usual pay, the next around ${day(pay.on)}` } : { says: 'the pay isn\'t known', unknown: true }; }
     case 'usual_month': { const look = looksOf({ ...form, parts: [p] }, ctx).find((x) => x.name === 'month'), { value } = monthText((look?.args ?? {}) as never, ctx); return value === undefined ? undefined : { value, says: 'what a month leaves' }; }
+    case 'months': {
+      const until = p.when && stretch(p.when, now)?.to, goal = goalsNow(l, now).find((x) => hasGoal(x.goal))?.g.by, end = until || (goal && dayKey(goal)), pay = nextPay(ctx)?.on;
+      if (!end || end <= dayKey(now)) return undefined;
+      const first = pay ?? new Date(now.getFullYear(), now.getMonth() + 1, 1); let n = 0; while (n < 600 && dayKey(new Date(first.getFullYear(), first.getMonth() + n, first.getDate())) <= end) n++;
+      return { value: Math.max(1, n), says: `paydays until ${day(end)}` };
+    }
     case 'days': {
+      const span = p.when && /\d{4}/.test(p.when) ? stretch(p.when, now) : undefined;
+      if (span && span.to > dayKey(now)) { const from = span.from && span.from > dayKey(now) ? span.from : dayKey(now); return { value: Math.round((+at(span.to) - +at(from)) / DAY) + 1, says: `days from ${from === dayKey(now) ? 'today' : day(from)} to ${day(span.to)}, both included` }; }
       const pay = duesOf(ctx).pay?.on, end = p.when === 'this_month' || !pay ? new Date(now.getFullYear(), now.getMonth() + 1, 1) : pay;
       return { value: Math.max(1, Math.round((+at(dayKey(end)) - +at(dayKey(now))) / DAY)), says: `days ${pay && p.when !== 'this_month' ? `until the pay around ${day(pay)}` : 'left in this month'}, today included` };
     }
-    case 'unknown': return { says: `${p.about ?? 'this'}: no message of a bank or a shop shows it, so it isn't known`, unknown: true };
+    case 'unknown': return /^a (?:goal|budget) /.test(p.about ?? '') ? { says: `there is no ${p.about!.slice(2)}`, unknown: true } : { says: `${p.about ?? 'this'}: no message of a bank or a shop shows it, so it isn't known`, unknown: true };
     default: return undefined;
   }
 }
@@ -171,7 +182,7 @@ const MAY_BE: Fact['is'][] = ['stays', 'short', 'need', 'to_go', 'monthly', 'kee
 const written = (n: number) => `${n < 0 ? 'minus ' : ''}${rupees(Math.abs(Math.round(n * 100) / 100))}`;
 const plain = (n: number) => String(Math.round(n * 10) / 10);
 const NO_FIGURE = new Set<Form['kind']>(['learn', 'do', 'cannot', 'chat', 'other', 'feeling', 'invest', 'fraud', 'stolen', 'save', 'why']);
-const COUNTS = (p?: Part) => p?.give === 'count' || p?.get === 'days';
+const COUNTS = (p?: Part) => p?.give === 'count' || p?.get === 'days' || p?.get === 'months';
 
 /** What is taken from money of theirs and doesn't fit is missing. Between two other figures it is only a difference. */
 const HAVE = new Set<Part['get']>(['bank', 'free', 'pay', 'goal_saved', 'received']);
@@ -180,12 +191,16 @@ const PIECES: [number, string][] = [[50, 'half'], [33.33, 'a third'], [25, 'a qu
 const piece = (n: number) => { const x = PIECES.find(([p]) => Math.abs(p - n) < 2); return x ? `, ${Math.abs(x[0] - n) < 0.1 ? '' : n < x[0] ? 'a little less than ' : 'a little more than '}${x[1]}` : ''; };
 /** The figures of a form and what comes out of them, the answer last. Nothing when the look-ups say it all by themselves. */
 export function tally(form: Form, ctx: ToolCtx): Made | undefined {
-  const used = (p: Part) => !form.sum || p.get !== 'days' || new RegExp(`\\b${p.id}\\b`, 'i').test(form.sum);
+  const used = (p: Part) => !form.sum || !['days', 'months'].includes(p.get) || new RegExp(`\\b${p.id}\\b`, 'i').test(form.sum);
   const got = form.parts.filter(used).flatMap((p) => { const f = figure(p, form, ctx); return f ? [{ p, ...f }] : []; });
   const facts: Fact[] = [], fact = (n: number) => { for (const is of MAY_BE) facts.push({ amount: Math.round(Math.abs(n)), is, of: WORKED }); };
   const amount = (p: Part, n: number) => (COUNTS(p) ? plain(n) : written(n));
   const lines = got.flatMap(({ p, value, says, more }) => { if (value !== undefined && !COUNTS(p)) fact(value); return [value === undefined ? `${says[0].toUpperCase()}${says.slice(1)}.` : `${p.id}: ${amount(p, value)}, ${says}`, ...(more ? [more] : [])]; });
   if (got.some((x) => x.p.get === 'bank') && got.some((x) => x.p.get === 'goal_saved')) lines.push('The money saved for goals is inside what the bank has. It isn\'t beside it.');
+  // The day of the payment settles which bill it was for.
+  for (const c of got.some((x) => x.p.get === 'card_bill') && got.some((x) => x.p.get === 'card_paid') ? moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).accounts.cards.filter((x) => x.bill) : []) {
+    const made = madeOn(c.account, ctx), paid = billsPaid(ctx, c.account).at(-1); if (made && paid && paid.on < made) lines.push(`What was paid on ${day(paid.on)} was for the bill before this one. The bill that waits was made after it, on ${day(made)}, so nothing of it is paid yet.`);
+  }
   const known = got.filter((x) => x.value !== undefined);
   const against = (x: (typeof got)[number], y: (typeof got)[number]) => { const d = x.value! - y.value!, by = COUNTS(x.p) ? plain(Math.abs(d)) : rupees(Math.abs(Math.round(d))); return `${x.short ?? x.says} is ${d ? `${by} ${d > 0 ? 'more' : 'less'} than` : 'the same as'} ${y.short ?? y.says}`; };
   let value: number | undefined;
@@ -204,7 +219,7 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
       // What is left of a budget with something more or less spent is still that budget. Any other sum with it is not.
       const gets = got.map((g) => g.p.get), room = (first === 'budget_left' && gets.every((g) => g === 'budget_left' || g === 'spent') && !/[*/]/.test(form.sum)) || (first === 'budget_limit' && !gets.includes('budget_left') && /^\s*\w+\s*-\s*\w+\s*$/.test(form.sum));
       const comes = percent ? `${plain(value)}%${piece(value)}` : share ? `${plain(value)}${value > 1 && !Number.isInteger(value) ? `, so ${Math.floor(value)} whole` : ''}` : written(value);
-      const means = share || !value ? '' : first && HAVE.has(first) ? (value < 0 ? ` So it isn't enough: ${n} is missing.` : `${form.kind === 'afford' ? ' So it is enough, and' : ' So'} ${n} is left.`) : room ? (value < 0 ? ` So it is ${n} over the budget.` : ` So ${n} of the budget is left.`) : x && y && x.value !== undefined && y.value !== undefined ? ` So ${against(x, y)}.` : '';
+      const means = share || !value ? '' : first && HAVE.has(first) ? (value < 0 ? ` So it isn't enough: ${n} is missing.` : `${form.kind === 'afford' ? ' So it is enough, and' : ' So'} ${n} is left.`) : room && first === 'budget_left' && /^\s*\w+(?:\s*\+\s*\w+)+\s*$/.test(form.sum) ? (value < 0 ? ` So also without that the budget would be over, by ${n}.` : ` So without that the budget would not be over, and ${n} of it would be left.`) : room ? (value < 0 ? ` So it is ${n} over the budget.` : ` So ${n} of the budget is left.`) : x && y && x.value !== undefined && y.value !== undefined ? ` So ${against(x, y)}.` : '';
       lines.push(`RESULT, ${form.how || 'the sum'}: ${working} = ${comes}.${means}`);
     }
   } else if (known.length === 2 && known[0].p.get === known[1].p.get && known[0].p.give === known[1].p.give && ['spent', 'received', 'goal_saved', 'goal_left', 'card_fees'].includes(known[0].p.get) && !NO_FIGURE.has(form.kind)) {

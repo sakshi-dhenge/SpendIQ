@@ -45,7 +45,7 @@ const VISITORS: Record<string, Tell[]> = {
   'you-stipend': [{ key: 'pay', value: 12_000 }, { key: 'goal', value: { name: 'Phone', amount: 20_000, by: '2027-09-30' } }],
   'you-nogoal': [{ key: 'pay', value: 50_000 }, ...bills({ rent: 14_000, emi: 6_000 })],
 };
-Object.assign(PEOPLE, Object.fromEntries(Object.entries(VISITORS).map(([who, told]) => [who, { wishes: [], watches: [], ...yourMonth(told) }])));
+Object.assign(PEOPLE, Object.fromEntries(Object.entries(VISITORS).map(([who, told]) => [who, { wishes: [], watches: [], ...yourMonth(told), payday: told.find((t) => t.key === 'payday')?.value }])));
 Object.assign(PEOPLE, BLIND_PEOPLE, Object.fromEntries(Object.entries(LIVES).map(([who, x]) => [who, x.l])));
 /** What is special about each, for whoever judges. */
 export const IS: Record<string, string> = Object.fromEntries(Object.entries(LIVES).map(([who, x]) => [who, x.is]));

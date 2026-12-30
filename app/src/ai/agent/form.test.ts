@@ -20,7 +20,10 @@ test('an amount nobody said never gets into the working', () => {
 });
 
 test('what they said and the form leaves out sends it back', () => {
-  assert.ok(check({ kind: 'afford', parts: [{ id: 'free', get: 'free' }] }, 'Can I buy shoes for ₹900?').wrong.some((w) => w.includes('900')));
+  const lost = check({ kind: 'plan', parts: [{ id: 'free', get: 'free' }] }, 'Plan a trip for ₹9000');
+  assert.ok(lost.wrong.some((w) => w.includes('9000'))); assert.ok(lost.left.some((w) => w.includes('₹9,000')), 'and he is told that it isn’t counted');
+  // The one amount in "can I" is what it costs.
+  assert.equal(check({ kind: 'afford', parts: [{ id: 'free', get: 'free' }] }, 'Can I buy shoes for ₹900?').form.suppose?.spend, 900);
   assert.ok(check({ parts: [{ id: 'all', get: 'spent', when: 'this_month' }] }, 'How much went to Swiggy?').wrong.some((w) => w.includes('Swiggy')));
 });
 
@@ -44,4 +47,16 @@ test('a follow-up may use what was said before it, and a new question may not', 
   const before: Told[] = [{ heard: 'Can I buy shoes for ₹900?', say: 'Yes.' }], raw = { kind: 'afford', parts: [{ id: 'free', get: 'free' }], suppose: { spend: 900 } };
   assert.equal(check(raw, 'And next week?', before).form.suppose?.spend, 900);
   assert.equal(check({ ...raw, goes_on: false }, 'And next week?', before).form.suppose, undefined);
+});
+
+test('a name nothing has never turns a question into one about everything', () => {
+  const { form } = check({ parts: [{ id: 'p', get: 'spent', of: ['Blinkit'], when: 'this_month' }] }, 'How much went to groceries?');
+  assert.deepEqual(form.parts, [{ id: 'p', get: 'unknown', about: 'Blinkit' }]);
+});
+
+test('one figure is never counted twice', () => {
+  const both = check({ parts: [{ id: 'hdfc', get: 'bank', account: 'HDFC Bank' }, { id: 'all', get: 'bank' }, { id: 'rent', get: 'regular', of: ['rent'] }], sum: '(hdfc + all) / rent' }, 'How many months of rent is in HDFC and everything?');
+  assert.equal(both.form.sum, '(all) / rent');
+  const due = check({ parts: [{ id: 'free', get: 'free' }, { id: 'due', get: 'due' }, { id: 'least', get: 'card_minimum' }], sum: 'free - due - least' }, 'What stays after all of it?');
+  assert.equal(due.form.sum, undefined);
 });

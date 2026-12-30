@@ -13,7 +13,7 @@ import { lang as langs } from './languages.ts';
  * written as that form with what is new in it, so that nothing else can drift.
  */
 const text = { type: 'string' }, list = { type: 'array', items: text }, whole = { type: 'number' };
-export const GETS = ['spent', 'received', 'due', 'regular', 'bank', 'free', 'card_bill', 'card_minimum', 'card_paid', 'card_new', 'card_owed', 'card_fees', 'budget_limit', 'budget_left', 'goal_saved', 'goal_target', 'goal_left', 'pay', 'usual_month', 'cut_back', 'best_card', 'rule', 'web', 'days', 'unknown'] as const;
+export const GETS = ['spent', 'received', 'due', 'regular', 'bank', 'free', 'card_bill', 'card_minimum', 'card_paid', 'card_new', 'card_owed', 'card_fees', 'budget_limit', 'budget_left', 'goal_saved', 'goal_target', 'goal_left', 'pay', 'usual_month', 'cut_back', 'best_card', 'rule', 'web', 'days', 'months', 'unknown'] as const;
 const pick = (...of: string[]) => ({ type: 'string', enum: of });
 const PART = { type: 'object', additionalProperties: false, required: ['id', 'get'], properties: {
   id: text, get: pick(...GETS), of: list, without: list, account: text, when: text, only: pick('everyday', 'by_itself'), above: whole, below: whole, days: pick('weekdays', 'weekends'),
@@ -40,12 +40,12 @@ parts: the figures how speaks of, up to four, each with a short id. None for a g
 - card_bill (the one that waits: its amount and its day), card_paid (bills that were paid, when, and whether in time), card_minimum, card_new (bought or swiped since the bill was made), card_owed (bill and new together), card_fees (late fees and interest it took; when). account: the card, when they name one.
 - budget_limit, budget_left (below zero when it is over). of: the budget. Had something not been bought, it is "left + that", and with something more "left - that". goal_saved (what is in it now, for using or adding to it), goal_target, goal_left (what is still missing). of: the goal.
 - pay: a month's pay, when the last one came and when the next is expected.
-- usual_month: a month added up, pay, what leaves by itself, everyday spending and what stays. cut_back: what they could spend less on. best_card. of: the place.
-- days: how many days until the pay, today included, for an amount a day. when: this_month for the days left in the month.
+- usual_month: a month added up, pay, what leaves by itself, everyday spending and what stays. cut_back: what they could spend less on. of: a budget, when they name one. best_card. of: the place.
+- days: how many days until the pay, today included, for an amount a day. when: this_month for the days left in the month, or 2026-12-27 to 2026-12-31. months: how many paydays until a day, for an amount a month. when: that day.
 - rule: how money works, what it costs when something goes wrong. about: a few English words. web: a public fact of today, such as a rate. about. unknown: what they ask and no part has, such as when a loan ends, who paid them back, what cash was used for. about: what.
   give: total (when left out), count, average (of one payment), largest, smallest, last (the latest ones, newest first), first, each (the payments themselves), a_month (the average of whole months). by: split by budget, place, day, month, account.
 sum: the working with the ids, whenever how does something with them, and none when one part is the answer: "pay - rent - loans", "rent / pay * 100" for percent, "saved + 3000", "a - b" for which is more and by how much, "a_month * 12", "minimum - bill". How often or how long is a division: "30000 / (pay * 10 / 100)", "left / 60". A price twice a day for a month is "2 * 30 * 20". Every id in it is a part, and brackets stand around what is added before it is divided: "(emi + rent) / pay * 100". Only their own numbers: "2430 * 1.10 / 6", with no part. Write no number that nobody said, but a count of days, months or people they mean, 12, and 100 for percent.
-suppose: only what they imagine themselves, with free or usual_month, and nothing else in it: no field they didn't speak of, no 0 and no 1. spend, what, on (its day). get and get_on: money that comes once and isn't there yet, such as a bonus. pay and pay_on: another pay or another day of it. skip: what they leave out from now on. budget with limit: another limit. save, everyday: a month's amounts.
+suppose: only what they imagine themselves, with free or usual_month, and nothing else in it: no field they didn't speak of, no 0 and no 1. spend, what, on (its day): what is bought, lent or given. get and get_on: money that comes once and isn't there yet, such as a bonus. pay and pay_on: another pay or another day of it. skip: what they leave out from now on. budget with limit: another limit. save (put aside every month), everyday: a month's amounts.
 until: the day up to which money has to last, when they name one: 2027-01-10.`;
 
 type Shown = { list: string[]; before?: { heard: string; form: object; say: string }; now: string; out: object };
@@ -107,10 +107,10 @@ export const formMessages = (ask: FormAsk): Message[] => [{ role: 'system', cont
 
 const TRIES = 3;
 /** The form, checked. What is wrong with it is told once or twice, which takes a third of a second each. The best one is given when time is up. */
-export async function fillForm(sarvam: Pick<Sarvam, 'chat'>, ask: FormAsk, model: Settings['agentModel'], totalMs = 5_000): Promise<{ form?: Form; typed?: Lang; wrong: string[]; tries: number }> {
+export async function fillForm(sarvam: Pick<Sarvam, 'chat'>, ask: FormAsk, model: Settings['agentModel'], totalMs = 5_000): Promise<{ form?: Form; typed?: Lang; wrong: string[]; left?: string[]; tries: number }> {
   const deadline = Date.now() + totalMs, messages = formMessages(ask);
   let silent = false;
-  let best: { form: Form; typed?: Lang; wrong: string[] } | undefined;
+  let best: { form: Form; typed?: Lang; wrong: string[]; left: string[] } | undefined;
   for (let i = 0; i < TRIES; i++) {
     if (i && Date.now() > deadline - 700) return { ...best, wrong: best?.wrong ?? [], tries: i };
     const { tool_calls, content } = await sarvam.chat({ model, reasoning_effort: null, temperature: silent ? 0.4 : 0, max_tokens: 600, tools: [FORM_TOOL], tool_choice: { type: 'function', function: { name: 'form' } }, messages }, deadline, { retry: '429' }).catch((e) => { if (best) return { tool_calls: null, content: null }; throw e; });
@@ -119,7 +119,7 @@ export async function fillForm(sarvam: Pick<Sarvam, 'chat'>, ask: FormAsk, model
     if (written === undefined) { silent = true; continue; }
     let raw: Partial<Form> | undefined; try { raw = JSON.parse(written) as Partial<Form>; } catch { /* told below */ }
     const now = raw ? checkForm(raw, ask) : { wrong: ['That is no JSON object.'] };
-    if ('form' in now && (!best || now.wrong.length < best.wrong.length)) best = { ...now as { form: Form; wrong: string[] }, ...(langs.options.includes((raw as { typed?: Lang })?.typed as never) && { typed: (raw as { typed?: Lang }).typed }) };
+    if ('form' in now && (!best || now.wrong.length < best.wrong.length)) best = { ...now as { form: Form; wrong: string[]; left: string[] }, ...(langs.options.includes((raw as { typed?: Lang })?.typed as never) && { typed: (raw as { typed?: Lang }).typed }) };
     if (!now.wrong.length) return { ...best, wrong: [], tries: i + 1 };
     messages.push({ role: 'assistant', content: null, tool_calls: [{ id: `t${i}`, type: 'function', function: { name: 'form', arguments: raw ? written : '{}' } }] }, { role: 'tool', tool_call_id: `t${i}`, content: `Not yet: ${now.wrong.join(' ')} Write the whole form again with that put right, and change nothing else.` });
   }
@@ -140,7 +140,7 @@ export function readFormAsk(value: unknown): FormAsk {
   return checked.data as FormAsk;
 }
 export async function formOf(sarvam: Pick<Sarvam, 'chat'>, ask: FormAsk, model: Settings['agentModel']): Promise<Formed> {
-  const { form, typed, wrong } = await fillForm(sarvam, ask, model);
+  const { form, typed, wrong, left } = await fillForm(sarvam, ask, model);
   if (wrong.length) console.warn('form', wrong[0].slice(0, 80));
-  return { ...(form && { form }), ...(typed && { typed }) };
+  return { ...(form && { form }), ...(typed && { typed }), ...(form && wrong.length && left?.length && { left }) };
 }

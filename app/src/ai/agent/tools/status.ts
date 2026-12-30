@@ -97,7 +97,7 @@ export const status: Tool = {
     if (a.of === 'bank' || a.of === 'card' || a.of === 'free') return meaning(routeCard({ kind: 'money', of: a.of }, ctx), owed);
     if (a.of === 'bills') return bills(ctx);
     if (a.of === 'knows') return knows(ctx);
-    if (a.of === 'ways') return routeCard({ kind: 'talk', about: 'save' }, ctx);
+    if (a.of === 'ways') return routeCard({ kind: 'talk', about: 'save', ...(a.budget && { budget: a.budget }) }, ctx);
     if (a.of === 'which_card') { const made = whichCard(ctx, a.place); return meaning(made, () => backFacts(made.text)); }
     if (a.of === 'loans') {
       const { loans, emi, card, due, free } = loansOf(ctx);

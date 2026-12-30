@@ -8,20 +8,20 @@ import type { Lang } from '../../core/types.ts';
  * A question as a form: which figures it takes, by the names in the catalogue, and what is done with them. Both sides read it by the
  * rules here. What can be put right without a guess is put right, and what can't is told in one line, so that it is written again.
  */
-export type Get = 'spent' | 'received' | 'due' | 'regular' | 'bank' | 'free' | 'card_bill' | 'card_minimum' | 'card_paid' | 'card_new' | 'card_owed' | 'card_fees' | 'budget_limit' | 'budget_left' | 'goal_saved' | 'goal_target' | 'goal_left' | 'pay' | 'usual_month' | 'cut_back' | 'best_card' | 'rule' | 'web' | 'days' | 'unknown';
+export type Get = 'spent' | 'received' | 'due' | 'regular' | 'bank' | 'free' | 'card_bill' | 'card_minimum' | 'card_paid' | 'card_new' | 'card_owed' | 'card_fees' | 'budget_limit' | 'budget_left' | 'goal_saved' | 'goal_target' | 'goal_left' | 'pay' | 'usual_month' | 'cut_back' | 'best_card' | 'rule' | 'web' | 'days' | 'months' | 'unknown';
 export type Part = { id: string; get: Get; of?: string[]; without?: string[]; account?: string; when?: string; only?: 'everyday' | 'by_itself'; above?: number; below?: number; days?: 'weekdays' | 'weekends';
   give?: 'total' | 'count' | 'average' | 'largest' | 'smallest' | 'last' | 'first' | 'each' | 'a_month'; by?: 'budget' | 'place' | 'day' | 'month' | 'account' | 'weekday'; about?: string };
 export type Supposed = { spend?: number; what?: string; on?: string; get?: number; get_on?: string; pay?: number; pay_on?: string; skip?: string[]; budget?: string; limit?: number; save?: number; everyday?: number };
 export type Form = { meant: string; goes_on: boolean; kind: Kind; how: string; parts: Part[]; sum?: string; suppose?: Supposed; until?: string };
 /** What is sent to have a question put into a form, and what comes back. */
 export type FormAsk = { heard: string; today: string; list: string[]; before?: Told[] };
-export type Formed = { form?: Form; /** The language of words in English letters. */ typed?: Lang };
+export type Formed = { form?: Form; /** The language of words in English letters. */ typed?: Lang; /** What they said that isn't in the form, told so that he says it isn't counted. */ left?: string[] };
 export type Told = { heard: string; form?: Partial<Form>; say: string };
 
 const CARD: Get[] = ['card_bill', 'card_minimum', 'card_paid', 'card_new', 'card_owed', 'card_fees'], BUDGET: Get[] = ['budget_limit', 'budget_left'], GOAL: Get[] = ['goal_saved', 'goal_target', 'goal_left'], TOLD: Get[] = ['rule', 'web', 'unknown'];
 /** The fields that say something in each kind of part. Any other was filled in because it was there. */
 const FIELDS = (get: Get): (keyof Part)[] => get === 'spent' || get === 'received' ? ['of', 'without', 'account', 'when', 'only', 'above', 'below', 'days', 'give', 'by'] : get === 'due' ? ['of', 'when', 'without', 'give'] : get === 'regular' ? ['of', 'without', 'give']
-  : TOLD.includes(get) ? ['about'] : CARD.includes(get) || get === 'bank' ? ['account', ...(get === 'card_fees' ? ['when' as const] : [])] : BUDGET.includes(get) || GOAL.includes(get) || get === 'best_card' ? ['of', ...(get === 'budget_left' ? ['when' as const] : [])] : get === 'pay' || get === 'days' ? ['when'] : [];
+  : TOLD.includes(get) ? ['about'] : CARD.includes(get) || get === 'bank' ? ['account', ...(get === 'card_fees' ? ['when' as const] : [])] : BUDGET.includes(get) || GOAL.includes(get) || get === 'best_card' || get === 'cut_back' ? ['of', ...(get === 'budget_left' ? ['when' as const] : [])] : get === 'pay' || get === 'days' || get === 'months' ? ['when'] : [];
 const NAMED = ['all', 'rent', 'loans', 'subscriptions', 'investing', 'insurance', 'bills', 'people', 'fees', 'cash', 'pay', 'cabs', 'refunds'];
 const DAYS = ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'ever', 'until_pay', 'next_month'];
 const DAY = '\\d{4}-\\d\\d(?:-\\d\\d)?';
@@ -35,7 +35,7 @@ export const workOut = (sum: string, values: ReadonlyMap<string, number>): numbe
  * four times, and the same again when they are doubled once more. "fund + fees / rent" is none of these.
  */
 function adds(sum: string, parts: Part[]): boolean {
-  const at = (by: number) => workOut(sum.replace(/(?<![\w.*/]\s*)(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g, (n) => (Number(n) > 31 ? String(Number(n) * by) : n)), new Map(parts.map((p, i) => [p.id.toLowerCase(), p.give === 'count' || p.get === 'days' ? 7 + i : (97 + 13 * i) * by])));
+  const at = (by: number) => workOut(sum.replace(/(?<![\w.*/]\s*)(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g, (n) => (Number(n) > 31 ? String(Number(n) * by) : n)), new Map(parts.map((p, i) => [p.id.toLowerCase(), p.give === 'count' || p.get === 'days' || p.get === 'months' ? 7 + i : (97 + 13 * i) * by])));
   const [one, two, four] = [at(1), at(2), at(4)];
   return !one || !two || !four || Math.abs(two / one - four / two) < 1e-6;
 }
@@ -67,12 +67,13 @@ const own = (name: string) => flat(name).split(' ').filter((w) => w.length > 1 &
 const isIn = (name: string, text: string[]) => { const all = own(name); return (all.length ? all : flat(name).split(' ')).some((w) => text.some((t) => near(w, t))); };
 const find = (said: string, among: string[]) => among.find((x) => flat(x) === flat(said)) ?? (among.filter((x) => own(said).length && own(said).every((w) => own(x).some((y) => near(w, y))))).sort((a, b) => a.length - b.length)[0];
 
-export type Checked = { form: Form; /** What has to be written again, and why. */ wrong: string[] };
+const PAY = /\b(?:salary|income|stipend|wages?|job|offer)\b|\b(?:my|the|a|new|next|monthly) (?:\w+ )?pay\b|\bpay (?:is|of|comes|becomes|was|were)\b/i;
+export type Checked = { form: Form; /** What has to be written again, and why. */ wrong: string[]; /** What the working then leaves out, in plain words. */ left: string[] };
 /** `words` is what they said now and before, with what they were told: a bank, a card or an amount in the form comes from there. */
 /** Six digits in a row are held back as a phone number may be, so large amounts travel as "1,00,000". */
 const num = (x: unknown): number => Number(typeof x === 'string' ? x.replace(/[₹,\s]/g, '') : x);
 export function checkForm(raw: Partial<Form>, { heard, list, before = [], today }: { heard: string; list: string[]; before?: Told[]; today: string }): Checked {
-  const wrong: string[] = [], names: Names = namesOf(list);
+  const wrong: string[] = [], left: string[] = [], names: Names = namesOf(list);
   const meant = String(raw.meant ?? heard).trim().slice(0, 400), goes_on = raw.goes_on === true && before.length > 0;
   const earlier = goes_on ? before.flatMap((t) => [t.heard, t.say, JSON.stringify(t.form ?? {})]).join(' ') : '';
   const latin = !/[^\u0000-\u024f\u2000-\u20cf]/.test(heard), text = flat(`${heard} ${earlier}${latin ? '' : ` ${meant}`}`).split(' ');
@@ -105,7 +106,11 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
     for (const k of ['of', 'without'] as const) if (p[k]) {
       const all = [p[k]].flat().map((s) => ({ s, is: about(s as string, p.get) })), missing = all.filter((y) => !y.is).map((y) => y.s);
       if (missing.length) wrong.push(`${missing.join(', ')}: nobody said that and it isn't in the list${GOAL.includes(p.get) ? `. The goals are ${names.goals.join(', ') || 'none'}` : BUDGET.includes(p.get) ? `. The budgets are ${names.budgets.map((b) => b.id).join(', ') || 'none'}` : ''}.`);
-      p[k] = [...new Set(all.flatMap((y) => y.is ?? []))]; if (!p[k]!.length || String(p[k]) === 'all') delete p[k];
+      p[k] = [...new Set(all.flatMap((y) => y.is ?? []))];
+      // Without the only name it had, it would be about everything, which nobody asked.
+      if (k === 'of' && missing.length && !p.of!.length) { const what = missing.join(', '); for (const f of Object.keys(p)) if (f !== 'id') delete p[f as keyof Part]; Object.assign(p, { get: 'unknown', about: GOAL.includes(x.get) ? `a goal called ${what}` : BUDGET.includes(x.get) ? `a budget for ${what}` : what }); break; }
+      if (missing.length) left.push(k === 'without' ? `${missing.join(', ')} couldn't be left out, so it is still counted.` : `${missing.join(', ')} isn't counted, because no payment has that name.`);
+      if (!p[k]!.length || String(p[k]) === 'all') delete p[k];
     }
     for (const k of ['above', 'below'] as const) if (p[k] !== undefined) { const n = num(p[k]); if (isSaid(n)) p[k] = n; else delete p[k]; }
     if (p.when !== undefined) {
@@ -138,11 +143,17 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   // What is saved for a goal is in the bank already, so the two are never added.
   const [bank_, goal_] = [parts.find((p) => p.get === 'bank'), parts.find((p) => p.get === 'goal_saved')];
   if (sum && bank_ && goal_) sum = sum.replace(new RegExp(`\\b(${bank_.id})\\s*\\+\\s*${goal_.id}\\b|\\b${goal_.id}\\s*\\+\\s*(${bank_.id})\\b`, 'g'), '$1$2').replace(/\((\w+)\)/g, '$1');
-  if (sum && parts.some((p) => p.id === sum)) sum = undefined;
+  // All banks together have each of them in it.
+  const banks = parts.filter((p) => p.get === 'bank'), whole_ = banks.find((p) => !p.account);
+  if (sum && whole_) for (const p of banks) if (p.account) sum = sum.replace(new RegExp(`\\b${p.id}\\s*\\+\\s*(?=${whole_.id}\\b)|(?<=\\b${whole_.id})\\s*\\+\\s*${p.id}\\b`, 'g'), '');
+  if (sum && (parts.some((p) => p.id === sum) || /^[\d.]+$/.test(sum))) sum = undefined;
+  // A bill that was paid is another bill than the one that waits, and what a month leaves is no part of what is free today.
+  const pair = sum && /^(\w+)\s*-\s*(\w+)$/.exec(sum)?.slice(1).map((id) => parts.find((p) => p.id === id)?.get).sort().join();
+  if (pair && ['card_bill,card_paid', 'free,usual_month'].includes(pair)) sum = undefined;
   // What is free has the bills, the budgets and the goals taken off already.
-  const free = parts.find((p) => p.get === 'free'), off = sum && free && new RegExp(`^${free.id}\\s*-\\s*(\\w+)$`).exec(sum.replace(/[()]/g, ''));
+  const free = parts.find((p) => p.get === 'free'), less = sum && free && new RegExp(`^${free.id}((?:\\s*-\\s*[A-Za-z_]\\w*)+)$`).exec(sum.replace(/[()]/g, ''))?.[1].split('-').map((x) => x.trim()).filter(Boolean);
   if (sum && free && /^\w+\s*-\s*\d+$/.test(sum.trim()) && Number(/\d+$/.exec(sum.trim())![0]) > 31) { const n = Number(/\d+$/.exec(sum.trim())![0]); if ([raw.suppose?.spend, raw.suppose?.limit].some((x) => num(x) === n)) sum = undefined; }
-  if (sum && off && ['regular', 'due', 'card_bill', 'card_minimum', 'card_owed', 'budget_left', 'budget_limit'].includes(parts.find((p) => p.id === off[1])?.get ?? '')) sum = undefined;
+  if (sum && free && less) { const kept = less.filter((id) => !['regular', 'due', 'card_bill', 'card_minimum', 'card_owed', 'budget_left', 'budget_limit'].includes(parts.find((p) => p.id === id)?.get ?? '')); sum = kept.length ? [free.id, ...kept].join(' - ') : undefined; }
   if (sum) {
     const none = parts.filter((p) => TOLD.includes(p.get) && new RegExp(`\\b${p.id}\\b`).test(sum!)).map((p) => p.id);
     if (none.length) wrong.push(`${none.join(', ')} has no figure, so it can't be in sum.`);
@@ -166,15 +177,17 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   if (given.pay_on === 'never') suppose.pay_on = 'never';
   // Their pay on the day it is expected anyway supposes nothing.
   if (suppose.pay_on && suppose.pay === undefined && list.some((x) => x.startsWith('pay:') && x.includes(suppose.pay_on!))) delete suppose.pay_on;
-  if (suppose.limit !== undefined && given.budget) { const b = about(String(given.budget), 'budget_limit'); if (b) suppose.budget = b; else delete suppose.limit; }
-  if (suppose.pay !== undefined && !/\b(?:salary|income|stipend|wages?|job|offer)\b|\b(?:my|the|a|new|next|monthly) (?:\w+ )?pay\b|\bpay (?:is|of|comes|becomes|was|were)\b/i.test(meant)) delete suppose.pay;
+  if (suppose.limit !== undefined) { const b = given.budget && about(String(given.budget), 'budget_limit'); if (b) suppose.budget = b; else { if (suppose.pay === undefined && PAY.test(meant)) suppose.pay = suppose.limit; delete suppose.limit; } }
+  // What is bought, lent or given is spent. Only what stays theirs is kept aside.
+  if (raw.kind === 'afford' && suppose.spend === undefined && suppose.save !== undefined && /\b(?:buy|lend|give|order|book|purchase|gift|treat)\b/i.test(meant) && saidIn(meant).at(-1)?.value === suppose.save) { suppose.spend = suppose.save; delete suppose.save; }
+  if (suppose.pay !== undefined && !PAY.test(meant)) delete suppose.pay;
   // Only what they said they would leave out.
   if (Array.isArray(given.skip)) { const mean = flat(`${meant} ${heard}`).split(' '), s = given.skip.map(String).filter((y) => !/\d{4}/.test(y) && ([...own(y), ...flat([...names.budgets, ...names.kinds].find((b) => b.id === y)?.name ?? '').split(' ')].some((w) => w && mean.some((t) => near(w, t)))) ).slice(0, 6).flatMap((y) => about(y, 'spent') ?? []); if (s.length) suppose.skip = [...new Set(s)]; }
   // A thing bought on a day has to be lived with until the pay after it, so that day itself is no end.
   // Left out of payments that were made is another question than leaving it out from now on.
   const past = parts.filter((p) => p.get === 'spent' && p.give !== 'count');
   if (suppose.skip && past.length && !parts.some((p) => ['free', 'usual_month', 'cut_back'].includes(p.get))) { for (const p of past) if (!p.of?.some((x) => suppose.skip!.includes(x))) p.without = [...new Set([...(p.without ?? []), ...suppose.skip])]; delete suppose.skip; }
-  if (/\b(?:without|excluding|leaving out|leave out|except|apart from|besides)\b/i.test(meant) && past.length && !suppose.skip && parts.every((p) => p.get === 'spent' && !p.without && !p.only)) wrong.push('meant leaves something out, and no part of spent has it in without.');
+  if (/\b(?:without|excluding|leaving out|leave out|except|apart from|besides)\b/i.test(meant) && past.length && !suppose.skip && parts.every((p) => p.get === 'spent' && !p.without && !p.only)) { wrong.push('meant leaves something out, and no part of spent has it in without.'); left.push('What they want left out is still counted.'); }
   const until = typeof raw.until === 'string' && (raw.until === 'pay' || (/^\d{4}-\d\d-\d\d$/.test(raw.until) && raw.until > today && raw.until !== suppose.on && !list.some((x) => x.startsWith('pay:') && x.includes(raw.until!)))) ? raw.until : undefined;
   const kind = raw.kind ?? 'fact';
   const form: Form = { meant, goes_on, kind, how: String(raw.how ?? '').slice(0, 200), parts, ...(sum && { sum }), ...(Object.keys(suppose).length && { suppose }), ...(until && { until }) };
@@ -183,11 +196,13 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   if (wants) {
     const now = flat(heard).split(' '), lost = [...names.paid, ...names.regular].filter((n) => own(n).length === 1 && own(n)[0].length > 3 && !/^(?:person|payee|health)$/.test(own(n)[0]) && now.includes(own(n)[0]) && !whole.includes(flat(n)));
     // Where they would buy something is no question about that shop.
-    if (lost.length && !suppose.spend) wrong.push(`They said ${[...new Set(lost)].join(' and ')}, and no part is about it.`);
+    if (lost.length && !suppose.spend) { wrong.push(`They said ${[...new Set(lost)].join(' and ')}, and no part is about it.`); left.push(`${[...new Set(lost)].join(' and ')} isn't looked at by itself.`); }
     const figures = [...new Set(saidIn(['afford', 'plan', 'goal', 'choose', 'save'].includes(kind) ? `${heard} ; ${meant.replace(/\b20\d\d\b/g, '')}` : heard).map((x) => x.value))].filter(isSaid).filter((n) => n >= 100 && !(n >= 1900 && n < 2100)), used = new Set(JSON.stringify([form.parts, form.sum, form.suppose]).match(/\d+(?:\.\d+)?/g)?.map(Number));
     const loose = figures.filter((n) => !used.has(n));
-    if (loose.length && ['afford', 'plan', 'goal', 'choose', 'save'].includes(kind)) wrong.push(`They said ${loose.join(' and ')}. It belongs in sum or suppose.`);
+    // The one amount left over in "can I" is what it costs.
+    if (loose.length === 1 && kind === 'afford' && suppose.spend === undefined && !sum && !suppose.limit) form.suppose = { ...suppose, spend: loose[0] };
+    else if (loose.length && ['afford', 'plan', 'goal', 'choose', 'save'].includes(kind)) { wrong.push(`They said ${loose.join(' and ')}. It belongs in sum or suppose.`); left.push(`${loose.map((n) => `₹${n.toLocaleString('en-IN')}`).join(' and ')} that they named isn't in the working.`); }
   }
   if (!parts.length && !sum && !coming && !['chat', 'other', 'do', 'feeling'].includes(kind)) wrong.push('There is no part. Which figure is it about?');
-  return { form, wrong };
+  return { form, wrong, left };
 }
