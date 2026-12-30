@@ -83,3 +83,24 @@ test('a share says what is missing or left over, and a purchase what it does to 
   assert.ok(tally(form([{ id: 'x', get: 'free' }], { sum: `x / ${free - 700}` }), ctx)!.text.endsWith(`enough for 1, and ₹700 stays over.`));
   assert.match(tally(form([{ id: 'f', get: 'budget_left', of: ['food'] }], { suppose: { spend: 1000 } }), ctx)!.text, /₹1,000 more puts the budget ₹160 over/);
 });
+
+test('the days of spending that was done are the days that are over', () => {
+  const made = tally(form([{ id: 'all', get: 'spent', when: 'this_month', only: 'everyday' }, { id: 'days', get: 'days', when: 'this_month' }], { sum: 'all / days' }), ctxOf(sample, NOW))!;
+  assert.match(made.text, new RegExp(`^days: ${NOW.getDate()}, `, 'm'));
+});
+
+test('another amount a month says when the goal is reached and what is missing on its day', () => {
+  const made = tally(form([{ id: 'goal', get: 'goal_left' }], { kind: 'goal', meant: 'What if I put aside ₹2,000 a month?', suppose: { save: 2000 } }), ctxOf(sample, NOW))!;
+  assert.match(made.text, /RESULT: with ₹2,000 a month, Goa trip isn't there by its day.*is missing\. It is reached with the pay/);
+  assert.match(tally(form([{ id: 'goal', get: 'goal_left' }], { kind: 'goal', meant: 'What if I put ₹2,000 into it now?', suppose: { save: 2000 } }), ctxOf(sample, NOW))!.text, /RESULT: with ₹2,000 put into Goa trip once/);
+});
+
+test('where the most went is a place, and whether money lasts is what is free', () => {
+  assert.match(tally(form([{ id: 'p', get: 'spent', when: 'this_month', by: 'place' }], { meant: 'Where did I spend the most?' }), ctxOf(sample, NOW))!.text, /^RESULT: ₹[\d,]+, the most went to \S/);
+  assert.match(tally(form([{ id: 'free', get: 'free' }, { id: 'pay', get: 'pay' }], { kind: 'afford', meant: 'Will my money last until my salary?' }), ctxOf(sample, NOW))!.text, /RESULT: ₹[\d,]+ is free until the pay .* So the money lasts until then\./);
+});
+
+test('a payment that two parts of a sum have in them comes off once', () => {
+  const both = tally(form([{ id: 'pay', get: 'pay' }, { id: 'all', get: 'regular' }, { id: 'loans', get: 'regular', of: ['loans'] }], { sum: 'pay - all - loans' }), ctxOf(sample, NOW))!, once = tally(form([{ id: 'pay', get: 'pay' }, { id: 'all', get: 'regular' }], { sum: 'pay - all' }), ctxOf(sample, NOW))!;
+  assert.equal(both.value, once.value);
+});

@@ -279,7 +279,7 @@ export const doTool: Tool = {
       if (!told.length) return failed('They did not say it that way. Use their own words and numbers, or ask.');
       const made = rememberTold(told, ctx);
       const g = told[0].key === 'goal' ? told[0].value : undefined;
-      if (g?.amount && made.card?.is === 'done') made.card.line = agentCopy[lang].done.goal(g.name, g.amount);
+      if (g?.amount && made.card?.is === 'done') { made.card.line = agentCopy[lang].done.goal(g.name, g.amount); made.text = `Done, and they can undo it: the goal ${g.name}, ${rupees(g.amount)}${g.by ? ` by ${g.by}` : ''}, is set and stands on the Goals page. Nothing was put into it yet.`; }
       return act(made);
     }
     return failed('Only a fact about them can be kept, in fact. Nothing can be shown at the moment an app opens, except the budget, which already is. A reminder at a time is remind.');

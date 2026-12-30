@@ -797,6 +797,10 @@ async function understood(r: Round): Promise<void> {
     r.steps.push({ calls: [{ ...call, args: masked(call.args, r) }], results: [r.take(call, other ? { ...m, text: `READING ${n}, if they mean: ${f.meant}\n${m.text}` } : m)] });
   }
   for (let i = 0; i < looks.length; i += 4) await runCalls(r, looks.slice(i, i + 4).map((x, n) => ({ ...x, id: `c${n + 1}` })));
+  // One line answers. Where the form was worked out, or what they suppose was, the other records only stand beside it.
+  const told = r.steps.flatMap((x) => x.results.map((y, i) => ({ y, name: x.calls[i]?.name }))), s = form.suppose;
+  const lead = other ? 'calc' : made && /^RESULT/m.test(made.text) ? 'calc' : s?.pay || s?.save || s?.everyday || s?.limit ? 'month' : s?.spend || s?.get || s?.pay_on || s?.skip ? 'ahead' : undefined;
+  if (lead && told.some((x) => x.name === lead && /^(?:RESULT|VERDICT)/m.test(x.y.text))) for (const x of told) if (x.name !== lead) x.y.text = x.y.text.replace(/^(?:RESULT|VERDICT)(?:, [^:\n]*)?: (.)/gm, (_, c: string) => c.toUpperCase());
   // How many times something goes into something is said in many ways.
   if (made?.value && !other && !got.left?.length && /^RESULT/m.test(made.text) && !/ = \d+(?:\.\d+)?(?:, so \d+ whole)?\.(?: So it|$)/m.test(made.text) && TOLD_FIRST.has(form.kind)) r.head = { value: Math.abs(made.value), line: /^RESULT.*$/m.exec(made.text)![0] };
   r.failures = 0;

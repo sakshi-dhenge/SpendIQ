@@ -52,6 +52,9 @@ export function settled(form: Form, ctx: ToolCtx): Form {
   const s = form.suppose, { all, pay } = duesOf(ctx), what = `${s?.what ?? ''} ${form.meant}`.toLowerCase();
   const due = s?.spend ? all.find((d) => Math.abs(d.amount - s.spend!) < 1 && d.name.toLowerCase().split(/\W+/).some((w) => w.length > 2 && what.includes(w))) : undefined;
   if (due) { const { spend: _, what: __, on: ___, ...rest } = s!; return { ...form, how: form.how, suppose: Object.keys(rest).length ? rest : undefined, parts: [...form.parts, { id: 'kept', get: 'due', of: [due.name.replace(/, [^,]+,$/, '')], when: 'ever' }] }; }
+  // The own share of a bill that was split isn't split once more.
+  const cut = /^\s*(\w+)\s*\/\s*\d+\s*$/.exec(form.sum ?? ''), part = cut && form.parts.find((p) => p.id === cut[1] && p.get === 'spent'), rows = part && found(findOf(part), ctx).paid?.rows;
+  if (rows?.length && rows.every((r) => r.e?.s.shared)) return { ...form, sum: undefined };
   if (pay && !form.until && !s?.pay_on && form.parts.some((p) => p.get === 'free') && /\bafter (?:the |my |next |this )*(?:pay|salary|payday|stipend)\b/i.test(form.meant)) return { ...form, until: dayKey(pay.on) };
   return form;
 }
@@ -81,7 +84,7 @@ export function looksOf(form: Form, ctx: ToolCtx): Look[] {
     else if (p.get === 'web' && p.about) add('web', { query: p.about });
   }
   // What they suppose has to be walked through, also when no part asked for it.
-  if (Object.keys(monthArgs).length && !all.some((x) => x.name === 'month')) add('month', monthArgs);
+  if (Object.keys(monthArgs).length && !all.some((x) => x.name === 'month') && !['do', 'cannot'].includes(form.kind)) add('month', monthArgs);
   if ((s?.spend || s?.get || s?.pay_on || (s?.skip && !Object.keys(monthArgs).length)) && !all.some((x) => x.name === 'ahead') && !['do', 'cannot'].includes(form.kind)) add('ahead', aheadArgs);
   if (form.kind === 'plan' && !all.some((x) => x.name === 'month')) add('month', monthArgs);
   return all.slice(0, 6);
@@ -106,9 +109,16 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
       const of = `${p.only === 'everyday' ? 'everyday spending' : p.only === 'by_itself' ? 'what left by itself' : paid.whom}, ${paid.when}`;
       const one = (r: (typeof rows)[number]) => [r.e && `to ${payeeOf(ctx, r.e.s.id)}`, r.ts && `on ${day(dayKey(new Date(r.ts)))}`].filter(Boolean).join(' ');
       const short = `${p.give === 'average' ? 'an average payment to ' : p.give === 'count' ? 'the number of payments to ' : ''}${p.only ? of : `${paid.whom}${/^in all their/.test(paid.when) ? '' : ` ${paid.when}`}`}`;
+      // "Where did the most go?" has a place for an answer, and not the whole.
+      if (p.by === 'place' && !p.give && !form.sum && /\bmost\b/i.test(form.meant)) {
+        const by = new Map<string, typeof rows>(); for (const r of rows) if (r.e) { const k = payeeOf(ctx, r.e.s.id); by.set(k, [...(by.get(k) ?? []), r]); }
+        const top = [...by].map(([name, its]) => ({ name, n: sum(its), many: its.length })).sort((x, y) => y.n - x.n), one_ = (x: (typeof top)[number]) => `${rupees(x.n)} to ${x.name}${x.many > 1 ? ` in ${x.many} payments` : ''}`;
+        if (top.length > 1) return { short, value: top[0].n, says: `the most went to ${top[0].name}${top[0].many > 1 ? `, in ${top[0].many} payments` : ''}: ${of}`, more: `After it: ${top.slice(1, 4).map(one_).join('; ')}.` };
+      }
       if (p.give === 'count') return { short, value: rows.length, says: `payments: ${of}` };
       if (!rows.length) return { short, value: 0, says: of };
-      if (p.give === 'average') return { short, value: total / rows.length, says: `an average payment: ${of}` };
+      // "Four orders fewer" takes what one of them costs.
+      if (p.give === 'average' || (p.give === 'each' && form.sum && new RegExp(`\\b${p.id}\\s*\\*|\\*\\s*${p.id}\\b`).test(form.sum))) return { short, value: total / rows.length, says: `an average payment: ${of}` };
       if (p.give === 'largest' || p.give === 'smallest') { const n = Math.round(rows.map((r) => r.amount).sort((x, y) => x - y).at(p.give === 'largest' ? -1 : 0)!); const r = rows.find((y) => Math.round(y.amount) === n); return { value: n, says: `the ${p.give} payment${r ? `, ${one(r)}` : ''}: ${of}` }; }
       if (p.give === 'last' || p.give === 'first') { const r = rows.at(p.give === 'last' ? 0 : -1)!; const beside = (p.give === 'last' ? rows.slice(1, 4) : rows.slice(-4, -1).reverse()).map((y) => `${rupees(Math.round(y.amount))} ${one(y)}`); return { value: Math.round(r.amount), says: `the ${p.give === 'last' ? 'latest' : 'first'} payment, ${one(r)}`, ...(beside.length && { more: `The ones ${p.give === 'last' ? 'before' : 'after'} it: ${beside.join('; ')}. In all ${rupees(total)} in ${rows.length} payments: ${of}.` }) }; }
       if (p.give === 'a_month') {
@@ -118,6 +128,8 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
         return { value: Math.round(used.reduce((n, [, x]) => n + x, 0) / used.length), says: `an average month (${used.length === 1 ? '1 month' : `${used.length} months`}${whole.length ? ' that are over' : ', not over yet'}): ${paid.whom}` };
       }
       // A few payments are told with their days.
+      const split = rows.length === 1 ? rows[0].e?.s.shared : undefined;
+      if (split) return { short, value: total, says: `their own share of a bill of ${rupees(Math.round(split.paid))}, split between ${split.people}, ${one(rows[0])}` };
       const few = rows.length <= 3 && !p.by && p.only === undefined && rows.every((r) => r.ts) ? `: ${rows.map((r) => `${rupees(Math.round(r.amount))} ${one(r)}`).join('; ')}` : '';
       return { short, value: total, says: `${of}${few}` };
     }
@@ -129,9 +141,13 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
     }
     case 'regular': {
       const all = running(l.spends, now, l.choices).map((u) => ({ u, is: repeatIs(u, l), name: payee(u, ctx) })), is = (x: (typeof all)[number], of: string) => KIND[of] === x.is || same(x.name, of) || same(x.u.merchant, of);
-      const mine = all.filter((x) => (!p.of || p.of.some((of) => is(x, of))) && !p.without?.some((of) => is(x, of)));
+      const its = (q: Part) => all.filter((x) => (!q.of || q.of.some((of) => is(x, of))) && !q.without?.some((of) => is(x, of)));
+      // The landlord is among "everybody I pay", and the rent comes off once.
+      const sign = (q: Part) => (form.sum && !/[*/()]/.test(form.sum) ? new RegExp(`(^|[-+])\\s*${q.id}\\b`).exec(form.sum)?.[1] || '+' : undefined), before = form.parts.slice(0, form.parts.indexOf(p)).filter((q) => q.get === 'regular' && sign(q) && sign(q) === sign(p)).flatMap(its);
+      const mine = its(p).filter((x) => !before.some((y) => y.u === x.u));
+      if (!mine.length && before.length && its(p).length) return { value: 0, says: 'in the figures above already, so it comes off once' };
       if (!mine.length) return p.of ? { says: `no payment that comes back every month was seen for ${listed(p.of)}`, unknown: true } : undefined;
-      return { value: Math.round(monthlyCost(mine.map((x) => x.u))), short: `${p.of ? listed(p.of.map((of) => (KIND[of] ? of : mine[0].name))) : 'what leaves by itself'} a month`, says: `a month: ${listed(mine.map((x) => `${x.name} ${rupees(Math.round(monthlyCost([x.u])))}, next on ${day(x.u.on)}`))}` };
+      return { value: Math.round(monthlyCost(mine.map((x) => x.u))), short: `${p.of ? listed(p.of.map((of) => (KIND[of] ? of : mine[0].name))) : 'what leaves by itself'} a month`, says: `a month: ${listed(mine.map((x) => `${x.is === 'rent' ? `rent (${x.name})` : x.name} ${rupees(Math.round(monthlyCost([x.u])))}, next on ${day(x.u.on)}`))}` };
     }
     case 'bank': {
       const own = p.account && a.banks.find((b) => accountName(b.account) === p.account || bank(b.account) === p.account);
@@ -154,6 +170,8 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
     case 'card_owed': return { value: Math.round(cards.reduce((n, c) => n + c.owed, 0)), says: `owed on ${theirs} in all, bill and new purchases` };
     case 'card_fees': {
       const span = stretch(p.when ?? 'ever', now), mine = matching('fees', l.spends.filter((x) => x.account && isCard(x.account) && (!p.account || cardName(x.account) === p.account) && x.source !== 'plan' && Date.parse(x.at) <= +now)).filter((x) => { const k = dayKey(new Date(x.at)); return !span || ((!span.from || k >= span.from) && k <= span.to); });
+      const [late, rest] = [mine.filter((x) => /\blate\b/i.test(x.merchant)), mine.filter((x) => !/\blate\b/i.test(x.merchant))];
+      if (late.length && rest.length) return { value: sum(mine), says: `late fees and interest of ${theirs} together: ${rupees(sum(late))} of late fees (${listed(late.map((x) => `${rupees(x.amount)} on ${day(dayKey(new Date(x.at)))}`))}) and ${rupees(sum(rest))} of interest and other charges (${listed(rest.map((x) => `${rupees(x.amount)} on ${day(dayKey(new Date(x.at)))}`))})` };
       return { value: sum(mine), says: `late fees and interest of ${theirs}${mine.length ? `: ${listed(mine.map((x) => `${rupees(x.amount)} on ${day(dayKey(new Date(x.at)))}`))}` : ', none seen'}` };
     }
     case 'budget_limit': case 'budget_left': {
@@ -178,6 +196,9 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
       return { value: Math.max(1, n), says: `paydays until ${day(end)}` };
     }
     case 'days': {
+      // What was spent so far is shared among the days that are over, today included.
+      const spent = form.parts.find((q) => q.get === 'spent' && new RegExp(`\\b${q.id}\\b[^/]*/\\s*\\(?\\s*${p.id}\\b`).test(form.sum ?? '')), went = spent && found(findOf(spent), ctx).paid;
+      if (went?.from) { const span = stretch(findOf(spent!).when ?? 'this_month', now), to = span && span.to < dayKey(now) ? span.to : dayKey(now); return { value: Math.round((+at(to) - +at(went.from)) / DAY) + 1, says: `days from ${day(went.from)} to ${day(to)}, both included` }; }
       const span = p.when && /\d{4}/.test(p.when) ? stretch(p.when, now) : undefined;
       if (span && span.to > dayKey(now)) { const from = span.from && span.from > dayKey(now) ? span.from : dayKey(now); return { value: Math.round((+at(span.to) - +at(from)) / DAY) + 1, says: `days from ${from === dayKey(now) ? 'today' : day(from)} to ${day(span.to)}, both included` }; }
       const pay = duesOf(ctx).pay?.on, end = p.when === 'this_month' || !pay ? new Date(now.getFullYear(), now.getMonth() + 1, 1) : pay;
@@ -208,6 +229,16 @@ const PIECES: [number, string][] = [[50, 'half'], [33.33, 'a third'], [25, 'a qu
 const piece = (n: number) => { const x = PIECES.find(([p]) => Math.abs(p - n) < 2); return x ? `, ${Math.abs(x[0] - n) < 0.1 ? '' : n < x[0] ? 'a little less than ' : 'a little more than '}${x[1]}` : ''; };
 /** Two readings that come to the same are one. */
 export const sameFigures = (a?: Made, b?: Made): boolean => { const of = (m?: Made) => (m?.value !== undefined ? String(Math.round(Math.abs(m.value))) : (m?.text.match(/(?<=^\w+: )[^,\n]*₹[\d,]+/gm) ?? []).sort().join()); const [x, y] = [of(a), of(b)]; return x === y && !!x; };
+/** What a goal comes to with another amount put aside every month. */
+function atThatRate(form: Form, ctx: ToolCtx): { line: string; amounts: number[] } | undefined {
+  const part = form.parts.find((p) => p.get.startsWith('goal_')), all = goalsNow(ctx.l, ctx.now).filter((x) => hasGoal(x.goal) && x.g.left > 0 && (!part?.of || part.of.some((of) => same(x.goal.name, of)))), save = form.suppose!.save!;
+  if (all.length !== 1 || all[0].goal.paused || all[0].g.fed) return undefined;
+  if (!/\b(?:month(?:ly)?|every|each|per)\b/i.test(form.meant)) { const left = Math.round(all[0].g.left - save), saved = Math.round(all[0].g.saved + save); return { amounts: [save, left, saved], line: `RESULT: with ${rupees(save)} put into ${all[0].goal.name} once, ${rupees(saved)} of ${rupees(all[0].goal.target)} is saved${left > 0 ? `, and ${rupees(left)} is still missing` : ', so it is reached'}.` }; }
+  const [{ goal, g }] = all, first = nextPay(ctx)?.on ?? new Date(ctx.now.getFullYear(), ctx.now.getMonth() + 1, 1), on = (n: number) => new Date(first.getFullYear(), first.getMonth() + n, first.getDate());
+  let pays = 0; while (pays < 600 && dayKey(on(pays)) <= dayKey(g.by)) pays++;
+  const need = Math.ceil(g.left / save), short = Math.round(g.left - save * pays), full = (d: Date) => `${day(d)} ${d.getFullYear()}`;
+  return { amounts: [save, g.left, save * pays, short, g.saved + save * pays], line: `RESULT: with ${rupees(save)} a month, ${goal.name} ${short > 0 ? `isn't there by its day, ${full(g.by)}: ${rupees(Math.round(g.saved + save * pays))} of ${rupees(goal.target)} is saved by then and ${rupees(short)} is missing. It is reached` : `is there in time for its day, ${full(g.by)}, reached`} with the pay around ${full(on(need - 1))}.` };
+}
 /** The figures of a form and what comes out of them, the answer last. Nothing when the look-ups say it all by themselves. */
 export function tally(form: Form, ctx: ToolCtx): Made | undefined {
   const used = (p: Part) => !form.sum || !['days', 'months'].includes(p.get) || new RegExp(`\\b${p.id}\\b`, 'i').test(form.sum);
@@ -226,7 +257,15 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
   // A budget that is over by less than what was bought would not have been over without it.
   const [, bought, over] = /^\s*(\w+)\s*-\s*(\w+)\s*$/.exec(form.sum ?? '') ?? [], [p, q] = [bought, over].map((id) => got.find((g) => g.p.id === id));
   if (p?.p.get === 'spent' && q?.p.get === 'budget_left' && (q.value ?? 0) < 0) form = { ...form, sum: `${over} + ${bought}` };
-  if (form.sum) {
+  const goal = form.suppose?.save && !form.sum && form.parts.some((p) => p.get.startsWith('goal_')) ? atThatRate(form, ctx) : undefined, free = !form.sum && form.kind === 'afford' && !form.suppose && !looksOf(form, ctx).some((x) => x.name === 'ahead') ? got.find((x) => x.p.get === 'free') : undefined;
+  if (goal) { goal.amounts.forEach(fact); lines.push(goal.line); }
+  // Whether it is enough is what is free. With a bill named, it is also what the bank has for that bill.
+  else if (free?.value !== undefined && got.every((x) => ['free', 'pay', 'days', 'bank', 'card_bill', 'card_minimum', 'due', 'regular'].includes(x.p.get))) {
+    const bill = got.find((x) => x.p.get === 'card_bill'), has = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).accounts.inBank, pay = duesOf(ctx).pay?.on, till = pay ? `the pay around ${day(pay)}` : 'the end of the month';
+    value = free.value; fact(value);
+    if (bill?.value && has !== undefined) { const stays = Math.round(has) - bill.value; fact(stays); fact(has); lines.push(`RESULT: ${stays < 0 ? `no, the bank has ${rupees(Math.round(has))}, which is ${rupees(-stays)} too little for the whole bill of ${rupees(bill.value)}` : `the whole bill of ${rupees(bill.value)} can be paid from the ${rupees(Math.round(has))} in the bank, and ${rupees(stays)} is there after it`}. ${value < 0 ? `With everything else until ${till}, budgets and goals too, ${rupees(-value)} is missing in all` : `It is kept aside already, and ${rupees(value)} is free after it, all other bills, the budgets and the goals`}.`); }
+    else lines.push(value < 0 ? `RESULT: no, ${rupees(-value)} is missing until ${till}, for the bills, the budgets and the goals.` : `RESULT: ${rupees(value)} is free until ${till}, with all bills until then, the budgets and the goals covered already. So the money lasts until then.`);
+  } else if (form.sum) {
     const by = (n: number) => new Map(form.parts.flatMap((p): [string, number][] => { const v = got.find((x) => x.p === p)?.value; return v === undefined ? [] : [[p.id.toLowerCase(), COUNTS(p) ? v : v * n]]; }));
     value = workOut(form.sum, by(1));
     // What has to be put aside each time is rounded up, or the last rupee is missing.

@@ -352,7 +352,7 @@ export function monthText(a: MonthArgs, ctx: ToolCtx): Made {
   const before = regular + save + extra;
   const leaves = [regular ? `${rupees(regular)} leaves by itself` : 'nothing is known to leave by itself', save && `${rupees(save)} is put aside`, extra && `${rupees(extra)} goes for ${a.what ?? 'the extra'}`].filter(Boolean) as string[];
   const unknown = 'What everyday spending takes isn\'t known, because no whole month was seen';
-  if (a.pay && own && Math.round(own) !== a.pay) { add(a.pay - own, 'diff'); lines.push(`RESULT: ${rupees(a.pay)} a month is ${rupees(Math.abs(a.pay - own))} ${a.pay > own ? 'more' : 'less'} than their pay now, ${rupees(own)}.`); }
+  if (a.pay && own && Math.round(own) !== a.pay) { add(a.pay - own, 'diff'); lines.push(`${a.save || a.everyday ? '' : 'RESULT: '}${rupees(a.pay)} a month is ${rupees(Math.abs(a.pay - own))} ${a.pay > own ? 'more' : 'less'} than their pay now, ${rupees(own)}.`); }
   if (c) {
     const limit = add(a.limit!, 'limit', c.id), less = c.limit - limit, spent = Math.round(categoryState(c, l.spends, now).spent);
     add(c.limit, 'limit', c.id); add(less, 'diff', c.id); add(spent, 'spent', c.id); if (its !== undefined) { add(its, 'usual', c.id); add(its - limit, 'diff', c.id); }
@@ -367,7 +367,8 @@ export function monthText(a: MonthArgs, ctx: ToolCtx): Made {
     if (rest === undefined) lines.push(`${unknown}, so what stays can't be told. They can say what they live on.`);
     else {
       add(rest, rest < 0 ? 'short' : 'stays');
-      if (there >= 0 || save) lines.push(`${a.everyday || c ? `With ${rupees(live!)} for everyday spending${c ? ` in all, ${partOf(c.id, ctx)} at ${rupees(a.limit!)} in it,` : ''}` : `Everyday spending is usually ${rupees(live!)}, so with that`} ${rest < 0 ? `${rupees(-rest)} is missing` : `${rupees(rest)} stays${save ? ' on top of what is put aside' : ', and that is the most that can be saved in the month'}`}.`);
+      const own_ = a.everyday !== undefined && !c ? lines.pop() : undefined;
+      if (there >= 0 || save) lines.push(`${own_ ? `${own_} ` : ''}${a.everyday || c ? `With ${rupees(live!)} for everyday spending${c ? ` in all, ${partOf(c.id, ctx)} at ${rupees(a.limit!)} in it,` : ''}` : `Everyday spending is usually ${rupees(live!)}, so with that`} ${rest < 0 ? `${rupees(-rest)} is missing` : `${rupees(rest)} stays${save ? ' on top of what is put aside' : ', and that is the most that can be saved in the month'}`}.`);
       if (a.months) {
         const again = everyMonth(a, ctx.heard);
         const over = add(rest * a.months + (again ? 0 : extra * (a.months - 1)), rest < 0 ? 'short' : 'stays', 'months');

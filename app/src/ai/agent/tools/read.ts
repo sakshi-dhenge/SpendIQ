@@ -29,7 +29,7 @@ const FROM = { cut_back: 'ways', loans: 'loans', small_payments: 'small', best_c
 /** Each goal in a line: what is there, what is to go, what it takes a month and whether a usual month has that. */
 export function goalLines(ctx: ToolCtx, facts: Fact[]): string[] {
   const { l, now } = ctx;
-  if (!hasGoal(l.goal)) return ['They have no goal yet. They can set one with a name, an amount and a date.'];
+  if (!hasGoal(l.goal)) return ['They have no goal yet. With do, what goal, you set one that they asked for: a name, an amount and a date.'];
   return named(goalsNow(l, now).map(({ goal, g }) => {
     const parts = [g.payments.length > 0 && `${rupees(g.paid)} they put in themselves (${g.payments.slice(-4).map((s) => { facts.push({ amount: Math.round(s.amount), is: 'saved', of: 'goal' }); return `${rupees(s.amount)} on ${day(s.at)}`; }).join(', ')}${g.payments.length > 4 ? ' and before' : ''})`, g.wallet > 0 && `${rupees(g.wallet)} from what they skipped or set aside in the app`].filter((x): x is string => !!x);
     if (parts.length) facts.push({ amount: Math.round(g.paid), is: 'saved', of: 'goal' }, { amount: Math.round(g.wallet), is: 'saved', of: 'goal' });

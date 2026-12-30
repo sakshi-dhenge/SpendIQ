@@ -48,11 +48,15 @@ const NOTICES = new Set<Kind>(['plan', 'goal', 'save', 'choose', 'other']);
 export function opening({ brief, before, heard, kind }: Request): string {
   return [`today ${brief.today}`, ...(brief.map ?? []).filter((x) => !x.startsWith('paid to')), ...(kind && NOTICES.has(kind) ? brief.knows.map((s) => `noticed: ${s}`) : []), ...(before ?? []).map((t) => `before: ${JSON.stringify({ heard: t.heard, say: t.say })}`), `now: ${JSON.stringify(heard)}`].join('\n');
 }
+/** The kinds whose answer is the one result, whichever look-up gave it. */
+const LED = new Set<Kind>(['fact', 'afford', 'plan', 'goal']);
 /** What stands after them, right before he answers. */
 export function closing(request: Pick<Request, 'full' | 'kind' | 'heard' | 'steps' | 'sum' | 'before'>, language: string): string {
   const said = request.before?.at(-1)?.say.split('\n')[0].slice(0, 200);
   // What was worked out is said once more right before he writes, because the longer records stand in between.
-  const worked = request.steps.flatMap((s) => s.calls.flatMap((c, i) => (c.name === 'calc' ? [/^RESULT.*$/m.exec(s.results[i]?.text ?? '')?.[0]] : []))).filter(Boolean).at(-1);
+  const results = request.steps.flatMap((s) => s.results.flatMap((x) => x.text.match(/^RESULT.*$/gm) ?? []));
+  const worked = request.steps.flatMap((s) => s.calls.flatMap((c, i) => (c.name === 'calc' ? [/^RESULT.*$/m.exec(s.results[i]?.text ?? '')?.[0]] : []))).filter(Boolean).at(-1)
+    ?? (request.kind && LED.has(request.kind) && results.length === 1 ? results[0] : undefined);
   const readings = request.steps.flatMap((s) => s.calls.flatMap((c, i) => (c.name === 'calc' && s.results[i]?.text.startsWith('READING') ? [s.results[i].text.slice(0, 900)] : [])));
   if (readings.length > 1) return ['From the app, and not from them:', `Their own words: ${request.heard}`, said && `Said to them just before: ${said}`, 'Their words can be read in two ways, and each was worked out right:', ...readings, 'Take the one that fits their own words and what was said before, and answer only that one. The first sentence of say gives its figure, as a yes or a no where they asked for one, with the names of things. Never speak of a reading, of two ways or of a result.', `What the answer has: ${guide(request)}`, `Now call answer. Write say in ${language}.`].filter(Boolean).join('\n');
   const done = request.steps.some((s) => s.calls.some((c) => c.name === 'calc'));

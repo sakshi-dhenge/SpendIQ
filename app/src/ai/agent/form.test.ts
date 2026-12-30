@@ -66,3 +66,16 @@ test('what stands after "without" is left out of every part', () => {
   const { form, wrong } = check({ meant: 'How much more went to Swiggy than to shopping, without pizza?', parts, sum: 'a - b' }, 'and without pizza, swiggy or shopping?');
   assert.deepEqual([wrong, form.parts.map((p) => p.without)], [[], [['pizza'], ['pizza']]]);
 });
+
+test('a budget they name is what a question about spending is about, and shops nobody named go back', () => {
+  const { form } = check({ kind: 'afford', parts: [{ id: 'left', get: 'free' }, { id: 'days', get: 'days' }], sum: 'left / days' }, 'How much can I spend on food each day?');
+  assert.deepEqual([form.parts[0].get, form.parts[0].of], ['budget_left', ['food']]);
+  const list = [...LIST.slice(0, -1), 'paid to: Swiggy, Zomato, Uber'];
+  assert.ok(checkForm({ meant: 'How much went on eating out?', kind: 'fact', parts: [{ id: 'a', get: 'spent', of: ['Swiggy', 'Zomato', 'Uber'] }] } as Partial<Form>, { heard: 'How much went on eating out?', list, today: '2026-12-29' }).wrong.some((w) => w.includes('Zomato')));
+});
+
+test('a pay or a limit they suppose is an amount of theirs, and not one he told them', () => {
+  const before: Told[] = [{ heard: 'What is my card bill?', say: 'It is ₹12,258.' }];
+  assert.equal(check({ parts: [{ id: 'm', get: 'usual_month' }], suppose: { pay: 12258 } }, 'And if I pay it when my salary comes?', before).form.suppose, undefined);
+  assert.equal(check({ kind: 'plan', parts: [{ id: 'm', get: 'usual_month' }], suppose: { pay: 30000 } }, 'Same plan if my take home goes up to 30k?', before).form.suppose?.pay, 30000);
+});
