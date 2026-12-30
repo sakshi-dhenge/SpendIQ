@@ -175,6 +175,11 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   if (sum && bank_ && goal_) sum = sum.replace(new RegExp(`\\b(${bank_.id})\\s*\\+\\s*${goal_.id}\\b|\\b${goal_.id}\\s*\\+\\s*(${bank_.id})\\b`, 'g'), '$1$2').replace(/\((\w+)\)/g, '$1');
   // "All less the rent, by the day" shares out what is left, and not the rent alone.
   const byDay = sum && /\b(?:per|a|each|every) day\b|\bdaily\b/i.test(meant) && /^([^()*/]+[-+][^()*/]+)\/\s*(\w+)$/.exec(sum); if (byDay) sum = `(${byDay[1].trim()}) / ${byDay[2]}`;
+  // "60,000 by the end of June, how much a month?" names its own target, and no goal has to be there for it.
+  const target = num(raw.suppose?.save ?? NaN), goal_part = parts.find((p) => p.get === 'goal_target' || p.get === 'goal_left');
+  if (sum && goal_part && isSaid(target) && target >= 1000 && !parts.some((p) => p.get === 'goal_saved') && new RegExp(`^\\W*${goal_part.id}\\W*/\\W*(\\w+)\\W*$`).test(sum) && parts.some((p) => p.get === 'months' && new RegExp(`/\\W*${p.id}\\b`).test(sum!)) && !names.goals.some((g) => isIn(g, flat(meant).split(' ')))) {
+    sum = sum.replace(new RegExp(`\\b${goal_part.id}\\b`), String(target)); parts.splice(parts.indexOf(goal_part), 1); raw = { ...raw, suppose: { ...raw.suppose, save: undefined } };
+  }
   // A month that isn't over is shared by the days that are, and nobody said 30.
   const over = sum && /\/\s*(2[89]|3[01])\s*\)?$/.exec(sum); if (over && !isSaid(Number(over[1])) && parts.some((p) => p.get === 'spent' && (!p.when || p.when === 'this_month' || p.when.startsWith(today.slice(0, 7))))) { parts.push({ id: 'days_so_far', get: 'days', when: 'this_month' }); sum = sum!.replace(/(2[89]|3[01])(\s*\)?)$/, 'days_so_far$2'); }
   // All banks together have each of them in it.

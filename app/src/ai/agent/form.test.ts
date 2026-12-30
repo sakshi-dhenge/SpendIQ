@@ -110,3 +110,8 @@ test('a goal they want made is never money for the one they have', () => {
 test('a month that isn’t over is shared by the days so far', () => {
   assert.equal(check({ parts: [{ id: 'all', get: 'spent', when: 'this_month' }], sum: 'all / 30' }, 'How much did I spend per day this month?').form.sum, 'all / days_so_far');
 });
+
+test('an amount by a day is its own target', () => {
+  const { form, wrong } = check({ kind: 'save', parts: [{ id: 'target', get: 'goal_target' }, { id: 'months', get: 'months', when: '2027-06' }], sum: 'target / months', suppose: { save: 60000 } }, 'I want to save 60000 by end of June, how much a month?');
+  assert.deepEqual([wrong, form.sum, form.suppose, form.parts.length], [[], '60000 / months', undefined, 1]);
+});
