@@ -87,6 +87,7 @@ test('a share says what is missing or left over, and a purchase what it does to 
 test('the days of spending that was done are the days that are over', () => {
   const made = tally(form([{ id: 'all', get: 'spent', when: 'this_month', only: 'everyday' }, { id: 'days', get: 'days', when: 'this_month' }], { sum: 'all / days' }), ctxOf(sample, NOW))!;
   assert.match(made.text, new RegExp(`^days: ${NOW.getDate()}, `, 'm'));
+  assert.match(made.text, /^RESULT: .* = ₹[\d,]+ a day\.$/m, 'and he may say it by the day');
 });
 
 test('another amount a month says when the goal is reached and what is missing on its day', () => {

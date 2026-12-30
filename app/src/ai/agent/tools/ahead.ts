@@ -363,7 +363,7 @@ export function monthText(a: MonthArgs, ctx: ToolCtx): Made {
   else {
     const there = pay - before;
     add(pay, 'pay'); add(there, there < 0 ? 'short' : 'stays'); add(there, 'free');
-    lines.push(`RESULT: ${rupees(pay)} comes in${!a.pay && varies ? `, if it is like the middle one of the last (${listed(paid.map((x) => rupees(add(x.amount, 'pay'))))})` : ''}. ${listed(leaves).replace(/^n/, 'N')}, so ${there < 0 ? `${rupees(-there)} is missing before any everyday spending` : `${rupees(there)} is there to live on`}.`);
+    lines.push(`RESULT: ${a.everyday !== undefined && rest !== undefined && !c ? (rest < 0 ? 'no, it doesn\'t fit: ' : 'yes, it fits: ') : ''}${rupees(pay)} comes in${!a.pay && varies ? `, if it is like the middle one of the last (${listed(paid.map((x) => rupees(add(x.amount, 'pay'))))})` : ''}. ${listed(leaves).replace(/^n/, 'N')}, so ${there < 0 ? `${rupees(-there)} is missing before any everyday spending` : `${rupees(there)} is there to live on`}.`);
     if (rest === undefined) lines.push(`${unknown}, so what stays can't be told. They can say what they live on.`);
     else {
       add(rest, rest < 0 ? 'short' : 'stays');

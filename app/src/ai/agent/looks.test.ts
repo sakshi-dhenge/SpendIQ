@@ -168,7 +168,7 @@ test('who can’t pay all that is due gets a way through that the bank can pay',
 
 test('month adds up a month with what they name', async () => {
   const { text } = await look('month', { pay: 50000, everyday: 10000, save: 5000 });
-  assert.match(text, /^₹50,000 a month is ₹10,000 more than their pay now, ₹40,000\.\nRESULT: ₹50,000 comes in/);
+  assert.match(text, /^₹50,000 a month is ₹10,000 more than their pay now, ₹40,000\.\nRESULT: yes, it fits: ₹50,000 comes in/);
   const [pay, apart, , there] = text.split('\n')[1].match(/₹[\d,]+/g)!.map((x) => Number(x.replace(/\D/g, '')));
   assert.deepEqual([pay, there], [50000, 50000 - apart - 5000]);
   assert.match(text, new RegExp(`With ₹10,000 for everyday spending .${(there - 10000).toLocaleString('en-IN')} stays`));

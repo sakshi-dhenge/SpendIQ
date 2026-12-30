@@ -287,7 +287,9 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
       if (goes) for (const x of [have!, one!, Math.abs(one! - have!), have! - Math.floor(value + 1e-9) * one!]) fact(x);
       const comes = goes ? `${plain(value)}${goes}` : percent ? `${plain(value)}%${piece(value)}` : share ? `${plain(value)}${value > 1 && !Number.isInteger(value) ? `, so ${Math.floor(value)} whole` : ''}` : written(value);
       const means = share || !value ? '' : first && HAVE.has(first) ? (value < 0 ? ` So it isn't enough: ${n} is missing.` : `${form.kind === 'afford' ? ' So it is enough, and' : ' So'} ${n} is left.`) : room && first === 'budget_left' && /^\s*\w+(?:\s*\+\s*\w+)+\s*$/.test(form.sum) ? (value < 0 ? ` So also without that the budget would be over, by ${n}.` : ` So without that the budget would not be over, and ${n} of it would be left.`) : room ? (value < 0 ? ` So it is ${n} over the budget.` : ` So ${n} of the budget is left.`) : x && y && x.value !== undefined && y.value !== undefined ? ` So ${against(x, y)}.` : apart(form.sum, by(1));
-      lines.push(`RESULT: ${working} = ${comes}.${means}`);
+      // Asked for by the day, it is said by the day.
+      const byDay = !share && /\//.test(form.sum) && (/\b(?:per|a|each|every) day\b|\bdaily\b/i.test(form.meant) || form.parts.some((p) => p.get === 'days' && new RegExp(`/\\s*${p.id}\\s*$`).test(form.sum!)));
+      lines.push(`RESULT: ${working} = ${comes}${byDay ? ' a day' : ''}.${byDay ? '' : means}`);
     }
   } else if (known.length === 2 && known[0].p.get === known[1].p.get && known[0].p.give === known[1].p.give && ['spent', 'received', 'goal_saved', 'goal_left', 'card_fees'].includes(known[0].p.get) && !NO_FIGURE.has(form.kind)) {
     const [x, y] = known; value = x.value! - y.value!; if (!COUNTS(x.p)) fact(value);

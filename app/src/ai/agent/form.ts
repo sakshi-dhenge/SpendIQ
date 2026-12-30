@@ -114,7 +114,7 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
       if (k === 'of' && missing.length && !p.of!.length) { const what = missing.join(', '); for (const f of Object.keys(p)) if (f !== 'id') delete p[f as keyof Part]; Object.assign(p, { get: 'unknown', about: GOAL.includes(x.get) ? `a goal called ${what}` : BUDGET.includes(x.get) ? `a budget for ${what}` : what }); break; }
       // A row of shops that nobody named stands for a kind of spending, and what belongs to it is known here and not to him.
       const own_ = (p.get !== 'spent' ? [] : p[k]!).filter((n) => names.paid.includes(n) && !names.regular.includes(n) && !/^(?:person|payee)_/.test(n) && !isIn(n, text) && !flat(meant).includes(flat(n)));
-      if (own_.length > 1) wrong.push(`Nobody named ${own_.join(', ')}. A kind of spending is written by its id: ${[...names.budgets, ...names.kinds].map((b) => b.id).join(', ')}.`);
+      if (own_.length > 1) wrong.push(`Nobody named ${own_.join(', ')}. A kind of spending is written by its id: ${[...names.budgets, ...names.kinds].map((b) => (flat(b.name) === flat(b.id) ? b.id : `${b.id} (${b.name})`)).join(', ')}.`);
       if (missing.length) left.push(k === 'without' ? `${missing.join(', ')} couldn't be left out, so it is still counted.` : `${missing.join(', ')} isn't counted, because no payment has that name.`);
       if (!p[k]!.length || String(p[k]) === 'all') delete p[k];
     }

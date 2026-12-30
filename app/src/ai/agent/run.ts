@@ -667,7 +667,7 @@ function standing(r: Round, final: Final): Turn {
 function unanswered(r: Round): Turn {
   // They ran side by side, so the one that was ready first isn't always the one that was asked for first.
   // A sum that has no sentence of its own isn't answered by one of the figures in it.
-  const [first] = r.sum && !r.head && r.kind !== 'save' ? [] : r.ran.filter((x) => x.call.name !== 'calc').sort((a, b) => Number(a.call.id.slice(1)) - Number(b.call.id.slice(1)));
+  const [first] = r.sum && (!r.head || / = /.test(r.head.line)) && r.kind !== 'save' ? [] : r.ran.filter((x) => x.call.name !== 'calc').sort((a, b) => Number(a.call.id.slice(1)) - Number(b.call.id.slice(1)));
   // What was worked out for exactly this question can be said as it stands.
   const worked = r.head && (/ So /.test(r.head.line) || !/ = /.test(r.head.line)) && r.lang === 'en-IN' && !r.typed && (!r.typedAs || r.typedAs === 'en-IN') ? toldPlainly(unmask(/ So .*$/.exec(r.head.line)?.[0].slice(4).trim() ?? r.head.line, r.talk.names)) : undefined;
   if (worked) return turnOf(r, { say: worked, cards: r.ran.flatMap((x) => x.made.card ?? []).slice(0, 1), by: 'phone' }, true);
