@@ -140,6 +140,8 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
     // The same for days and months: one large payment isn't the day that cost the most.
     const span = p.get === 'spent' && (p.give === 'largest' || !p.by) ? /\b(?:which|what)\s+(day of the week|weekday|days?|dates?|months?)\b.*\b(?:most|highest|largest|biggest)\b/i.exec(meant)?.[1]?.toLowerCase() : undefined;
     if (span) { delete p.give; p.by = /week/.test(span) ? 'weekday' : span.startsWith('month') ? 'month' : 'day'; }
+    // Without a time of theirs, days are the days of this month, as on the calendar.
+    if (p.get === 'spent' && p.by === 'day' && p.when === 'ever' && !p.of && !/\b(?:ever|since|past|all|months?|year)\b/i.test(meant)) p.when = 'this_month';
     // Somebody who is paid every month by name is a regular payment, whoever it is.
     if (p.get === 'spent' && p.only === 'by_itself' && p.of?.length && p.of.every((n) => names.regular.includes(n)) && !(p.when && /\d/.test(p.when))) { p.get = 'regular'; delete p.only; delete p.when; delete p.by; if (p.give !== 'each') delete p.give; }
     if (p.only && p.of?.some((n) => names.paid.includes(n))) delete p.only;

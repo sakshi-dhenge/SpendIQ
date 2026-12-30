@@ -245,9 +245,9 @@ function atThatRate(form: Form, ctx: ToolCtx): { line: string; amounts: number[]
 export function tally(form: Form, ctx: ToolCtx): Made | undefined {
   const used = (p: Part) => !form.sum || !['days', 'months'].includes(p.get) || new RegExp(`\\b${p.id}\\b`, 'i').test(form.sum);
   const got = form.parts.filter(used).flatMap((p) => { const f = figure(p, form, ctx); return f ? [{ p, ...f }] : []; });
-  const facts: Fact[] = [], fact = (n: number) => { for (const is of MAY_BE) facts.push({ amount: Math.round(Math.abs(n)), is, of: WORKED }); };
+  const facts: Fact[] = [], fact = (n: number, not?: Fact['is']) => { for (const is of MAY_BE) if (is !== not) facts.push({ amount: Math.round(Math.abs(n)), is, of: WORKED }); };
   const amount = (p: Part, n: number) => (COUNTS(p) ? plain(n) : written(n));
-  const lines = got.flatMap(({ p, value, says, more }) => { if (value !== undefined && !COUNTS(p)) fact(value); return [value === undefined ? `${says[0].toUpperCase()}${says.slice(1)}.` : `${p.id}: ${amount(p, value)}, ${says}`, ...(more ? [more] : [])]; });
+  const lines = got.flatMap(({ p, value, says, more }) => { if (value !== undefined && !COUNTS(p)) fact(value, p.get === 'bank' ? 'free' : undefined); return [value === undefined ? `${says[0].toUpperCase()}${says.slice(1)}.` : `${p.id}: ${amount(p, value)}, ${says}`, ...(more ? [more] : [])]; });
   if (got.some((x) => x.p.get === 'bank') && got.some((x) => x.p.get === 'goal_saved')) lines.push('The money saved for goals is inside what the bank has. It isn\'t beside it.');
   // The day of the payment settles which bill it was for.
   for (const c of got.some((x) => x.p.get === 'card_bill') && got.some((x) => x.p.get === 'card_paid') ? moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).accounts.cards.filter((x) => x.bill) : []) {
@@ -279,8 +279,9 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
       const share = known.length > 0 && Math.abs(twice - value) < Math.abs(value) * 0.01, percent = share && /\*\s*100\b|\b100\s*\*/.test(form.sum);
       const working = form.sum.replace(/[A-Za-z_]\w*/g, (id) => { const x = got.find((y) => y.p.id === id); return x?.value === undefined ? id : `${id} ${amount(x.p, x.value)}`; });
       const two = /^\s*(\w+)\s*-\s*(\w+)\s*$/.exec(form.sum), [x, y] = two ? [got.find((g) => g.p.id === two[1]), got.find((g) => g.p.id === two[2])] : [], first = got.find((g) => new RegExp(`^[(\\s]*${g.p.id}\\b`, 'i').test(form.sum!))?.p.get;
-      if (!share) fact(value);
+      if (!share) fact(value, first === 'bank' ? 'free' : undefined);
       const n = rupees(Math.abs(Math.round(value)));
+      const beside = first === 'bank' && !share ? moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).free?.free : undefined; if (beside !== undefined && beside >= 0) fact(beside);
       // What is left of a budget with something more or less spent is still that budget. Any other sum with it is not.
       const gets = got.map((g) => g.p.get), room = (first === 'budget_left' && gets.every((g) => g === 'budget_left' || g === 'spent') && !/[*/]/.test(form.sum)) || (first === 'budget_limit' && !gets.includes('budget_left') && /^\s*\w+\s*-\s*\w+\s*$/.test(form.sum));
       // "0.4 of a rent" says less than what is missing for one.
@@ -288,7 +289,7 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
       const goes = have !== undefined && one !== undefined && have > 0 && one >= 100 ? (value < 1 ? `. So it doesn't reach for one: ${rupees(Math.round(one - have))} is missing` : `. So it is enough for ${Math.floor(value + 1e-9)}, and ${rupees(Math.round(have - Math.floor(value + 1e-9) * one))} stays over`) : undefined;
       if (goes) for (const x of [have!, one!, Math.abs(one! - have!), have! - Math.floor(value + 1e-9) * one!]) fact(x);
       const comes = goes ? `${plain(value)}${goes}` : percent ? `${plain(value)}%${piece(value)}` : share ? `${plain(value)}${value > 1 && !Number.isInteger(value) ? `, so ${Math.floor(value)} whole` : ''}` : written(value);
-      const means = share || !value ? '' : first && HAVE.has(first) ? (value < 0 ? ` So it isn't enough: ${n} is missing.` : `${form.kind === 'afford' ? ' So it is enough, and' : ' So'} ${n} is left.`) : room && first === 'budget_left' && /^\s*\w+(?:\s*\+\s*\w+)+\s*$/.test(form.sum) ? (value < 0 ? ` So also without that the budget would be over, by ${n}.` : ` So without that the budget would not be over, and ${n} of it would be left.`) : room ? (value < 0 ? ` So it is ${n} over the budget.` : ` So ${n} of the budget is left.`) : x && y && x.value !== undefined && y.value !== undefined ? ` So ${against(x, y)}.` : apart(form.sum, by(1));
+      const means = share || !value ? '' : first && HAVE.has(first) ? (value < 0 ? ` So it isn't enough: ${n} is missing.` : `${form.kind === 'afford' ? ' So it is enough, and' : ' So'} ${n} is left${first === 'bank' ? ` in the bank${beside === undefined ? '' : `. That isn't free money: ${beside < 0 ? 'nothing is free' : `${rupees(Math.round(beside))} is free`}, with all bills, the budgets and the goals kept aside`}` : ''}.`) : room && first === 'budget_left' && /^\s*\w+(?:\s*\+\s*\w+)+\s*$/.test(form.sum) ? (value < 0 ? ` So also without that the budget would be over, by ${n}.` : ` So without that the budget would not be over, and ${n} of it would be left.`) : room ? (value < 0 ? ` So it is ${n} over the budget.` : ` So ${n} of the budget is left.`) : x && y && x.value !== undefined && y.value !== undefined ? ` So ${against(x, y)}.` : apart(form.sum, by(1));
       // Asked for by the day, it is said by the day.
       const byDay = !share && /\//.test(form.sum) && (/\b(?:per|a|each|every) day\b|\bdaily\b/i.test(form.meant) || form.parts.some((p) => p.get === 'days' && new RegExp(`/\\s*${p.id}\\s*$`).test(form.sum!)));
       lines.push(`RESULT: ${working} = ${comes}${byDay ? ' a day' : ''}.${byDay ? '' : means}`);

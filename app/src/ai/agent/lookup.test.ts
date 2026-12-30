@@ -110,3 +110,9 @@ test('the day that cost the most is told without what leaves by itself', () => {
   const made = tally(form([{ id: 'p', get: 'spent', when: 'this_month', by: 'day' }], { meant: 'Which days did I spend the most?' }), ctxOf(sample, NOW))!;
   assert.match(made.text, /^RESULT: ₹1,840, the most went on 5 Dec, in 4 payments: everyday spending/);
 });
+
+test('what the bank has after a bill is never called free', () => {
+  const made = tally(form([{ id: 'bank', get: 'bank' }, { id: 'bill', get: 'card_bill' }], { kind: 'afford', sum: 'bank - bill' }), ctxOf(sample, NOW))!;
+  assert.match(made.text, /is left in the bank\. That isn't free money: ₹13,731 is free,/);
+  assert.ok(!made.facts!.some((f) => f.is === 'free' && f.amount === made.value));
+});
