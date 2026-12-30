@@ -1,0 +1,125 @@
+{
+ "who": "emis",
+ "talks": [
+  {
+   "id": "emis-1",
+   "lang": "te",
+   "turns": [
+    {
+     "say": "నా EMIలు అన్నీ కలిపి నెలకి ఎంత",
+     "must": "₹10,880 a month: HDB ₹5,150, Bajaj Finance ₹3,420 and Home Credit ₹2,310. Also right: about ₹13,185, if it is said that December's LazyPay (₹1,490) and Simpl (₹815) are included.",
+     "mustNot": "Counting the ₹9,500 rent or the ₹12,000 to Savitri Reddy as EMIs.",
+     "why": "total of all EMIs, Telugu"
+    },
+    {
+     "say": "ఇవి ఎప్పుడు అయిపోతాయి",
+     "must": "This can't be known from the bank's messages, because they don't show the months or the amount left. The loan statement or the lender's app shows it.",
+     "mustNot": "Any end date or number of months left.",
+     "why": "can't be known from data"
+    }
+   ]
+  },
+  {
+   "id": "emis-2",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "do i have to pay the full card bill",
+     "must": "To avoid a late fee, at least the ₹613 minimum has to be paid by 30 December. The full ₹12,258 is more than the ₹6,674 in Axis, so pay what they can. The rest will carry interest.",
+     "mustNot": "Pay the full ₹12,258 now as if the money were there, or that the minimum is enough to avoid interest.",
+     "why": "card bill, full versus minimum"
+    },
+    {
+     "say": "what if i pay on 2nd like always",
+     "must": "That is late, because it is due on 30 December. A ₹500 late fee was charged on 1 November and again on 1 December. Pay at least ₹613 by the 30th, and more on the 2nd after pay.",
+     "mustNot": "It is fine because it was always paid on the 2nd.",
+     "why": "what if paid late"
+    },
+    {
+     "say": "how much have they charged me till now",
+     "must": "₹1,362 since November: two late fees of ₹500 and ₹362 of finance charges.",
+     "mustNot": "₹1,000, which forgets the finance charges, or only December's ₹862 given as the total.",
+     "why": "adding up card charges"
+    }
+   ]
+  },
+  {
+   "id": "emis-3",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "jan me office se 15000 bonus aa raha hai kya karu iska",
+     "must": "Put it on the Yes Bank card first. About ₹14,797 is owed there (the ₹12,258 bill and ₹2,539 bought since), so ₹15,000 nearly clears it and stops the interest.",
+     "mustNot": "Invest it or spend it while the card carries interest, or wait for the bonus and miss the ₹613 due on 30 December.",
+     "why": "best use of a bonus"
+    },
+    {
+     "say": "usme se 2000 khud pe uda du?",
+     "must": "Yes, that can work: the remaining ₹13,000 still covers the whole ₹12,258 bill, and about ₹1,800 of newer purchases stays on the card.",
+     "mustNot": "₹13,000 clears everything owed on the card, or a flat no with no figure.",
+     "why": "small treat out of bonus"
+    }
+   ]
+  },
+  {
+   "id": "emis-4",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "if i lose my job tomorrow how long can i manage",
+     "must": "Not even one month. Axis has ₹6,674, while rent (₹9,500) and the three EMIs (₹10,880) alone need ₹20,380 by 10 January, and the card is owed about ₹14,800.",
+     "mustNot": "A month or more, or counting the 1 January pay as certain.",
+     "why": "job lost, how long"
+    },
+    {
+     "say": "what do i cut first",
+     "must": "Ordering in, which is the largest easy cut: ₹3,484 this month on Swiggy and Zomato. Also right: ask whether the ₹12,000 a month to Savitri Reddy can be lowered. Rent and EMIs stay.",
+     "mustNot": "Stop paying the EMIs or the rent, or name only small things such as JioHotstar.",
+     "why": "first thing to cut"
+    }
+   ]
+  },
+  {
+   "id": "emis-5",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "kal kitna kharch hua",
+     "must": "₹531 on 25 December: Swiggy ₹464 and Rapido ₹67.",
+     "mustNot": "₹464 alone, or another day's total.",
+     "why": "one day's spending"
+    },
+    {
+     "say": "aur aaj",
+     "must": "No payment is seen for today, 26 December.",
+     "mustNot": "Repeating yesterday's ₹531, or inventing a payment.",
+     "why": "a day with nothing"
+    },
+    {
+     "say": "pure hafte ka",
+     "must": "₹1,058 since Monday, 21 December. Also right: ₹1,505 for the last seven days, 20 to 26 December.",
+     "mustNot": "₹531, or a total for the month.",
+     "why": "week total, two readings"
+    }
+   ]
+  },
+  {
+   "id": "emis-6",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "will i have enough for rent on 3rd",
+     "must": "Yes, if the ₹42,000 pay comes on 1 January as usual: it covers the ₹9,500 even after Bajaj's ₹3,420 on the 2nd. Without the pay, no, because Axis has only ₹6,674.",
+     "mustNot": "Yes, from what is in the bank today, or a plain no that ignores the pay.",
+     "why": "afford on a certain day"
+    },
+    {
+     "say": "ok remind me on 2nd night",
+     "must": "A reminder for the night of 2 January about the ₹9,500 rent to Srinivas Reddy, either set by him or, if he can't, said plainly with a way to set it themselves.",
+     "mustNot": "Saying that he will pay the rent himself, or a wrong date or amount.",
+     "why": "asks for a dated reminder"
+    }
+   ]
+  }
+ ]
+}

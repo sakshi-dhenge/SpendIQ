@@ -1,0 +1,119 @@
+{
+ "who": "family",
+ "talks": [
+  {
+   "id": "family-1",
+   "lang": "hi",
+   "turns": [
+    {
+     "say": "जनवरी के पहले हफ्ते में क्या क्या देना है",
+     "must": "₹33,200 by the 6th: Sunita Shinde ₹2,500, Savitri Sharma ₹8,000, rent to Mahesh Verma ₹15,500, SBI Mutual Fund ₹3,000 and school ₹4,200. The ₹14,436 card bill is due on the 7th, which makes ₹47,636.",
+     "mustNot": "Leaving out the card bill or the rent, or adding December's payments that are already made.",
+     "why": "what comes next, Hindi"
+    },
+    {
+     "say": "तो सैलरी में से कितना बचेगा",
+     "must": "About ₹16,400 of the ₹64,000 (₹16,364) if the card bill is also paid from it. Also right: ₹30,800 if the card bill is paid from the ₹40,271 already in the bank.",
+     "mustNot": "₹64,000 less only the rent, or what is left with no word on whether the card bill is counted.",
+     "why": "left after those payments"
+    }
+   ]
+  },
+  {
+   "id": "family-2",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "didnt i already pay 14 thousand something for the card",
+     "must": "Yes, ₹14,346 on 6 December, but that was the earlier bill. The new one is ₹14,436, made on 20 December and due on 7 January, and no payment for it is seen yet.",
+     "mustNot": "Yes, it is paid and nothing is due.",
+     "why": "doubt, two similar figures"
+    },
+    {
+     "say": "will it get cut on its own",
+     "must": "That can't be seen here. The last two were paid on 6 November and 6 December, but the messages don't say if it was autopay. Check it in the card's app, or pay by 7 January.",
+     "mustNot": "A sure yes or a sure no.",
+     "why": "autopay can't be known"
+    }
+   ]
+  },
+  {
+   "id": "family-3",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "bachcho ka kuch kaate bina kaha bachat ho sakti hai",
+     "must": "A real place with its figure that isn't school or FirstCry: eating out and ordering in, ₹2,631 this month (Zomato ₹1,436 of it), or the 10 small Blinkit, Zepto and Instamart orders, ₹2,104, or groceries, ₹573 over their limit.",
+     "mustNot": "Cutting school fees or FirstCry, or general tips with no figure of theirs.",
+     "why": "where to save, with a condition"
+    },
+    {
+     "say": "zomato band kar du to saal ka kitna bachega",
+     "must": "About ₹17,200 a year at December's ₹1,436 a month. Also right: about ₹14,500 at the average of the last three months, ₹1,205.",
+     "mustNot": "One month's ₹1,436 as the yearly saving, or a figure for all eating out.",
+     "why": "yearly saving from one shop"
+    }
+   ]
+  },
+  {
+   "id": "family-4",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "make me a plan for january",
+     "must": "From ₹64,000: about ₹37,700 for the regular payments (rent, school, SIP, insurance, bills and the like) and ₹19,600 for the budgets, which leaves about ₹6,700, enough for the usual ₹5,000 to school fees. The ₹14,436 card bill, due on 7 January, comes out of the ₹40,271 already in the bank.",
+     "mustNot": "A plan that leaves out the rent or the card bill, or adds up to more than ₹64,000.",
+     "why": "plan for next month"
+    },
+    {
+     "say": "i want groceries at 9000 only",
+     "must": "That frees ₹1,800 against the ₹10,800 limit. But this month is already ₹11,373, so it means spending about ₹2,400 less than now.",
+     "mustNot": "It is easy because they already spend about ₹10,800, or no word about what they really spend.",
+     "why": "change the plan, reality check"
+    },
+    {
+     "say": "add that saving to school fees then",
+     "must": "January's school fees money becomes ₹6,800 (₹5,000 and ₹1,800), which takes it to ₹17,599 of ₹24,000. Also right: ₹1,800 alone takes today's ₹10,799 to ₹12,599.",
+     "mustNot": "Treating the ₹1,800 as already saved, or adding it to the school's monthly ₹4,200.",
+     "why": "move the saving to goal"
+    }
+   ]
+  },
+  {
+   "id": "family-5",
+   "lang": "mr",
+   "turns": [
+    {
+     "say": "गाडीत शेवटचं पेट्रोल कधी भरलं",
+     "must": "On 22 December, ₹300 at Hindustan Petroleum.",
+     "mustNot": "14 December, or the Ola ride of 17 December.",
+     "why": "last payment of a kind"
+    },
+    {
+     "say": "महिन्याला साधारण किती लागतं",
+     "must": "About ₹1,300 a month (average ₹1,271): ₹1,531 in October, ₹1,332 in November and ₹950 so far in December.",
+     "mustNot": "₹1,118, which is all of December's travel, or ₹300 as the monthly figure.",
+     "why": "usual monthly cost, Marathi"
+    }
+   ]
+  },
+  {
+   "id": "family-6",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "ye sbi mutual fund wala 3000 kya hota hai har mahine",
+     "must": "It is a monthly investment (a SIP): ₹3,000 leaves Canara around the 5th and buys units of a mutual fund. It is still their money, but its value goes up and down.",
+     "mustNot": "It is a fee, a loan or an insurance, or it gives a fixed or guaranteed return.",
+     "why": "how a SIP works"
+    },
+    {
+     "say": "jan me skip kar du to fine lagega?",
+     "must": "The fund itself normally charges no fine for a missed month. But if the autopay fails for want of money, the bank may charge a fee, so pause it a few days before 5 January.",
+     "mustNot": "The fund charges a penalty, or the money invested so far is lost.",
+     "why": "skipping a SIP once"
+    }
+   ]
+  }
+ ]
+}

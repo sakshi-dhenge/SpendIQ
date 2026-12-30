@@ -5,7 +5,6 @@ import { moversOf, paymentsOf, pictureOf, wide, type Group, type Names, type Pic
 import { daysCloser, goalState } from '../core/goal.ts';
 import { hasGoal } from '../core/money.ts';
 import { stoodOut } from '../core/months.ts';
-import { running } from '../core/repeats.ts';
 import { draw, REST, type Drawn } from '../core/screen.ts';
 import { lettersIn, shareOf } from '../core/langs.ts';
 import type { Lang } from '../core/types.ts';
@@ -17,7 +16,7 @@ import { wayWords } from '../i18n/ways.ts';
 import { cantWait, insightsOf, type Insight } from './insights/index.ts';
 import { chargesOf } from './insights/look.ts';
 import { knownOf } from './know.ts';
-import { repeatIs } from './nextMonth.ts';
+import { goesMonthly } from './nextMonth.ts';
 import type { Ledger } from './now.ts';
 import { waysOf, type Way } from './ways.ts';
 
@@ -66,8 +65,6 @@ function among(lit: string[], label: string, month: string[], of: Ids): Picture 
   return beside(group('lit', label, 'answer', [...lit].sort((a, b) => of.time(a) - of.time(b)), of), group(REST, '', 'rest', month.filter((id) => !own.has(id)), of));
 }
 
-/** Rent, bills and the like that leave every month by themselves. A plan they could stop is still their choice. */
-const goesMonthly = (l: Ledger, now: Date) => new Set(running(l.spends, now, l.choices).filter((u) => u.every === 'month' && !['plan', 'other'].includes(repeatIs(u, l))).flatMap((u) => chargesOf(u, l.spends).map((s) => s.id)));
 
 const firstSentence = (text: string) => text.split(/(?<=[.।?]) /)[0];
 

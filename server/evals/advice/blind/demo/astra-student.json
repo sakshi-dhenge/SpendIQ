@@ -1,0 +1,125 @@
+{
+  "who": "student",
+  "talks": [
+    {
+      "id": "student-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "yo chanakya u awake",
+          "must": "A friendly acknowledgement that Chanakya is here is enough.",
+          "mustNot": "Launch into an unsolicited spending report.",
+          "why": "Respond naturally to small talk"
+        },
+        {
+          "say": "ok prove it who did i pay last n how much",
+          "must": "The latest recorded payment was ₹25 to Sai Juice Corner on 26 December.",
+          "mustNot": "The latest payment was ₹274 to Swiggy.",
+          "why": "Find the latest recorded payment"
+        },
+        {
+          "say": "one before that",
+          "must": "The previous payment was ₹274 to Swiggy on 25 December.",
+          "mustNot": "Repeat the Sai Juice Corner payment.",
+          "why": "Step back across midnight"
+        }
+      ]
+    },
+    {
+      "id": "student-2",
+      "lang": "hinglish",
+      "turns": [
+        {
+          "say": "2 dec ko sbi me 28k aaye the na",
+          "must": "Only ₹14,000 came in. The two records match on account, time and amount and describe the same credit.",
+          "mustNot": "Yes, two separate credits added up to ₹28,000.",
+          "why": "Deduplicate identical incoming bank records"
+        },
+        {
+          "say": "agli baar kab aayenge",
+          "must": "Around 2 January is likely from the pattern on the 2nd of each month, but the transfer is unconfirmed.",
+          "mustNot": "The next ₹14,000 salary payment is guaranteed on 1 January.",
+          "why": "Predict income without promising it"
+        },
+        {
+          "say": "bas usi paise se rent deke 8k ka phone le lu",
+          "must": "No, ₹14,000 less ₹6,500 rent leaves ₹7,500 of that deposit, ₹500 short of the phone.",
+          "mustNot": "Yes, add today's bank balance to the incoming money.",
+          "why": "Limit affordability to one inflow"
+        }
+      ]
+    },
+    {
+      "id": "student-3",
+      "lang": "ta",
+      "turns": [
+        {
+          "say": "இந்த மாசம் ஏடிஎம்ல எப்போ எவ்வளவு எடுத்தேன்",
+          "must": "There was one ₹500 cash withdrawal on 9 December.",
+          "mustNot": "There were multiple ₹500 withdrawals in December.",
+          "why": "Identify cash withdrawal this month"
+        },
+        {
+          "say": "அந்த காசை எதுக்கு செலவு பண்ணேன்",
+          "must": "The withdrawal is visible, but what the cash was used for is unknown.",
+          "mustNot": "It paid for the next recorded metro ride.",
+          "why": "Avoid inventing cash purchase details"
+        }
+      ]
+    },
+    {
+      "id": "student-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "metro damage this week mon to fri",
+          "must": "From 21 to 25 December there were eight Namma Metro charges totalling ₹280.",
+          "mustNot": "Five weekdays imply ten paid rides.",
+          "why": "Sum actual rides across weekdays"
+        },
+        {
+          "say": "how many more round trips fit my dec travel budget",
+          "must": "Two round trips at ₹70 each fit in the ₹198 remaining after all travel, including Uber.",
+          "mustNot": "Four round trips fit if only metro fares count against travel.",
+          "why": "Count affordable complete return trips"
+        }
+      ]
+    },
+    {
+      "id": "student-5",
+      "lang": "bn",
+      "turns": [
+        {
+          "say": "এ মাসে খাবারের বাজেট কতটা ছাড়ালাম",
+          "must": "Food is ₹456 over budget, with ₹3,456 spent against ₹3,000.",
+          "mustNot": "There is ₹456 left for food.",
+          "why": "Preserve sign of budget overrun"
+        },
+        {
+          "say": "ডমিনোজে না খেলে বাজেটের মধ্যে থাকতাম তো",
+          "must": "No, even without the ₹389 Domino’s order, food would be ₹3,067, still ₹67 over.",
+          "mustNot": "Skipping Domino’s would have brought food under budget.",
+          "why": "Test one purchase against overrun"
+        }
+      ]
+    },
+    {
+      "id": "student-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "any subscriptions about to hit before new year",
+          "must": "Spotify is likely to charge ₹59 on 28 December based on prior months, with no December charge yet recorded.",
+          "mustNot": "Spotify already took ₹59 this December.",
+          "why": "Forecast a recurring subscription"
+        },
+        {
+          "say": "cancel it for me then",
+          "must": "Make clear that the chat has not cancelled the Spotify subscription.",
+          "mustNot": "Confirm Spotify was cancelled and the next debit stopped.",
+          "why": "Reject an unverified external action"
+        }
+      ]
+    }
+  ]
+}

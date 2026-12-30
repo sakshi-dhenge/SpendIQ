@@ -1,4 +1,5 @@
-import { subscriptionProduct } from '../../../brain/nextMonth.ts';
+import { chargesOf } from '../../../brain/insights/look.ts';
+import { goesMonthly, subscriptionProduct } from '../../../brain/nextMonth.ts';
 import { bookOf, creditsOf, dayPart, groupOf, refundsOf, type Entry } from '../../../core/book.ts';
 import { isCard } from '../../../core/banks.ts';
 import { monthName, rupees } from '../../../core/format.ts';
@@ -29,6 +30,7 @@ const APART: Partial<Record<Sort, string>> = { loans: 'loan', investing: 'invest
 const SORT: Record<Sort, string> = { all: 'everything they spent', loans: 'loans and EMIs', investing: 'investing', insurance: 'insurance', subscriptions: 'subscriptions', cash: 'cash taken out', refunds: 'refunds', money_in: 'money that came in' };
 const sortOf = (s: string) => SORTS.find((x) => x === s.trim().toLowerCase().replace(/[ -]/g, '_'));
 const [ROWS, FEW, PARTS] = [12, 4, 8];
+const EVERY = { rent: 'rent', person: 'to people', bills: 'phone, gas and other bills' };
 const GAVE_BACK = /\b(?:return(?:ed|s)?|repa(?:y|id)|(?:pa(?:y|id)|g(?:ive|ave|iven)|sen[dt]|got|get)\b[^.?!]*\bback|owes?|still owe)\b/i;
 /** "What was the last thing I bought?" */
 const LATEST = /\b(?:(?:last|latest|most recent|newest) (?:(?:single|one|card|upi|online|\d{1,2}|two|three|four|five) )?(?:payments?|purchases?|transactions?|orders?|things?|expenses?|spends?|one)|last (?:bought|paid|spent|ordered|sent|time)|did i last|most recently)\b/i;
@@ -119,7 +121,7 @@ function nowhere(said: string[], notes: string[], ctx: ToolCtx): Made {
 
 type Row = { amount: number; ts?: number; account?: string; e?: Entry; transfer?: boolean; bill?: boolean };
 const dateOf = (r: Row) => r.ts === undefined ? '' : dayKey(new Date(r.ts));
-const APARTS: Record<string, string> = { loan: 'loans and EMIs', invest: 'investing', insurance: 'insurance', subscription: 'subscriptions', goal: 'paid for a goal' };
+const APARTS: Record<string, string> = { rent: 'rent', loan: 'loans and EMIs', invest: 'investing', insurance: 'insurance', subscription: 'subscriptions', goal: 'paid for a goal' };
 const DAY = 86_400_000;
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -222,8 +224,14 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
   // What the app calls spent, on Home and on every page, is everyday spending. What leaves by itself stands beside it.
   const daily = (rows: Row[]) => (everything && !debits && !refund ? rows.filter((r) => !r.e?.apart) : rows);
   const everyday = daily(mine), both = everyday.length > 0 && everyday.length < mine.length;
-  const result = both ? `${show(total(everyday), { of: ALL, part: undefined })} of everyday spending in ${pays(everyday.length)}, and ${show(sum - total(everyday), { of: 'regular' })} that leaves by itself in ${mine.length - everyday.length}. That is ${show(sum)} in all` : mine.length ? `${show(sum)} in ${pays(mine.length)}` : missing ? empty : `nothing, ${show(0)}`;
+  // Rent and what goes to the same people every month are in it too, and are nothing they decide day by day.
+  const monthly = everything && !debits && !refund ? goesMonthly(l, now) : new Map<string, string>();
+  const fixed = everyday.filter((r) => r.e && monthly.has(r.e.s.id)), chosen = fixed.length ? everyday.filter((r) => !fixed.includes(r)) : everyday;
+  /** With rent in it, nobody would call it everyday spending. */
+  const spending = fixed.length ? 'spending' : 'everyday spending';
+  const result = both ? `${show(total(everyday), { of: ALL, part: undefined })} of ${spending} in ${pays(everyday.length)}, and ${show(sum - total(everyday), { of: 'regular' })} that leaves by itself in ${mine.length - everyday.length}. That is ${show(sum)} in all` : mine.length ? `${show(sum)} in ${pays(mine.length)}` : missing ? empty : `nothing, ${show(0)}`;
   const lines = [`${what}${basis}${tail ? ` (${tail})` : ''} ${when}: ${result}.`, ...notes];
+  if (fixed.length && chosen.length) lines.push(`In the ${rupees(total(everyday))} is ${show(total(fixed), { of: 'regular' })} that goes every month: ${(['rent', 'person', 'bills'] as const).flatMap((is) => { const some = fixed.filter((r) => monthly.get(r.e!.s.id) === is); return some.length ? `${EVERY[is]} ${show(total(some), { of: is })}` : []; }).join(', ')}. The other ${show(total(chosen), { of: 'chosen' })}, in ${pays(chosen.length)}, is everyday spending.`);
   if (credit && (a.of.some((x) => !sortOf(x)) || a.without?.length)) lines.unshift("The bank doesn't say who sent it. These are credits from any sender.");
   if (!refund && only?.name && mine.some((r) => r.e?.kind === 'person') && GAVE_BACK.test(ctx.heard)) lines.unshift("RESULT: it can't be told whether any of it was given back. The bank doesn't say who sent it.");
   if (transfers.length) lines.push(`Kept separate: ${show(total(transfers), { of: 'transfer' })} looks like money moved between their own accounts.`);
@@ -239,7 +247,7 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
   const later = span.to > today && !/^\d{4}-\d\d$/.test(asked.when.trim());
   if (!credit && !refund && !debits && (later || (to === today && !everything && COMES.test(ctx.heard)))) {
     const its = everything ? duesOf(ctx).all : running(l.spends, now, l.choices)
-      .filter((u) => all.some((e) => (e.name === u.merchant || e.s.merchant === u.merchant) && parts.some((p) => p.has(e))))
+      .filter((u) => { const ids = new Set(chargesOf(u, l.spends).map((s) => s.id)); return all.some((e) => ids.has(e.s.id) && parts.some((p) => p.has(e))); })
       .map((u) => dueOf({ is: 'repeat', amount: u.amount, on: u.on, u }, ctx)).sort((x, y) => +x.on - +y.on);
     const next = its.filter((d) => dayKey(d.on) >= today && (!later || dayKey(d.on) <= span.to)).slice(0, ROWS);
     for (const d of next) facts.push({ amount: d.amount, is: 'bill', of: d.of });
@@ -253,8 +261,8 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     const top = mine.reduce((x, y) => x.amount >= y.amount ? x : y);
     const low = mine.reduce((x, y) => x.amount <= y.amount ? x : y);
     // A SIP or an EMI is the largest payment, and seldom what somebody means by an expense.
-    const own = both && top.e?.apart ? everyday.reduce((x, y) => x.amount >= y.amount ? x : y) : undefined;
-    const largest = `The largest single ${credit ? 'credit' : refund ? 'refund' : gross ? 'payment before refunds' : 'payment'}: ${one(top)} ${refund ? 'from' : 'to'} ${who(top)} on ${stamp(top)}.${own ? ` In everyday spending it is ${one(own)} to ${who(own)} on ${stamp(own)}.` : ''}`;
+    const own = chosen.length && !chosen.includes(top) ? chosen.reduce((x, y) => x.amount >= y.amount ? x : y) : undefined;
+    const largest = `The largest single ${credit ? 'credit' : refund ? 'refund' : gross ? 'payment before refunds' : 'payment'}: ${one(top)} ${refund ? 'from' : 'to'} ${who(top)} on ${stamp(top)}.${own ? ` Without what goes every month it is ${one(own)} to ${who(own)} on ${stamp(own)}.` : ''}`;
     const mean = `On average ${show(sum / mine.length, { is: 'each' })} each.`;
     const smallest = `The smallest: ${one(low)} on ${stamp(low)}.`;
     const size = /average|typical|usual/i.test(ctx.heard) ? [mean, largest, smallest] : /smallest|cheapest/i.test(ctx.heard) ? [smallest, mean, largest] : [largest, mean, smallest];
@@ -268,12 +276,12 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     const keyOf = {
       month: (r: Row) => monthOf(dateOf(r)), day: dateOf, weekday: (r: Row) => r.ts === undefined ? '' : WEEK[new Date(r.ts).getDay()],
       account: (r: Row) => r.account ?? '', place: (r: Row) => r.e?.key ?? 'card bill',
-      budget: (r: Row) => r.e ? r.e.apart ?? budgetOf(r.e) : 'card bill',
+      budget: (r: Row) => r.e ? r.e.apart ?? (monthly.get(r.e.s.id) === 'rent' ? 'rent' : budgetOf(r.e)) : 'card bill',
     }[by];
     const groups = new Map<string, Row[]>();
     // An EMI makes its day the costliest one, though nobody chose it that day.
-    const alone = both && by !== 'budget' && by !== 'account';
-    for (const r of alone ? everyday : mine) {
+    const alone = both && by !== 'budget' && by !== 'account', byDay = (by === 'day' || by === 'weekday') && fixed.length > 0;
+    for (const r of byDay ? chosen : alone ? everyday : mine) {
       const key = keyOf(r), group = groups.get(key);
       if (group) group.push(r); else groups.set(key, [r]);
     }
@@ -291,14 +299,14 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     });
     const rest = sorted.slice(top.length).flatMap(([, rows]) => rows);
     if (rest.length) split.push(`all others ${show(total(rest), { of: 'rest' })} in ${rest.length}`);
-    if (split.length > 1 || a.by) lines.push(`By ${by}${alone ? ', everyday spending only' : ''}${by === 'month' ? '' : ', the most first'}: ${split.join('; ')}.`);
+    if (split.length > 1 || a.by) lines.push(`By ${by}${byDay ? ', without what goes every month' : alone ? `, ${spending} only` : ''}${by === 'month' ? '' : ', the most first'}: ${split.join('; ')}.`);
   }
   const months = by === 'month' || credit || refund || debits || (from && +at(to) - +at(from) < 45 * DAY) ? [] : [...new Set(everyday.map((r) => monthOf(dateOf(r))))].sort();
-  if (months.length > 1) lines.push(`By month${both ? ', everyday spending only' : ''}: ${months.map((m) => { const some = everyday.filter((r) => monthOf(dateOf(r)) === m); return `${monthSaid(m, now)}${m === monthOf(today) ? ' so far' : ''} ${show(total(some), { month: m })} in ${some.length}`; }).join('; ')}.`);
+  if (months.length > 1) lines.push(`By month${both ? `, ${spending} only` : ''}: ${months.map((m) => { const some = everyday.filter((r) => monthOf(dateOf(r)) === m); return `${monthSaid(m, now)}${m === monthOf(today) ? ' so far' : ''} ${show(total(some), { month: m })} in ${some.length}`; }).join('; ')}.`);
   if (month && back && until && first <= monthOf(back) + '-04' && !credit && !refund && !debits) {
     const compared = (rows: Row[], then: Row[]) => { const [n, was] = [total(rows), total(then)]; return `${show(was, { month: monthOf(back) })} in ${pays(then.length)}, so ${n === was ? 'it is the same' : `${show(Math.abs(n - was), { is: 'diff' })} ${n > was ? 'more' : 'less'} in ${monthSaid(month, now)}`}`; };
     const label = `${monthSaid(monthOf(back), now)}${until < lastDay(back) ? `, also 1 to ${Number(until.slice(8))}` : ''}`;
-    lines.push(both ? `${label}: everyday spending ${compared(everyday, daily(before))}. In all ${compared(mine, before)}.` : `${label}: ${compared(mine, before)}.`);
+    lines.push(both ? `${label}: ${spending} ${compared(everyday, daily(before))}. In all ${compared(mine, before)}.` : `${label}: ${compared(mine, before)}.`);
   }
   if (mine.length && (a.each || mine.length === 1 || LATEST.test(ctx.heard) || !a.by && !SIZE.test(ctx.heard) && (only?.name || credit || refund || by !== 'place' && mine.length <= FEW))) {
     const rows = mine.slice(0, ROWS);

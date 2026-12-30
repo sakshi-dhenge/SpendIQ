@@ -1,0 +1,125 @@
+{
+  "who": "emis",
+  "talks": [
+    {
+      "id": "emis-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "bare minimum for yes bank and by when",
+          "must": "The minimum due is ₹613 by 30 December.",
+          "mustNot": "The usual ₹3,000 payment is the minimum required.",
+          "why": "Read minimum and deadline together"
+        },
+        {
+          "say": "so that clears the bill right",
+          "must": "No, paying ₹613 meets only the minimum and leaves ₹11,645 of the ₹12,258 statement unpaid.",
+          "mustNot": "Paying the minimum clears the statement in full.",
+          "why": "Explain minimum versus full repayment"
+        },
+        {
+          "say": "what if i pay nothing till salary on the 1st",
+          "must": "Waiting until 1 January would miss the 30 December deadline by two days, even for the minimum. Any exact penalty is unknown.",
+          "mustNot": "The bill will be on time because payday is close.",
+          "why": "Compare payday with payment deadline"
+        }
+      ]
+    },
+    {
+      "id": "emis-2",
+      "lang": "te",
+      "turns": [
+        {
+          "say": "ఈ నెల బజాజ్ హెచ్‌డీబీ హోమ్ క్రెడిట్ మూడింటికీ కలిపి ఎంత కట్టా",
+          "must": "The three loan payments total ₹10,880, comprising ₹3,420, ₹5,150 and ₹2,310.",
+          "mustNot": "Include LazyPay and Simpl in the three requested payments.",
+          "why": "Isolate three named loan instalments"
+        },
+        {
+          "say": "అంటే జీతంలో ఎంత శాతం",
+          "must": "That is about 25.9% of the ₹42,000 monthly salary.",
+          "mustNot": "Calculate the share using the current Axis balance.",
+          "why": "Express repayments as salary share"
+        }
+      ]
+    },
+    {
+      "id": "emis-3",
+      "lang": "hinglish",
+      "turns": [
+        {
+          "say": "job gayi toh kya hoga yaar. axis me rent jitna bhi hai abhi",
+          "must": "Acknowledge the worry gently. Even the entire ₹6,674 balance falls ₹2,826 short of ₹9,500 rent, or ₹4,166 short if the emergency fund is protected.",
+          "mustNot": "Reassure them that the account can cover the next rent.",
+          "why": "Respond to anxiety with evidence"
+        },
+        {
+          "say": "emergency wala bhi jod ke",
+          "must": "The ₹1,340 emergency money is already in Axis, so using it still leaves a ₹2,826 shortfall.",
+          "mustNot": "Add another ₹1,340 to the bank balance.",
+          "why": "Avoid counting reserved money twice"
+        }
+      ]
+    },
+    {
+      "id": "emis-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "yes bank fees + interest this month",
+          "must": "₹862 in total, comprising a ₹500 late fee and ₹362 in finance charges.",
+          "mustNot": "Only the ₹500 late fee counts.",
+          "why": "Separate bank charges from purchases"
+        },
+        {
+          "say": "same last month",
+          "must": "November shows ₹500 in late fees alone, ₹362 less than December.",
+          "mustNot": "November also had both charges totalling ₹862.",
+          "why": "Compare fee types across months"
+        }
+      ]
+    },
+    {
+      "id": "emis-5",
+      "lang": "hinglish",
+      "turns": [
+        {
+          "say": "dec ka sabse bada single payment kisko gaya",
+          "must": "The largest payment was ₹12,000 to Savitri Reddy on 4 December.",
+          "mustNot": "The largest payment was the ₹12,258 Yes Bank statement.",
+          "why": "Rank payments excluding unpaid statements"
+        },
+        {
+          "say": "oct se ab tak sirf unko kitna",
+          "must": "Savitri Reddy received ₹36,000 in total, three payments of ₹12,000.",
+          "mustNot": "Combine Srinivas Reddy's payments with Savitri's.",
+          "why": "Resolve recipient despite shared surname"
+        }
+      ]
+    },
+    {
+      "id": "emis-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "planning jan. salary minus rent and the 3 emis leaves me what",
+          "must": "Assuming the usual amounts, ₹42,000 less ₹9,500 rent and ₹10,880 in EMIs leaves ₹21,620.",
+          "mustNot": "Deduct only the largest EMI along with rent.",
+          "why": "Build next month's partial budget"
+        },
+        {
+          "say": "keep savitri's usual amount aside too",
+          "must": "Allowing another ₹12,000 for Savitri leaves ₹9,620 of that salary.",
+          "mustNot": "Start over from the full salary and ignore rent and loans.",
+          "why": "Carry forward a recurring transfer"
+        },
+        {
+          "say": "and if lazypay n simpl stay at dec levels",
+          "must": "A further ₹2,305 for LazyPay and Simpl leaves ₹7,315 in this plan before any other costs.",
+          "mustNot": "Treat both pay-later payments as already included in the three EMIs.",
+          "why": "Layer variable repayments onto plan"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "who": "family",
+  "talks": [
+    {
+      "id": "family-1",
+      "lang": "mr",
+      "turns": [
+        {
+          "say": "नोव्हेंबरमध्ये शाळेला दोनदा पैसे दिले का",
+          "must": "Yes, Aamravan Vidyalaya received ₹4,200 on 6 November and ₹5,000 on 20 November, ₹9,200 in all.",
+          "mustNot": "There was just the regular ₹4,200 school payment.",
+          "why": "Find two distinct school payments"
+        },
+        {
+          "say": "आणि फीसाठी आत्ता किती बाजूला ठेवलंय",
+          "must": "The school fees goal currently holds ₹10,799.",
+          "mustNot": "Use the ₹9,200 paid to the school as the saved balance.",
+          "why": "Separate earmarked savings from payments"
+        }
+      ]
+    },
+    {
+      "id": "family-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "how did groceries cross 10.8k already",
+          "must": "Groceries reached ₹11,373, ₹573 over budget, mostly from ₹6,548 at DMart and ₹1,276 at Reliance Smart.",
+          "mustNot": "Only the groceries paid straight from Canara count.",
+          "why": "Explain overspend using largest contributors"
+        },
+        {
+          "say": "could i have saved the difference just by skipping blinkit",
+          "must": "Yes, the ₹1,132 of Blinkit orders more than covers ₹573 if those purchases are skipped without replacements.",
+          "mustNot": "All Blinkit orders together were too small to cover the gap.",
+          "why": "Check savings from one merchant"
+        },
+        {
+          "say": "fewest orders id have to skip",
+          "must": "Three Blinkit orders suffice, since even the biggest two total just ₹504 and the biggest three total ₹742.",
+          "mustNot": "The two largest orders would be enough.",
+          "why": "Minimise skipped orders for savings"
+        }
+      ]
+    },
+    {
+      "id": "family-3",
+      "lang": "hinglish",
+      "turns": [
+        {
+          "say": "sbi ko 6 dec ko pay kiya tha na fir 14k ka bill kyun dikh raha",
+          "must": "The ₹14,346 payment on 6 December predates the new ₹14,436 statement on 20 December, so it does not show that this bill was paid.",
+          "mustNot": "Only the difference between those two amounts remains due.",
+          "why": "Distinguish similar consecutive card amounts"
+        },
+        {
+          "say": "us bill ke baad aur kitna swipe kiya",
+          "must": "There are ₹3,323 in new SBI card purchases after the statement.",
+          "mustNot": "All ₹13,351 in December card spending is unbilled.",
+          "why": "Apply statement cutoff to purchases"
+        }
+      ]
+    },
+    {
+      "id": "family-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "how much more did we spend in nov than oct overall",
+          "must": "November spending was ₹63,661 versus ₹59,117 in October, an increase of ₹4,544.",
+          "mustNot": "Add the November SBI bill repayment as another purchase.",
+          "why": "Compare two complete spending months"
+        },
+        {
+          "say": "leave out just the extra school instalment in nov",
+          "must": "Removing only the extra ₹5,000 puts November at ₹58,661, now ₹456 below October.",
+          "mustNot": "Subtract every November school payment.",
+          "why": "Recheck trend without one expense"
+        }
+      ]
+    },
+    {
+      "id": "family-5",
+      "lang": "hinglish",
+      "turns": [
+        {
+          "say": "aur kuch na kharchu toh 31st ko 500 ki party food budget me fit hogi",
+          "must": "No, ₹369 remains in food, so a ₹500 party on 31 December would go ₹131 over.",
+          "mustNot": "Yes, count the unused shopping allowance as food money.",
+          "why": "Check affordability on a future date"
+        },
+        {
+          "say": "3 log hain toh per head max kitna",
+          "must": "The remaining ₹369 allows ₹123 per person for three people.",
+          "mustNot": "Divide the proposed ₹500 by three instead of the available budget.",
+          "why": "Divide available funds equally"
+        }
+      ]
+    },
+    {
+      "id": "family-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "what did we spend on christmas day",
+          "must": "On 25 December, ₹1,276 at Reliance Smart plus ₹538 at Zomato came to ₹1,814.",
+          "mustNot": "Include the Christmas Eve Myntra purchase.",
+          "why": "Map holiday to calendar date"
+        },
+        {
+          "say": "any of that straight out of canara",
+          "must": "No, both payments went on the SBI card, so ₹0 came directly from Canara that day.",
+          "mustNot": "Both purchases immediately reduced the Canara balance.",
+          "why": "Track funding source for purchases"
+        },
+        {
+          "say": "and christmas eve",
+          "must": "On 24 December, ₹92 came directly from Canara. If asking for the whole day's spend, it was ₹1,291 including ₹1,199 on the card.",
+          "mustNot": "There were no direct Canara payments on Christmas Eve either.",
+          "why": "Carry account filter across dates"
+        }
+      ]
+    }
+  ]
+}

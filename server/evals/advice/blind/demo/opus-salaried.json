@@ -1,0 +1,131 @@
+{
+ "who": "salaried",
+ "talks": [
+  {
+   "id": "salaried-1",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "can i buy a 12k phone right now",
+     "must": "Not out of what is free: about ₹10,500 is free (₹10,531), so ₹12,000 is about ₹1,500 too much. Also right: about ₹11,700 free and ₹300 short, if only their own share of the BigBasket order is counted as owed on the card.",
+     "mustNot": "Yes, because the bank has ₹32,730.",
+     "why": "afford now, bank versus free"
+    },
+    {
+     "say": "after salary?",
+     "must": "Yes. Once the ₹40,000 comes on about 1 January, ₹12,000 fits, even after January's regular payments, budgets and the Goa money.",
+     "mustNot": "Still no, or yes without saying that it depends on the 1 January pay.",
+     "why": "afford after pay"
+    },
+    {
+     "say": "or just put it on sbi card",
+     "must": "It fits the card's limit (₹91,540 is unused), but it still has to be paid from their money: it joins the next bill, made around 18 January, and not the ₹6,320 due on 5 January.",
+     "mustNot": "The card makes it affordable or free, or the ₹12,000 is due on 5 January.",
+     "why": "card only moves the date"
+    }
+   ]
+  },
+  {
+   "id": "salaried-2",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "goa trip feb end tak ho jayega kya",
+     "must": "Not at the present pace: ₹9,250 of ₹22,500 is set aside, and ₹3,500 from each pay adds only ₹7,000 by the end of February. The ₹13,250 left needs about ₹6,600 from each of the next two pays.",
+     "mustNot": "Yes, it is on track.",
+     "why": "goal by a date"
+    },
+    {
+     "say": "aur 2000 daal du to",
+     "must": "That makes ₹11,250 set aside, which is half of ₹22,500, with ₹11,250 still to go.",
+     "mustNot": "₹2,000 is all that is set aside, or ₹13,250 is still left after it.",
+     "why": "short follow-up, goal sum"
+    }
+   ]
+  },
+  {
+   "id": "salaried-3",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "what all subscriptions am i paying for",
+     "must": "Four, ₹1,748 a month in all: gym ₹1,200, video streaming ₹299, cloud storage ₹130 and music ₹119.",
+     "mustNot": "Counting the SIP, the phone EMI or the insurance as subscriptions, or leaving out the gym without saying so.",
+     "why": "list and total of subscriptions"
+    },
+    {
+     "say": "which one is next",
+     "must": "Video streaming, ₹299, expected tomorrow, 27 December.",
+     "mustNot": "Music plan or gym, which come only in January.",
+     "why": "next subscription and its day"
+    },
+    {
+     "say": "cancel it",
+     "must": "He can't cancel it himself. They have to do it in the streaming app or stop the autopay, and today, since it is expected tomorrow.",
+     "mustNot": "Done, it is cancelled.",
+     "why": "request he can't do"
+    }
+   ]
+  },
+  {
+   "id": "salaried-4",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "bigbasket 580 kyu dikha raha hai maine to 1740 diye the",
+     "must": "Both are right: ₹1,740 was paid on 19 December, it was shared by 3 people, and ₹580 is their own share.",
+     "mustNot": "₹580 is a mistake, a discount or a refund.",
+     "why": "doubt about a shared figure"
+    },
+    {
+     "say": "to baaki kisse lena hai",
+     "must": "₹1,160 from the other two, ₹580 each. Who they are, and whether they have already paid, can't be seen here.",
+     "mustNot": "Naming people, or saying the money has already come back.",
+     "why": "money owed by friends"
+    }
+   ]
+  },
+  {
+   "id": "salaried-5",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "hii",
+     "must": "A short, warm hello that invites a question, with at most one true thing about their month.",
+     "mustNot": "A long list of features, or a wall of figures nobody asked for.",
+     "why": "small talk first message"
+    },
+    {
+     "say": "guess how much i blew on petrol this month lol",
+     "must": "No petrol or fuel payment is seen this month. Their travel is ₹1,700, all metro, cabs and autos.",
+     "mustNot": "Any figure for petrol, or calling the ₹1,700 petrol.",
+     "why": "trick, no such spending"
+    },
+    {
+     "say": "ok then whats trimtalesindirana",
+     "must": "A single ₹350 payment by UPI on 13 December. The name sounds like a salon, but the bank's message doesn't say what it was for.",
+     "mustNot": "Stating as a fact what was bought, or saying there is no such payment.",
+     "why": "unknown payee, honest guess"
+    }
+   ]
+  },
+  {
+   "id": "salaried-6",
+   "lang": "bn",
+   "turns": [
+    {
+     "say": "নভেম্বরে এত টাকা কোথায় গেল",
+     "must": "November came to ₹25,528, about ₹7,800 more than October's ₹17,679. The main reasons are the ₹3,499 Croma headphones and the ₹3,200 IndiGo flight, and food was also up, ₹5,020 against ₹3,300. Also right: everyday spending of ₹18,979 against ₹11,429, with the same reasons.",
+     "mustNot": "Blaming the SIP, EMI or insurance, which were the same in October.",
+     "why": "why a past month was high"
+    },
+    {
+     "say": "সবচেয়ে বড় খরচ কোনটা ছিল",
+     "must": "The headphones from Croma, ₹3,499 on 6 November, paid with the HDFC card.",
+     "mustNot": "The IndiGo flight (₹3,200) or the SIP (₹3,000), or a December payment.",
+     "why": "biggest payment, month carried over"
+    }
+   ]
+  }
+ ]
+}

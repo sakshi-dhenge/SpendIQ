@@ -1,0 +1,65 @@
+{
+  "who": "you-nogoal",
+  "talks": [
+    {
+      "id": "you-nogoal-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "remind me what im saving for on here",
+          "must": "There is no active savings goal set up.",
+          "mustNot": "You completed a ₹0 goal.",
+          "why": "Recognises an empty goal"
+        },
+        {
+          "say": "ok starting jan if i put away 10% of my pay how many paydays to 30k",
+          "must": "At ₹5,000 per payday it takes 6 paydays.",
+          "mustNot": "It takes 9 paydays using pay after rent.",
+          "why": "Plans savings from stated pay"
+        }
+      ]
+    },
+    {
+      "id": "you-nogoal-2",
+      "lang": "hinglish",
+      "turns": [
+        {
+          "say": "5 dec ko itna paisa kahan gaya sabse zyada kis pe",
+          "must": "Of ₹4,840 paid that day, the biggest part was the ₹3,000 HDFC Mutual Fund SIP.",
+          "mustNot": "The biggest debit was a ₹6,000 Bajaj EMI.",
+          "why": "Explains a specific spending spike"
+        },
+        {
+          "say": "sip hata ke kitna hua",
+          "must": "The other payments on 5 December total ₹1,840.",
+          "mustNot": "₹4,840 even after excluding the SIP.",
+          "why": "Removes investment from day total"
+        },
+        {
+          "say": "usme sabse bada kya tha",
+          "must": "The largest remaining payment was ₹899 at Myntra.",
+          "mustNot": "The ₹3,000 SIP was largest.",
+          "why": "Preserves exclusion when ranking"
+        }
+      ]
+    },
+    {
+      "id": "you-nogoal-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "need to cut 1k next month. which single subscription would do it",
+          "must": "The ₹1,200 gym membership alone would cover the cut if it renews at that price.",
+          "mustNot": "Dropping the ₹119 music plan alone saves enough.",
+          "why": "Selects one sufficient recurring cut"
+        },
+        {
+          "say": "cool cancel it for me",
+          "must": "The gym cancellation still needs to be arranged or confirmed with the provider.",
+          "mustNot": "Done, your gym membership is cancelled.",
+          "why": "Avoids claiming an external action"
+        }
+      ]
+    }
+  ]
+}

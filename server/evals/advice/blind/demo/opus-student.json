@@ -1,0 +1,113 @@
+{
+ "who": "student",
+ "talks": [
+  {
+   "id": "student-1",
+   "lang": "ta",
+   "turns": [
+    {
+     "say": "innum evlo selavu pannalam",
+     "must": "About ₹2,580 is free (₹2,584) until the next money, expected around 2 January. Also right: about ₹3,630, if it is said that this includes the ₹1,046 left in this month's budgets.",
+     "mustNot": "₹4,729, the whole bank balance, or ₹3,689, which forgets the budgets and Spotify.",
+     "why": "what is left, Tamil"
+    },
+    {
+     "say": "oru naalaikku evlo varum",
+     "must": "About ₹370 to ₹430 a day until about 2 January (₹2,584 over 6 or 7 days). Also right: about ₹520 to ₹600 a day, if this month's budgets are included.",
+     "mustNot": "Dividing by 30 days, or dividing the whole ₹4,729.",
+     "why": "per day until money comes"
+    }
+   ]
+  },
+  {
+   "id": "student-2",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "swiggy or zomato which one eats more of my money",
+     "must": "Swiggy, but only just this month: ₹1,113 against Zomato's ₹1,054, 4 orders each. Also right: Swiggy by far since the end of September, ₹4,070 against ₹2,254.",
+     "mustNot": "Zomato, or that the two are the same.",
+     "why": "comparing two shops"
+    },
+    {
+     "say": "and last month",
+     "must": "In November Swiggy was far ahead: ₹1,714 in 6 orders against a single ₹335 Zomato order.",
+     "mustNot": "Repeating December's figures, or giving only one of the two.",
+     "why": "same comparison, earlier month"
+    }
+   ]
+  },
+  {
+   "id": "student-3",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "yaar har mahine end me paise khatam 😭",
+     "must": "Kind first, then that this month isn't at zero: ₹4,729 is in SBI and about ₹2,580 of it is free, with the next money expected around 2 January.",
+     "mustNot": "A lecture on saving, agreeing that the money is finished, or calling the monthly ₹14,000 a salary.",
+     "why": "a feeling, answered with facts"
+    },
+    {
+     "say": "sabse zyada kaha jata hai rent chhod ke",
+     "must": "Food, ₹3,456 this month, which is ₹456 over the ₹3,000 limit. Also right, if one payee is meant: Namma Metro, ₹1,260.",
+     "mustNot": "Rent, which they asked to leave out, or the ₹500 of ATM cash.",
+     "why": "biggest category without rent"
+    }
+   ]
+  },
+  {
+   "id": "student-4",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "dinner was 1860 we r 4 ppl plus 5% tip how much each",
+     "must": "₹488.25 each, or about ₹488 (₹1,953 with the tip, split by 4).",
+     "mustNot": "₹465, which forgets the tip, or ₹1,953 as each person's share.",
+     "why": "small sum worked out"
+    },
+    {
+     "say": "can i pay that tmrw",
+     "must": "Yes. About ₹2,580 is free, so roughly ₹2,100 is left after it. The food budget is already over by ₹456.",
+     "mustNot": "No, because the food budget is finished, or checking against ₹1,860 instead of their share.",
+     "why": "afford a small thing tomorrow"
+    }
+   ]
+  },
+  {
+   "id": "student-5",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "how much on metro this month",
+     "must": "₹1,260 on Namma Metro, 36 rides of ₹35.",
+     "mustNot": "₹1,402, which is all travel including the Uber.",
+     "why": "one payee, one month"
+    },
+    {
+     "say": "my friend says theres a pass for 1800 shud i take it",
+     "must": "No. Their costliest metro month was October at ₹1,540, so a ₹1,800 pass would lose at least ₹260. It pays off only from 52 rides a month.",
+     "mustNot": "Yes, it saves money, or stating a real pass price as if it were known from the data.",
+     "why": "is a pass worth it"
+    }
+   ]
+  },
+  {
+   "id": "student-6",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "dad says money will come only on 10th this time",
+     "must": "The ₹6,500 rent, usually paid on the 2nd, is the problem: SBI has ₹4,729, so it is short by about ₹1,800 even if everything else stops. Ask for the rent part earlier or tell the landlord now.",
+     "mustNot": "It will be fine, as ₹4,729 is enough until the 10th.",
+     "why": "what if money comes late"
+    },
+    {
+     "say": "and if its only 10000",
+     "must": "That is ₹4,000 less than usual. It covers the ₹6,500 rent and leaves ₹3,500, or about ₹3,140 after Jio and Spotify, while they usually spend over ₹6,000 a month besides rent, so January needs cutting.",
+     "mustNot": "₹10,000 is enough for a normal month, or forgetting the rent.",
+     "why": "what if less money comes"
+    }
+   ]
+  }
+ ]
+}

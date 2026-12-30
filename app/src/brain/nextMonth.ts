@@ -27,6 +27,12 @@ export function repeatIs(u: Upcoming, l: Repeats): RepeatIs {
   return canStop(u, l.profile?.rent) ? 'plan' : 'other';
 }
 
+/** Rent, bills and the like that leave every month by themselves: each of their payments, with what it is. A plan they could stop is still their choice. */
+export const goesMonthly = (l: Repeats, now: Date): Map<string, RepeatIs> => new Map(running(l.spends, now, l.choices).flatMap((u) => {
+  const is = repeatIs(u, l);
+  return u.every !== 'month' || is === 'plan' || is === 'other' ? [] : chargesOf(u, l.spends).map((s) => [s.id, is] as const);
+}));
+
 /** Next month, if it goes the way the last whole ones did. */
 export type NextMonth = {
   at: Date;

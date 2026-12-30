@@ -1,0 +1,65 @@
+{
+  "who": "you-high",
+  "talks": [
+    {
+      "id": "you-high-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "hey did my dec salary come in yet",
+          "must": "No December salary credit is visible yet. The most recent salary shown is from November.",
+          "mustNot": "Yes, the December goal deposit proves salary arrived.",
+          "why": "Checks for actual salary credit"
+        },
+        {
+          "say": "when do you reckon",
+          "must": "Around 30 December is a reasonable guess from the last two credits on the 30th.",
+          "mustNot": "It is guaranteed to arrive on 30 December.",
+          "why": "Infers payday without promising it"
+        },
+        {
+          "say": "say i get a 1 lakh bonus then. enough with just that and my mac fund",
+          "must": "No, ₹1,39,150 together leaves ₹10,850 to reach ₹1,50,000.",
+          "mustNot": "Yes, adding your ₹1,80,000 salary as well puts you over.",
+          "why": "Restricts purchase to named funds"
+        }
+      ]
+    },
+    {
+      "id": "you-high-2",
+      "lang": "hinglish",
+      "turns": [
+        {
+          "say": "iss mahine swiggy aur zomato mein kisko zyada diya aur kitna zyada",
+          "must": "Swiggy by ₹2,793 (₹5,493 versus ₹2,700 at Zomato).",
+          "mustNot": "Zomato won because Swiggy only got ₹2,370.",
+          "why": "Compares merchants across payment sources"
+        },
+        {
+          "say": "aur nov mein",
+          "must": "Swiggy by ₹2,430 (₹6,420 versus ₹3,990 at Zomato).",
+          "mustNot": "The gap was ₹2,793 again.",
+          "why": "Switches comparison to previous month"
+        }
+      ]
+    },
+    {
+      "id": "you-high-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "did croma charge me twice for the headphones i see 10497 again on dec 16",
+          "must": "Only one ₹10,497 Croma purchase appears on 6 November. The matching 16 December debit looks like the HDFC card bill payment.",
+          "mustNot": "Two Croma purchases cost ₹20,994.",
+          "why": "Reconciles purchase with card repayment"
+        },
+        {
+          "say": "so how much shopping did i actually do in dec",
+          "must": "December shopping totals ₹7,050.",
+          "mustNot": "₹17,547, counting the bill again.",
+          "why": "Excludes repayment from shopping spend"
+        }
+      ]
+    }
+  ]
+}

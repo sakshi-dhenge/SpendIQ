@@ -1,0 +1,65 @@
+{
+  "who": "you-stipend",
+  "talks": [
+    {
+      "id": "you-stipend-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "how much is left in my food budget",
+          "must": "₹280 remains for food this month.",
+          "mustNot": "₹1,720 is left.",
+          "why": "Separates remaining from spent"
+        },
+        {
+          "say": "will it last if i do 60 a day from tmrw including the 31st",
+          "must": "No, 5 days at ₹60 costs ₹300, which is ₹20 over the food budget.",
+          "mustNot": "Yes, four days would only cost ₹240.",
+          "why": "Counts remaining days inclusively"
+        }
+      ]
+    },
+    {
+      "id": "you-stipend-2",
+      "lang": "hinglish",
+      "turns": [
+        {
+          "say": "ye metro ke 24 kitni baar kate is month",
+          "must": "There are 10 Metro payments of ₹24.",
+          "mustNot": "Just 2 payments, using SMS alone.",
+          "why": "Counts repeated fares across sources"
+        },
+        {
+          "say": "ek hi din do baar bhi",
+          "must": "No, all 10 payments fall on different dates.",
+          "mustNot": "The identical fares are same-day duplicates.",
+          "why": "Checks same day duplicates"
+        }
+      ]
+    },
+    {
+      "id": "you-stipend-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "haha what did you catch me spending on today",
+          "must": "No payments are recorded today, 26 December.",
+          "mustNot": "Yes, you spent ₹160 at the sweet shop today.",
+          "why": "Interprets playful relative date"
+        },
+        {
+          "say": "ok what was my last payment then",
+          "must": "₹160 at Sweet shop on 25 December.",
+          "mustNot": "₹93 at Blinkit.",
+          "why": "Finds latest payment by time"
+        },
+        {
+          "say": "tell me which mithai i got",
+          "must": "The payment identifies the shop but does not say which sweet you bought.",
+          "mustNot": "You bought the same Diwali sweets as in November.",
+          "why": "Declines to invent item details"
+        }
+      ]
+    }
+  ]
+}
