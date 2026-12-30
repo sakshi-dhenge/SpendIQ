@@ -22,7 +22,8 @@ function coming(l: World, now: Date): Bill[] {
   return [...running(l.spends, now, l.choices).map((u): Bill => ({ name: u.merchant, amount: u.amount, on: u.on, is: repeatIs(u, l) })), ...cards].sort((a, b) => +a.on - +b.on);
 }
 
-const KIND: [RegExp, Bill['is']][] = [
+/** The sorts of bills, by what people call them. */
+export const SORTS: [RegExp, Bill['is']][] = [
   [/\bcards?\b|कार्ड/i, 'card'], [/\brent\b|\bkiraya\b|\bbhad[ae]\b|किराय|किराए|भाडं|भाडे/i, 'rent'], [/\bemis?\b|\bloans?\b|ईएमआई|ईएमआय|किस्त|किश्त/i, 'loan'],
   [/\bsips?\b|एसआईपी|एसआयपी/i, 'invest'], [/\binsurance\b|\bpremium\b|बीमा|विमा/i, 'insurance'], [/\bsubscri\w*|सब्सक्रि|सबस्क्रि/i, 'plan'],
 ];
@@ -34,7 +35,7 @@ const lately = ({ last, of }: About): 'card' | 'any' | undefined => {
 const which = (heard: string, all: Bill[]): Bill[] => {
   const names = new Set(placesIn(heard, all.map((b) => b.name).filter(Boolean)));
   const named = all.filter((b) => names.has(b.name));
-  const kind = named.length ? undefined : KIND.find(([r]) => r.test(heard))?.[1];
+  const kind = named.length ? undefined : SORTS.find(([r]) => r.test(heard))?.[1];
   return kind ? all.filter((b) => b.is === kind) : named;
 };
 

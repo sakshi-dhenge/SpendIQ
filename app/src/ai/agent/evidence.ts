@@ -1,3 +1,4 @@
+import { repeatIs } from '../../brain/nextMonth.ts';
 import { bookOf } from '../../core/book.ts';
 import { goalsNow } from '../../core/goal.ts';
 import { dayKey } from '../../core/money.ts';
@@ -5,7 +6,7 @@ import { habitFacts } from './tools/meant.ts';
 import { drawnFor } from './tools/look.ts';
 import type { Drawn } from '../../core/screen.ts';
 import type { Month } from '../outbound.ts';
-import { nextPay } from './facts.ts';
+import { nextPayday } from './facts.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { running } from '../../core/repeats.ts';
 import { payeeOf, who, type Made, type ToolCtx, type World } from './context.ts';
@@ -134,9 +135,10 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
     const gone = !is && unknown.some((u) => u.is.includes(was.is));
     if ((KNOWN.has(familyOf(was.is)) || was.is === 'saved' || was.is === 'spent') && (is || gone) && (!was.month || was.month === monthKey(now))) changed.push({ was, ...(is && { now: is }), ...(why && { why }) });
   }
-  const pay = nextPay({ l, now, talk, heard: '' } as unknown as ToolCtx);
-  const dues = [...moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards.flatMap((k) => (k.bill ? [k.bill.left, k.bill.least].flatMap((n) => (n ? [{ amount: Math.round(n), on: k.bill!.due.slice(0, 10) }] : [])) : [])), ...running(l.spends, now, l.choices).map((u) => ({ amount: Math.round(u.amount), on: dayKey(u.on) }))];
+  const pay = nextPayday({ l, now, talk, heard: '' } as unknown as ToolCtx);
+  const held = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts;
+  const dues = [...(held.sure ?? held.cards).flatMap((k) => (k.bill ? [k.bill.left, k.bill.least].flatMap((n) => (n ? [{ amount: Math.round(n), on: k.bill!.due.slice(0, 10), of: `cards:${k.account}` }] : [])) : [])), ...running(l.spends, now, l.choices).map((u) => ({ amount: Math.round(u.amount), on: dayKey(u.on), of: `${repeatIs(u, l)}:${u.key}` }))];
   const paid = new Map<string, Set<number>>([['all', new Set()]]);
   for (const e of bookOf(l.spends).byId.values()) for (const key of ['all', placeKey(e.name)]) paid.set(key, (paid.get(key) ?? new Set()).add(Math.round(e.s.amount)));
-  return { now, dues, paid, ...(pay && { payOn: dayKey(pay.on) }), names, facts, unknown, given: own, sums, supposed, old, changed, bare, before: turns.flatMap((t) => (sameStamp(talk.stamps.get(t.id), stamp) ? (talk.saw.get(t.id) ?? []).map((x) => x.text) : [])).join('\n'), steady: turns.some((t) => t.said?.length) && !old.length && !changed.length, noPay: !!talk.noPay, days: goalsNow(l, now).flatMap(({ g }) => [g.by, g.arrivesOn].flatMap((d) => (d ? [dayKey(d)] : []))) };
+  return { now, dues, paid, ...(pay && { payOn: dayKey(pay) }), names, facts, unknown, given: own, sums, supposed, old, changed, bare, before: turns.flatMap((t) => (sameStamp(talk.stamps.get(t.id), stamp) ? (talk.saw.get(t.id) ?? []).map((x) => x.text) : [])).join('\n'), steady: turns.some((t) => t.said?.length) && !old.length && !changed.length, noPay: !!talk.noPay, days: goalsNow(l, now).flatMap(({ g }) => [g.by, g.arrivesOn].flatMap((d) => (d ? [dayKey(d)] : []))) };
 }

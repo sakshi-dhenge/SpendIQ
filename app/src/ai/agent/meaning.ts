@@ -2,7 +2,7 @@ import { nextMonth, repeatIs } from '../../brain/nextMonth.ts';
 import { waysOf, waysTotal } from '../../brain/ways.ts';
 import { minimumAdds } from '../../core/accounts.ts';
 import { bankOf } from '../../core/banks.ts';
-import { bookOf, type Entry } from '../../core/book.ts';
+import { bookOf, groupOf, isSpent, monthOf as monthNo, type Entry } from '../../core/book.ts';
 import { goalsNow } from '../../core/goal.ts';
 import { rupees } from '../../core/format.ts';
 import { categoryState, missingStart, monthState } from '../../core/money.ts';
@@ -35,11 +35,15 @@ export type Fact = {
   month?: string;
   /** 0 for what belongs to this week, and 1 for the week before it. */
   week?: 0 | 1;
+  /** Only what the budgets took, when more went outside them. */
+  within?: true;
   /** It is for twelve months, and never for one. */
   year?: true;
   /** The day a bank said it, when that is too long ago to be today's. */
   since?: string;
 };
+/** What went this month on things that no budget holds. */
+export const outsideBudgets = (l: Pick<World, 'spends' | 'categories'>, now: Date) => Math.round((bookOf(l.spends).months.get(monthNo(now)) ?? []).filter((e) => e.ts <= +now && isSpent(e) && !l.categories.some((c) => c.id === groupOf(e, l.categories))).reduce((n, e) => n + e.s.amount, 0));
 /** What can't be told now, why, and what would settle it. */
 export type Unknown = { is: Is[]; of?: string; why: string; settles: string };
 /** What is so at this moment, whatever was looked at. */
@@ -81,7 +85,9 @@ export function standing(l: World, now: Date): Standing {
   }
   const m = monthState(l.categories, l.spends, now);
   add(m.limit, 'limit', { of: ALL });
-  add(m.spent, 'spent', { of: ALL, month });
+  const outside = outsideBudgets(l, now);
+  if (outside) add(m.spent + outside, 'spent', { of: ALL, month });
+  add(m.spent, 'spent', { of: ALL, month, ...(outside > 0 && { within: true }) });
   signed(m.left, 'left', 'over', { of: ALL, month });
 
   const { accounts: a, free, promised } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
@@ -95,7 +101,8 @@ export function standing(l: World, now: Date): Standing {
     if (a.banks.length > 1) for (const b of a.banks) signed(b.amount, 'bank', 'overdrawn', { of: b.account, names: [bankName(b.account)], ...(!isFresh(b, now) && { since: b.at }) });
     for (const account of a.quiet) unknown.push({ is: ['bank'], of: account, why: `the balance of ${bankName(account)} is not known, and nothing is being read now`, settles: 'adding it once in the app' });
     if (a.cards.length) add(a.onCards, 'owed', { of: 'cards' });
-    for (const k of a.cards) {
+    for (const account of a.unsure ?? []) unknown.push({ is: ['owed', 'bill', 'minimum'], of: `cards:${account}`, why: `the last bill of ${bankName(account)} is old, and nothing was seen paid for it`, settles: 'looking in the card\'s own app' });
+    for (const k of a.sure ?? a.cards) {
       const name = bankName(k.account);
       const about = { of: `cards:${k.account}`, names: [/card$/i.test(name) ? name : `${name} card`] };
       add(k.owed, 'owed', about);

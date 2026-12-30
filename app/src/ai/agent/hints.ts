@@ -42,7 +42,8 @@ import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBER
 import { againstLastWeek, AM_I_GOOD, asksEasiest, asksPayWent, asksProof, asksRefusal, asksSaved, asksTreat, asksWorth, easiestText, isPriceOk, needsPlan, needsPlanText, payWentText, priceOkText, proofText, reachesThen, refusalText, risesBy, risesText, savedText, treatText, useCardText, usesCard, vehicleWhenText, wantsTips, whenVehicle, worthItText } from './onward.ts';
 import { REASON_ONLY, asksFees, asksWhySo, payBillText, asksFromGoal, asksGoalMonth, goalMonthText, asksWait, waitText, asksNoApps, noAppsText, asksMyInterest, asksNextLooks, asksOneRule, asksRunsOut, feesText, fromGoalText, myInterestText, nextLooksText, oneRuleText, runsOutText, asksMeans, asksNextRisk, asksStopInterest, asksTodayRoom, meansText, nextRiskText, stopInterestText, thenChange, todayRoomText, saysPayCame, asksUnseen, asksWeekendRoom, FOR_GOAL, weekendRoomText, asksTerm, asksWhereGoal, termText, whereGoalText, asksCushionTime, asksEarns, asksFixWeekend, asksGoalEach, asksIfFollows, asksWhichBetter, earnsText, fixWeekendText, goalEachText, whichBetterText, againstText, agrees, asksAgainst, asksFdOrSip, asksGrow, asksHealthy, asksOwnFund, asksTopDay, asksTrip, asksUseIt, fdOrSipText, growText, healthyText, NOW_WHAT, ownFundText, spentBill, topDayText, tripText, useItText } from './further.ts';
 import { cardRead } from './cardFacts.ts';
-import { asksCardsDue, asksItsDay, asksLate, itsDayText, lateText, asksFreeMoney, cardsDueText, freeMoneyText, asksBankAgain, asksInsteadOfShares, insteadOfSharesText, unevenPay, unevenText, asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
+import { firstRupees } from './numbers.ts';
+import { asksCardsDue, asksItsDay, asksLate, itsCard, itsDayText, lateText, asksFreeMoney, cardsDueText, freeMoneyText, asksBankAgain, asksInsteadOfShares, insteadOfSharesText, unevenPay, unevenText, asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
 import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, asksEmiHigh, emiHighText, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
 import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
 import { answersCost, anotherWayText, asksEnough, asksFun, asksItsCost, asksMeal, asksWhatThen, wontCook, asksTrust, asksWhyNot, brokeText, saysBroke, wantsOneStep, whyNotText, costFitsText, endsSip, endsSipText, enoughText, fromWhere, fromWhereText, funText, getsRich, getsRichText, itsCostText, mealText, saysNoToWay, skipsWeek, thenWhen, trustText, weekText, byWhenText, whoTheyPay } from './visit.ts';
@@ -379,13 +380,14 @@ export const aimsAt = (t: string, heard: string, l: World) => hasGoal(l.goal) &&
  * loans, a feeling, a present, a trip with a price, "save or cut first?" and cooking. With nobody to ask, the phone says its part.
  */
 /** A read whose text for the model is worked out by `make`, with what each amount in it is. */
-const worked = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[] } | undefined): Read => ({ ...read, run: async (ctx) => {
+const worked = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[]; /** The phone's own words for it, when the read's are of something wider. */ say?: string } | undefined): Read => ({ ...read, run: async (ctx) => {
   const made = await read.run(ctx);
   const own = made.failed ? undefined : make(ctx);
-  return own ? { ...made, text: own.text, facts: [...(made.facts ?? []), ...own.facts, ...stepFacts(ctx, own.text)] } : made;
+  // {c1} is the first amount of what he reads, so it changes with the words.
+  return own ? { ...made, text: own.text, ...(own.say && { say: own.say }), value: firstRupees(own.text), facts: [...(made.facts ?? []), ...own.facts, ...stepFacts(ctx, own.text)] } : made;
 } });
 /** The same without a picture, for what is only said: a poem, a promise, a meal. */
-const spoken = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[] } | undefined): Read => { const one = worked(read, make); return { ...one, run: async (ctx) => { const { card: _, ...made } = await one.run(ctx); return made; } }; };
+const spoken = (read: Read, make: (ctx: ToolCtx) => { text: string; facts: Fact[]; say?: string } | undefined): Read => { const one = worked(read, make); return { ...one, run: async (ctx) => { const { card: _, ...made } = await one.run(ctx); return made; } }; };
 /** "3 ways to spend less" wants the changes, and no picture of where it went. */
 const TIPS = /\b(?:ways?|tips?|ideas?|tricks?|steps?|tari?k\w*|tareek\w*|upay|suggestions?)\b|तरीक|उपाय|टिप्स|मार्ग/i;
 const PERSONALITY = /\b(?:spending|money|financial) (?:personality|style|type|character)\b|\bwhat (?:kind|type|sort) of (?:a )?(?:spender|person|shopper)\b|\bdescribe me\b/i;
@@ -491,7 +493,7 @@ function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard
   const other = asksElse(heard, last);
   if (other) return [spoken(readStatus('goal'), (ctx) => elseText(ctx, other))];
   if (asksLate(heard)) return [worked(readStatus('bills'), lateText)];
-  if (asksItsDay(heard, last)) return [worked(cardRead(heard, last ?? { heard: '', say: '' }, l, now, lang) ?? readStatus('card'), itsDayText)];
+  if (asksItsDay(heard, last)) return [itsCard(heard, last) ? worked(cardRead(heard, last ?? { heard: '', say: '' }, l, now, lang) ?? readStatus('card'), (ctx) => itsDayText(ctx, heard, last)) : spoken(readStatus('bills'), (ctx) => itsDayText(ctx, heard, last))];
   if (asksCardsDue(heard)) return [worked(readStatus('card'), cardsDueText)];
   if (asksFreeMoney(heard)) return [worked(readStatus('free'), freeMoneyText)];
   const wishes = twoWishes(heard, (x) => aimsAt(`${x} ${spelled(x)}`, x, l), last);

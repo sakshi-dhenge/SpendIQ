@@ -17,6 +17,8 @@ const KIND: Partial<Record<Is, Kind>> = { bill: 'owed', owed: 'owed', need: 'owe
 const isSaid = (f: Fact) => !!f.of?.startsWith(`${SAID} `);
 /** Figures that hold others of their kind, so adding one to another would count something twice. */
 const WIDE = new Set<string | undefined>([undefined, ALL, EVERYDAY, 'regular', 'usual month', 'ways', 'skipped', 'anyway', 'plan', 'promised', 'wallets', 'what if', 'small', 'unsorted', WORKED]);
+/** The subscriptions are called like the plan for a month, and only that one holds everything else. */
+const wide = (f: Fact) => WIDE.has(f.of) && !(f.of === 'plan' && KIND[f.is] === 'owed');
 const sort = (f: Fact) => /^(?:at|kind|small|skipped|plan) /.exec(f.of ?? '')?.[0] ?? '';
 const cards = (f: Fact) => !!f.of?.startsWith('cards');
 function overlap(a: Fact, b: Fact): boolean {
@@ -25,7 +27,7 @@ function overlap(a: Fact, b: Fact): boolean {
   // What is on a card was bought already, and a regular payment or a budget's need is still to come.
   if (KIND[a.is] === 'owed' && cards(a) !== cards(b)) return false;
   if (a.is !== b.is && [a.is, b.is].includes('need')) return false;
-  return WIDE.has(a.of) || WIDE.has(b.of) || (KIND[a.is] !== 'owed' && sort(a) !== sort(b)) || (!!a.month && !!b.month && a.month !== b.month && a.of === b.of);
+  return wide(a) || wide(b) || (KIND[a.is] !== 'owed' && sort(a) !== sort(b)) || (!!a.month && !!b.month && a.month !== b.month && a.of === b.of);
 }
 /** A payment that comes every month by itself. */
 const REGULAR = /^(?:loan|invest|plan|insurance|rent|regular|usual month)(?:$|:)/;
@@ -74,7 +76,7 @@ export function worked({ is, asked, sentence, later, hits, rows, facts, whole }:
   const out = (kind: Is, amount = 0): Fact => ({ amount, is: kind, of: WORKED });
   if (ADDED.test(sentence)) { const kind = adds(rows, 2, hits); if (kind && may(OF_KIND[kind])) return out(kind === 'owed' ? 'bill' : kind); }
   // "₹9,570 must be paid: the bill of ₹6,320, …": bills that are named add up without a word for it.
-  else if (!is.includes('usual') && (!is.length || is.includes('bill') || is.includes('owed')) && adds(rows, 2, hits, ['owed'])) return out('bill');
+  else if (!is.includes('usual') && may(OF_KIND.owed) && adds(rows, 2, hits, ['owed'])) return out('bill');
   const all = rows.flat();
   for (const have of all.filter((f) => ['bank', 'free', 'saved', 'stays'].includes(f.is))) {
     // "₹3,220 more for the full bill": the card's bill is meant without its amount.

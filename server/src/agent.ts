@@ -104,7 +104,14 @@ function eased(args: unknown, current: Set<string>): unknown {
  */
 function ownAmounts(say: string, request: Request): string[] {
   const known = new Set(saidIn(JSON.stringify(request)).map(x => x.value));
-  return [...new Set(saidIn(say).filter(x => new RegExp('₹\\s?' + x.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(say) && !isKnown(x, known)).map(x => '₹' + x.text))];
+  const all = saidIn(say);
+  const parts = [...new Set(all.filter(x => x.value > 12 && isKnown(x, known)).map(x => x.value))].slice(0, 8);
+  return [...new Set(all.filter(x => !madeOf(x.value, parts) && new RegExp('₹\\s?' + x.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).test(say) && !isKnown(x, known)).map(x => '₹' + x.text))];
+}
+/** "₹348: Netflix ₹199 and YouTube ₹149". The sum is right and its parts stand beside it, so the phone only has to check what it means. */
+function madeOf(n: number, parts: number[]): boolean {
+  const adds = (left: number, from: number[]): boolean => left === 0 || from.some((x, i) => x <= left && adds(left - x, from.slice(i + 1)));
+  return adds(n, parts) || parts.some(x => x > n && adds(x - n, parts.filter(y => y !== x)));
 }
 const OWN = ' written nowhere: not in a result, not in the lines, not in their words. Never work an amount out yourself. Call work_out now with what "sum" over amounts that are written, such as "{c1}-{c2}" or two of them with a minus between, or the status that reads it, and answer after that. Or answer at once without ';
 

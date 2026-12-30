@@ -11,7 +11,7 @@ const { canTakeBack, takeBack } = await import('./undo.ts');
 const { readScreen } = await import('../../services/screenRead.ts');
 const { useStore } = await import('../../state/store.ts');
 const { proofOf } = await import('../../features/talk/proof.ts');
-const { DEMO_NOW, seedCategories, seedGoal, seedSpends } = await import('../../core/seed.ts');
+const { DEMO_NOW, seedCategories, seedGoal, seedSpends, seedTold } = await import('../../core/seed.ts');
 const { earlierSpends } = await import('../../core/seedEarlier.ts');
 
 const NOW = new Date(DEMO_NOW);
@@ -398,7 +398,7 @@ test('today’s rates and prices are for a page: their own money is not looked u
 
 test('whether to buy something is answered by the phone at once, and then the price, with AI on too', async () => {
   for (const [first, says] of [['should I buy shoes?', /How much for the shoes/], ['can I order pizza tonight?', /up to/]] as const) {
-    const ctx = ctxOf();
+    const ctx = ctxOf({ ledger: () => ({ ...l, told: seedTold }) as World });
     const one = await ask(first, ctx);
     assert.match([one.turn.say, ...one.turn.cards.flatMap((c) => (c.is === 'answer' ? [c.a.headline] : []))].join(' '), says);
     const { turn } = await ask('300', ctx);

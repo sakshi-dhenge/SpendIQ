@@ -1,5 +1,6 @@
 import { rupees } from '../../core/format.ts';
-import { claimsIn, bare } from './reader.ts';
+import { claimsIn, bare, nameHere } from './reader.ts';
+import { dayKey } from '../../core/money.ts';
 import { EVERYDAY, familyOf, told, type Fact } from './meaning.ts';
 import { isKnown } from './numbers.ts';
 import type { Proof } from './proof.ts';
@@ -33,7 +34,38 @@ function enough(sentence: string, p: Proof, facts: Fact[], before: Fact[], price
     if (!no && has < most) return `It is not enough: ${told(bank)}, against ${rupees(most)}.`;
     return no && has >= all && free?.is !== 'short' ? `It is enough: ${told(bank)}, against ${rupees(all)}.` : undefined;
   }
-  return !no && free?.is === 'short' ? `It is not enough: ${told(free)} until the next pay.` : undefined;
+  if (no || free?.is !== 'short') return undefined;
+  // "It covers the HDFC bill and the EMI": of the ones that are named, though not all of them fit.
+  const named = [...p.names].flatMap(([name, of]) => (nameHere(name, sentence) ? [of] : []));
+  const bills = new Map(p.facts.flatMap((f): [string, number][] => (f.is === 'bill' && f.of?.includes(':') && named.some((of) => f.of === of || f.of!.startsWith(`${of}:`)) ? [[f.of, f.amount]] : [])));
+  return bills.size && has >= [...bills.values()].reduce((n, x) => n + x, 0) ? undefined : `It is not enough: ${told(free)} until the next pay.`;
+}
+
+const BILL = String.raw`(?:cards?|bills?|dues?|emis?|statements?)`;
+const LATER_ON = word('if', 'once', 'after', 'when', 'until', 'till', 'before', 'by', 'this', 'today', 'tomorrow', 'agar', 'jab', 'ke baad', 'se pehle', 'अगर', 'जब', 'के बाद', 'से पहले', 'जर');
+/** "All your card bills are paid", "nothing is due", "koi bill baaki nahi hai". */
+const ALL_PAID = new RegExp(String.raw`\b(?:all|both|every|your)\b[^.!?]{0,24}\b${BILL}\b[^.!?]{0,12}\b(?:is|are|have been|has been|got|were)\b(?: \w+)? (?:paid|cleared|settled)\b|\bno (?:card |unpaid |pending |open )?${BILL} (?:is |are |to pay |that (?:is|are) )?(?:due|pending|waiting|unpaid|left|open|to pay)\b|\bnothing is (?:due|owed)\b|\b(?:sab|sabhi|saare|sare) (?:card )?(?:ke )?bills? (?:bhar|chuk|paid|clear)\w*|\bkoi (?:card )?bill (?:baa?ki|pending|due) nah?in?\b|सभी (?:कार्ड )?(?:के )?बिल (?:भर|चुक)\S*|कोई (?:कार्ड )?बिल (?:बाकी|बाक़ी) नहीं`, 'i');
+const LATE = /\b(?:late|overdue|past due)\b(?! fees?| payment)/i;
+const NOT_KNOWN = /\b(?:(?:do|does|did|can|could)(?: not|n['’]t) (?:know|see|tell|find|check|have)|cannot (?:see|tell|know)|(?:is|are)(?: not|n['’]t) (?:known|clear|available|visible|shown)|(?:has|have)(?: not|n['’]t) (?:shared|told|sent|given|said)|unknown|pata nah?in?|nah?in? (?:pata|dikh\w*|bata\w*))\b|पता नहीं|नहीं (?:दिख|बता|पता)|माहीत नाही|दिसत नाही/i;
+const PLACES: [RegExp, (p: Proof) => Fact | undefined][] = [
+  [/\b(?:bank|account) balance\b|\bbalance\b|\bin (?:your|the) (?:bank|account)\b|\byour bank\b|बैंक|बैलेंस|बँक|शिल्लक/i, (p) => (p.unknown.some((u) => u.is.includes('bank')) ? undefined : p.facts.find((f) => familyOf(f.is) === 'bank' && !f.since))],
+  [/\b(?:free|spare|extra) (?:money|cash)\b|\bwhat(?: is|['’]s) free\b/i, (p) => (p.unknown.some((u) => u.is.includes('free')) ? undefined : p.facts.find((f) => familyOf(f.is) === 'free' && !f.of))],
+];
+/** What is said to be paid, late or not known, against what is known. */
+function denied(sentence: string, p: Proof): string | undefined {
+  if (/\?\s*$/.test(sentence)) return undefined;
+  const cards = (p.dues ?? []).filter((d) => d.of?.startsWith('cards:') && d.amount > 0);
+  const [bill] = [...cards].sort((a, b) => b.amount - a.amount);
+  const missed = cards.filter((d) => d.on < dayKey(p.now));
+  if (bill && ALL_PAID.test(sentence) && !LATER_ON.test(sentence)) return `A card bill of ${rupees(bill.amount)} is still to be paid, by ${bill.on}.`;
+  if (LATE.test(sentence) && new RegExp(`\\b${BILL}\\b`, 'i').test(sentence) && !LATER_ON.test(sentence.replace(/\b(?:this|by|today)\b/gi, ' '))) {
+    const no = NOT.test(sentence) || /\b(?:none|nothing)\b/i.test(sentence);
+    if (no && missed.length && !new RegExp(String.raw`\bother\b|\belse\b`, 'i').test(sentence)) return `A card bill of ${rupees(missed[0].amount)} was due on ${missed[0].on}, and no payment for it was seen.`;
+    if (!no && !missed.length && /\b(?:is|are|was)\b[^.!?]{0,12}\b(?:late|overdue|past due)\b/i.test(sentence) && p.dues?.length && !p.unknown.some((u) => u.is.includes('bill'))) return 'No bill that was seen is late.';
+  }
+  if (!NOT_KNOWN.test(sentence) || /wallet|paytm|cash|other|else|friend|वॉलेट/i.test(sentence)) return undefined;
+  for (const [about, known] of PLACES) { const f = about.test(sentence) ? known(p) : undefined; if (f) return `It is known: ${told(f)}.`; }
+  return undefined;
 }
 
 const COUNT: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, ek: 1, do: 2, teen: 3, char: 4, chaar: 4, एक: 1, दो: 2, दोन: 2, तीन: 3, चार: 4 };
@@ -100,7 +132,7 @@ export function claimed(say: string, p: Proof, results: string, factsOf: (senten
   let [before, last]: [Fact[], string] = [[], ''];
   return bare(say).split(ENDS).flatMap((x) => {
     const facts = factsOf(x);
-    const all = [enough(x, p, facts, before, price), takenBack(x, p), lasting(x, results), otherTime(x, results), takenOut(x, facts, before), monthHolds(x, facts, before), twice(x, facts, before, p), ...stated(x, last, before, results, factsOf, p), ...compared(x, last, before, results, factsOf, p)];
+    const all = [denied(x, p), enough(x, p, facts, before, price), takenBack(x, p), lasting(x, results), otherTime(x, results), takenOut(x, facts, before), monthHolds(x, facts, before), twice(x, facts, before, p), ...stated(x, last, before, results, factsOf, p), ...compared(x, last, before, results, factsOf, p)];
     if (facts.length) before = facts;
     last = x;
     return all;

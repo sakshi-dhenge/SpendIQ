@@ -3,7 +3,7 @@ import { current } from '../../../core/about.ts';
 import { answer, leavingNext, monthAnswer, type AskAnswer, type AskRoute } from '../../../core/ask.ts';
 import { dueDay, longDate, rupees } from '../../../core/format.ts';
 import { categoryState, dayKey, missingStart } from '../../../core/money.ts';
-import { comesFirst } from '../../../core/moneyNow.ts';
+import { comesFirst, moneyNow } from '../../../core/moneyNow.ts';
 import { stopOf } from '../../../core/langs.ts';
 import type { Lang } from '../../../core/types.ts';
 import { factLine } from '../../../i18n/about.ts';
@@ -37,6 +37,8 @@ const MONTHLY = /\b(?:salary|pay|income|raise|hike|pagar|tankhwah)\b|सैल�
 
 /** Shows an answer of `core/ask.ts`. */
 export const answerCard = (a: AskAnswer, inEnglish: string, ctx: Pick<ToolCtx, 'id' | 'lang'>): Made => ({ text: inEnglish, card: { id: ctx.id, is: 'answer', a }, say: inWords(a, ctx.lang) });
+/** A budget's room is a yes only while the bank is known and nothing is short. */
+export const canPay = (l: ToolCtx['l'], now: Date) => (moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free ?? -1) >= 0;
 export function routeCard(route: Answered, ctx: ToolCtx): Made {
   const { l, now, lang } = ctx;
   if (route.kind === 'talk' && route.about === 'okay' && comesFirst(0, l, now)) route = { kind: 'money', of: 'free' };
@@ -56,7 +58,11 @@ export function routeCard(route: Answered, ctx: ToolCtx): Made {
   if (route.kind === 'category_left' && CAN_I.test(ctx.heard) && !missingStart(l, now)) {
     const made = answerCard(of(lang), aloud(of('en-IN')), ctx);
     const left = categoryState(l.categories.find((c) => c.id === route.categoryId) ?? l.categories[0], l.spends, now).left;
-    return { ...made, say: left > 0 ? agentCopy[lang].yesTo(left) : `${agentCopy[lang].notFrom} ${made.say}` };
+    if (left <= 0) return { ...made, say: `${agentCopy[lang].notFrom} ${made.say}` };
+    if (canPay(l, now)) return { ...made, say: agentCopy[lang].yesTo(left) };
+    // The budget has room, and the bank doesn't or can't be seen. Both are said, and no yes.
+    const bank = routeCard({ kind: 'money', of: 'free' }, ctx);
+    return { ...made, say: `${made.say}\n\n${bank.say}`, text: `${made.text} That is only the budget's room, and no yes yet. ${bank.text}`, facts: [...(made.facts ?? []), ...(bank.facts ?? [])] };
   }
   return answerCard(of(lang), aloud(of('en-IN')), ctx);
 }

@@ -20,6 +20,7 @@
     "eval": "node --experimental-strip-types --env-file-if-exists=.env evals/agent.ts",
     "eval:app": "node --experimental-strip-types --env-file-if-exists=.env evals/app.ts",
     "eval:advice": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --env-file-if-exists=.env evals/advice/run.ts",
+    "eval:truth": "node --experimental-strip-types --disable-warning=ExperimentalWarning evals/advice/truth.ts",
     "eval:prepared": "node --disable-warning=ExperimentalWarning evals/advice/prepared.ts",
     "eval:advice:judge": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON evals/advice/judge.ts",
     "eval:places": "node --experimental-strip-types --env-file-if-exists=.env evals/run.ts"

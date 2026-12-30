@@ -218,7 +218,7 @@ function cuesIn(clause: string): Cue[] {
   });
   return out;
 }
-const nameHere = (name: string, text: string) => {
+export const nameHere = (name: string, text: string) => {
   for (let i = text.indexOf(name); i >= 0; i = text.indexOf(name, i + 1)) {
     const [a, b] = [text[i - 1] ?? ' ', text[i + name.length] ?? ' '];
     // Marathi joins its endings to a name: "प्रवासासाठी".

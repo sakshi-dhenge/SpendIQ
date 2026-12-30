@@ -2,7 +2,7 @@ import { rupees } from '../../core/format.ts';
 import { EVERYDAY, told, type Fact } from './meaning.ts';
 import { isKnown, saidIn, type Said } from './numbers.ts';
 import type { Proof } from './proof.ts';
-import { bare, claimsIn, weekSaid } from './reader.ts';
+import { bare, claimsIn, nameHere, weekSaid } from './reader.ts';
 
 /** What a sentence says of an amount by setting it beside another one, by pointing back at it, or by saying that it will be gone. */
 
@@ -174,6 +174,28 @@ function wrongSide(sentence: string, p: Proof): string | undefined {
   return undefined;
 }
 
+const PAY_WORD = new RegExp(String.raw`${B}${PAY}${E}`, 'iu');
+/** "The card bill is due on 1 January", which is the day the pay comes. Only the part of a sentence that has no word for pay in it. */
+function wrongDay(sentence: string, p: Proof): string | undefined {
+  if (!p.dues?.length || !HAS_TO_GO.test(sentence) || NOT.test(sentence) || IF.test(sentence) || /\?\s*$/.test(sentence)) return undefined;
+  const money = moneyIn(sentence);
+  const said = (text: string) => text.split(PARTS).flatMap((x) => (PAY_WORD.test(x) || BEFORE_PAY.test(x) || AFTER_PAY.test(x) ? [] : [dayIn(x)])).filter((x) => x !== undefined).map(Number);
+  const off = (text: string, mine: { on: string; amount: number }[]) => {
+    const days = said(text);
+    return days.length > 0 && mine.length > 0 && !mine.some((d) => days.includes(Number(d.on.slice(8)))) ? `${rupees(mine[0].amount)} has to be paid by ${mine[0].on}, and not on another day.` : undefined;
+  };
+  if (!money.length) {
+    const named = [...p.names].flatMap(([name, of]) => (nameHere(name, sentence) ? [of] : []));
+    const mine = p.dues.filter((d) => d.of && named.some((of) => d.of === of || d.of!.startsWith(`${of}:`)));
+    return new Set(mine.map((d) => d.of)).size === 1 ? off(sentence, mine) : undefined;
+  }
+  for (const [i, x] of money.entries()) {
+    const wrong = off(sentence.slice(x.end, money[i + 1]?.at), p.dues.filter((d) => x.value === d.amount));
+    if (wrong) return wrong;
+  }
+  return undefined;
+}
+
 const FOR_A_MONTH = new RegExp(String.raw`${B}(?:(?:enough|sufficient|covers?|lasts|last(?= (?:you|for|a|the))) (?:(?:for|to|cover|last|you|all|of|a|an|the|one|full|whole|usual|normal|entire) )*months?(?! (?:and|or) )|(?:mah?in[ae]|महीन[ाे]|महिन\S*) (?:bhar )?(?:(?:ke|के) (?:liye|लिए) |साठी )?(?:(?:kaa?fi|काफी|पर्याप्त) (?:hai|hain|hoga|honge|nahi\w*|है|हैं|होगा|होंगे|नहीं|आहेत?|नाही)|पुरेस\S*|पुरतील|chal\w*|चल\S*))${E}`, 'iu');
 const EVERYDAY_WORD = word('everyday', 'day[- ]to[- ]day', 'daily', 'roz(?:ana|marra)? k[aei]', 'रोज\\S* क[ाेी]', 'रोजच\\S*');
 /** "₹24,010 is not enough for a month", when a month takes less than that, or the other way round. */
@@ -198,7 +220,7 @@ function dueBefore(sentence: string, p: Proof): string | undefined {
     if (!BEFORE_PAY.test(i ? (cut ? head.slice(cut.index + cut[0].length) : '') : head) && !BEFORE_PAY.test(tail.split(PARTS)[0])) continue;
     const mine = p.facts.filter((f) => isKnown(x, new Set([f.amount])));
     const month = mine.find((f) => (f.is === 'usual' && ['usual month', EVERYDAY].includes(f.of ?? '')) || (f.is === 'bill' && ['usual month', 'regular'].includes(f.of ?? '')));
-    if (month && !mine.some((f) => f.is === 'need' || f.is === 'minimum') && !p.dues?.some((d) => isKnown(x, new Set([d.amount])))) return `${rupees(x.value)} is what a whole usual month takes${month.is === 'bill' ? ' in regular payments' : ''}, and not what is still to be paid before their next pay.`;
+    if (month && !mine.some((f) => f.is === 'need' || f.is === 'minimum' || f.of === 'due') && !p.dues?.some((d) => isKnown(x, new Set([d.amount])))) return `${rupees(x.value)} is what a whole usual month takes${month.is === 'bill' ? ' in regular payments' : ''}, and not what is still to be paid before their next pay.`;
   }
   return undefined;
 }
@@ -286,4 +308,4 @@ function stillThere(sentence: string, before: string, last: Fact[], factsOf: (x:
 const DUE = word('bills?', 'due', 'cards?', 'emis?', 'budgets?', 'owed?', 'बिल\\S*', 'कार्ड\\S*', 'बजट', 'बजेट\\S*', 'ईएमआ[ईय]');
 
 /** `before` is the sentence before it, and `last` what the last amount told was. */
-export const compared = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [wrongWay(bare(sentence), bare(before), p), gone(sentence, last, factsOf, results), pointed(sentence, before, last, p), notThere(bare(sentence), p), wentTo(bare(sentence), p), grown(bare(sentence), last, factsOf, p), chained(bare(sentence), bare(before), last), tooMuch(bare(sentence), p), stillThere(bare(sentence), bare(before), last, factsOf, p), wrongSide(bare(sentence), p), dueBefore(bare(sentence), p), totalAsOne(bare(sentence), p), otherWay(bare(sentence), bare(before)), nothingFree(bare(sentence), bare(before), p), monthEnough(bare(sentence), bare(before), p)];
+export const compared = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [wrongDay(bare(sentence), p), wrongWay(bare(sentence), bare(before), p), gone(sentence, last, factsOf, results), pointed(sentence, before, last, p), notThere(bare(sentence), p), wentTo(bare(sentence), p), grown(bare(sentence), last, factsOf, p), chained(bare(sentence), bare(before), last), tooMuch(bare(sentence), p), stillThere(bare(sentence), bare(before), last, factsOf, p), wrongSide(bare(sentence), p), dueBefore(bare(sentence), p), totalAsOne(bare(sentence), p), otherWay(bare(sentence), bare(before)), nothingFree(bare(sentence), bare(before), p), monthEnough(bare(sentence), bare(before), p)];

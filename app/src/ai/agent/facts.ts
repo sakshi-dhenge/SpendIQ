@@ -27,7 +27,7 @@ import { agentCopy } from '../../i18n/agent.ts';
 import { asksSave } from '../../services/asked.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import { namesIn, payeeOf, type ToolCtx } from './context.ts';
-import type { Fact } from './meaning.ts';
+import { outsideBudgets, type Fact } from './meaning.ts';
 
 /**
  * What the model reads about their money, beyond single payments. It never does sums, so everything a good answer would say is
@@ -98,7 +98,7 @@ export function budgetsText(ctx: ToolCtx): string {
   const over = all.filter((x) => x.left < 0);
   const near = all.find((x) => x.left >= 0);
   const m = monthState(l.categories, l.spends, now);
-  const outside = sum((bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => e.ts <= +now && isSpent(e) && !l.categories.some((c) => c.id === groupOf(e, l.categories))).map((e) => e.s.amount));
+  const outside = outsideBudgets(l, now);
   if (!all.length) return 'They have no budgets yet, so no limit or remaining allowance is known.';
   const extra = STILL.test(ctx.heard) ? moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free : undefined;
   return joined([
@@ -112,7 +112,7 @@ export function budgetsText(ctx: ToolCtx): string {
 
 export const cardName = (account: string) => { const name = bank(account); return /card$/i.test(name) ? name : `${name} card`; };
 /** A bill whose day has passed. Whether it was paid some other way nobody can see, so both are said. */
-export const lateBill = (b: { left: number; due: string }, now: Date) => `of ${rupees(b.left)} was due on ${day(b.due)}, ${Math.round((Date.parse(dayKey(now)) - Date.parse(b.due)) / 86_400_000)} days ago, and no payment for it was seen. If it isn't paid, it is paid today, because a late fee and interest are added. If it is, nothing more is needed`;
+export const lateBill = (b: { left: number; due: string; least?: number }, now: Date) => `of ${rupees(b.left)}${b.least ? `, minimum ${rupees(b.least)},` : ''} was due on ${day(b.due)}, ${Math.round((Date.parse(dayKey(now)) - Date.parse(b.due)) / 86_400_000)} days ago, and no payment for it was seen. If it isn't paid, it is paid today, because a late fee and interest are added. If it is, nothing more is needed`;
 /** Why a bank's balance isn't known, so that nobody has to make up a reason. */
 export function whyQuiet({ l, now }: Pick<ToolCtx, 'l' | 'now'>, accounts: string[]): string {
   const why = accounts.map((account) => {
@@ -124,10 +124,11 @@ export function whyQuiet({ l, now }: Pick<ToolCtx, 'l' | 'now'>, accounts: strin
 export function cardLines({ l, now }: ToolCtx, cards = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards): string[] {
   return cards.map((k) => {
     if (!k.billed) return `${cardName(k.account)}: ${rupees(k.since)} bought this month. No bill for it was seen in their messages, so what is due on it isn't known. The card's own app shows it.`;
-    if (k.bill && k.bill.due < dayKey(now)) return `${cardName(k.account)}: a bill ${lateBill(k.bill, now)}.`;
-    const more = k.bill && minimumAdds(k.bill);
     const since = k.bill ? k.owed - k.bill.left : 0;
-    return `${cardName(k.account)}: ${k.bill ? `a bill of ${rupees(k.bill.left)} is due on ${day(k.bill.due)}${k.bill.least ? `, minimum ${rupees(k.bill.least)}${more ? `. Paying all of it by then adds no interest. Paying only the minimum adds about ${rupees(more)} of interest a month` : ''}` : ''}${since > 0 ? `. ${rupees(since)} was bought after that bill and comes in the next one` : ''}` : `${k.owed > 0 ? `${rupees(k.owed)} used` : 'nothing is owed on it'}, no bill waiting`}.`;
+    const next = since > 0 ? `. ${rupees(since)} was bought after that bill and comes in the next one, so ${rupees(k.owed)} is owed on it in all` : '';
+    if (k.bill && k.bill.due < dayKey(now)) return `${cardName(k.account)}: a bill ${lateBill(k.bill, now)}${next}.`;
+    const more = k.bill && minimumAdds(k.bill);
+    return `${cardName(k.account)}: ${k.bill ? `a bill of ${rupees(k.bill.left)} is due on ${day(k.bill.due)}${k.bill.least ? `, minimum ${rupees(k.bill.least)}${more ? `. Paying all of it by then adds no interest. Paying only the minimum adds about ${rupees(more)} of interest a month` : ''}` : ''}${next}` : `${k.owed > 0 ? `${rupees(k.owed)} used` : 'nothing is owed on it'}, no bill waiting`}.`;
   });
 }
 /** What the bank has against what leaves before the next pay. */
@@ -455,12 +456,14 @@ export function goalText({ l, now, heard }: ToolCtx): string {
   ]);
 }
 
+/** The day the next pay comes, though how much it is may not be known. */
+export const nextPayday = ({ l, now, heard, talk }: ToolCtx): Date | undefined => (talk?.noPay || withoutPay(heard) || (!l.payday && !paydays(l.told ?? [], now).length) ? undefined : nthPayday(1, l, now));
 /** The pay that comes next, when they were really paid before or told us the day. */
-export function nextPay({ l, now, heard, talk }: ToolCtx): { on: Date; amount: number } | undefined {
-  const told = l.told ?? [];
-  if (talk?.noPay || withoutPay(heard) || (!l.payday && !paydays(told, now).length)) return undefined;
-  const amount = usualPay(told, l.profile?.monthlyPay ?? 0, now);
-  return amount ? { on: nthPayday(1, l, now), amount } : undefined;
+export function nextPay(ctx: ToolCtx): { on: Date; amount: number } | undefined {
+  const { l, now } = ctx;
+  const on = nextPayday(ctx);
+  const amount = on && usualPay(l.told ?? [], l.profile?.monthlyPay ?? 0, now);
+  return on && amount ? { on, amount } : undefined;
 }
 
 /** RBI: a card is past due, and a late fee is due, only after more than three days. */

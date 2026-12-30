@@ -3,7 +3,7 @@ import { isKnown, saidIn, type Said } from './numbers.ts';
 import { ALL, EVERYDAY, familyOf, keyOf, told, type Fact, type Unknown } from './meaning.ts';
 import { saidPart, soManyMonths, worked, WORKED } from './worked.ts';
 import { around, FEWER, isNamedKind, reckoned, countsPay, halfOf, keptWrong, mixed, STOPS } from './kept.ts';
-import { bare, CAN_LATER, claimsIn, isName, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, speaksOfLastWeek, weekSaid, type Claim, type Is, type Names } from './reader.ts';
+import { bare, CAN_LATER, claimsIn, isName, nameHere, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, speaksOfLastWeek, weekSaid, type Claim, type Is, type Names } from './reader.ts';
 import { ofOne } from './compared.ts';
 
 /**
@@ -34,7 +34,7 @@ export type Proof = {
   /** What single payments were, by the place, and all of them under "all". */
   paid?: ReadonlyMap<string, ReadonlySet<number>>;
   /** What has to be paid and its day, and the day the next pay comes, as "2027-01-05". */
-  dues?: { amount: number; on: string }[]; payOn?: string;
+  dues?: { amount: number; on: string; /** Whose it is, as in a figure's `of`. */ of?: string }[]; payOn?: string;
   /** They suppose that no pay comes, so nothing that counts it holds. */
   noPay?: boolean;
   /** The sentence is our own, made with the figures it says. What it supposes is worked out and stands nowhere else. */
@@ -66,7 +66,8 @@ const SHARED = new Set<Is>(['left', 'over', 'limit']);
 /** Told of a month as a whole, so "a month" beside one doesn't say which it is. */
 const WHOLE_MONTH = new Set<Is>(['usual', 'pay', 'stays', 'left', 'free']);
 
-const near = (x: Said, f: { amount: number }) => isKnown(x, new Set([f.amount]));
+/** Counts up to a dozen are no money, and with ₹ beside them they are. */
+const near = (x: Said, f: { amount: number }) => (x.money && x.value <= 12 ? x.value === f.amount : isKnown(x, new Set([f.amount])));
 /** "Bachenge" may be what is left, kept or stays, and never what a month takes. Only a plain "keeps" is said of a bill that stops. */
 const KEPT: Is[] = ['keeps', 'free', 'stays', 'saved', 'left', 'to_go', 'diff'];
 /** "₹1,269 extra bachenge" is never what is missing. */
@@ -214,6 +215,22 @@ function addsUp(group: string[], f: Fact, p: Proof): boolean {
   const each = group.map((of) => p.facts.find((x) => x.of === of && familyOf(x.is) === familyOf(f.is) && x.month === (f.month ?? monthKey(p.now)))?.amount);
   return each.every((n) => n !== undefined) && each.reduce((n: number, x) => n + x!, 0) === f.amount;
 }
+/** Told of several things with one figure each, which add up: the minimums of two cards, two subscriptions, two goals. */
+const EACH_HAS: Is[] = ['minimum', 'bill', 'monthly', 'owed', 'left', 'limit', 'target', 'saved', 'to_go', 'spent', 'usual'];
+/** The same figure of the things that are named, or of all of one sort, added up. */
+function alike(c: Claim, p: Proof): Fact | undefined {
+  const here = [...p.names].flatMap(([name, of]) => (nameHere(name, c.sentence) ? [of] : []));
+  if (!here.length) return undefined;
+  for (const is of EACH_HAS) {
+    if (!fits(c, { amount: 0, is })) continue;
+    const each = new Map<string, number>();
+    for (const f of p.facts) if (f.is === is && f.of && f.of !== ALL && !f.year && f.week === undefined && (!f.month || f.month === (c.month ?? monthKey(p.now))) && !each.has(f.of)) each.set(f.of, f.amount);
+    // "Cards" holds each card, so the two are never added.
+    const own = (all: string[]) => [...each].filter(([of]) => all.some((h) => inside(of, h)) && ![...each.keys()].some((x) => x !== of && inside(x, of)));
+    for (const named of [own(here.filter((h) => !here.some((x) => x !== h && inside(x, h)))), own(here)]) if (named.length > 1 && near(c.said, { amount: named.reduce((n, [, x]) => n + x, 0) })) return { amount: c.said.value, is, of: WORKED };
+  }
+  return undefined;
+}
 /** "Groceries ₹3,100": the name right before an amount says whose it is, with no other word. */
 const rightAfter = (c: Claim, p: Proof) => [...p.names].some(([name, of]) => c.of.includes(of) && new RegExp(`${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(?:at|is|to|of|:|-|–)?\\s*(?:₹\\s*)?$`, 'iu').test(c.sentence.slice(0, c.said.at)));
 /** Every amount of the answer with what it may be there, for the ones that are worked out from others. */
@@ -253,8 +270,14 @@ export function judge(say: string, p: Proof, whole = say): Judged {
   const rows = partsOf(whole, p);
   for (const c of claimsIn(say, p.names, p.now)) {
     // A number with no sign for rupees and no word for money beside it is a phone number, a year or a model.
-    if (c.said.value === 0 || (!c.said.money && !c.is.length)) continue;
+    if (!c.said.money && !c.is.length) continue;
     held.add(c.said.value);
+    // "₹0 is free" says as much as any other amount, so it is held against the same figure.
+    if (c.said.value === 0) {
+      const so = c.said.money && c.is.length && !c.supposed && !c.denied && c.is.every((is) => STANDING.has(is)) ? truthFor(c, p).filter((f) => same(c, f)) : [];
+      if (so.length && so.every((f) => f.amount > 0) && !p.facts.some((f) => f.amount === 0 && fits(c, f))) bad.push({ said: c.said, sentence: c.sentence, why: `${rupees(0)} is not that. ${told(so[0])}.`, fact: so[0], truth: so[0] });
+      continue;
+    }
     // Twelve times what is for a year already, whoever worked it out.
     const twelve = p.sums?.get(c.said.value);
     if (twelve?.includes(12) && twelve.some((n) => p.facts.some((f) => f.year && f.amount === n) && n * 12 === c.said.value)) { bad.push({ said: c.said, sentence: c.sentence, why: `${rupees(c.said.value)} counts a year twelve times. ${told(p.facts.find((f) => f.year && twelve.includes(f.amount))!)}.` }); continue; }
@@ -304,6 +327,8 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     const bill = c.is.includes('bank') && !c.denied && THE_BILL.test(c.sentence.slice(0, c.said.at)) ? mine.find((f) => ['bill', 'minimum'].includes(f.is) && isOf(subjectsOf(c), f)) : undefined;
     if (bill && !right.length && p.facts.some((f) => f.is === 'bank' && f.amount >= bill.amount)) { facts.push(bill); continue; }
     if (right.length) {
+      // What the budgets took is not all that was spent, when more went outside them.
+      if (right.every((f) => f.within) && !c.pair && !BUDGETS.test(whole)) { const all_ = p.facts.find((f) => f.is === 'spent' && f.of === ALL && !f.within && f.month === right[0].month); wrong(`${n} is only what the budgets took${all_ ? `. In all ${rupees(all_.amount)} was spent` : ''}.`); if (all_) bad.at(-1)!.truth = all_; continue; }
       if (CARD_BILL.test(c.clause) && c.is.includes('bill') && !c.is.includes('spent') && right.every((f) => f.is === 'spent' && !f.of?.startsWith('cards'))) { wrong(`${told(right[0])}, and no card bill.`); continue; }
       // What a usual month leaves is not what is free now, and nobody knows that while the bank is still being read.
       if (c.is.includes('free') && SPARE_NOW.test(c.clause) && !OF_A_MONTH.test(whole.split(/(?<=[.!?।])\s/).find((x) => bare(x).includes(c.clause.trim())) ?? c.sentence) && right.every((f) => f.is === 'stays' && f.of === 'usual month')) { wrong(`${told(right[0])}, and not what is free now.`); continue; }
@@ -382,7 +407,7 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     // What is known at every moment is no supposition, whatever a text of ours supposes with the same amount.
     if (c.supposed && p.supposed.has(c.said.value) && !(c.is.length > 0 && c.is.every((is) => STANDING.has(is)) && mine.some((f) => STANDING.has(f.is)))) continue;
     if (c.group.length > 1 && (!c.is.length || c.is.includes('spent')) && addsUp(c.group, { amount: c.said.value, is: 'spent', of: WORKED, ...(c.month && { month: c.month }) }, p)) { facts.push({ amount: c.said.value, is: 'spent', of: WORKED }); continue; }
-    const sum = made() ?? soManyMonths(c.sentence, bare(whole), p.facts, (x) => near(c.said, { amount: x }));
+    const sum = made() ?? alike(c, p) ?? soManyMonths(c.sentence, bare(whole), p.facts, (x) => near(c.said, { amount: x }));
     if (sum) { const fact = { ...sum, amount: c.said.value }; rows.push([fact]); facts.push(fact); continue; }
     if (c.earlier && p.old.some((f) => near(c.said, f))) continue;
     if (unknown) { wrong(dont(unknown)); continue; }

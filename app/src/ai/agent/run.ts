@@ -84,6 +84,7 @@ import { told as factSaid, type Fact } from './meaning.ts';
 import { drawnFor, lookCard } from './tools/look.ts';
 import { amend, logTogether, putUnder, rememberTold, remove, skipped } from './tools/do.ts';
 import { TOOL } from './tools/index.ts';
+import { canPay } from './tools/status.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
 import { sheetOf } from './sheet.ts';
@@ -227,6 +228,7 @@ class Round {
     this.ran.push({ call, made, said, stamp: stampOf(this.now(), this.at) });
     if (made.card) keep(this.talk, made.card);
     if (made.value !== undefined) this.talk.values.set(call.id, made.value);
+    else if ('value' in made) this.talk.values.delete(call.id);
     if (made.rows) this.talk.rows.set(call.id, made.rows);
     return said;
   }
@@ -502,7 +504,9 @@ function withAnswer(r: Round, written: Final): Checked_ {
   const cards = unique([...mine.filter((c) => stays(c, r.heard)), ...(isScam(r.heard) || notHis(r.heard) || halfHis(r.heard) || pricedThing(r.heard) ? [] : drawn)]);
   const { known } = r.known();
   const tags = [final.say, ...(final.next ?? [])].join(' ').match(/(?:person|health|payee)_\d+/g) ?? [];
-  if (tags.some(tag => !talk.names.real.has(tag) || !r.ran.some(x => !x.made.failed && x.said.text.split(/\W+/).includes(tag)))) {
+  // Whom they asked about, whom a result names and who is in the lines he read may all be named.
+  const seen = new Set([...r.ran.flatMap((x) => (x.made.failed ? [] : [x.said.text])), ...(r.money ?? []), mask(r.heard, r.l.spends, talk.names)].flatMap((x) => x.split(/\W+/)));
+  if (tags.some((tag) => !talk.names.real.has(tag) || !seen.has(tag))) {
     return { bad: ['Omit private tags unless needed to identify a payment in a current result.'] };
   }
   const told = r.ran.filter((x) => !x.made.failed).map((x) => x.said.text).join('\n');
@@ -1127,7 +1131,9 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const came = buysWithIt(heard) && comesOnce(talk.turns.at(-1)?.heard ?? '', saidPrices(talk.turns.at(-1)?.heard ?? ''));
   const wants = !came && !saidPrices(words).length && !PRICES.test(words) && !surely && route && ['shop', 'price', 'category_left'].includes(route.kind) && (outing || (MAY_BUY.test(words) && !NO_THING.test(words)));
   const thing = wants && route.kind !== 'category_left' ? (route.kind === 'price' ? route : askedFor({ kind: 'unknown' }, words, undefined, at, l.categories)) : undefined;
-  if (wants && (thing?.kind === 'price' || route.kind === 'category_left')) {
+  // With the bank short or unknown a budget's room is no answer, so he weighs both himself. With nobody to ask, the phone says both.
+  const weighs = wants && route.kind === 'category_left' && asks && !canPay(l, at) ? phoneReads(only(route), words) : undefined;
+  if (wants && !weighs && (thing?.kind === 'price' || route.kind === 'category_left')) {
     const one = only(thing?.kind === 'price' ? thing : route);
     r.steps.push(await r.phone(phoneReads(one, words)));
     return signal.aborted ? stopped(r) : finish(r, ownTurn(r, false), one);
@@ -1136,7 +1142,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // "Why?" wants the reason, and neither the same verdict again nor a comparison of months.
   const reasonOnly = asksWhySo(heard) && !!before && !tellsSpending(before.heard);
   const dear = asks && (ASKS.test(heard) || MAY_BUY.test(heard)) && screen.looks.length === 1 && screen.looks[0].as === 'route' && screen.looks[0].route.kind === 'plan' && ['never', 'first', 'waits'].includes(answer(screen.looks[0].route, l, at, 'en-IN').plan?.verdict ?? '');
-  if (tap || !asks || (!explicit && !needs && !dear && !reasonOnly && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
+  if (tap || !asks || (!weighs && !explicit && !needs && !dear && !reasonOnly && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }
@@ -1146,7 +1152,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
   // What stops first and what stays paid are worked out for themselves.
   const nothingIn = !saysLaidOff(heard) && (supposesNoPay(heard) || (goesOnFrom(talk, heard) && !withoutPayRead(heard)));
-  const hints = (nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words) && !TEACHES_ME.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))))).filter((x) => !(x.guess && reasonOnly));
+  const hints = weighs ?? (nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words) && !TEACHES_ME.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))))).filter((x) => !(x.guess && reasonOnly));
   // Our own lists didn't know this one, and in English they know far more.
   const elsewhere = asks && !surely && !sure && !partial && !tap && !r.goals && (r.lang !== 'en-IN' || needsAsking(heard, []));
   const inEnglish = elsewhere && await readPlain(r) && r.steps.length > 0;

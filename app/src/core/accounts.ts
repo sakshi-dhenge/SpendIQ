@@ -77,7 +77,7 @@ export function remember(old: Told[], told: Told[]): Told[] {
 
 export type BankNow = { account: string; amount: number; /** When the bank last said a number. */ at: string; /** Payments since then are taken off, so it is worked out and not told. */ worked: boolean };
 export type CardNow = { account: string; /** All that is owed: the bill and what was bought after it. Without a bill, what was bought this month. */ owed: number; bill?: { left: number; due: string; /** The least the bank takes, while nothing is paid. */ least?: number }; /** Its bill was read, paid or not. Until then only this month's purchases are known. */ billed: boolean; /** Bought after the bill, or this month without one. Newest first. */ bought: Spend[]; since: number; limit?: number };
-export type AccountsNow = { banks: BankNow[]; /** Banks they pay from whose balance isn't known: it was never said, or counting on from it can't be right. */ quiet: string[]; stale?: string; /** What is known while the whole isn't, to be shown under its own bank's name. `at` is there when it is an old balance as it was told, and `more` when all that is missing is a bank that never sends one, so there can only be more. */ known?: { amount: number; banks: number; account: string; at?: string; more?: true }; uncertainCard?: true; /** Their emails are still being read from the beginning, so banks and bills aren't known yet. */ reading?: true; cards: CardNow[]; settled?: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
+export type AccountsNow = { banks: BankNow[]; /** Banks they pay from whose balance isn't known: it was never said, or counting on from it can't be right. */ quiet: string[]; stale?: string; /** What is known while the whole isn't, to be shown under its own bank's name. `at` is there when it is an old balance as it was told, and `more` when all that is missing is a bank that never sends one, so there can only be more. */ known?: { amount: number; banks: number; account: string; at?: string; more?: true }; uncertainCard?: true; /** With one card that can't be told, the ones that can, and which it is. */ sure?: CardNow[]; unsure?: string[]; /** Their emails are still being read from the beginning, so banks and bills aren't known yet. */ reading?: true; cards: CardNow[]; settled?: CardNow[]; inBank?: number; onCards: number; next?: { left: number; due: string } };
 
 const sum = (rows: { amount: number }[]) => rows.reduce((n, r) => n + r.amount, 0);
 const DAY = 86_400_000;
@@ -208,13 +208,13 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     const twin = told.find((r) => r.kind === 'bill paid' && !used.has(r) && r.amount === paid.amount && Math.abs(Date.parse(r.at) - Date.parse(paid.at)) <= 3 * DAY);
     if (twin) used.add(twin);
   }
-  let uncertainCard = false;
+  const unsure = new Set<string>();
   const settled: CardNow[] = [];
   const cards = cardNames.map((account): CardNow => {
     const acctRows = told.filter((r) => r.account === account);
     const bill = newestBill(acctRows);
     if (bill && (!bill.due || !validDay(bill.due) || !(bill.amount >= 0) || !Number.isFinite(bill.amount) ||
-      (bill.least !== undefined && !(bill.least >= 0 && bill.least <= bill.amount)))) uncertainCard = true;
+      (bill.least !== undefined && !(bill.least >= 0 && bill.least <= bill.amount)))) unsure.add(account);
     // Without a bill to start from, what was bought this month is all we can stand behind.
     const start = bill?.at ?? `${thisYm}-01T00:00:00`;
     const startTs = Date.parse(start);
@@ -222,7 +222,7 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     const bought = boughtRows.map((r) => r.s);
     const since = boughtRows.reduce((n, r) => n + r.kept, 0);
     const payments = acctRows.filter((r) => r.kind === 'paid' && r.at > start);
-    if (payments.some((r) => !Number.isFinite(r.amount) || r.amount < 0) || !Number.isFinite(since) || since < 0) uncertainCard = true;
+    if (payments.some((r) => !Number.isFinite(r.amount) || r.amount < 0) || !Number.isFinite(since) || since < 0) unsure.add(account);
     const byCard = sum(payments);
     // The card can stay silent when a bill is paid. The bank then says it for exactly that sum.
     const from = bill && told.find((r) => r.kind === 'bill paid' && !used.has(r) && r.at > bill.at && Math.abs(r.amount - bill.amount) <= 1);
@@ -230,7 +230,7 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
     const byBank = from ? bill.amount : 0;
     const paid = Math.max(byCard, byBank);
     const old = !!bill?.due && Date.parse(today) - Date.parse(bill.due) > FORGET_BILL * DAY;
-    if (bill && old && paid < bill.amount) uncertainCard = true;
+    if (bill && old && paid < bill.amount) unsure.add(account);
     const billLeft = bill && !old ? Math.max(0, bill.amount - paid) : 0;
     // Without a bill, what was paid this month was for an earlier one, so it takes nothing off what was bought since.
     const extra = bill ? Math.max(0, paid - bill.amount) : 0;
@@ -262,7 +262,7 @@ export function accountsNow(allTold: Told[], allSpends: Spend[], now: Date): Acc
   const result: AccountsNow = {
     banks, quiet, ...(stale && { stale }),
     ...(whole ? { inBank } : known && { known }),
-    ...(uncertainCard || !Number.isFinite(onCards) ? { uncertainCard: true, cards: [], onCards: 0 } : { cards, onCards, ...(settled.length && { settled }), ...(next && { next }) }),
+    ...(unsure.size || !Number.isFinite(onCards) ? { uncertainCard: true, cards: [], onCards: 0, sure: cards.filter((k) => !unsure.has(k.account)), unsure: [...unsure] } : { cards, onCards, ...(settled.length && { settled }), ...(next && { next }) }),
   };
   if (prep.results.size >= 16) prep.results.clear();
   prep.results.set(nowMs, result);

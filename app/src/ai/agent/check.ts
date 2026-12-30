@@ -94,6 +94,7 @@ const SOMEBODY = /\b(?:log\w*|dost\w*|friend\w*|bhai\w*|behen\w*|maa|papa|mummy|
 /** "Yeh unke kaam ka hai", of the person who asked: with nobody else in the talk it can only be them. */
 const toYou = (say: string, heard: string) => (ME.test(heard) && !SOMEBODY.test(`${heard} ${say}`) ? say.replace(/\b(U|u)nk([aei])\b/g, (_, u: string, end: string) => `${u === 'U' ? 'A' : 'a'}apk${end}`).replace(/\b(U|u)n(?:he(?:in|n)?|ko)\b/g, (_, u: string) => `${u === 'U' ? 'A' : 'a'}apko`) : say);
 
+const TO_COME = /\b(?:due|bills?|emis?|rent|pay ?day|salary|pay comes|renews?|by)\b|बिल|ईएमआई|सैलरी|पगार|किराय/i;
 export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; /** What its amounts are. */ said?: Fact[]; /** The amounts among `bad`, each with its sentence. */ wrong?: Wrong[] };
 const STILL_READS = /\b(?:still|currently|being|yet to)\b[^.!?]{0,24}\b(?:being read|reading|be read|loading|syncing|being (?:fetched|loaded|updated))\b|\b(?:read|load|sync|padh\w*|update) (?:ho|ja) rah\w*|पढ़[ाेी]? जा रह|(?:रीड|लोड|अपडेट) हो रह|वाचल[ाेी] जात|वाच(?:त|ले) (?:आहे|जात)/i;
 export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, ready, paidOn, budgets, spent, told = '', proof, card }: { /** Whether any card stands beside it, when that is known. */ card?: boolean; /** What its amounts are held against. Without it, only whether they are there. */ proof?: Proof; /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** Whether something waits for their tap, when that is known. */ ready?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
@@ -116,7 +117,9 @@ export function check(final: Final, { known, sources, names, lang, heard = '', b
     const more = [unsettled(all, judged, proof), undated(judged, all), ...claimed(all, proof, `${told} ${proof.before ?? ''} ${heard} ${before}`, (x) => judge(x, proof, all).facts, priceIn(heard) ?? priceIn(before))].filter((x) => x !== undefined);
     bad.push(...more);
   }
-  const off = paidOn?.size ? daysSaid(all).filter((d) => !paidOn.has(d)) : [];
+  // "Your bills are due on 23 and 26 December": days to come, on which nothing was paid yet.
+  const toCome = new Set([...dates].map((d) => Number(d.slice(3))));
+  const off = paidOn?.size ? all.split(/(?<=[.।!?])\s+|\n+/).flatMap((x) => daysSaid(x).filter((d) => !paidOn.has(d) && !(TO_COME.test(x) && toCome.has(d)))) : [];
   if (off.length) bad.push(`Nothing like that was paid on ${off.join(' or ')}. It was on ${[...paidOn!].sort((a, b) => a - b).join(', ')}. With more than six days, say how many they are and which cost the most.`);
   const count = daysMiscounted(all, told);
   if (count) bad.push(count);

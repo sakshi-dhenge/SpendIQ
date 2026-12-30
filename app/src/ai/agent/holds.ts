@@ -60,4 +60,4 @@ export function debtAsMoney(say: string, told: string): number | undefined {
 
 /** Whatever isn't in the picture: "the rest are larger ones like rent". */
 const OTHERS = /\b(?:the (?:rest|others|remaining ones)|other (?:payments|ones)) (?:are|were|went)\b|\bthe rest (?:is|was) (?:on|at|from|like|spent|mostly|made up)\b/i;
-export const restSaid = (say: string) => OTHERS.exec(say)?.[0];
+export const restSaid = (say: string) => OTHERS.exec(sentences(say).filter((s) => !/\?\W*$/.test(s)).join(' '))?.[0];
