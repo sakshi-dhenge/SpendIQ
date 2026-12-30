@@ -100,3 +100,13 @@ test('what is left after the rent is shared by the days, and not the rent alone'
   const parts = [{ id: 'all', get: 'spent', when: 'this_month' }, { id: 'rent', get: 'regular', of: ['rent'] }];
   assert.equal(check({ parts, sum: 'all - rent / 26' }, 'Without rent, how much is that per day?').form.sum, '(all - rent) / 26');
 });
+
+test('a goal they want made is never money for the one they have', () => {
+  const { form, wrong } = check({ kind: 'goal', parts: [{ id: 'goal', get: 'goal_target' }], suppose: { save: 60000 } }, 'Make a goal of 60000 for a bike by june 2027');
+  assert.deepEqual([wrong, form.kind, form.suppose], [[], 'do', undefined]);
+  assert.equal(check({ kind: 'goal', parts: [{ id: 'goal', get: 'goal_left' }], suppose: { save: 5000 } }, 'What if I put 5000 a month for goa?').form.suppose?.save, 5000);
+});
+
+test('a month that isn’t over is shared by the days so far', () => {
+  assert.equal(check({ parts: [{ id: 'all', get: 'spent', when: 'this_month' }], sum: 'all / 30' }, 'How much did I spend per day this month?').form.sum, 'all / days_so_far');
+});

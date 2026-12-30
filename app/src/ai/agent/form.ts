@@ -70,6 +70,7 @@ const find = (said: string, among: string[]) => among.find((x) => flat(x) === fl
 const PAY = /\b(?:salary|income|stipend|wages?|job|offer|take[- ]?home|in[- ]hand|pay ?check|earn(?:s|ed|ings?)?)\b|\b(?:my|the|a|new|next|monthly) (?:\w+ )?pay\b|\bpay (?:is|of|comes|becomes|was|were)\b/i;
 const NUMBER = 'one two three four five six seven eight nine ten'.split(' '), COUNTED = '(orders?|deliver(?:y|ies)|rides?|trips?|cabs?|meals?|visits?|coffees?|dinners?|lunch(?:es)?|times)';
 const FEWER = new RegExp(`\\b(?:skip|skipped|skipping|drop|cancel|avoid|miss|cut)\\s+(?:just |only |out )?(\\d+|${NUMBER.join('|')})\\s+((?:[a-z]+\\s+){0,3}?)${COUNTED}\\b`, 'i'), LESS = new RegExp(`\\b(\\d+|${NUMBER.join('|')})\\s+((?:[a-z]+\\s+){0,2}?(?:fewer|less)\\s+(?:[a-z]+\\s+){0,2}?)${COUNTED}\\b`, 'i');
+const NEW_GOAL = /\b(?:make|set|create|add|start|open)\b(?!\s+(?:aside|it aside))[^.?!]*\bgoal\b/i;
 export type Checked = { form: Form; /** What has to be written again, and why. */ wrong: string[]; /** What the working then leaves out, in plain words. */ left: string[] };
 /** `words` is what they said now and before, with what they were told: a bank, a card or an amount in the form comes from there. */
 /** Six digits in a row are held back as a phone number may be, so large amounts travel as "1,00,000". */
@@ -174,6 +175,8 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   if (sum && bank_ && goal_) sum = sum.replace(new RegExp(`\\b(${bank_.id})\\s*\\+\\s*${goal_.id}\\b|\\b${goal_.id}\\s*\\+\\s*(${bank_.id})\\b`, 'g'), '$1$2').replace(/\((\w+)\)/g, '$1');
   // "All less the rent, by the day" shares out what is left, and not the rent alone.
   const byDay = sum && /\b(?:per|a|each|every) day\b|\bdaily\b/i.test(meant) && /^([^()*/]+[-+][^()*/]+)\/\s*(\w+)$/.exec(sum); if (byDay) sum = `(${byDay[1].trim()}) / ${byDay[2]}`;
+  // A month that isn't over is shared by the days that are, and nobody said 30.
+  const over = sum && /\/\s*(2[89]|3[01])\s*\)?$/.exec(sum); if (over && !isSaid(Number(over[1])) && parts.some((p) => p.get === 'spent' && (!p.when || p.when === 'this_month' || p.when.startsWith(today.slice(0, 7))))) { parts.push({ id: 'days_so_far', get: 'days', when: 'this_month' }); sum = sum!.replace(/(2[89]|3[01])(\s*\)?)$/, 'days_so_far$2'); }
   // All banks together have each of them in it.
   const banks = parts.filter((p) => p.get === 'bank'), whole_ = banks.find((p) => !p.account);
   if (sum && whole_) for (const p of banks) if (p.account) sum = sum.replace(new RegExp(`\\b${p.id}\\s*\\+\\s*(?=${whole_.id}\\b)|(?<=\\b${whole_.id})\\s*\\+\\s*${p.id}\\b`, 'g'), '');
@@ -234,6 +237,8 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   // A month they imagine has its own answer, and what is free today is no part of it.
   if (!sum && (suppose.pay || suppose.everyday) && !suppose.spend && ['plan', 'afford', 'goal'].includes(raw.kind ?? '') && parts.every((p) => ['usual_month', 'free', 'budget_left', 'pay', 'regular'].includes(p.get)) && !parts.some((p) => p.get === 'usual_month')) parts.unshift({ id: 'the_month', get: 'usual_month' });
   if (!sum && (suppose.pay || suppose.everyday) && !suppose.spend && parts.some((p) => p.get === 'usual_month')) for (let i = parts.length - 1; i >= 0; i--) if (parts[i].get === 'free' || (parts[i].get === 'budget_left' && !suppose.budget)) parts.splice(i, 1);
+  // A goal they want made is something to do, and its amount is no money for a goal they have already.
+  if (NEW_GOAL.test(meant) && !names.goals.some((g) => isIn(g, flat(meant).split(' ')))) { raw = { ...raw, kind: 'do' }; sum = undefined; for (const k of Object.keys(suppose)) delete suppose[k as keyof Supposed]; parts.splice(0, parts.length, { id: 'goals', get: 'goal_saved' }); }
   const until = typeof raw.until === 'string' && (raw.until === 'pay' || (/^\d{4}-\d\d-\d\d$/.test(raw.until) && raw.until > today && raw.until !== suppose.on && !list.some((x) => x.startsWith('pay:') && x.includes(raw.until!)))) ? raw.until : undefined;
   if (raw.kind === 'other' && !parts.length && /\b(?:goals?|saving (?:up )?for)\b/i.test(meant)) parts.push({ id: 'goal', get: 'goal_left' });
   // Nothing here can be helped with is no question about a figure of theirs.
