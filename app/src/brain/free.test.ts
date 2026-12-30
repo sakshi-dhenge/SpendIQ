@@ -68,6 +68,6 @@ test('it is the same on every day of the invented people, and nothing is offered
 test('no page works it out for itself', () => {
   const src = new URL('../', import.meta.url);
   const uses = (readdirSync(src, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !/\.test\.ts$/.test(f) && readFileSync(new URL(f, src), 'utf8').includes('freeToSave('));
-  assert.deepEqual(uses.sort(), ['core/accounts.ts', 'core/moneyNow.ts']);
+  assert.deepEqual(uses.sort(), ['core/accounts.ts', 'core/ahead.ts', 'core/moneyNow.ts']);
   assert.match(readFileSync(new URL('screens/accounts.page.tsx', src), 'utf8'), /<FreeRow /);
 });

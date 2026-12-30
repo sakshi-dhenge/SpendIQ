@@ -127,7 +127,8 @@ test('until a day months away every pay counts, and every month takes its part',
   assert.match(text, /VERDICT: yes, ₹20,000 fits on 15 Apr, if every month until then goes as usual\. 4 pays come by then/);
   const [, there, takes] = /comes, so ₹([\d,]+) is there\. A usual month then takes ₹([\d,]+)/.exec(text)!.map((x) => Number(x.replace(/,/g, '')));
   const by = Number(/what they leave comes to ₹([\d,]+)/.exec(text)![1].replace(/,/g, ''));
-  assert.equal(by, there + 3 * (40000 - takes) - Math.round((takes * 14) / 30));
+  // What is free then has every month paid until the pay after that day, as "free" has today.
+  assert.equal(by, there + 3 * 40000 - 4 * takes);
 });
 
 test('who can’t pay all that is due gets a way through that the bank can pay', async () => {

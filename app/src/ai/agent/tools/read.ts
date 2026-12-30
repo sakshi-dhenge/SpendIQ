@@ -36,9 +36,10 @@ export function goalLines(ctx: ToolCtx, facts: Fact[]): string[] {
     const on = (d: Date) => `${day(d)} ${d.getFullYear()}`;
     if (goal.paused) return `${saved}, ${rupees(g.left)} to go. It is paused.`;
     if (g.checked !== 'now') return `${saved}, ${rupees(g.left)} to go by ${on(g.by)}. The bank can't be checked now, so give no day for it.`;
-    const months = Math.max(1, Math.round(g.left / Math.max(1, g.monthly)));
-    facts.push({ amount: g.monthly, is: 'monthly', of: 'goal' });
-    return `${saved}, ${rupees(g.left)} to go by ${on(g.by)}. That takes ${rupees(g.monthly)} a month, ${months} more ${months === 1 ? 'month' : 'months'}.${g.leaves === undefined ? '' : ` A usual month leaves ${rupees(Math.max(0, g.leaves))}, so ${g.fits ? 'it is on time' : `that is ${rupees(g.monthly - Math.max(0, g.leaves))} a month too little${g.arrivesOn ? `, and with what a month leaves it is reached around ${on(g.arrivesOn)}` : ''}`}.`}`;
+    const fed = g.fed ?? 0;
+    const months = Math.max(1, Math.ceil(g.left / Math.max(1, g.monthly + fed)));
+    facts.push({ amount: g.monthly, is: 'monthly', of: 'goal' }, ...(fed ? [{ amount: fed, is: 'monthly', of: 'goal' } as Fact] : []));
+    return `${saved}, ${rupees(g.left)} to go by ${on(g.by)}. That takes ${rupees(g.monthly)} a month${fed ? ` on top of the ${rupees(fed)} a regular payment of theirs brings it` : ''}, ${months} more ${months === 1 ? 'month' : 'months'}.${g.leaves === undefined ? '' : ` A usual month leaves ${rupees(Math.max(0, g.leaves))}, so ${g.fits ? 'it is on time' : `that is ${rupees(g.monthly - Math.max(0, g.leaves))} a month too little${g.arrivesOn ? `, and with what a month leaves it is reached around ${on(g.arrivesOn)}` : ''}`}.`}`;
   }), /^goal /, (x) => (/(?<=^goal )[^:]+/.exec(x)?.[0] ?? '').toLowerCase().split(/\W+/).some((w) => w.length > 3 && ctx.heard.toLowerCase().includes(w)));
 }
 
@@ -77,17 +78,22 @@ function allBanks({ l, now }: ToolCtx): string {
   if (a.reading || a.banks.length + a.quiet.length < 2 || !has.length) return '';
   return a.quiet.length ? `RESULT: ${listed(has)}. What ${listed(a.quiet.map(bank))} has isn't known, so what they have in all can't be told.` : a.inBank === undefined ? '' : `RESULT: ${held(a.inBank)} in all their banks together: ${listed(has)}.`;
 }
-function theCard(ctx: ToolCtx, lines: string[]): string[] {
+function theCard(ctx: ToolCtx, lines: string[], facts: Fact[]): string[] {
   const { accounts: a } = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices);
   const own = CARDS_OF.find(([name]) => name.test(ctx.heard))?.[1];
   const has = a.inBank === undefined || a.reading ? undefined : Math.round(a.inBank);
-  const short = (a.sure ?? a.cards).filter((k) => has !== undefined && k.bill && k.bill.left > has).map((k) => `The ${rupees(has!)} in the bank isn't enough for the whole ${cardName(k.account)} bill now${k.bill!.least && k.bill!.least <= has! ? `, and it is enough for its minimum, ${rupees(k.bill!.least)}. The minimum now and the rest when the pay comes costs some interest, and no more late fee` : ''}.`);
+  // All bills have the same money, so one that fits by itself says nothing of two.
+  const bills = (a.sure ?? a.cards).flatMap((k) => (k.bill ? [{ name: `${cardName(k.account)} bill`, ...k.bill, least: k.bill.least ?? k.bill.left }] : []));
+  const [all, least] = [bills.reduce((n, b) => n + b.left, 0), bills.reduce((n, b) => n + b.least, 0)];
+  const [money, both] = [has === undefined ? '' : has > 0 ? `The ${rupees(has)} in the bank` : 'What is in the bank', bills.length > 1];
+  const short = has === undefined || all <= has ? [] : [`${money} isn't enough for ${both ? `the whole bills of all cards, ${rupees(all)}` : `the whole ${bills[0].name} now`}. ${least <= has ? `It is enough for ${both ? `their minimums, ${rupees(least)} in all` : `its minimum, ${rupees(least)}`}. The minimum now and the rest when the pay comes costs some interest, and no more late fee` : `${both ? `Their minimums, ${rupees(least)} in all, are` : `Its minimum, ${rupees(least)}, is`} ${rupees(least - has)} more than is there`}.`];
+  if (short.length) facts.push({ amount: all, is: 'bill', of: 'cards' }, { amount: least, is: 'minimum', of: 'cards' }, { amount: Math.max(0, least - has!), is: 'short', of: 'cards' });
   return [...named(lines, /^card:/, (x) => { const [bank] = /(?<=^card: )\S+/.exec(x) ?? ['']; return own ? own.test(bank) : new RegExp(`\\b${bank.replace(/\W/g, '')}\\b`, 'i').test(ctx.heard); }), ...short];
 }
 /** A named paid product can be identified even without a cancellation link or a mandate. */
 export const subscriptionProduct = (name: string) => /^(?:Kindle Unlimited|Adobe Creative Cloud|Aha Gold|Sun NXT)$/i.test(name.trim());
 
-function alsoSubscribed(ctx: ToolCtx, facts: Fact[], includeOthers = false): string {
+export function alsoSubscribed(ctx: ToolCtx, facts: Fact[], includeOthers = false): string {
   const repeats = running(ctx.l.spends, ctx.now, ctx.l.choices);
   const plans = repeats.filter((u) => repeatIs(u, ctx.l) === 'plan' || subscriptionProduct(u.merchant));
   const others = repeats.filter((u) => repeatIs(u, ctx.l) === 'other' && !subscriptionProduct(u.merchant));
@@ -133,7 +139,7 @@ export const read: Tool = {
     }
     const sheet = sheetOf(ctx);
     const own_ = topic === 'goals' ? goalLines(ctx, sheet.facts) : sheet.lines.filter((x) => LINES[topic]!.test(x));
-    const lines = topic === 'cards' ? theCard(ctx, own_) : topic === 'bank' ? [allBanks(ctx), ...own_].filter(Boolean) : topic === 'bills' ? [nextDue(ctx), ...own_].filter(Boolean) : own_;
+    const lines = topic === 'cards' ? theCard(ctx, own_, sheet.facts) : topic === 'bank' ? [allBanks(ctx), ...own_].filter(Boolean) : topic === 'bills' ? [nextDue(ctx), ...own_].filter(Boolean) : own_;
     // The picture and the phone's own sentence are the ones the app has for it.
     const of = topic === 'bank' ? 'bank' : topic === 'cards' ? 'card' : topic === 'bills' || topic === 'regular' ? 'bills' : topic === 'budgets' ? 'left' : topic === 'goals' ? 'goal' : undefined;
     // Bills and investing under "how many subscriptions" are another picture.

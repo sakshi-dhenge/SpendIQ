@@ -3,7 +3,7 @@ import { countsAsSpent } from './merchants.ts';
 import { byDay, dayKey, goalId, goalsOf, inMonth, validLimits, walletOf } from './money.ts';
 import { moneyLasts, nthPayday, paydays } from './pay.ts';
 import { paceOf } from './pace.ts';
-import { running, type Choices, type Upcoming } from './repeats.ts';
+import { chargeDays, running, type Choices, type Upcoming } from './repeats.ts';
 import { paidOf } from './share.ts';
 import type { Category, Goal, Profile, Spend, Told } from './types.ts';
 
@@ -39,15 +39,21 @@ export function rentWaits(l: Bills, now: Date): number {
   const rent = l.profile?.rent;
   return rent && !l.spends.some((s) => s.source !== 'plan' && Date.parse(s.at) <= +now && paidOf(s) === rent && inMonth(s.at, now)) && !running(l.spends, now, l.choices).some((u) => u.amount === rent) ? rent : 0;
 }
+/** Rent they told us of that no regular payment and no month before this one shows, so what a usual month takes is without it. */
+export function rentUnseen(l: Bills, now: Date): number {
+  const rent = l.profile?.rent;
+  const month = `${dayKey(now).slice(0, 7)}-01`;
+  return rent && !l.spends.some((s) => s.source !== 'plan' && dayKey(new Date(s.at)) < month && paidOf(s) === rent) && !running(l.spends, now, l.choices).some((u) => u.amount === rent) ? rent : 0;
+}
+/** A regular payment on one of its days. With `held` a budget keeps money for it already. */
+export type Charge = { u: Upcoming; on: Date; held: boolean };
+export function chargesTo(until: Date, l: Bills, now: Date, budgets = new Set<string>()): Charge[] {
+  return running(l.spends, now, l.choices).flatMap((u) => { const held = inBudget(u, l.spends, budgets); return chargeDays(u, until).map((on) => ({ u, on, held })); });
+}
 /** What leaves before the next pay, past the end of the month too, without what a budget already keeps money for. */
-function leaves(l: Bills, now: Date, budgets = new Set<string>()): number {
-  const { bills, next } = moneyLasts(l.told ?? NOBODY_TOLD, now, l.payday);
-  const [today, until] = [dayKey(now), dayKey(bills)];
-  return rentWaits(l, now) + running(l.spends, now, l.choices).filter((u) => dayKey(u.on) >= today && !inBudget(u, l.spends, budgets)).reduce((n, u) => {
-    const day = dayKey(u.on);
-    // Next month's pay is here, so what comes back every month has to be paid from it once more.
-    return n + (day < until ? u.amount : 0) + (next && u.every === 'month' && day.slice(0, 7) === today.slice(0, 7) ? u.amount : 0);
-  }, 0);
+function leaves(l: Bills, now: Date, budgets?: Set<string>): number {
+  const { bills } = moneyLasts(l.told ?? NOBODY_TOLD, now, l.payday);
+  return rentWaits(l, now) + chargesTo(bills, l, now, budgets).reduce((n, c) => n + (c.held ? 0 : c.u.amount), 0);
 }
 
 /** What the budgets still need, for as long as today's money has to last. */
