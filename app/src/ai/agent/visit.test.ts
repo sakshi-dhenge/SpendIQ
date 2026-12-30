@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { calls, says, server, watch } from './pretend.ts';
+import { stated } from './stated.ts';
 import type { World } from './context.ts';
 
 const { agentFor, newTalk } = await import('./run.ts');
@@ -21,6 +22,19 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['one or the other', /both, but one after the other\. The ₹13,000 goes into the FD now/, ['I have 13000 extra, FD or SIP?', 'The FD, for this **₹13,000**. Your reserve isn\'t three usual months yet, and that money has to be there on a bad day.'], ['why not both?', 'Both, but one after the other. The ₹13,000 goes into the FD now, and a small SIP comes later, from your pay.']],
   ['a trip in a month', /₹60,000 can be there by June\. That is ₹10,000 on each of the 6 paydays up to 1 June/, ['I want to go to thailand in june, how much do I need?', 'That depends on the days, the flights and the hotel. By June about **₹97,100** can be there. How many days are you planning?'], ['is 60000 enough? help me plan it', '**₹60,000** can be there by June: ₹10,000 on each of the 6 paydays up to then. Whether it is enough depends on your days and the flight, so check that price first. Say "new goal Thailand, ₹60,000 by June" and I\'ll set it up.']],
   ['a shop\'s bill is what was spent there', /₹1,831: Swiggy/, ['swiggy ka bill kitna hua is mahine', 'Swiggy par is mahine **₹1,831** kharch hue, 6 orders mein.']],
+  ['a term for an EMI', /₹5,000 a month for 12 months, before any interest or fee/, ['Should I buy a 60,000 phone on EMI?', 'Yes, it fits.'], ['But it says no-cost EMI', 'It can still have a fee.'], ['What would 12 months cost me a month?', '**₹5,000** a month for 12 months, before any interest or fee. That is inside what is safe for you, about ₹9,100 a month. The exact EMI is on the offer.']],
+  ['where the trip money goes', /the FD, not the SIP, because Goa trip needs the money by 26 February, in about 2 months/, ['गोव्यासाठीचे पैसे SIP मध्ये टाकू की FD मध्ये?', 'FD मध्ये ठेवा, SIP मध्ये नको. गोवा ट्रिपसाठी पैसे 26 फेब्रुवारीपर्यंत लागतील, आणि SIP ची किंमत त्याआधी कमी होऊ शकते.']],
+  ['a gift out of the trip money', /₹15,250 is still to save then, ₹7,630 a month instead of ₹6,630/, ['can I gift my mom something for 2000?', 'Yes, if ₹350 moves from travel.'], ['what if I take it from the goa money?', 'You can: ₹6,050 is in its wallet. Then **₹15,250** is still to save, ₹7,630 a month instead of ₹6,630, and it stays on time.']],
+  ['the interest they pay', /none on the card as long as the whole bill of ₹6,320 is paid by 5 January/, ['how much interest am I paying?', 'None on the card, as long as you pay the whole bill of **₹6,320** by 5 January. Paying only the minimum adds about ₹250 of interest a month. Your ₹2,400 EMI has interest in it too, and the loan statement says how much.']],
+  ['a pay that came', /./, ['my salary came', 'Good.'], ['what should I do first?', 'First set aside what is due.']],
+  ['a goal sooner, right after it', /13,250/, ['गोवा ट्रिप कब तक हो जाएगी?', '26 फरवरी तक।'], ['और जल्दी कैसे करें?', 'आज **₹13,250** डालें, तो आज ही पूरी हो जाएगी।']],
+  ['the pay that never lasts', /it does reach.*A usual month leaves ₹18,398/, ['why do I always run out of money before month end?', 'From what I can see it does reach: a usual month leaves **₹18,398**. It feels short because ₹7,998 of regular payments leaves soon after the pay.']],
+  ['room for a weekend', /it has to last until 31 December: Food ₹840, Shopping ₹1,650, Travel ₹800|it has to last until 31 December/, ['how much can I spend today?', '₹4,190 is left this month.'], ['and this weekend?', 'What your budgets still have, and it has to last until 31 December: Food **₹840**, Shopping ₹1,650 and Travel ₹800. Pick one thing for the weekend and leave the rest for the other days.']],
+  ['something interesting', /22 of the 50 payments this month were under ₹200/, ['tell me something interesting about my spending', '**22** of your 50 payments this month were under ₹200, and together they took **₹2,291**. Each one is too small to notice.']],
+  ['one rule', /on payday, first move what is for later, and live on the rest/, ['what one rule should I follow?', 'On payday, first move what is for later, and live on the rest. For you that is up to **₹11,700** on 1 January.']],
+  ['a membership, and not what was spent', /./, ['is swiggy one worth it?', 'Only if it saves more in fees than it costs.']],
+  ['fees nobody sees', /The messages carry only the total of an order/, ['how much do I pay in delivery fees?', 'I can\'t see that: your messages carry only the total of an order. You had 10 orders this month, so a fee came 10 times. The last screen in the app shows it.']],
+  ['the month to come', /₹40,000 comes on 1 January.*₹18,398 stays/s, ['what will my january look like?', 'Calm. **₹40,000** comes on 1 January. Bills and EMIs take ₹7,998 and everyday spending usually ₹13,604, so about ₹18,398 stays.']],
   ['they agree to it', /They agree to do it/, ['how much will I save if I stop ordering food for a month?', '**₹2,595** a month.'], ['ok lets do it', 'Good step. One tap on the button below sets Food to ₹1,500 for January.']],
   ['a name heard wrong', /They mean Swiggy, so name it first/, ['no I mean how much on sweetie this month', 'On Swiggy you spent **₹1,831** in 6 orders so far this month.']],
   ['pay that changes', /everything above ₹21,602/, ['My income changes every month. How do I budget?', 'Plan on your leanest month, never on the best one. A usual month costs you **₹21,602**, so pay yourself that much every month, and let good months fill the thin ones.'], ['How much should I keep aside in a good month?', 'Everything above **₹21,602**, until about ₹64,800 is there, which is three usual months.']],
@@ -213,6 +227,17 @@ test('a deposit that can be broken for nothing goes back', async () => {
   Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('The FD. You can take it out early without a penalty.'), says('The FD. Breaking it early costs a small penalty.')], found: [], shop: undefined });
   const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('I have 13000 extra, FD or SIP?', on, s));
   assert.doesNotMatch(turn.say, /without a penalty/);
+});
+
+test('no fund is locked, and what RBI pays the banks is no deposit rate', () => {
+  const p = { facts: [], names: [], now: new Date(DEMO_NOW) } as never;
+  const said = (x: string, results = '') => stated(x, '', [], results, () => [], p).filter(Boolean).join(' ');
+  assert.match(said('In a SIP the money is locked for at least a year.'), /no lock-in/);
+  assert.equal(said('A SIP has no lock-in.'), '');
+  assert.equal(said('An ELSS fund is locked for three years.'), '');
+  const rbi = 'Current rates. Policy repo rate: 5.25%. Standing deposit facility rate: 5.00%.';
+  assert.match(said('An FD pays about 5% now.', rbi), /between RBI and the banks/);
+  assert.equal(said('An FD pays about 6.5% now.', `${rbi} SBI fixed deposit rate for one year: 6.5%.`), '');
 });
 
 test('an age and a month of difference are no amounts to work with', async () => {

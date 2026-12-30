@@ -35,6 +35,8 @@ const TELL_ME = /\b(remind|alarm)\b|yaad dila|याद दिला|आठव�
 const BUYING = /\b(buy|get|order)\b|\b(le|kharid|khareed|mangwa) (sak\w+|l[uo]n?|lu|loon)\b|\b(len[aei]|kharidn[aei]|mangwan[aei]) (hai|hain|h|chahiye)\b|(ले|खरीद) (सक|लूं|लूँ|लू)|(लेन|खरीदन)[ाेी] (है|हैं|चाहिए)|घेऊ|घ्यायच|विकत/;
 /** "Can I afford a trip to Bali?" The whole of it is the thing, and only its price is missing. */
 const AFFORD = /\bcan (?:i|we) (?:really |even )?afford (?:a |an |the |this |that |to buy (?:a |an |the )?)?(?!it\b|to\b|this\b|that\b)(\p{L}[^?\d]{2,30}?)(?: (?:this|next|right|now|today|tonight|yet)\b.*)?\s*\??$/iu;
+/** "Can I buy a MacBook?" is weighed by its price too. What is left for shopping says nothing about it. */
+const COSTLY = /\b(?:can|could|may) (?:i|we) (?:buy|get|order|afford)\b.*\b(?:macbook|laptop|computer|iphone|ipad|tablet|smart ?phone|phone|tv|television|fridge|refrigerator|washing machine|ps ?5|playstation|xbox|camera|sofa|bike|scooter|scooty|car|apple watch|drone|treadmill)\b(?! (?:cover|case|charger|cable|rental|wash|service|recharge|bill|stand|bag))/;
 const SHOULD_BUY = /\b(?:should|shall) (?:i|we) (?:buy|get|order)\b|\bthinking (?:of|about) (?:buying|getting)\b/;
 const NOT_A_THING = /\b(shares?|stocks?|crypto|bitcoin|gold|mutual|funds?|sip|loan|insurance)\b|शेयर|शेअर|सोना|सोनं|लोन|कर्ज/;
 /** "Can I go to a concert for 3000", "gift for mom 1500?" */
@@ -134,7 +136,7 @@ export function askedFor(route: AskRoute, heard: string, last: AskRoute | undefi
   const afford = !amount ? AFFORD.exec(heard)?.[1].trim() : undefined;
   if (afford && !NOT_A_THING.test(t) && !/^(?:food|groceries|travel)$/.test(guessCategory(afford, cats) ?? '') && !/\bgoa\b/i.test(afford)) return { kind: 'price', item: afford };
   // "Should I buy a PS5 or go to Goa?" can only be weighed with a price. Dinner and a cab cost about the same each time, so what is left answers those.
-  if (!amount && SHOULD_BUY.test(t) && !NOT_A_THING.test(t) && !/^(?:food|groceries|travel)$/.test(guessCategory(t, cats) ?? '')) { const what = named.find((n) => !GOAL.test(n) && !/^(?:something|anything|new|more|less|or)$/.test(n)); if (what) return { kind: 'price', item: theirs(what, heard) }; }
+  if (!amount && (SHOULD_BUY.test(t) || COSTLY.test(t)) && !NOT_A_THING.test(t) && !/^(?:food|groceries|travel)$/.test(guessCategory(t, cats) ?? '')) { const what = named.find((n) => !GOAL.test(n) && !/^(?:something|anything|new|more|less|or)$/.test(n)); if (what) return { kind: 'price', item: theirs(what, heard) }; }
   // "मैं ज़्यादा पैसे कैसे बचाऊँ" is no question about the most or about what was saved, whatever its words were read as.
   const about = talkIn(t.trim());
   const talk = route.kind === 'unknown' || (about === 'save' && !amount) ? about : undefined;

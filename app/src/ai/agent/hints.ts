@@ -37,7 +37,7 @@ import { nextMonth } from '../../brain/nextMonth.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBERSHIP, membershipText, PUSH, pushText, STRESSED, stressedText, tooMuchOnText, WASTES, wasteText } from './open.ts';
 import { againstLastWeek, AM_I_GOOD, asksEasiest, asksPayWent, asksProof, asksRefusal, asksSaved, asksTreat, asksWorth, easiestText, isPriceOk, needsPlan, needsPlanText, payWentText, priceOkText, proofText, reachesThen, refusalText, risesBy, risesText, savedText, treatText, useCardText, usesCard, vehicleWhenText, wantsTips, whenVehicle, worthItText } from './onward.ts';
-import { asksCushionTime, asksEarns, asksFixWeekend, asksGoalEach, asksIfFollows, asksWhichBetter, earnsText, fixWeekendText, goalEachText, whichBetterText, againstText, agrees, asksAgainst, asksFdOrSip, asksGrow, asksHealthy, asksOwnFund, asksTopDay, asksTrip, asksUseIt, fdOrSipText, growText, healthyText, NOW_WHAT, ownFundText, spentBill, topDayText, tripText, useItText } from './further.ts';
+import { asksFees, asksFromGoal, asksMyInterest, asksNextLooks, asksOneRule, asksRunsOut, feesText, fromGoalText, myInterestText, nextLooksText, oneRuleText, runsOutText, saysPayCame, asksUnseen, asksWeekendRoom, FOR_GOAL, weekendRoomText, asksTerm, asksWhereGoal, termText, whereGoalText, asksCushionTime, asksEarns, asksFixWeekend, asksGoalEach, asksIfFollows, asksWhichBetter, earnsText, fixWeekendText, goalEachText, whichBetterText, againstText, agrees, asksAgainst, asksFdOrSip, asksGrow, asksHealthy, asksOwnFund, asksTopDay, asksTrip, asksUseIt, fdOrSipText, growText, healthyText, NOW_WHAT, ownFundText, spentBill, topDayText, tripText, useItText } from './further.ts';
 import { asksBankAgain, asksInsteadOfShares, insteadOfSharesText, unevenPay, unevenText, asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
 import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
 import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
@@ -397,7 +397,22 @@ const SMARTER = /\bspend (?:\w+ )?(?:smarter|wiser|better|wisely|smartly)\b|\b(?
 const SKIPPED = /\bwhat (?:did|have) i (?:skip|avoid|resist)\w*|\bhow much (?:did|have) i (?:skip|avoid)\w*|\b(?:my|the) skip(?:s|ped)\b/i;
 const WHICH_PLAN = /\bwhat (?:can|should|could) i (?:\w+ (?:or|and) )?(?:cancel|unsubscribe)\b|(?=.*(?:\bwhich\b|\bwhat\b|\bkaun ?s[ai]\w*|\bkons[aei]\b|कौन|कोणत))(?=.*(?:\bcancel\w*|\bstop\b|\bcut\b|\bband\b|\bdrop\b|बंद|रद्द))(?=.*(?:\bsubscri\w*|\bplans?\b|\bmemberships?\b|सब्सक्रि|सबस्क्रि|मेंबरशिप))/i;
 /** What follows on an answer, or is asked in a few words of its own. */
-function furtherIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard: string; say: string }): Read[] | undefined {
+function furtherIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard: string; say: string }, talk?: Talk): Read[] | undefined {
+  const term = talk ? asksTerm(heard, talk.turns) : undefined;
+  if (term) return [spoken(readStatus('free'), (ctx) => termText(term, ctx))];
+  const take = asksFromGoal(heard, last, l);
+  if (take) return [spoken(readStatus('goal'), (ctx) => fromGoalText(take, ctx))];
+  if (asksMyInterest(heard)) return [worked(readStatus('card'), myInterestText)];
+  if (asksUnseen(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), unnoticedText)];
+  if (asksWeekendRoom(heard)) return [spoken(readStatus('left'), weekendRoomText)];
+  if (saysPayCame(heard, last)) return [worked(readStatus('free'), paydayText)];
+  if (asksRunsOut(heard)) return [spoken(readStatus('next_month'), runsOutText)];
+  if (asksOneRule(heard)) return [spoken(readStatus('free'), oneRuleText)];
+  if (asksFees(heard)) return [spoken(readStatus('left'), feesText)];
+  if (asksNextLooks(heard, now)) return [worked(readStatus('next_month'), nextLooksText)];
+  // "And sooner, how?", right after the goal.
+  if (last && FASTER.test(heard) && !saidPrices(heard).length && !brandIn(heard) && heard.trim().split(/\s+/).length <= 6 && hasGoal(l.goal) && (FOR_GOAL.test(last.heard) || aimsAt(`${last.heard} ${spelled(last.heard)}`, last.heard, l))) return [worked(readStatus('goal'), fasterText)];
+  if (asksWhereGoal(heard, l)) return [spoken(readStatus('goal'), whereGoalText)];
   if (asksOwnFund(heard, last)) return [spoken(readStatus('next_month'), ownFundText)];
   if (asksGrow(heard, last)) return [spoken(readStatus('next_month'), growText)];
   const use = asksUseIt(heard, last);
@@ -444,7 +459,7 @@ function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard
   const before = last ? saidPrices(last.heard).filter((n) => n >= 100) : [];
   // "Can I retire at 45?" has an age in it, and no price.
   if (RETIRES.test(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? 'No whole month is known yet, so say what it depends on and nothing more.', unsure, (ctx) => retiresText(ctx)?.facts ?? [])];
-  const further = furtherIn(heard, l, now, lang, last);
+  const further = furtherIn(heard, l, now, lang, last, talk);
   if (further) return further;
   if (asksComingBills(heard)) return [worked(readStatus('bills'), comingBillsText)];
   if (asksBankAgain(heard, last)) return [readStatus('bank')];

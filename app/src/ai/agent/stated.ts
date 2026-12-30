@@ -142,4 +142,17 @@ const DEPOSIT = /\b(?:fd|fixed deposits?|deposits?)\b|एफ ?डी/i;
 const NO_COST = /\b(?:without (?:a |any )?(?:penalty|charge|cost|fee|loss)|no (?:penalty|charge)|penalty[- ]free)\b|\b(?:bina|koi) penalty\b|बिना (?:किसी )?(?:पेनल्टी|शुल्क)/i;
 /** Most fixed deposits cost something when they are broken early. */
 const freeToBreak = (sentence: string, before: string) => (DEPOSIT.test(`${before} ${sentence}`) && NO_COST.test(sentence) && !/\b(?:sweep|savings account|loan|card|emi)\b/i.test(sentence) ? 'Breaking a fixed deposit early costs a small penalty at most banks. Say that, or leave the penalty out.' : undefined);
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [freeToBreak(sentence, before), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];
+const FUND = /\b(?:sips?|mutual funds?|index funds?)\b|एस ?आई ?पी|म्यूचुअल|म्युच्युअल/i;
+const LOCKED = /\block(?:ed|s|[- ]?in)?\b|लॉक/i;
+/** Money in an ordinary fund can be taken out on any day. */
+const lockedIn = (sentence: string, heard: string) => (FUND.test(sentence) && LOCKED.test(sentence) && !/\b(?:elss|tax|no|not|isn['’]?t|without|nahi|nahin)\b|टैक्स|कर|नहीं|नाही|नसत/i.test(sentence) && !/\belss\b/i.test(heard) ? 'An ordinary SIP has no lock-in. Only a tax-saving ELSS fund has one, of three years. Leave the lock-in out.' : undefined);
+const POLICY = /(?:repo rate|deposit facility rate|bank rate|MSF rate)[^.%]{0,12}?(\d+(?:\.\d+)?) ?%/gi;
+/** What RBI and the banks pay each other is what no deposit of theirs pays. */
+function policyRate(sentence: string, results: string): string | undefined {
+  if (!DEPOSIT.test(sentence) || /\brepo\b.{0,30}\d|\brepo rate is\b/i.test(sentence)) return undefined;
+  const said = [...sentence.matchAll(/(\d+(?:\.\d+)?) ?%/g)].map((m) => Number(m[1]));
+  const policy = [...results.matchAll(POLICY)].map((m) => Number(m[1]));
+  const own = [...results.matchAll(/(?:fixed deposit|\bFDs?\b)[^.%\n]{0,60}?(\d+(?:\.\d+)?) ?%/gi)].map((m) => Number(m[1]));
+  return said.some((n) => policy.includes(n) && !own.includes(n)) ? 'That is a rate between RBI and the banks, and not what a fixed deposit pays. Say that it differs by bank and by how long, and that the bank\'s own website has today\'s. Give no figure.' : undefined;
+}
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];

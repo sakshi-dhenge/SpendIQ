@@ -39,7 +39,7 @@ import { briefFor, mask, monthFor, requestFor, resultOut, type Month } from '../
 import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
-import { newGoalIn } from './further.ts';
+import { andWeekend, asksUnseen, newGoalIn, saysPayCame } from './further.ts';
 import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
@@ -893,8 +893,9 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   }
   if (saysUndo(heard) || back) return finish(r, takenBack(r));
   const fact = factIn(heard, at);
-  const personal = (fact === 'payday' && !asksPayday(heard, false)) || (fact === 'rent' && !RENT_HIGH.test(heard)) ? factRead(heard, l, at, lang) : undefined;
-  const words = r.goals || personal ? heard : onward(withTheirName(plainWords(thisYear(stopIt(heard, talk, talk.turns.at(-1), l, at), at)), talk.turns.at(-1)), talk.last);
+  const personal = (fact === 'payday' && !asksPayday(heard, false) && !saysPayCame(heard, talk.turns.at(-1))) || (fact === 'rent' && !RENT_HIGH.test(heard)) ? factRead(heard, l, at, lang) : undefined;
+  // "And this weekend?", after what they may still spend today, is the same question about the weekend.
+  const words = r.goals || personal ? heard : andWeekend(heard, talk.turns.at(-1)) ? 'how much can i spend this weekend' : onward(withTheirName(plainWords(thisYear(stopIt(heard, talk, talk.turns.at(-1), l, at), at)), talk.turns.at(-1)), talk.last);
   const again = splitAgain(words, talk.turns.at(-1), l, lang);
   const wrong = again ? undefined : amendIn(words, talk.turns.at(-1), l);
   if (wrong) {
@@ -969,7 +970,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   }
   const calendar = weekdayLook(words, l, at, lang);
   // Without the AI, the phone asks for the price itself.
-  const prepared = deciding || (!ctx.ai && asksItsCost(words)) ? undefined : needsIn(words, l, at, lang, talk);
+  const prepared = deciding || (!ctx.ai && asksItsCost(words)) ? undefined : needsIn(ctx.ai && asksUnseen(heard) ? heard : words, l, at, lang, talk);
   const wish = tap || deciding || isScam(heard) ? undefined : wishIn(heard, talk.turns.at(-1), l, at);
   // "Reach Goa faster" sounds like a pace to draw. Unless they name a picture, what was worked out for the question comes first.
   r.wish = prepared && !wish?.named ? undefined : wish;
