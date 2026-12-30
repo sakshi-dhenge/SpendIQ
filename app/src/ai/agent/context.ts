@@ -11,7 +11,7 @@ import type { Month } from '../outbound.ts';
 import type { Stamp } from './evidence.ts';
 import type { Fact } from './meaning.ts';
 import { firstRupees } from './numbers.ts';
-import type { Card, Ran, Result, Source, Turn, Prepared } from './types.ts';
+import type { Card, Ran, Result, Source, Turn } from './types.ts';
 import { plainOf } from './words.ts';
 
 /** Everything the tools read: the payments, and what is planned, paused and known. */
@@ -33,8 +33,6 @@ export type Talk = {
   sources: Source[];
   /** What was asked in another language, in plain English, by the turn. Only the phone reads it. */
   plain?: Map<string, string>;
-  /** How each question was understood and what was looked up for it, so that "and last month?" changes one thing of it. */
-  asked?: Map<string, Prepared>;
   /** The form of each question, by the turn, so that a question that goes on changes one thing of it. */
   forms?: Map<string, Form>;
   /** The ledger each turn was answered from, so that a figure is worked out again once anything in it changed. */

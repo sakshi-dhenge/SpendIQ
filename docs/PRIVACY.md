@@ -42,7 +42,7 @@ The short version is in the [README](../README.md#privacy). This page has all of
 **AI is off until you turn it on**, with one switch. A yes in the sample month doesn't count for your own money.
 
 - **What goes with a question:** your words, up to four earlier questions and answers of that chat with the amounts in them, and the names of what there is to look
-  up: your budgets, banks, cards and goals with their days, the day your next pay is expected, how many payments were seen and since when, and up to 90 places you paid. With them go your budgets with
+  up: your budgets, banks, cards, regular payments and goals with their days, the day your next pay is expected, since when payments were seen, and up to 90 places you paid. With them go your budgets with
   what was spent, the places where most money went, the totals of earlier months, and a few things you told it, such as rent or a gym you want
   to keep. The names are what Sarvam reads to understand the question. What you told it, what it noticed, such as most shopping being at weekends, and the budget nearest
   its limit go to Sarvam only when you ask for advice, or when the question is of no usual kind. A rent or a loan is in there with its amount. The other amounts beside them

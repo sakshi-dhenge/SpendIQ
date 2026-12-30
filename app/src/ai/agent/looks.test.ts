@@ -4,7 +4,7 @@ import type { Spend } from '../../core/types.ts';
 import type { World } from './context.ts';
 import type { AgentCtx } from './run.ts';
 import type { Prepared } from './types.ts';
-import { calls, says, server, watch } from './pretend.ts';
+import { calls, formFor, says, server, watch } from './pretend.ts';
 
 const { agentFor, newTalk } = await import('./run.ts');
 const { TOOL } = await import('./tools/index.ts');
@@ -20,14 +20,14 @@ const world = (more = {}) => ({ categories: seedCategories, spends: [...earlierS
 const l = world();
 const ctxOf = (more: Partial<AgentCtx> = {}): AgentCtx => ({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => NOW, ...more });
 const ask = (heard: string, ctx = ctxOf()) => watch((on, s) => agentFor(ctx)(heard, on, s));
-const ready = (question: string, looks: Prepared['looks'], kind: Prepared['kind'] = 'fact') => { server.prepare = async (x) => { asks.push(x); return { question, kind, looks }; }; };
+const ready = (question: string, looks: Prepared['looks'], kind: Prepared['kind'] = 'fact') => { server.form = async (x) => { asks.push(x); return { form: formFor(question, looks, kind) }; }; };
 let asks: unknown[] = [];
 /** A look-up by itself, for what it says. */
 async function look(name: 'find' | 'read' | 'ahead' | 'month' | 'calc', args: object, heard = '', of = l, known: number[] = []) {
   assert.equal(argsProblem(name, args), undefined);
   return TOOL[name].run(args as never, { id: 'c1', l: of, now: NOW, lang: 'en-IN', heard, earlier: '', talk: newTalk(), signal: new AbortController().signal, given: new Set(known), known: new Set(known), done: new Set() } as never);
 }
-beforeEach(() => { asks = []; Object.assign(server, { mode: 'live', standIn: false, asked: [], replies: [], prepare: undefined }); console.warn = () => {}; });
+beforeEach(() => { asks = []; Object.assign(server, { mode: 'live', standIn: false, asked: [], replies: [], form: undefined }); console.warn = () => {}; });
 
 test('the question is understood with names only, and he answers with what was looked up for it', async () => {
   ready('How much did I give person_1 this month?', [{ name: 'find', args: { of: ['person_1'], when: 'this_month' } }]);
@@ -37,7 +37,8 @@ test('the question is understood with names only, and he answers with what was l
   assert.ok(!/Fatima/.test(sent + JSON.stringify(server.asked)), 'no name leaves the phone');
   assert.ok(!/₹/.test(sent), 'and no amount goes to whoever only has to understand the question');
   assert.equal(server.asked[0].brief.money, undefined, 'he isn’t handed a sheet of figures either');
-  assert.match(server.asked[0].steps[0].results[0].text, /^Paid to person_1 in December, 1 to 26 Dec: ₹9,000 in 1 payment\./);
+  assert.match(server.asked[0].steps[0].results[0].text, /^RESULT: ₹9,000, person_1, in December/);
+  assert.match(server.asked[0].steps[1].results[0].text, /^Paid to person_1 in December, 1 to 26 Dec: ₹9,000 in 1 payment\./);
   assert.equal(turn.say, 'You gave Fatima Demowala ₹9,000 this month, on 20 December.');
 });
 
@@ -89,9 +90,8 @@ test('a follow-up says what is new, and speaks of no results', async () => {
   ready('And how many payments was it?', [{ name: 'find', args: { of: ['food'], when: 'this_month', by: 'place' } }]);
   server.replies = [says('The results show that it was 20 payments. Food took ₹5,160 this month.')];
   assert.equal((await ask('zigzag how many', ctx)).turn.say, 'It was 20 payments.');
-  const before = (asks[1] as { before: { means: string; looked: string }[] }).before[0];
-  assert.equal(before.means, 'How much went on food this month?');
-  assert.match(before.looked, /"look":"find"/);
+  const [before] = (asks[1] as { before: { form: { parts: unknown[] } }[] }).before;
+  assert.deepEqual(before.form.parts, [{ id: 'p1', get: 'spent', of: ['food'], when: 'this_month' }], 'the form before goes along, so that only what is new is changed');
   ready('Where was the food money spent?', [{ name: 'find', args: { of: ['food'], when: 'this_month', by: 'place' } }]);
   server.replies = [says('Food took ₹5,160 this month. The largest place is Swiggy with ₹1,831.')];
   await ask('zigzag where', ctx);

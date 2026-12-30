@@ -32,13 +32,13 @@ test('what was looked up goes to the model as a first step, and is drawn under t
   const heard = 'How much did I spend on food?';
   assert.equal(readScreen(heard, undefined, l, NOW).sure, true);
   ready(heard, [FOOD]);
-  server.replies = [says('Food is at ₹5,160 this month, mostly from delivery apps.', ['c1'], { next: ['Which day was the most?'] })];
+  server.replies = [says('Food is at ₹5,160 this month, mostly from delivery apps.', ['c2'], { next: ['Which day was the most?'] })];
   const { turn } = await ask(heard);
-  assert.deepEqual([turn.by, turn.say, turn.cards[0].id, turn.next], ['ai', 'Food is at ₹5,160 this month, mostly from delivery apps.', 'c1', ['Which day was the most?']]);
-  assert.match(server.asked[0].steps[0].results[0].text, /₹5,160 in 20 payments/);
-  assert.equal(turn.links?.['₹5,160'], 'c1');
-  assert.deepEqual([turn.how?.model, turn.how?.did.length], ['sarvam-105b-conversations', 1]);
-  assert.match(turn.how!.did[0].line, /₹5,160 /);
+  assert.deepEqual([turn.by, turn.say, turn.cards[0].id, turn.next], ['ai', 'Food is at ₹5,160 this month, mostly from delivery apps.', 'c2', ['Which day was the most?']]);
+  assert.match(server.asked[0].steps[1].results[0].text, /₹5,160 in 20 payments/);
+  assert.equal(turn.links?.['₹5,160'], 'c2');
+  assert.equal(turn.how?.model, 'sarvam-105b-conversations');
+  assert.match(turn.how!.did.at(-1)!.line, /₹5,160 /);
 });
 test('the limit they name replaces the usual small-payment cutoff', async () => {
   const [card] = (await ask('How much did I spend on small payments under ₹60?', ctxOf({ ai: false }))).turn.cards;

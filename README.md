@@ -70,11 +70,11 @@ Four steps, each with one job. The model understands and explains. The phone loo
 
 ```mermaid
 flowchart TD
-    Q["Spoken or typed question"] --> U["1. Understand<br/>Sarvam 105B sees names only, no payments:<br/>what is asked, what to look up, which sum"]
-    U --> L["2. Look up<br/>the phone reads its own data"]
+    Q["Spoken or typed question"] --> U["1. Fill in a form<br/>Sarvam 105B sees names only, no payments:<br/>which figures, which days, which sum"]
+    U --> L["2. Look up and work out<br/>the phone checks the form, reads its own data<br/>and does the sum"]
     L -->|"a few lines, people as tags"| A["3. Answer<br/>Sarvam 105B, with a guide for this kind of question"]
     A -->|"something is missing: up to 3 rounds"| L
-    A --> C["4. Check<br/>every amount must stand in a result,<br/>in the calculator or in your words"]
+    A --> C["4. Check<br/>every amount must stand in a result<br/>or in your words"]
     C --> S["Screen, voice and chat"]
 ```
 

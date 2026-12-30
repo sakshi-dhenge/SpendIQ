@@ -4,35 +4,53 @@ Chanakya is an agent: a model that says what it needs, a phone that looks it up 
 `answer`. This page is the whole design. The types are in `app/src/ai/agent/types.ts`.
 
 ```
-question ─▶ 1 understand   the whole question in plain English, its kind, what to look up, the sum      /v1/prepare
-             │             reads names only: budgets, banks, goals, places. No figure but of the talk before
+question ─▶ 1 form         one filled-in form: which figures, of which days, what is done with them,     /v1/form
+             │             and what they suppose. He sees names only, no amount of theirs
              ▼
-            2 look up      find · read · ahead · month · calc · known · shops · web · do                the phone
-             │             each result is a few lines, and its first line answers
+            2 look up      the phone checks the form, looks up the whole record of each thing            the phone
+             │             and does the sum. One line begins with RESULT
              ▼
         ┌─  3 answer       a small core prompt, the results, then the guide of that one kind           /v1/agent
-        │    │             something is missing or has to be worked out: call a tool, and round again
+        │    │             something is missing: call a tool, and round again
         └────┤             three rounds at most
              ▼
-            4 check        every amount stands in a result, in his calculator or in their words         the phone
-             │             a fault goes back once, with every tool still there
+            4 check        every amount stands in a result or in their words, and the one                the phone
+             │             that was asked for is said. A fault goes back once
              ▼
             the screen, the voice, the chat
 ```
+
+A question the app offers itself, such as "Why is food over?", has its form ready (`ready.ts`), so step 1 falls away and a tap is never misread.
+
+"rent aur EMI ke baad pagaar ka kitna % bachta hai" becomes:
+
+```json
+{ "meant": "What percent of my pay is left after rent and EMIs?", "kind": "fact",
+  "parts": [{ "id": "pay", "get": "pay" }, { "id": "rent", "get": "regular", "of": ["rent"] }, { "id": "emi", "get": "regular", "of": ["loans"] }],
+  "sum": "(pay - rent - emi) / pay * 100" }
+```
+
+| File | What it does |
+|---|---|
+| `app/src/ai/agent/catalog.ts` | The index: names, days and kinds of everything there is to ask for, and no amount |
+| `server/src/form.ts` | The words that explain the form to the model, its examples, and up to three tries |
+| `app/src/ai/agent/form.ts` | The form itself and its checks. Server and phone share it |
+| `app/src/ai/agent/lookup.ts` | Which look-ups a form takes, each figure to the rupee, and the sum |
+| `app/src/ai/agent/ready.ts` | The forms of the questions the app offers |
 
 ## Why it is built like this
 
 - **A model that is shown figures uses them.** Before, a sheet of sixty lines about their money went with every question. The answer was in it, and the
   model took the row beside it. Now he sees what there is to look up, and only the figures that were looked up for this question.
-- **Understanding comes before answering.** "And last month?" becomes "How much did I spend on food in November?" in a step of its own. It takes a second,
-  and everything after it is about the right thing.
+- **The form is small enough to be checked.** Before, he wrote a sentence and chose look-ups with their arguments, and rules for one kind of mistake each put them right.
+  Now code checks the form as a whole: a name has to be in the index, an amount in their words, and rupees are never added to a number of days. What is wrong is told to him once or twice.
+- **What can't go into the form is said.** When something they said fits nowhere, the result says that it isn't counted, and so does he.
+- **A question that goes on changes one thing.** The form before goes along with "and last month?", so what it was about stays as it was.
+- **A figure comes as a whole record.** A bill is of no use without its day, its minimum and what the bank has. So a part of a form brings all of its thing.
 - **Every kind of question has its own guide** (`server/src/skills.ts`): how it is told from the others, what is looked up for it, and what a good answer to
   it has. A new kind is one entry there, and the prompt of the others doesn't grow. No guide says "if": a model of this size does what the "if" says also when it isn't
   so. What hangs on the case is chosen by code from what was looked up.
-- **The sum is named before any figure is seen.** For "six months of both EMIs" the first step writes "(both EMIs) x 6", and the calculator is the only tool he may
-  call until it is done.
-- **What a question names is always looked up.** Subscriptions, the pay, a card's bill and a bank balance each have one place that knows them. The code sees to it that
-  this place is asked, and it counts "the last 3 days" itself.
+- **The sum is written before any figure is seen, and he never does it.** "(emi + rent) / pay * 100" is worked out by the phone, with what it means in words: "So ₹2,300 is missing."
 - **What they suppose is worked out by the phone**: a late pay, a loan to a friend, no food orders until payday. `core/ahead.ts` makes one dated list of every payment in and out, what they
   suppose changes that list, and `tools/ahead.ts` puts what is read from it in words. The result begins with a verdict.
 - **No answer is rewritten.** Sentences of ours put in place of his spoiled more right answers than wrong ones. A check that refuses a right answer does as much harm
@@ -62,8 +80,8 @@ A new ability is first a new argument or topic of one of these, and a new tool o
 - **An amount stands somewhere or it isn't said.** The server looks for every amount of the answer in the results and in the person's own words, and sends him to
   the calculator once when it is nowhere. The phone looks again. What still stands nowhere is left out with its sentence.
 - **Sums are never done in his head.** He writes the formula and the phone works it out. Every number in it has to be known already, so a made-up one stops there.
-- **What he supposes for them is thrown out.** An amount, a late pay or a budget to skip that nobody spoke of is dropped from a look-up by code (`readReady` in
-  `server/src/prepare.ts`), and what the question says and the look-up forgot is put in.
+- **What he supposes for them is thrown out.** An amount, a late pay or a budget to skip that nobody spoke of is dropped from the form by code (`checkForm` in
+  `app/src/ai/agent/form.ts`), and a form that forgot what they said goes back.
 - **No look-up is silent about what it left out.** A name it doesn't know, a balance nobody told, a pay day that moves: the result says so.
 - **What a tool returns is short**, amounts written out, and says which of its amounts are only the working. The start of every request is the same from call to call, so
   nearly all of it is read from the cache.

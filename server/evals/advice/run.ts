@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { server } from '../../../app/src/ai/agent/pretend.ts';
-import type { Prepared, Request, Turn } from '../../../app/src/ai/agent/types.ts';
+import type { Request, Turn } from '../../../app/src/ai/agent/types.ts';
 import type { Formed } from '../../../app/src/ai/agent/form.ts';
 import { tools } from '../../../app/src/ai/agent/tools.ts';
 import { createApp } from '../../src/app.ts';
@@ -158,12 +158,6 @@ server.form = async (ask) => {
   const response = await app.request('/v1/form', { method: 'POST', body: JSON.stringify(ask), headers: { 'content-type': 'application/json' } });
   const got = response.ok ? await response.json() as Formed : {};
   here.getStore()!.understood.push(got.form ?? { failed: response.status });
-  return got;
-};
-server.prepare = async (ask) => {
-  const response = await app.request('/v1/prepare', { method: 'POST', body: JSON.stringify(ask), headers: { 'content-type': 'application/json' } });
-  const got: Prepared = response.ok ? await response.json() as Prepared : { looks: [] };
-  here.getStore()!.understood.push(got);
   return got;
 };
 const broke: string[] = [];

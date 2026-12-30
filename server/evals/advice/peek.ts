@@ -10,13 +10,13 @@ import { PEOPLE } from './cases.ts';
 import { AT } from './lives.ts';
 
 const { newTalk } = await import('../../../app/src/ai/agent/run.ts');
-const { mapOf } = await import('../../../app/src/ai/agent/map.ts');
+const { catalogOf } = await import('../../../app/src/ai/agent/catalog.ts');
 const { TOOL } = await import('../../../app/src/ai/agent/tools/index.ts');
 const [who = 'who', ...looks] = process.argv.slice(2);
 const l = PEOPLE[who];
 if (!l) { console.log(Object.keys(PEOPLE).join(' ')); process.exit(); }
 const ctx = { l: { ...l }, now: new Date(AT(who)), lang: 'en-IN', heard: process.env.HEARD ?? '', talk: newTalk(), id: 'c1' } as never;
-if (!looks.length) console.log(mapOf(ctx).join('\n'));
+if (!looks.length) console.log(catalogOf(ctx).join('\n'));
 for (const said of looks) {
   const { look, ...args } = JSON.parse(said);
   const { text, card } = await TOOL[look as keyof typeof TOOL].run(args as never, ctx);

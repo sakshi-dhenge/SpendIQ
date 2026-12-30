@@ -83,8 +83,6 @@ import { canPay } from './tools/status.ts';
 import type { Before, Call, Card, Final, How, Kind, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
 import type { Formed } from './form.ts';
-import { mapOf } from './map.ts';
-import { moneyOut } from './sheet.ts';
 import { shownAgain, wishIn, type Wish } from './wishes.ts';
 import { aloudOf, plainOf, tidy, tidied } from './words.ts';
 
@@ -668,7 +666,8 @@ function standing(r: Round, final: Final): Turn {
  */
 function unanswered(r: Round): Turn {
   // They ran side by side, so the one that was ready first isn't always the one that was asked for first.
-  const [first] = [...r.ran].sort((a, b) => Number(a.call.id.slice(1)) - Number(b.call.id.slice(1)));
+  // A sum that has no sentence of its own isn't answered by one of the figures in it.
+  const [first] = r.sum && !r.head && r.kind !== 'save' ? [] : r.ran.filter((x) => x.call.name !== 'calc').sort((a, b) => Number(a.call.id.slice(1)) - Number(b.call.id.slice(1)));
   // What was worked out for exactly this question can be said as it stands.
   const worked = r.head && (/ So /.test(r.head.line) || !/ = /.test(r.head.line)) && r.lang === 'en-IN' && !r.typed && (!r.typedAs || r.typedAs === 'en-IN') ? toldPlainly(unmask(/ So .*$/.exec(r.head.line)?.[0].slice(4).trim() ?? r.head.line, r.talk.names)) : undefined;
   if (worked) return turnOf(r, { say: worked, cards: r.ran.flatMap((x) => x.made.card ?? []).slice(0, 1), by: 'phone' }, true);
@@ -767,12 +766,13 @@ function takenBack(r: Round): Turn {
 const BUSY_MS = 2_500;
 /** Six digits in a row are held back as a phone number may be, and ₹2,10,000 is none. */
 const inLakhs = (_: string, x: unknown) => (typeof x === 'number' && x >= 100_000 ? x.toLocaleString('en-IN') : x);
-const PREPARE_MS = 5_000, FORM_MS = 6_000;
+const FORM_MS = 6_000;
 /**
  * The question is put into a form, and the form is looked up and worked out here. Its answer stands first, and the whole record of each
  * thing it is about after it, so that what is told is what was asked, and what belongs to it is at hand.
  */
-async function formed(r: Round): Promise<void> {
+async function understood(r: Round): Promise<void> {
+  if (!r.heard) return;
   const { l, talk, at } = r;
   r.map = catalogOf(r.toolCtx('map')).flatMap((x) => { try { return [resultOut(x, l.spends, talk.names).slice(0, 990)]; } catch { return []; } });
   const before = talk.turns.slice(-2).flatMap((t) => (t.heard ? [{ t, form: talk.forms?.get(t.id) }] : [])).map(({ t, form }) => ({
@@ -780,12 +780,13 @@ async function formed(r: Round): Promise<void> {
     say: resultOut(plainOf(t.say), l.spends, talk.names).slice(0, 600),
   }));
   const own = readyForm(r.heard, r.lang, at);
-  const got: Formed | undefined = own ? { form: own } : await inTime(r, Math.min(FORM_MS, r.left), (signal) => coach.form!({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), list: r.map!, ...(before.length && { before }) }, signal));
+  const got: Formed | undefined = own ? { form: own } : await inTime(r, Math.min(FORM_MS, r.left), async (signal) => coach.form?.({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), list: r.map!, ...(before.length && { before }) }, signal));
   if (got?.typed && r.lang === 'en-IN') r.typedAs ??= got.typed;
   if (!got?.form) return;
   const form = unmask(got.form, talk.names);
   (talk.forms ??= new Map()).set(r.id, form);
-  r.plain = form.meant.trim(); (talk.plain ??= new Map()).set(r.id, r.plain);
+  // A figure of theirs that got lost on the way makes it another question.
+  if (figuresIn(r.heard).every((n) => figuresIn(`${form.meant} ${form.sum ?? ''} ${JSON.stringify(form.suppose ?? {})}`).some((x) => x.startsWith(n)))) { r.plain = form.meant.trim(); (talk.plain ??= new Map()).set(r.id, r.plain); }
   r.kind = form.kind;
   const looks = looksOf(form, r.toolCtx('form')), made = withLeft(tally(form, r.toolCtx('form')), got.left);
   if (made && /^RESULT/m.test(made.text)) r.sum = form.how.slice(0, 190) || 'the figures of the question';
@@ -808,32 +809,8 @@ function misses(r: Round, say: string): boolean {
   const v = r.head?.value; if (!v) return false;
   return !(digits(plainOf(say)).replace(/(?<=\d),(?=\d)/g, '').match(/\d+(?:\.\d+)?/g) ?? []).some((n) => Math.abs(Number(n) - v) <= (v < 100 ? 0.6 : Math.max(1, v * 0.01)));
 }
-/** What they mean, with what it takes from the talk, and what has to be looked up for it, done. */
-async function understood(r: Round): Promise<void> {
-  if (!r.heard) return;
-  if (coach.form) return formed(r);
-  const { l, talk, at } = r;
-  r.map = moneyOut(mapOf(r.toolCtx('map')), l.spends, talk.names);
-  const before = talk.turns.slice(-3).flatMap((t) => (t.heard ? [{ t, was: talk.asked?.get(t.id) }] : [])).map(({ t, was }) => ({
-    heard: mask(t.heard, l.spends, talk.names), ...(was?.question && { means: mask(was.question, l.spends, talk.names) }), ...(was?.looks.length && { looked: JSON.stringify(was.looks.map((x) => ({ look: x.name, ...(masked(x.args, r) as object) })), inLakhs).slice(0, 700) }),
-    say: resultOut(plainOf(t.say), l.spends, talk.names).slice(0, 600),
-  }));
-  const got = await inTime(r, Math.min(PREPARE_MS, r.left), (signal) => coach.prepare!({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), map: r.map!, ...(before.length && { before }) }, signal));
-  if (!got) return;
-  (talk.asked ??= new Map()).set(r.id, got);
-  const full = got.question && unmask(got.question, talk.names).trim();
-  // A figure of theirs that got lost on the way makes it another question.
-  if (full && figuresIn(r.heard).every((n) => figuresIn(full).some((x) => x.startsWith(n)))) { r.plain = full; (talk.plain ??= new Map()).set(r.id, full); }
-  r.kind = got.kind;
-  r.sum = got.sum;
-  if (got.typed && r.lang === 'en-IN') r.typedAs ??= got.typed;
-  if (got.looks.length) await runCalls(r, got.looks.map((x, i) => ({ ...x, id: `c${i + 1}` })));
-  // A look-up that couldn't be made is told to him, and he may still make another.
-  r.failures = 0;
-  r.last = undefined;
-}
-const englishOf = (talk: Talk, t: Turn | undefined) => (t && talk.plain?.get(t.id)) ?? t?.heard ?? '';
 const figuresIn = (s: string) => digits(s).replace(/(?<=\d),(?=\d)/g, '').match(/\d+/g) ?? [];
+const englishOf = (talk: Talk, t: Turn | undefined) => (t && talk.plain?.get(t.id)) ?? t?.heard ?? '';
 
 /** Nothing on the phone reads a sentence in the eight later languages by itself, so it is put into plain English first. */
 async function readElsewhere(r: Round): Promise<Turn | undefined> {

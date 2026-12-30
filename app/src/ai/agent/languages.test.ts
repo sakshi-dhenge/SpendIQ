@@ -94,12 +94,12 @@ test('what the English of a question names is looked up, he reads their own word
   const turn = await talking('pa-IN')(own);
   assert.equal(turn.by, 'ai');
   assert.deepEqual([server.asked[0].heard, server.asked[0].full], [own, 'How much is left for food?']);
-  assert.match(server.asked[0].steps[0].results[0].text, /₹840/);
+  assert.match(JSON.stringify(server.asked[0].steps), /₹840/);
   ready('I need 9000', []);
   server.replies = [says('సరే.')];
   await talking('te-IN')('నాకు 7000 కావాలి');
   assert.equal(server.asked[0].full, undefined, 'a figure that got lost makes the English worthless');
-  server.prepare = async () => { throw new Error('too slow'); };
+  server.form = async () => { throw new Error('too slow'); };
   server.replies = [says('சரி, பார்க்கலாம்.')];
-  try { assert.equal((await talking('ta-IN')('சாப்பாட்டுக்கு எவ்வளவு செலவு?')).by, 'ai', 'and without it he still answers'); } finally { server.prepare = undefined; }
+  try { assert.equal((await talking('ta-IN')('சாப்பாட்டுக்கு எவ்வளவு செலவு?')).by, 'ai', 'and without it he still answers'); } finally { server.form = undefined; }
 });
