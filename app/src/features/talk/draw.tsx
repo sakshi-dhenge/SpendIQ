@@ -45,9 +45,9 @@ export function Said({ at, from, touch, style, children }: { at: At; from: numbe
 /** What the picture found, on top of it. The answer over the card leads, so this is quieter. */
 export const Title = ({ children }: { children: string }) => <T w="m" accessibilityRole="header">{children}</T>;
 
-/** A name and an amount in a list. Only the first one, the largest or the best, is set large, and the others stay quiet beside it. */
-export const Named = ({ first, children }: { first?: boolean; children: string }) => <T size={first ? 'big' : 'body'} w={first ? 's' : 'r'} numberOfLines={2} style={{ flexShrink: 1 }}>{children}</T>;
-export const Worth = ({ first, color, children }: { first?: boolean; color?: string; children: string }) => <T size={first ? (children.startsWith('₹') ? 'h1' : 'big') : 'body'} w={first ? 's' : 'm'} color={color ?? (first ? c.ink : c.sub)} style={COLUMN}>{children}</T>;
+/** A name and an amount in a list. All names are one size, so they stand in line and on one line. The first one, the largest or the best, has the weight, and its amount is a step larger. */
+export const Named = ({ first, children }: { first?: boolean; children: string }) => <T w={first ? 's' : 'r'} numberOfLines={2} style={{ flexShrink: 1 }}>{children}</T>;
+export const Worth = ({ first, color, children }: { first?: boolean; color?: string; children: string }) => <T size={first ? 'big' : 'body'} w={first ? 's' : 'm'} color={color ?? (first ? c.ink : c.sub)} style={COLUMN}>{children}</T>;
 /** "Show 2 more", the same small line as on Home. */
 export const Fold = ({ label, open, onPress }: { label: string; open: boolean; onPress: () => void }) => (
   <Tap onPress={onPress} hitSlop={4} accessibilityState={{ expanded: open }} aria-expanded={open} style={{ minHeight: tall.small, flexDirection: 'row', alignItems: 'center', gap: 4 }}>

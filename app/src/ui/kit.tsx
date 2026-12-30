@@ -10,16 +10,17 @@ import { isSolid, Solid, type SolidName } from './Solid.tsx';
 import { hasLetters, LETTERS, lettersFor } from './letters.ts';
 import { c, categoryColour, font, PAD, radius, RING, tall } from './tokens.ts';
 
-export type Size = 'hero' | 'lead' | 'title' | 'h1' | 'big' | 'body' | 'small' | 'tiny';
+export type Size = 'hero' | 'lead' | 'title' | 'h1' | 'say' | 'big' | 'body' | 'small' | 'tiny';
 /**
- * The seven sizes. Each has one job: the page's amount, its name or main sentence, the name of a page behind another or of
- * a card, what leads a card, reading and rows, what explains a row, and the marks of a chart. Lines stand on a grid of 4.
+ * The nine sizes. Each has one job: the page's amount, the amount of an answer, a page's name or main sentence, the name of a page
+ * behind another, an answer of more than two lines, what leads a card, reading and rows, what explains a row, and the marks of a chart. Lines stand on a grid of 4.
  */
 const SIZES: Record<Size, { fontSize: number; lineHeight: number; letterSpacing: number }> = {
   hero: { fontSize: 48, lineHeight: 56, letterSpacing: -1.2 },
   lead: { fontSize: 42, lineHeight: 44, letterSpacing: -1.2 },
   title: { fontSize: 32, lineHeight: 40, letterSpacing: -0.6 },
   h1: { fontSize: 24, lineHeight: 32, letterSpacing: -0.35 },
+  say: { fontSize: 20, lineHeight: 28, letterSpacing: -0.25 },
   big: { fontSize: 18, lineHeight: 24, letterSpacing: -0.2 },
   body: { fontSize: 16, lineHeight: 24, letterSpacing: 0 },
   small: { fontSize: 14, lineHeight: 20, letterSpacing: 0 },

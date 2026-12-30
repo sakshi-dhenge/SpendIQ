@@ -4,8 +4,8 @@ import type { Span } from '../../ai/agent/words.ts';
 const AMOUNT = /₹\s?\d(?:[\d,]*\d)?(?:\.\d+)?/g;
 /** Words that belong to the number before them: "₹2 lakh". */
 const SIZE = /^(?:lakh|crore|k\b|लाख|करोड़|कोटी)/i;
-/** A sentence longer than this is set a step smaller. */
-const LONG = 90;
+/** A sentence longer than this takes more than two lines, and is set a step smaller. */
+const LONG = 52;
 
 export type Lead = { /** It leads alone, and `spans` go on under it. */ amount?: string; tone: 'plain' | 'saved' | 'over'; /** The card it opens. */ card?: string; spans: Span[]; long: boolean };
 

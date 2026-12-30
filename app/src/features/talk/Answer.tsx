@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { memo, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Linking, useWindowDimensions, View } from 'react-native';
 import Animated, { LinearTransition } from 'react-native-reanimated';
 import { blocksOf, ledBy, plainOf, rowOf, type Block, type Line } from '../../ai/agent/words.ts';
 import { saidInLetters } from '../../ai/agent/letters.ts';
@@ -27,7 +27,7 @@ import { Rise } from '../../ui/night.tsx';
 import { SplitCard, type SplitDrawn } from './SplitCard.tsx';
 import { Voice } from './Voice.tsx';
 import { Row } from '../../ui/Row.tsx';
-import { c, EDGE, PAD, radius, tall, TEXT } from '../../ui/tokens.ts';
+import { c, PAD, radius, tall, TEXT } from '../../ui/tokens.ts';
 import { Unfold } from '../../ui/Unfold.tsx';
 import { shopPage } from '../shopFacts.ts';
 import { FigureView } from './Figure.tsx';
@@ -45,8 +45,8 @@ import { doTap } from './tap.ts';
 const LEAD = 130;
 /** An amount longer than this is set a step smaller, so it stays on one line. */
 const WIDEST = 10;
-/** The reason under it shows this many lines, and the rest waits. */
-const LINES = 2;
+/** The reason under it is shown in whole paragraphs, up to about this many lines. What is more waits. */
+const LINES = 6;
 /** His words come one after another, all of them within this many steps. */
 const PACE = { ms: 40, steps: 26 };
 const count = (text: string) => text.match(/\S+/g)?.length ?? 0;
@@ -72,7 +72,7 @@ export const Bubble = ({ children, spoken }: { children: string; spoken?: boolea
 );
 
 /** His words in the order they matter: the amount or the sentence that is the answer, then the reason, small and quiet, then lists. An amount in the reason opens what it was made of. */
-function Said({ turn, categories, still, quiet, listed, onProof }: { turn: Turn; categories: Category[]; still: boolean; /** A card under it leads with the amount, so his words are the quiet line over it. */ quiet: boolean; /** The picture has every line of his list, so the list waits. */ listed: boolean; onProof: (card: string) => void }) {
+function Said({ turn, categories, still, quiet, listed, held, onProof }: { turn: Turn; categories: Category[]; still: boolean; /** A card under it leads with the amount, so his words are the quiet line over it. */ quiet: boolean; /** The picture has every line of his list, so the list waits. */ listed: boolean; /** The amounts that stand in the rows of a card under his words. */ held: ReadonlySet<string>; onProof: (card: string) => void }) {
   const [all, setAll] = useState(false);
   const width = Math.min(useWindowDimensions().width, 430) - 2 * TEXT;
   // Ideas, limits and steps with their amounts are easier to compare as rows than inside sentences.
@@ -84,8 +84,11 @@ function Said({ turn, categories, still, quiet, listed, onProof }: { turn: Turn;
       if (row && before) before.push(row);
       else all.push({ block, ...(row && { rows: [row] }) });
     }
-    return all;
-  }, [turn.say]);
+    // A card under them that has the same rows can be tapped, so it stays and the list goes, with the line that opens it.
+    const list = all.flatMap((x) => x.rows ?? []);
+    if (list.length < 2 || !list.every((x) => x.amount && held.has(x.amount))) return all;
+    return all.filter((x, i) => !x.rows && !(all[i + 1]?.rows && /[:：]\s*$/.test(x.block.spans.map((s) => s.text).join(''))));
+  }, [turn.say, [...held].join()]);
   const linkOf = (text: string) => { const amount = Object.keys(turn.links ?? {}).find((x) => text.includes(x)); return amount && turn.links![amount]; };
   const sizeOf = (b?: Block) => b?.spans.reduce((n, x) => n + x.text.length, 0) ?? 0;
   const first = parts[0]?.block;
@@ -93,9 +96,11 @@ function Said({ turn, categories, still, quiet, listed, onProof }: { turn: Turn;
   const textOf = (b: Block) => b.spans.map((x) => x.text).join('');
   // What follows the answer up to the first list. A sentence that opens a list stays with it.
   const reasons = lead ? parts.slice(1, parts.findIndex((x, i) => i > 0 && (x.block.is === 'item' || /[:：]\s*$/.test(textOf(x.block)))) >>> 0) : [];
-  const folds = reasons.reduce((n, x) => n + Math.max(1, wide(textOf(x.block), 'small') / width), 0) > LINES + 0.3;
+  // Whole paragraphs only: a sentence cut in the middle is no reason.
+  const lines = reasons.map((x) => Math.max(1, Math.ceil((wide(textOf(x.block), 'small') * 16) / 14 / width)));
+  const fits = Math.max(1, lines.findIndex((_, i) => lines.slice(0, i + 1).reduce((n, x) => n + x, 0) > LINES) >>> 0);
+  const folds = reasons.length > fits;
   const came = useComing(parts.reduce((n, x) => n + (x.rows && x.rows.length > 1 ? 0 : count(textOf(x.block))), 0), still);
-  const small = !!lead || quiet;
   const waits = listed && parts.some((x) => x.block.is === 'item');
   const fold = <Fold label={all ? homeCopy[turn.lang].less : accountCopy[turn.lang].page.more} open={all} onPress={() => setAll(!all)} />;
   let said = 0;
@@ -135,21 +140,20 @@ function Said({ turn, categories, still, quiet, listed, onProof }: { turn: Turn;
               <T selectable size={amount.length > WIDEST ? 'title' : 'lead'} w="s" color={tone === 'saved' ? c.saved : tone === 'over' ? c.over : c.ink} words={[{ text: amount, ...open }]} shown={shown} />
               <T selectable w="m" words={lead.spans} shown={shown - 1} />
             </View>
-          ) : <T key={i} selectable accessibilityRole="header" size={lead.long ? 'big' : 'h1'} w="s" words={lead.spans} shown={shown} />;
+          ) : <T key={i} selectable accessibilityRole="header" size={lead.long ? 'say' : 'h1'} w="s" words={lead.spans} shown={shown} />;
         }
         const at = reasons.findIndex((x) => x.block === b);
-        if (folds && !all && at > 0) return null;
+        if (folds && !all && at >= fits) return null;
         const item = b.is === 'item';
         // Weight is for the answer. An amount in the reason still opens what it was made of.
         const words = b.spans.map(({ text, bold }) => { const link = bold && linkOf(text); return { text, ...(link && { onPress: () => onProof(link) }) }; });
         return (
           <View key={i}>
-            {/* Letters with signs under them have room below their last line, where the next one would show. */}
-            <View style={{ flexDirection: 'row', gap: 12, ...(folds && !all && at === 0 && { overflow: 'hidden' }) }}>
-              {item ? <View style={{ height: small ? 20 : 24, justifyContent: 'center' }}><Dot size={4} /></View> : null}
-              <T selectable size={small ? 'small' : 'body'} color={small ? c.sub : c.ink} words={words} shown={shown} numberOfLines={folds && !all && at === 0 ? LINES : undefined} style={{ flexShrink: 1, ...(folds && !all && at === 0 && turn.lang !== 'en-IN' && !turn.letters && { marginBottom: -4 }) }} />
+            <View style={{ flexDirection: 'row', gap: 12 }}>
+              {item ? <View style={{ height: 24, justifyContent: 'center' }}><Dot size={4} /></View> : null}
+              <T selectable color={quiet ? c.sub : c.onSky} words={words} shown={shown} style={{ flexShrink: 1 }} />
             </View>
-            {folds && !waits && at === (all ? reasons.length - 1 : 0) ? fold : null}
+            {folds && !waits && at === (all ? reasons.length : fits) - 1 ? fold : null}
           </View>
         );
       })}
@@ -296,15 +300,13 @@ function Source({ turn, onPress, onAloud }: { turn: Turn; onPress: () => void; o
   );
 }
 
-/** What they may want to say next, in their words, on one line that slides sideways. */
+/** What they may want to say next, in their words. Each can be read in full. */
 const Asks = ({ next, onAsk }: { next: string[]; onAsk: (q: string) => void }) => (
-  <View style={{ marginHorizontal: -TEXT }}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ gap: 8, paddingHorizontal: EDGE }}>
-      {next.map((q) => (
-        <Tap key={q} onPress={() => onAsk(q)} hitSlop={4} style={{ minHeight: tall.small, borderRadius: radius.full, paddingHorizontal: PAD, justifyContent: 'center', backgroundColor: c.soft }}><T size="small" w="m">{q}</T></Tap>
-      ))}
-    </ScrollView>
-  </View>
+  <Wide style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+    {next.map((q) => (
+      <Tap key={q} onPress={() => onAsk(q)} style={{ maxWidth: '100%', minHeight: 44, borderRadius: radius.card, paddingHorizontal: PAD, paddingVertical: 12, justifyContent: 'center', backgroundColor: c.panel }}><T size="small" w="m">{q}</T></Tap>
+    ))}
+  </Wide>
 );
 
 /** A card makes room for his words instead of jumping. */
@@ -331,6 +333,7 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
   const added = cards.some((x) => x.is === 'done' && x.undo);
   // Worked out once for an answer, and not again while somebody types under it. The colours are in it, so a change of look counts.
   const figures = useMemo(() => { const all = shownOf(cards, ledger, now, turn.letters ?? lang, turn.say); return turn.letters ? new Map([...all].map(([id, x]) => [id, x && saidInLetters(x, turn.letters!)])) : all; }, [turn, ledger, c.page]);
+  const held = new Set([...cards.flatMap((x) => (x.is === 'answer' ? x.a.ways ?? [] : [])).map((x) => rupees(x.saves)), ...[...figures.values()].flatMap((x) => (x && 'lines' in x.figure && !('told' in x.figure) ? x.figure.lines.flatMap((y) => ('right' in y ? [y.right] : [])) : []))]);
   const node = (card: Card): ReactNode => {
     if (card.is === 'done') return <Done card={card} lang={lang} />;
     if (card.is === 'shops') return <Sellers card={card} lang={lang} />;
@@ -346,9 +349,9 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
   const words = blocksOf(turn.say).length;
   const next = (newest && turn.next) || [];
   return (
-    <View style={{ gap: 12 }}>
+    <View style={{ gap: 16 }}>
       {turn.heard ? <Bubble spoken={!!turn.how?.heard}>{turn.heard}</Bubble> : <T size="small" w="m" color={c.sub}>{say.began}</T>}
-      {turn.say ? <Said turn={turn} categories={ledger.categories} still={still} quiet={cards.some((x) => (x.is === 'answer' && !!x.a.whatIf) || (x.is === 'look' && x.drawn.as === 'sum' && !!x.drawn.split))} listed={[...figures.values()].some((x) => x?.figure.is === 'coming' && x.figure.told)} onProof={how} /> : thinking !== undefined ? <Thinking line={thinking} still={still} /> : null}
+      {turn.say ? <Said turn={turn} categories={ledger.categories} still={still} quiet={cards.some((x) => (x.is === 'answer' && !!x.a.whatIf) || (x.is === 'look' && x.drawn.as === 'sum' && !!x.drawn.split))} listed={[...figures.values()].some((x) => x?.figure.is === 'coming' && x.figure.told)} held={held} onProof={how} /> : thinking !== undefined ? <Thinking line={thinking} still={still} /> : null}
       {cards.map((card, i) => { const n = node(card); return n ? <Animated.View key={card.id} layout={still ? undefined : MOVES}><Rise still={still} wait={(words + i) * 90}>{n}</Rise></Animated.View> : null; })}
       {ready ? <Wide><Button icon={ready.do === 'open' ? 'open' : ready.do === 'share' ? 'send' : 'calendar'} label={ready.do === 'open' ? ready.label : say.tap[ready.do]} onPress={() => doTap(ready)} /></Wide> : null}
       {thinking !== undefined ? null : <Rise still={still} wait={(words + cards.length) * 90}><Source turn={turn} onPress={() => how()} onAloud={onAloud && (() => onAloud(turn))} /></Rise>}

@@ -22,8 +22,8 @@ const AGENT_MS = 75_000;
 const SHOP_MS = 20_000;
 /** Reading a long statement really takes this long. */
 const READ_MS = 95_000;
-/** Past this, a slightly plainer voice now beats a better one late. */
-const VOICE_MS = 3500;
+/** Past this the phone's own voice, which is plainer, says it. The words are on the screen by then, so the good voice may take a while on a slow connection. */
+const VOICE_MS = 7000;
 /** The rest of the line is needed only once the first sentence has been heard. */
 const REST_MS = 6000;
 const HEALTH_MS = 5000;
