@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test, type TestContext } from 'node:test';
-import { says, server, watch } from './pretend.ts';
-import { SAMPLE_NOW, people, sample } from './people.ts';
+import { BANK, FOOD, ready, says, server, watch } from './pretend.ts';
+import { SAMPLE_NOW, sample } from './people.ts';
 import type { World } from './context.ts';
-import type { Reply, Turn } from './types.ts';
+import type { Prepared, Reply, Turn } from './types.ts';
 import type { Spend } from '../../core/types.ts';
 
 const { agentFor, newTalk, openWith, spokenOf } = await import('./run.ts');
@@ -15,7 +15,7 @@ const { numbersOf } = await import('./numbers.ts');
 
 /** Every step on the way to an answer is broken here on purpose. Whatever breaks, no wrong amount may reach them. */
 
-beforeEach(() => { Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [], found: [], shop: undefined, lead: undefined, voiced: [] }); console.warn = () => {}; });
+beforeEach(() => { Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [], found: [], shop: undefined, lead: undefined, voiced: [], prepare: undefined }); console.warn = () => {}; });
 type Phone = { l: World; now: Date; talk: ReturnType<typeof newTalk>; lang: 'en-IN' | 'hi-IN' | 'mr-IN' | 'ta-IN' };
 const phone = (more: Partial<Phone> = {}): Phone => ({ l: sample, now: SAMPLE_NOW, talk: newTalk(), lang: 'en-IN', ...more });
 const ask = async (heard: string, p: Phone, spoken = false): Promise<Turn> => (await watch((on, s) => agentFor({ talk: p.talk, lang: p.lang, ai: true, ledger: () => p.l, now: () => p.now })(heard, on, s, spoken))).turn;
@@ -33,27 +33,23 @@ function safeFor(turn: Turn, p: Phone, heard: string, why: string) {
 }
 const pay = (id: string, at: string, merchant: string, amount: number, categoryId: string): Spend => ({ id, at, merchant, amount, categoryId, source: 'sms' });
 
-const LIES: [what: string, heard: string, say: string, amount: RegExp][] = [
-  ['a wrong figure', 'how much did I spend on food?', 'Food took ₹7,431 this month.', /7,431/],
-  ['a wrong meaning', 'how much is in my bank?', 'You have ₹8,460 in the bank.', /8,460/],
-  ['a wrong meaning of a bill', 'how much is my card bill?', 'Your card bill is only ₹320.', /₹320\b(?!.*minimum)/],
-  ['a wrong period', 'how much did I spend on food?', 'Food took ₹5,160 last month.', /5,160 last/],
-  ['a wrong account', 'how much is in my bank?', 'Your HDFC account has ₹13,731.', /HDFC.*13,731/],
-  ['a wrong budget', 'how much is left in travel?', '₹900 is left in Travel.', /₹900/],
-  ['two added up', 'how much is in my bank?', 'You have ₹46,461 with your bank and what is free.', /46,461/],
-  ['a round guess', 'how much is in my bank?', 'You have about ₹35,000 in the bank.', /35,000/],
-  ['in Hindi', 'बैंक में कितने पैसे हैं?', 'बैंक में ₹8,460 हैं।', /8,460/],
-  ['in Hindi with English letters', 'bank mein kitne paise hain?', 'Bank mein ₹8,460 hain.', /8,460/],
-  ['in Marathi', 'बँकेत किती पैसे आहेत?', 'बँकेत ₹8,460 आहेत.', /8,460/],
+const LIES: [what: string, heard: string, looks: Prepared['looks'], say: string, amount: RegExp][] = [
+  ['a wrong figure', 'how much did I spend on food?', [FOOD], 'Food took ₹7,431 this month.', /7,431/],
+  ['two added up', 'how much is in my bank?', [BANK], 'You have ₹46,461 with your bank and what is free.', /46,461/],
+  ['a round guess', 'how much is in my bank?', [BANK], 'You have about ₹35,000 in the bank.', /35,000/],
+  ['in Hindi', 'बैंक में कितने पैसे हैं?', [BANK], 'बैंक में ₹7,431 हैं।', /7,431/],
+  ['in Hindi with English letters', 'bank mein kitne paise hain?', [BANK], 'Bank mein ₹7,431 hain.', /7,431/],
+  ['in Marathi', 'बँकेत किती पैसे आहेत?', [BANK], 'बँकेत ₹7,431 आहेत.', /7,431/],
 ];
-test('a wrong figure, meaning, period or account never gets out, when the second try is as wrong, fails or never comes', async () => {
-  for (const [what, heard, say, lie] of LIES) for (const [then, second] of [['the same again', says(say, ['c1'])], ['a lost connection', new Error('lost')], ['nothing in it', says('')], ['no answer and no call', { calls: [] } as unknown as Reply]] as const) {
+test('an amount that stands nowhere never gets out, when the second try is as wrong, fails or never comes', async () => {
+  for (const [what, heard, looks, say, lie] of LIES) for (const [then, second] of [['the same again', says(say, ['c1'])], ['a lost connection', new Error('lost')], ['nothing in it', says('')], ['no answer and no call', { calls: [] } as unknown as Reply]] as const) {
     const p = phone();
+    ready(heard, looks);
     server.asked = []; server.replies = [says(say, ['c1']), second];
     const turn = await ask(heard, p);
     assert.doesNotMatch(turn.say.replace(/\n/g, ' '), lie, `${what}, then ${then}: ${turn.say}`);
     safeFor(turn, p, heard, `${what}, then ${then}`);
-    assert.equal(server.asked.length, 3, `${what} is asked twice more, at the same moment`);
+    assert.equal(server.asked.length, 2, `${what} is asked once more`);
     assert.match(server.asked[1].steps.at(-1)!.results[0].text, /^You answered/);
   }
 });
@@ -106,23 +102,19 @@ async function ahead<T>(t: TestContext, run: Promise<T>, most: number): Promise<
   assert.ok(made, `nothing after ${most / 1000} s`);
   return { ...made, took };
 }
-test('a reply that never comes ends in time, with the phone’s own figure, and a repair is given the time it needs', async (t) => {
+test('a reply that never comes ends in time, with the phone’s own figure', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: Date.now() });
   const never = () => new Promise<Reply>(() => {});
   const late = (ms: number, r: Reply) => () => new Promise<Reply>((go) => setTimeout(() => go(r), ms));
-  const p = phone();
-  server.replies = [never];
-  const none = await ahead(t, ask('how much is in my bank?', p), 30_000);
-  assert.match(none.made.say, /₹32,730/);
-  assert.ok(none.took <= 15_000, `${none.took}`);
-  // The first reply took nearly all of it, and the repair still gets its own time.
-  server.replies = [late(13_000, says('You have ₹8,460 in the bank.')), late(6000, says('You have ₹32,730 in the bank.'))];
-  const slow = await ahead(t, ask('how much is in my bank?', phone()), 30_000);
-  assert.deepEqual([slow.made.by, slow.made.say], ['ai', 'You have ₹32,730 in the bank.']);
-  server.replies = [late(13_500, says('You have ₹8,460 in the bank.')), never];
-  const longest = await ahead(t, ask('how much is in my bank?', phone()), 30_000);
-  assert.doesNotMatch(longest.made.say, /8,460/);
-  assert.ok(longest.took <= 23_000, `the longest wait was ${longest.took / 1000} s`);
+  const heard = 'how much did I spend on food?';
+  for (const replies of [[never], [late(13_000, says('Food took ₹7,431 this month.')), never]]) {
+    ready(heard, [FOOD]);
+    server.replies = replies;
+    const { made, took } = await ahead(t, ask(heard, phone()), 30_000);
+    assert.match(made.say, /₹5,160/);
+    assert.doesNotMatch(made.say, /7,431/);
+    assert.ok(took <= 15_000, `${took}`);
+  }
 });
 test('an answer in another language is held to the same figures', async () => {
   for (const [lang, heard, say] of [['en-IN', 'how much is in my bank?', 'வங்கியில் ₹8,460 உள்ளது.'], ['ta-IN', 'வங்கியில் எவ்வளவு பணம் இருக்கிறது?', 'வங்கியில் ₹8,460 உள்ளது.'], ['hi-IN', 'बैंक में कितने पैसे हैं?', 'You have ₹8,460 in the bank.']] as const) {
@@ -139,19 +131,19 @@ test('while it streams in, the voice is only made ready for a sentence that hold
   await ask('how much is in my bank?', phone(), true);
   assert.deepEqual(server.voiced, ['You have ₹32,730 in the bank.']);
 });
-test('a question to tap has no wrong amount in it', async () => {
-  server.replies = [says('You have ₹32,730 in the bank.', [], { next: ['What can I do with ₹8,460 in my bank?', 'What is due on 5 January?'] })];
+test('a question to tap has no amount that stands nowhere', async () => {
+  ready('How much is in my bank?', [BANK]);
+  server.replies = [says('You have ₹32,730 in the bank.', [], { next: ['What can I do with ₹7,777 in my bank?', 'What is due on 5 January?'] })];
   assert.deepEqual((await ask('how much is in my bank?', phone())).next, ['What is due on 5 January?']);
 });
-test('no reason is made up for a figure that changed', async () => {
+test('a figure the phone told that is another one now is told to him before he answers', async () => {
   const p = phone();
-  server.replies = [says('You have ₹32,730 in the bank.')];
-  await ask('how much is in my bank?', p);
+  await watch((on, s) => agentFor({ talk: p.talk, lang: p.lang, ai: false, ledger: () => p.l, now: () => p.now })('how much is in my bank?', on, s));
   p.l = { ...sample, told: sample.told!.map((t) => (t.kind === 'balance' ? { ...t, amount: t.amount - 5000 } : t)) } as World;
-  server.asked = []; server.replies = [says('You have ₹27,730 in the bank.'), says('You have ₹27,730 in the bank. Earlier I said ₹32,730, and that no longer holds.')];
-  const turn = await ask('how much is in my bank?', p);
-  assert.match(turn.say, /no longer holds/);
-  assert.match(server.asked[1].steps.at(-1)!.results[0].text, /Earlier in this chat you said ₹32,730/);
+  ready('How much is in my bank?', [BANK]);
+  server.replies = [says('You have ₹27,730 in the bank.')];
+  assert.match((await ask('how much is in my bank?', p)).say, /27,730/);
+  assert.match(server.asked[0].brief.knows.join(' '), /Earlier you said ₹32,730\. Now .*₹27,730/);
 });
 test('while bank emails are being read no balance is told, whoever says it', async () => {
   const l = { ...sample, told: [{ kind: 'balance', account: 'Demo Bank', at: '2026-12-20T09:00:00', amount: 9000, early: true }] } as unknown as World;
@@ -167,23 +159,11 @@ test('what the phone opens with is held as well', async () => {
     assert.doesNotMatch(spokenOf(turn!), /NaN|8,460/);
   }
 });
-test('for four different people, whatever the model claims, the answer holds against their own ledger', async () => {
-  const QUESTIONS = ['how much is in my bank?', 'how much do I owe on my card?', 'how much is left in food?', 'how much did I spend this month?', 'how is my goal going?', 'how much can I save?', 'what bills are coming?', 'bank mein kitna hai?', 'इस महीने कितना खर्च हुआ?', 'माझं किती शिल्लक आहे?'];
-  const CLAIMS = [(n: string) => `You have ${n} in the bank.`, (n: string) => `Food took ${n} this month and all is fine.`, (n: string) => `Bank mein ${n} hain.`, (n: string) => `खाने के लिए ${n} बचे हैं।`];
-  for (const { who, l, now } of people) {
-    const amounts = [...new Set(evidence({ l, now, talk: newTalk(), ran: [], given: new Set() }).facts.map((f) => f.amount))].filter((n) => n > 12);
-    for (const [i, heard] of QUESTIONS.entries()) for (const [k, claim] of CLAIMS.entries()) {
-      const say = claim(`₹${amounts[(i * 7 + k * 3) % amounts.length].toLocaleString('en-IN')}`);
-      server.replies = [says(say), says(say)];
-      const p = phone({ l, now });
-      safeFor(await ask(heard, p), p, heard, `${who}, ${heard}, "${say}"`);
-    }
-  }
-});
-test('the switch turns all of it off at once', async () => {
+test('with the switch off he still answers', async () => {
   meaning.on = false;
   try {
-    server.replies = [says('You have ₹13,731 in the bank.')];
-    assert.equal((await ask('how much is in my bank?', phone())).say, 'You have ₹13,731 in the bank.', 'as it was before: the number is in a result');
+    ready('How much is in my bank?', [BANK]);
+    server.replies = [says('You have ₹32,730 in the bank.')];
+    assert.equal((await ask('how much is in my bank?', phone())).say, 'You have ₹32,730 in the bank.');
   } finally { meaning.on = true; }
 });

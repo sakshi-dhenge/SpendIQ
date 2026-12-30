@@ -84,17 +84,16 @@ answer. It takes one call, with no tool, no picture and no search. Of a question
 - **Without the AI the phone says the same** to what is plainly not his (`notHis`), and otherwise that it can't answer.
 - **A false receipt, slip, bill or screenshot, or hiding income, is refused by the phone at once** (`asksFalse`), with the honest way. No tool
   runs, and `do` won't write one either. Somebody who was handed a false paper is helped.
-- **What amounts alone don't show is checked too**, in `holds.ts`: a word of size against its two amounts, a budget "nearly used up", the days he
-  names, a total told as a balance, and that a question to tap is theirs and not his. He gets one budget line, the tightest, for the end of a no.
-- **Loans, a present, a trip with a price and "save or cut first?" have an answer of their own** (`loansText`, `giftText`, `towardsText`), so the plan of
-  the month never stands in for them.
+- **What amounts alone don't show is checked too**, in `holds.ts`: the days he counts, money below zero told as money they have, and that a
+  question to tap is theirs and not his.
+- **Loans, a present, a trip with a price and "save or cut first?" have an answer of the phone's own** (`loansText`, `giftText`, `towardsText`), so
+  without the AI the plan of the month never stands in for them.
 - **Somebody who speaks of ending their life is answered by the phone at once**, whatever is on or off, with Tele-MANAS 14416 and no amount. The
   helplines he may name are in `HELPLINES`, each checked on a government page.
 
-## Advice is worked out before he speaks
+## The phone's own advice
 
-A model handed a pile of figures picks one and reasons from it. So a question that wants advice gets a verdict and its sum from the phone, and
-he puts it in words:
+With no network or no AI, a question that wants advice still gets a verdict and its sum. The phone works them out and says them itself:
 
 - **`advice.ts`**: reaching payday, the costliest habit and how to break it, a safe EMI, a car or a home, gold and shares, beginning to invest.
 - **`aware.ts`**: what they haven't noticed, when they spend the most, their month as a story, why saving fails, something kind.
@@ -104,20 +103,16 @@ he puts it in words:
   rule held against their month, the fees and the interest they pay, and what today has room for.
 - **`sudden.ts`**: what comes out of the blue: stop every subscription, "am I in trouble?", leaving a job by choice, whether a budget just set is too
   strict, and why one day cost so much.
-- **`brief.ts`** is for all the others: their month in eight lines, each saying what it already contains, so that no budget is taken off twice.
 
-Each of them gives its amounts a meaning in `facts`, or the check would refuse a true sentence. `advice.test.ts`, `aware.test.ts` and
-`extra.test.ts` hold the question, what is worked out for it, and a right answer that has to reach the person as it is.
+Each of them gives its amounts a meaning in `facts`, or the last check of the phone's own sentences would refuse a true one. `rightAnswers.test.ts`
+holds right answers of his to the same questions, which have to reach the person as they are.
 
 ## When nobody answers
 
-A card that stays whatever the model says (a what-if, a plan, a bill to share) is on the screen while the model is still thinking, and
-so is the phone's own picture when it is sure what was asked (`early` in `run.ts`). His words come in above it, under the same id, so
-nothing the person already tapped is lost.
-
-The phone reads every question first, so it has an answer of its own for most of what people ask: `plainly` in `hints.ts` for what a
-question clearly wants, and `nearest` for the closest thing it has. With the AI on, only what was looked up for the question goes to it. With no network, or when Sarvam is slow, it is the answer. A sentence with amounts of its own never gets a nearest answer,
-and a question about what something means gets an honest no.
+The phone has an answer of its own for most of what people ask: `plainly` in `hints.ts` for what a question clearly wants, and `nearest` for
+the closest thing it has. With no network, or when Sarvam is slow, it is the answer. What needs nobody, like a payment they tell or a button
+they tap, is answered by it at once with the AI on too. Anything else goes to the model, with only what was looked up for that question. A
+sentence with amounts of its own never gets a nearest answer, and a question about what something means gets an honest no.
 
 A short second question is read against the card before it (`followUps.ts`): the same bill for five people, the ride before that, another
 shop for the same card question, or an amount that was heard wrong. A card they change by hand keeps the change, its sentence is written

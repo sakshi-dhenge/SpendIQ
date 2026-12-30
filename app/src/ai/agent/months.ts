@@ -2,51 +2,15 @@ import { bookOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
 import { monthName, rupees } from '../../core/format.ts';
 import { isCard } from '../../core/banks.ts';
 import { paidOf } from '../../core/share.ts';
-import { isThing, matching } from '../../core/things.ts';
-import { apartOf, brandIn } from '../../core/where.ts';
-import { spelled } from '../../core/when.ts';
+import { apartOf } from '../../core/where.ts';
 import { payeeOf, type ToolCtx } from './context.ts';
 import { bank, cardName, day } from './facts.ts';
 import { ALL, placeKey, type Fact } from './meaning.ts';
 import { monthKey } from './reader.ts';
 import type { Sheet } from './sheet.ts';
-import { placesIn } from './which.ts';
 
 const pays = (n: number) => (n === 1 ? '1 payment' : `${n} payments`);
 const sum = (all: Entry[]) => Math.round(all.reduce((n, e) => n + e.s.amount, 0));
-const from = (e: Entry) => (e.s.account ? isCard(e.s.account) || e.s.card ? ` with the ${cardName(e.s.account)}` : ` from ${bank(e.s.account)}` : '');
-const [GROUPS, ROWS] = [3, 6];
-/** Kinds of payments the lines about their money hold already. */
-const KNOWN = /^(?:bills?|emis?|loans?|insurance|subscriptions?|invest\w*|cash|atm)$/i;
-
-type Named = { label: string; of?: string; rows: Entry[] };
-function namedIn(text: string, ctx: ToolCtx): Named[] {
-  const rows = bookOf(ctx.l.spends).rows.filter((e) => (e.paid || e.s.refunded) && e.ts <= +ctx.now);
-  const places = [...new Map(rows.map((e) => [e.key, e.name])).values()];
-  const brand = brandIn(text);
-  const names = new Set([...placesIn(text, places), ...(brand && places.includes(brand) ? [brand] : [])]);
-  const byName = [...names].map((name): Named => { const mine = rows.filter((e) => e.name === name); return { label: payeeOf(ctx, mine[0].s.id), of: placeKey(name), rows: mine }; });
-  const words = [...new Set(spelled(text).toLowerCase().split(/[^\p{L}\p{M}]+/u))].filter((w) => w.length > 2 && !KNOWN.test(w) && isThing(w));
-  const byThing = words.map((w): Named => { const found = new Set(matching(w, ctx.l.spends)); return { label: w, rows: rows.filter((e) => found.has(e.s) && !names.has(e.name)) }; });
-  return [...byName, ...byThing].filter((x) => x.rows.length).slice(0, GROUPS);
-}
-/** What was paid to whoever or whatever a question names, each payment on its own: among all the others a row is easily misread. In the question itself, or else in what was said just before it. */
-export function askedSheet(ctx: ToolCtx, last?: { heard: string; say: string }): Sheet {
-  const facts: Fact[] = [];
-  const named = [ctx.heard, last?.heard, last?.say].map((x) => (x ? namedIn(x, ctx) : [])).find((x) => x.length) ?? [];
-  const lines = named.map(({ label, of, rows }) => {
-    const all = [...rows].sort((a, b) => b.ts - a.ts);
-    const mine = of ? { of, names: [...new Set([label, all[0].name])] } : { names: [label] };
-    const months = [...new Set(all.map((e) => e.day.slice(0, 7)))];
-    const inMonth = (m: string) => all.filter((e) => e.day.startsWith(m));
-    facts.push({ amount: sum(all), is: 'spent', ...mine }, ...all.slice(0, 40).map((e): Fact => ({ amount: Math.round(e.s.amount), is: 'spent', of: placeKey(e.name), names: [...new Set([payeeOf(ctx, e.s.id), e.name])], month: e.day.slice(0, 7), part: 'one' })), ...months.map((m): Fact => ({ amount: sum(inMonth(m)), is: 'spent', ...mine, month: m })));
-    const came = all.filter((e) => e.s.refunded);
-    for (const e of came) facts.push({ amount: Math.round(paidOf(e.s)), is: 'spent', of: placeKey(e.name), names: [label], month: e.day.slice(0, 7) }, { amount: Math.round(e.s.refunded!.amount), is: 'diff', of: placeKey(e.name), names: [label] });
-    const row = (e: Entry) => `${rupees(e.s.amount)}${of ? '' : ` to ${payeeOf(ctx, e.s.id)}`} on ${day(e.day)}${from(e)}${e.s.refunded ? ` (${rupees(paidOf(e.s))} paid, ${rupees(e.s.refunded.amount)} came back)` : ''}`;
-    return `${label}, in every payment that was seen: ${rupees(sum(all))} in ${pays(all.length)}.${months.length > 1 ? ` By month: ${months.map((m) => `${monthName(new Date(`${m}-01T00:00:00`), 'en-IN')} ${rupees(sum(inMonth(m)))}`).join(', ')}.` : ''} ${all.length > ROWS ? 'The last ones' : 'Each'}: ${all.slice(0, ROWS).map(row).join('; ')}.`;
-  });
-  return { lines, facts };
-}
 
 const APART: Record<string, string> = { loan: 'loans and EMIs', invest: 'investing', insurance: 'insurance', subscription: 'subscriptions', goal: 'paid for a goal' };
 /** What this month and the last took, with what the app keeps apart from spending named beside it, so that "in all" has one meaning. */

@@ -3,8 +3,16 @@ import { isKnown, saidIn, type Said } from './numbers.ts';
 import { ALL, EVERYDAY, familyOf, keyOf, told, type Fact, type Unknown } from './meaning.ts';
 import { saidPart, soManyMonths, worked, WORKED } from './worked.ts';
 import { around, FEWER, isNamedKind, reckoned, countsPay, halfOf, keptWrong, mixed, STOPS } from './kept.ts';
-import { bare, CAN_LATER, claimsIn, isName, nameHere, isUsual, LATER, monthKey, speaksOf, speaksOfEarlier, speaksOfLastWeek, weekSaid, type Claim, type Is, type Names } from './reader.ts';
-import { ofOne } from './compared.ts';
+import { bare, CAN_LATER, claimsIn, isName, nameHere, isUsual, LATER, monthKey, speaksOf, speaksOfLastWeek, weekSaid, type Claim, type Is, type Names } from './reader.ts';
+
+const B = String.raw`(?<![\p{L}\p{M}])`;
+const E = String.raw`(?![\p{L}\p{M}])`;
+
+const UNIT = String.raw`(?:rides?|orders?|trips?|visits?|meals?|deliver(?:y|ies)|राइड\S*|राईड\S*|ऑर्डर\S*)`;
+const ONE_AFTER = new RegExp(String.raw`^\s*(?:(?:for |ki |ka |की |का |में |mein )?(?:an?|per|each|every|one|ek|har|एक|हर|प्रति) (?:\p{L}+ )?${UNIT}|each|apiece|प्रत्येकी)${E}`, 'iu');
+const ONE_BEFORE = new RegExp(String.raw`${B}(?:an?|per|each|every|one|ek|har|एक|हर|प्रति|प्रत्येक|एका) (?:(?!fewer|less|kam)\p{L}+ )?${UNIT}(?: (?:costs?|is|was|takes?|comes? to|at|for|of|you|now|there|usually|about|around|roughly|only|almost|nearly|mein|ka|ki|ke|kareeb|lagbhag|की|का|के|में|पर|करीब|लगभग|साधारण|सुमारे))*\s*(?:₹\s*)?$`, 'iu');
+/** "One food order usually costs", or "a ride" after the amount: the price of one. */
+const ofOne = (before: string, after: string) => ONE_AFTER.test(after) || ONE_BEFORE.test(before);
 
 /**
  * Every amount in an answer has to be proven: it is in a figure we worked out, and the sentence says of it what that figure means.
@@ -263,9 +271,9 @@ const THAN_SPENT = /(?<![\p{L}\p{M}])(?:more|less|zyada|kam|ज्यादा|�
 /** "The plan leaves ₹1,060 more than normal spending": what stays and what goes out are never compared. */
 const unlike = (c: Claim, rows: Fact[][], p: Proof) => LEAVES_MORE.test(c.sentence.slice(0, c.said.at)) && THAN_SPENT.test(c.sentence) && rows.flat().some((a) => ['stays', 'free'].includes(a.is) && [...rows.flat(), ...p.facts].some((b) => b.is === 'usual' && near(c.said, { amount: Math.abs(a.amount - b.amount) })));
 
-export type Wrong = { said: Said; sentence: string; why: string; /** What the sentence calls it. */ as?: Is[]; /** What the amount really is, when it is a known one. */ fact?: Fact; /** It was so when it was told, and isn't now. */ changed?: true; /** The one figure it should have been. */ truth?: Fact };
+type Wrong = { said: Said; sentence: string; why: string; /** What the sentence calls it. */ as?: Is[]; /** What the amount really is, when it is a known one. */ fact?: Fact; /** It was so when it was told, and isn't now. */ changed?: true; /** The one figure it should have been. */ truth?: Fact };
 /** An amount that is there, in a sentence that doesn't say what it is in words we can read. Our own sentence for it takes the place. */
-export type Vague = { sentence: string; said: Said; fact: Fact; /** It says what to do with the amount, which no sentence on what the amount is can stand for. */ toDo?: true };
+type Vague = { sentence: string; said: Said; fact: Fact; /** It says what to do with the amount, which no sentence on what the amount is can stand for. */ toDo?: true };
 export type Judged = { /** The amounts that were looked at. */ held: ReadonlySet<number>; bad: Wrong[]; /** What the amounts in it are. */ facts: Fact[]; vague: Vague[] };
 /** `whole` is everything that says which month is meant: the answer and the question. */
 export function judge(say: string, p: Proof, whole = say): Judged {
@@ -433,21 +441,6 @@ export function judge(say: string, p: Proof, whole = say): Judged {
   return { held, bad, facts, vague };
 }
 
-/** What was told before and is another figure now has to be put right in the same answer, or they are left with two. */
-export function unsettled(say: string, { facts }: Judged, p: Proof): string | undefined {
-  if (LATER.test(say)) return undefined;
-  const open = p.changed.find((x) => x.now && facts.some((f) => keyOf(f) === keyOf(x.now!) && f.amount === x.now!.amount));
-  return open && !speaksOfEarlier(say) ? `Earlier in this chat you said ${rupees(open.was.amount)}. ${changedText(open)} Say in a few words that the earlier amount no longer holds${open.why ? ', and why' : '. Give no reason, because none is known'}.` : undefined;
-}
-export const changedText = ({ was, now, why }: Change) => `Then: ${told(was)}. Now: ${now ? told(now) : 'it is not known'}.${why ? ` Why: ${why}.` : ''}`;
-
-/** An old balance is told with its day. */
-export function undated({ facts }: Judged, say: string): string | undefined {
-  const old = facts.find((f) => f.since && familyOf(f.is) === 'bank');
-  if (!old) return undefined;
-  const day = new Date(old.since!).getDate();
-  return new RegExp(`(?<![\\d,])0?${day}(?![\\d,])`).test(bare(say)) ? undefined : `${told(old)}, but that was told on ${old.since!.slice(0, 10)} and payments since were counted by hand. Say that day.`;
-}
 
 /** Something that went wrong in a sum of ours would be read out as a word. */
 export const broken = (text: string) => /\b(?:NaN|undefined|null|Infinity)\b|∞|\[object|₹\s*(?:-\s*₹|(?=$|[.,;]|\s*$))/.test(text);
@@ -472,14 +465,14 @@ export function namesOf(facts: Fact[]): Names {
  * What a text of ours says about its amounts, for the ones that carry no tag. A figure that is known at every moment is only
  * taken when it agrees with what is known, so an old text can't bring an old figure back.
  */
-export function readFrom(text: string, names: Names, known: Fact[], now: Date, otherwise?: Is): { facts: Fact[]; /** Amounts nobody said the meaning of. */ bare: Said[]; /** "₹150 would be left": worked out for something that isn't so yet. */ supposed: Said[] } {
-  const out: ReturnType<typeof readFrom> = { facts: [], bare: [], supposed: [] };
+export function readFrom(text: string, names: Names, known: Fact[], now: Date, otherwise?: Is): { facts: Fact[]; /** "₹150 would be left": worked out for something that isn't so yet. */ supposed: Said[] } {
+  const out: ReturnType<typeof readFrom> = { facts: [], supposed: [] };
   for (const c of claimsIn(text, names, now, true)) {
     if (c.supposed) out.supposed.push(c.said);
     const kinds = c.is.length ? c.is : otherwise ? [otherwise] : [];
     // What is tagged already says more than the text does, such as the month.
     if (known.some((f) => near(c.said, f) && (!kinds.length || kinds.some((is) => familyOf(is) === familyOf(f.is))))) continue;
-    if (!kinds.length) { out.bare.push(c.said); continue; }
+    if (!kinds.length) continue;
     for (const is of kinds) out.facts.push({ amount: c.said.value, is, ...(c.of.length === 1 && { of: c.of[0] }), ...(c.month && { month: c.month }), ...(A_YEARS.test(around(c).after) && { year: true }) });
   }
   return out;
@@ -489,21 +482,3 @@ export const amountsOf = (text: string) => saidIn(text).filter((x) => x.money);
 const FOLLOWS = /^\W*(?:after (?:that|this)|besides|uske baad|उसके बाद|त्यानंतर|one tap|the (?:rest|other|smaller|larger)|that|this(?! (?:week|month|year|time|evening|weekend))|it|its|so|these|those|they|which|because|yeh?|woh?|isse|isliye|to|yaani|यह|ये|वह|वे|इस(?! (?:हफ|मही|बार|साल))|उस|इसलिए|तो|यानी|हे|ते|हा|ही|त्या|या(?! (?:आठव|महि|वेळ))|म्हणून|এটা|এটি|এতে|এর|ওটা|তাই|இது|அது|இவை|இதில்|அதில்|இதனால்|ఇది|అది|ఇవి|అవి|ఇందులో|అందులో|మిగిలినది|ಇದು|ಅದು|ಇದರಲ್ಲಿ|ಅದರಲ್ಲಿ|ಇದರಿಂದ|ഇത്|അത്|ഇതിൽ|അതിൽ|અને તે|તે|તેમાં|આમાં|ਇਹ|ਉਹ|ਇਸ ਵਿੱਚ|ਇਸ ਨਾਲ|ଏହା|ତାହା|ଏଥିରେ)(?![\p{L}\p{M}])/iu;
 /** It only makes sense after the sentence before it. "One tap on the card" speaks of what they see there. */
 export const follows = (sentence: string) => FOLLOWS.test(sentence) && !/^\W*one tap/i.test(sentence);
-/**
- * An answer without its wrong amounts. A sentence with one gives way to `instead`, our own words for the figure that is meant, and
- * goes when there are none. What only made sense after it goes too.
- */
-export function without(say: string, p: Proof, whole: string, instead: (f: Fact) => string | undefined): string {
-  let gone = false;
-  return say.split('\n').map((line) => {
-    const row = /^\s*(?:[-•]|\d+[.)])\s/.test(line);
-    return line.split(/(?<=[.!?।])\s+/).flatMap((x): string[] => {
-      if (!x.trim()) return [];
-      const { bad } = judge(x, p, whole);
-      if (!bad.length && !(gone && FOLLOWS.test(x))) { gone = false; return [x]; }
-      gone = true;
-      const clause = !row && bad.length === 1 && bad[0].truth ? instead(bad[0].truth) : undefined;
-      return clause ? [clause] : [];
-    }).join(' ');
-  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
-}

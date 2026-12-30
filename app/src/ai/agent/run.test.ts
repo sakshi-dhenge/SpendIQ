@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
 import type { Spend } from '../../core/types.ts';
-import { calls, says, server, watch } from './pretend.ts';
+import { BANK, calls, FOOD, ready, says, server, watch } from './pretend.ts';
+import { newNames } from '../names.ts';
 import type { World } from './context.ts';
 import type { AgentCtx } from './run.ts';
 import type { Turn } from './types.ts';
@@ -11,6 +12,7 @@ const { canTakeBack, takeBack } = await import('./undo.ts');
 const { readScreen } = await import('../../services/screenRead.ts');
 const { useStore } = await import('../../state/store.ts');
 const { proofOf } = await import('../../features/talk/proof.ts');
+const { categoryState } = await import('../../core/money.ts');
 const { DEMO_NOW, seedCategories, seedGoal, seedSpends, seedTold } = await import('../../core/seed.ts');
 const { earlierSpends } = await import('../../core/seedEarlier.ts');
 
@@ -26,17 +28,21 @@ const UNSURE = 'hmm what about the late zigzag thing';
 
 beforeEach(() => { Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [], found: [], shop: undefined }); console.warn = () => {}; });
 
-test('what the phone is sure of goes to the model as a first step, and is drawn under the words that say its number', async () => {
+test('what was looked up goes to the model as a first step, and is drawn under the words that say its number', async () => {
   const heard = 'How much did I spend on food?';
   assert.equal(readScreen(heard, undefined, l, NOW).sure, true);
+  ready(heard, [FOOD]);
   server.replies = [says('Food is at ₹5,160 this month, mostly from delivery apps.', ['c1'], { next: ['Which day was the most?'] })];
   const { turn } = await ask(heard);
   assert.deepEqual([turn.by, turn.say, turn.cards[0].id, turn.next], ['ai', 'Food is at ₹5,160 this month, mostly from delivery apps.', 'c1', ['Which day was the most?']]);
-  assert.equal(server.asked[0].steps[0].calls[0].name, 'look');
-  assert.match(server.asked[0].steps[0].results[0].text, /^₹5,160: Food budget, 1 to 26 Dec, 20 payments\./);
+  assert.match(server.asked[0].steps[0].results[0].text, /₹5,160 in 20 payments/);
   assert.equal(turn.links?.['₹5,160'], 'c1');
   assert.deepEqual([turn.how?.model, turn.how?.did.length], ['sarvam-105b-conversations', 1]);
-  assert.match(turn.how!.did[0].line, /^Looked at your payments: ₹5,160 /);
+  assert.match(turn.how!.did[0].line, /₹5,160 /);
+});
+test('the limit they name replaces the usual small-payment cutoff', async () => {
+  const [card] = (await ask('How much did I spend on small payments under ₹60?', ctxOf({ ai: false }))).turn.cards;
+  assert.ok(card.is === 'look' && card.look.as === 'total' && card.look.of.below === 60);
 });
 
 test('two rounds: a misspelt shop is found, a sum is worked out from it, and names and ids hold together', async () => {
@@ -85,7 +91,7 @@ test('three rounds are all there are, and a bad call or the same one twice ends 
   server.replies = [more(0), more(1), more(2), more(3)];
   const { turn } = await ask(UNSURE);
   assert.deepEqual(server.asked.map((q) => !!q.last), [false, false, true]);
-  assert.ok(turn.cards[0].is === 'look' && turn.cards[0].drawn.as === 'total' && turn.cards[0].drawn.of.names?.[0] === 'Zomato', 'the last round leads');
+  assert.ok(turn.cards[0].is === 'look' && turn.cards[0].drawn.as === 'total' && turn.cards[0].drawn.of.names?.[0] === 'Swiggy', 'what was asked for first leads');
   Object.assign(server, { asked: [], replies: [RAPIDO, RAPIDO, says('Rapido came to ₹608.', ['c1'])] });
   await ask(UNSURE);
   assert.deepEqual(server.asked.map((q) => !!q.last), [false, false, true]);
@@ -119,11 +125,12 @@ test('a payment they told is added once, can be taken back, and an amount they n
 
 test('a balance goes to the model with what it means, and never the digits of an account', async () => {
   const told = [{ kind: 'balance', account: 'HDFC Bank ··1234', amount: 41237, at: '2026-12-26T08:00:00' }] as never;
+  ready('How much is in my bank?', [BANK]);
   server.replies = [says('You have **₹41,237** in the bank.', ['c1'])];
   const { turn } = await ask('How much is in my bank?', ctxOf({ ledger: () => ({ ...l, told }) as World }));
   assert.equal(turn.by, 'ai');
   const sent = JSON.stringify(server.asked);
-  assert.match(sent, /₹41,237 in the bank now/);
+  assert.match(sent, /₹41,237/);
   assert.doesNotMatch(sent, /1234/);
 });
 
@@ -144,28 +151,9 @@ test('the upcoming list keeps a card bill beyond its usual six rows', async () =
   assert.match(turn.say, /SBI Card bill, ₹6,320, on 21 January/);
 });
 
-test('the limit they name replaces the usual small-payment cutoff in the facts', async () => {
-  server.replies = [says('Okay.')];
-  await ask('How much did I spend on small payments under ₹60?');
-  const { calls, results } = server.asked[0].steps[0];
-  assert.deepEqual(calls.map((c) => c.args), [{ as: 'total', period: 'this_month', below: 60 }]);
-  assert.match(results[0].text, /^₹30: .*below ₹60/);
-});
 
-test('what a question will need is there before the model is asked, and a word that is no shop isn’t taken for one', async () => {
-  for (const [heard, want] of [
-    ['how can I save more, and is there any surplus?', ['free', 'ways']], ['make me a plan for January', ['next_month']], ['did I go over budget?', ['left']],
-    ['Netflix cancel karu?', ['repeats']], ['so many tiny upi payments, what do they add up to?', ['small']], ['पुढच्या महिन्यात पैसे वाचवायचे कसे?', ['ways']], ['how far is Goa?', ['goal']],
-  ] as const) {
-    Object.assign(server, { asked: [], replies: [says('Okay.')] });
-    await ask(heard);
-    const got = server.asked[0]?.steps.flatMap((s) => s.calls.map((c) => { const a = c.args as { of?: string; as?: string }; return a.of ?? a.as; })) ?? [];
-    for (const x of want) assert.ok(got.includes(x), `${heard}: ${got}`);
-    assert.doesNotMatch(JSON.stringify(server.asked[0]?.steps), /"names":\["over"\]/);
-  }
-});
 
-test('a conversation goes on: four turns, results of the last two, ids that count on, and tags that stay', async () => {
+test('a conversation goes on: four turns, ids that count on, and tags that stay', async () => {
   const ctx = ctxOf();
   for (const n of [1, 2, 3, 4, 5]) {
     server.replies = [calls(['look', { as: 'total', period: 'this_month', names: ['Fatima Demowala'] }]), says('That is ₹9,000 to person_1.', [`c${n}`])];
@@ -174,7 +162,7 @@ test('a conversation goes on: four turns, results of the last two, ids that coun
     assert.equal(turn.say, 'That is ₹9,000 to Fatima Demowala.');
   }
   const { before } = server.asked.at(-1)!;
-  assert.deepEqual([before?.length, before?.map((b) => !!b.saw)], [4, [false, false, true, true]]);
+  assert.deepEqual([before?.length, before?.some((b) => b.saw)], [4, false]);
   assert.ok(!/fatima|demowala/i.test(JSON.stringify(server.asked)));
   // The same conversation, opened again after a restart.
   const again = newTalk(ctx.talk.turns);
@@ -203,7 +191,7 @@ test('what he begins with is decided on the phone, is said with no network, and 
   assert.ok(turn.cards[0].is === 'look' && turn.cards[0].drawn.as === 'list' && turn.cards[0].drawn.ids.length === 2);
   server.replies = [says('Croma took ₹2,499 two times, 2 minutes apart.')];
   await ask('why?', ctx);
-  assert.match(server.asked.at(-1)!.before![0].saw![0].text, /₹2,499/);
+  assert.match(server.asked.at(-1)!.before![0].say, /₹2,499/);
 });
 
 test('he is waited for fourteen seconds in all, and a stand-in for longer', async (t) => {
@@ -229,7 +217,8 @@ test('he is waited for fourteen seconds in all, and a stand-in for longer', asyn
 
 test('no answer says why, and offers the question again unless today’s limit is used up', async () => {
   for (const [why, words] of [['lost', /couldn’t connect/], ['busy', /on my side/], ['limit', /limit for AI answers is used up/]] as const) {
-    server.replies = [Object.assign(new Error('No'), { why })];
+    // A crowded minute is waited for once.
+    server.replies = [Object.assign(new Error('No'), { why }), ...(why === 'busy' ? [Object.assign(new Error('No'), { why })] : [])];
     const { turn } = await ask(UNSURE);
     assert.match(turn.say, words);
     assert.equal(turn.next?.includes(UNSURE) ?? false, why !== 'limit');
@@ -333,7 +322,7 @@ test('nobody is told that something was done or will be, unless it was: he gets 
   const { turn } = await ask('remind me to cancel netflix a day before it renews');
   assert.ok(turn.cards.some((c) => c.is === 'done' && c.tap?.do === 'remind'));
   assert.equal(server.asked[1].last, undefined, 'it can still do it');
-  assert.match(server.asked[1].steps.at(-1)!.results[0].text, /call do now/);
+  assert.match(server.asked[1].steps.at(-1)!.results[0].text, /Nothing was done or set for this question/);
   // Ready is not set: only their tap does that.
   Object.assign(server, { asked: [], replies: [calls(['do', { what: 'remind', text: 'Cancel Netflix', on: '2027-01-08' }]), says('I’ve set a reminder for 8 January.'), says('It is ready for 8 January. One tap adds it.')] });
   assert.match((await ask('remind me to cancel netflix a day before it renews')).turn.say, /One tap/);
@@ -343,25 +332,26 @@ test('nobody is told that something was done or will be, unless it was: he gets 
   }
 });
 
-test('a purchase said as a plan is answered at once with its card, and asked as a question the card stays under his words', async () => {
+test('a purchase said as a plan is answered with its card without the AI, and by him with it', async () => {
   for (const heard of ['I want to spend 3000 on a concert on the 31st', 'मुझे कॉन्सर्ट के लिए 3000 खर्च करने हैं 31 को']) {
-    const { turn } = await ask(heard);
+    const { turn } = await ask(heard, ctxOf({ ai: false }));
     assert.deepEqual([server.asked.length, turn.by, turn.cards.some((c) => c.is === 'answer' && !!c.a.plan), !!turn.say], [0, 'phone', true, true], heard);
   }
   server.replies = [says('Not this month.')];
   const { turn } = await ask('Can I afford headphones for 8000 this month?');
-  assert.ok(turn.by === 'ai' && turn.cards.some((c) => c.is === 'answer' && c.a.plan));
+  assert.deepEqual([turn.by, turn.say], ['ai', 'Not this month.']);
 });
 
-test('whether to buy something is answered by the phone at once, and then the price, with AI on too', async () => {
+test('whether to buy something is answered by the phone at once with AI on too, and then the price without it', async () => {
   for (const [first, says] of [['should I buy shoes?', /How much for the shoes/], ['can I order pizza tonight?', /up to/]] as const) {
     const ctx = ctxOf({ ledger: () => ({ ...l, told: seedTold }) as World });
     const one = await ask(first, ctx);
     assert.match([one.turn.say, ...one.turn.cards.flatMap((c) => (c.is === 'answer' ? [c.a.headline] : []))].join(' '), says);
+    assert.equal(server.asked.length, 0, first);
+    ctx.ai = false;
     const { turn } = await ask('300', ctx);
     assert.ok(turn.cards.some((c) => c.is === 'answer' && c.a.plan), first);
     assert.match((await ask('ok buy it', ctx)).turn.say, /Nothing is counted yet/);
-    assert.equal(server.asked.length, 0, first);
   }
   server.replies = [says('Boat has one for less.')];
   await ask('where can I get headphones cheapest?');
@@ -479,22 +469,21 @@ test('a budget is set as it was said, at once and with a way back, and never tak
 
 test('a month is planned on a card whose parts add up to the pay, and what comes first is its number', async () => {
   const paid = { ...l, profile: { lang: 'en-IN', monthlyPay: 60_000 } } as World;
-  server.replies = [says('January leaves something.', [])];
-  const { turn } = await ask('Plan January for me', ctxOf({ ledger: () => paid }));
+  const { turn } = await ask('Plan January for me', ctxOf({ ledger: () => paid, ai: false }));
   const m = turn.cards.flatMap((c) => (c.is === 'answer' && c.a.month ? [c.a.month] : []))[0];
   assert.equal(m.month, '2027-01');
   assert.equal(m.anyway + m.budgets.reduce((n, x) => n + x.limit, 0) + m.stays!, 60_000);
   assert.ok(m.budgets.every((x) => x.limit <= x.usual && x.limit % 100 === 0));
-  assert.match(server.asked[0].steps[0].results[0].text, new RegExp(`^₹${Math.abs(m.stays!).toLocaleString('en-IN')} `));
-  // With no AI the same card is there, and the phone says its number.
+  assert.ok(turn.say.includes(Math.abs(m.stays!).toLocaleString('en-IN')));
   const alone = (await ask('मेरे लिए जनवरी का प्लान बनाइए', ctxOf({ ledger: () => paid, ai: false, lang: 'hi-IN' }))).turn;
   assert.ok(alone.by === 'phone' && alone.say.includes(Math.abs(m.stays!).toLocaleString('en-IN')) && alone.cards.some((c) => c.is === 'answer' && c.a.month));
 });
 
-test('a sum left to them goes back to be worked out', async () => {
-  const { leaves } = await import('./check.ts');
-  for (const say of ['दोन्हींची बेरीज सांगण्यासाठी रक्कम मोजावी लागेल.', 'I need the yearly return rate to estimate it.', 'नेमकी रक्कम ठरवायला मासिक खर्च माहीत असणे गरजेचे आहे.', 'Yeh main abhi nikaal kar batata hoon.', 'Main hisaab karke bataungi.', 'I will work it out and tell you.', 'Let me check that for you.', 'मैं अभी निकालकर बताती हूँ।', 'मी हिशोब करून लगेच सांगते.', 'ಲೆಕ್ಕ ಹಾಕಿ ಹೇಳುತ್ತೇನೆ']) assert.ok(leaves(say), say);
-  for (const say of ['You need to save ₹3,000 a month to reach it.', 'Rent has to be paid by the 5th.', 'लक्ष्य के लिए ₹3,000 जोड़ने होंगे।', 'Card ke paise nikaal kar alag rakh dijiye.', 'पैसे वेगळे काढून ठेवा.', 'You can check it in the bank app.']) assert.ok(!leaves(say), say);
+test('a promise to work it out later goes back, for nothing comes after an answer', async () => {
+  const { check } = await import('./check.ts');
+  const later = (say: string) => check({ say, show: [] }, { known: new Set([3000]), sources: [], names: newNames() }).bad.some((x) => x.includes('nothing comes after an answer'));
+  for (const say of ['Yeh main abhi nikaal kar batata hoon.', 'Main hisaab karke bataungi.', 'I will work it out and tell you.', 'Let me check that for you.', 'मैं अभी निकालकर बताती हूँ।', 'मी हिशोब करून लगेच सांगते.', 'ಲೆಕ್ಕ ಹಾಕಿ ಹೇಳುತ್ತೇನೆ']) assert.ok(later(say), say);
+  for (const say of ['You need to save ₹3,000 a month to reach it.', 'Rent has to be paid by the 5th.', 'लक्ष्य के लिए ₹3,000 जोड़ने होंगे।', 'Card ke paise nikaal kar alag rakh dijiye.', 'पैसे वेगळे काढून ठेवा.', 'You can check it in the bank app.']) assert.ok(!later(say), say);
 });
 
 test('several payments in one breath are all added, with commas or without', async () => {
@@ -521,14 +510,12 @@ test('a gateway timeout with no local answer offers exactly one retry', async ()
   assert.equal((await ask(turn.next![0], ctx)).turn.say, 'Here I am.');
 });
 
-test('a bill to share is drawn at once with its own card, whatever he shows, and never beside the same payment', async () => {
-  const early: Turn[] = [];
-  server.replies = [says('Each pays a part.', ['c1'])];
-  const turn = (await agentFor(ctxOf())('Split my last Uber ride with 3 friends', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal))!;
+test('a bill to share is drawn with its own card, and never beside the same payment', async () => {
+  const { turn } = await ask('Split my last Uber ride with 3 friends', ctxOf({ ai: false }));
   const [card, ...more] = turn.cards;
   assert.ok(card.is === 'look' && card.drawn.as === 'sum' && card.drawn.split);
   const { split, ids, value } = card.drawn;
-  assert.deepEqual([split.people, split.what, ids.length, more.length, early[0]?.cards.length], [4, 'Uber', 1, 0, 1]);
+  assert.deepEqual([split.people, split.what, ids.length, more.length], [4, 'Uber', 1, 0]);
   assert.equal(split.total, l.spends.find((s) => s.id === ids[0])!.amount);
   assert.equal(value * 4, split.total);
   // Any other division is only a number.
@@ -544,26 +531,6 @@ test('what to ask next is never what was just asked', async () => {
   assert.deepEqual((await ask('Which day was the most?', ctx)).turn.next, ['And last month?']);
 });
 
-test('a card the phone is sure of is there while his words are on their way, and stays under them', async () => {
-  const early: Turn[] = [];
-  server.replies = [says('Without Rapido you keep more.', [])];
-  const turn = (await agentFor(ctxOf())('What if I stop Rapido?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal))!;
-  assert.ok(early.length && early[0].cards.some((c) => c.is === 'answer' && c.a.whatIf));
-  assert.deepEqual([early[0].id, early[0].cards[0].id, early[0].say], [turn.id, turn.cards[0].id, '']);
-  early.length = 0;
-  server.replies = [says('It leaves a little.', [])];
-  await agentFor(ctxOf())('Plan January for me', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal);
-  assert.ok(early[0]?.cards.some((c) => c.is === 'answer' && c.a.month));
-  early.length = 0;
-  server.replies = [says('Food took ₹5,160.', ['c1'])];
-  const food = (await agentFor(ctxOf())('Where did my money go this month?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal))!;
-  assert.deepEqual([early[0]?.cards.map((c) => c.id), food.cards.map((c) => c.id)], [['c1'], ['c1']]);
-  // A look that only might be about it waits, because he may leave it out.
-  early.length = 0;
-  server.replies = [says('Hmm.', [])];
-  await agentFor(ctxOf())('hmm zigzag, any surplus thing?', { working: (w) => { if (w.early) early.push(w.early); } }, new AbortController().signal);
-  assert.deepEqual(early, []);
-});
 
 test('"undo that" takes back the newest thing, said or tapped, and never on a "do not" or a "how"', async () => {
   const { useDid } = await import('../../state/did.ts');
@@ -575,7 +542,7 @@ test('"undo that" takes back the newest thing, said or tapped, and never on a "d
   const had = useStore.getState().spends.length;
   await ask('auto ke 60 diye', ctx);
   await wait();
-  const { turn } = await ask('I want to spend 900 on shoes', ctx);
+  const { turn } = await ask('I want to spend 900 on shoes', { ...ctx, ai: false });
   const plan = turn.cards.flatMap((c) => (c.is === 'answer' && c.a.plan ? [c.a.plan] : []))[0];
   assert.ok(plan.steps.length);
   await wait();
@@ -607,29 +574,20 @@ test('a bill on the screen is shared again with one thing changed', async () => 
 });
 
 test('"and for Swiggy?" asks again what was asked before it', async () => {
-  const ctx = ctxOf();
-  server.replies = [says('UPI is as good for Amazon.'), says('UPI is as good for Swiggy.'), says('UPI is as good for Uber too.')];
+  const ctx = ctxOf({ ai: false });
   await ask('Which card should I use on Amazon?', ctx);
   const { turn } = await ask('And for Swiggy?', ctx);
-  assert.deepEqual(server.asked[1].steps[0].calls.map((c) => [c.name, (c.args as { of: string }).of, (c.args as { place: string }).place]), [['status', 'which_card', 'Swiggy']]);
+  assert.match(turn.say, /UPI|back/);
   assert.ok(proofOf(turn).bank, 'it rests on their own cards');
-  await ask('और Uber के लिए?', ctx);
-  assert.equal((server.asked[2].steps[0].calls[0].args as { of: string }).of, 'which_card');
 });
 
 test('what they can still spend is what the budgets have left, in every language', async () => {
-  for (const words of ['How much can I still spend this month after bills?', 'इस महीने मैं और कितना खर्च कर सकता हूँ?', 'या महिन्यात मी अजून किती खर्च करू शकतो?', 'is mahine kitna kharch kar sakta hu']) {
-    Object.assign(server, { asked: [], replies: [says('Your budgets have some left.')] });
-    await ask(words);
-    assert.deepEqual(server.asked[0].steps[0].calls.map((c) => (c.args as { of: string }).of), ['left'], words);
-  }
+  const left = seedCategories.reduce((n, c) => n + categoryState(c, l.spends, NOW).left, 0).toLocaleString('en-IN');
+  for (const words of ['How much can I still spend this month after bills?', 'इस महीने मैं और कितना खर्च कर सकता हूँ?', 'या महिन्यात मी अजून किती खर्च करू शकतो?', 'is mahine kitna kharch kar sakta hu']) assert.ok((await ask(words, ctxOf({ ai: false }))).turn.say.includes(`₹${left}`), words);
 });
 
-test('saving every month with no rate counts only what goes in, and looks at the goal they named', async () => {
-  server.replies = [says('You would put in ₹72,000.')];
-  await ask('If I invest ₹2000 every month for 3 years how much will I put in and is that enough for my Goa trip?');
-  const [sip, goal] = server.asked[0].steps[0].calls;
-  assert.deepEqual([(sip.args as { what: string }).what, (goal.args as { of: string }).of], ['monthly_saving', 'goal']);
+test('saving every month with no rate counts only what goes in, and a meaning rests on nothing of theirs', async () => {
+  assert.match((await ask('If I invest ₹2000 every month for 3 years how much will I put in and is that enough for my Goa trip?', ctxOf({ ai: false }))).turn.say, /₹72,000/);
   server.replies = [says('A SIP puts a fixed amount in a fund every month.')];
   const { turn } = await ask('What is SIP in simple words?');
   assert.deepEqual([turn.basis, proofOf(turn).bank], [undefined, false], 'a meaning rests on nothing of theirs');

@@ -221,6 +221,14 @@ export function briefLines(b: Brief) {
   ].join('\n');
 }
 
+/**
+ * Everything in this server that only older apps still use. An installed app keeps asking the way it was built, so all of it has to work
+ * until no phone has a version from before `/v1/prepare`. Then it can go together:
+ * - this prompt, with `briefLines` and the texts only it is made of. A request without `brief.map` gets it
+ * - the tools `look`, `status` and `work_out` (`TOOLS_BEFORE` in `agent.ts`)
+ * - `brief.money` and `before.saw` of a request (`wire.ts`)
+ * - `POST /v1/plain` (`plain.ts`)
+ */
 export function agent() {
   return `${PERSONA}
 

@@ -26,9 +26,9 @@ export type Brief = {
   /** Whole months, the latest first. */
   months: { month: string; spent: number }[];
   goal?: { name?: string; target: number; saved: number; by?: string };
-  /** What they have, owe and wait for at this moment, one line each. Only the way before `map` sends it. Now such lines go as a result, when they were looked up. */
+  /** The sheet of figures an older app sends in place of `map`. This one never does. */
   money?: string[];
-  /** What there is to look up, by name and without a figure. With it he reads no figures before he asks for them. */
+  /** What there is to look up, by name and without a figure. */
   map?: string[];
   /** What they told us or we noticed that changes advice, as short lines: "keeps the gym", "pays rent" with its amount, the budget nearest its limit. The model gets them when advice is asked for. */
   knows: string[];

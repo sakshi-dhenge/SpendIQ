@@ -320,7 +320,7 @@ export const Thinking = ({ line, still }: { line: string; still: boolean }) => (
 );
 
 /** One question and all of its answer: his words, what they rest on as a picture, what to do, and where it came from. */
-export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newest, fresh, onAsk, onAloud }: { turn: Turn; /** What he is doing while only the cards are there. His words take this line's place. */ thinking?: string; ledger: Ledger; chat: string; newest: boolean; /** It has only just come, so it arrives piece by piece. */ fresh: boolean; onAsk: (q: string) => void; onAloud?: (turn: Turn) => void }) {
+export const Answer = memo(function Answer({ turn, ledger, chat, newest, fresh, onAsk, onAloud }: { turn: Turn; ledger: Ledger; chat: string; newest: boolean; /** It has only just come, so it arrives piece by piece. */ fresh: boolean; onAsk: (q: string) => void; onAloud?: (turn: Turn) => void }) {
   const { lang } = turn;
   const say = talkCopy[lang];
   const still = !fresh;
@@ -348,10 +348,10 @@ export const Answer = memo(function Answer({ turn, thinking, ledger, chat, newes
   return (
     <View style={{ gap: 12 }}>
       {turn.heard ? <Bubble spoken={!!turn.how?.heard}>{turn.heard}</Bubble> : <T size="small" w="m" color={c.sub}>{say.began}</T>}
-      {turn.say ? <Said turn={turn} categories={ledger.categories} still={still} quiet={cards.some((x) => (x.is === 'answer' && !!x.a.whatIf) || (x.is === 'look' && x.drawn.as === 'sum' && !!x.drawn.split))} listed={[...figures.values()].some((x) => x?.figure.is === 'coming' && x.figure.told)} onProof={how} /> : thinking !== undefined ? <Thinking line={thinking} still={still} /> : null}
+      {turn.say ? <Said turn={turn} categories={ledger.categories} still={still} quiet={cards.some((x) => (x.is === 'answer' && !!x.a.whatIf) || (x.is === 'look' && x.drawn.as === 'sum' && !!x.drawn.split))} listed={[...figures.values()].some((x) => x?.figure.is === 'coming' && x.figure.told)} onProof={how} /> : null}
       {cards.map((card, i) => { const n = node(card); return n ? <Animated.View key={card.id} layout={still ? undefined : MOVES}><Rise still={still} wait={(words + i) * 90}>{n}</Rise></Animated.View> : null; })}
       {ready ? <Wide><Button icon={ready.do === 'open' ? 'open' : ready.do === 'share' ? 'send' : 'calendar'} label={ready.do === 'open' ? ready.label : say.tap[ready.do]} onPress={() => doTap(ready)} /></Wide> : null}
-      {thinking !== undefined ? null : <Rise still={still} wait={(words + cards.length) * 90}><Source turn={turn} onPress={() => how()} onAloud={onAloud && (() => onAloud(turn))} /></Rise>}
+      <Rise still={still} wait={(words + cards.length) * 90}><Source turn={turn} onPress={() => how()} onAloud={onAloud && (() => onAloud(turn))} /></Rise>
       {next.length ? <Rise still={still} wait={(words + cards.length + 1) * 90}><Asks next={next.slice(0, 2)} onAsk={onAsk} /></Rise> : null}
     </View>
   );

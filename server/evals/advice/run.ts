@@ -152,10 +152,6 @@ server.replies = { shift: () => {
     return response.json();
   };
 } } as never;
-server.plain = async (heard, before) => {
-  const response = await app.request('/v1/plain', { method: 'POST', body: JSON.stringify({ heard, ...(before && { before }) }), headers: { 'content-type': 'application/json' } });
-  return response.ok ? (await response.json() as { english?: string }).english : undefined;
-};
 server.prepare = async (ask) => {
   const response = await app.request('/v1/prepare', { method: 'POST', body: JSON.stringify(ask), headers: { 'content-type': 'application/json' } });
   const got: Prepared = response.ok ? await response.json() as Prepared : { looks: [] };

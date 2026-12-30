@@ -13,7 +13,7 @@ export function onlyTheirs(coach: Coach, inSampleMonth: () => boolean, mode: Mod
     const is = await mode();
     if (is === 'stand-in' || (upload && is === 'mock')) throw new Error(`Nothing real goes to a server that is "${is}"`);
   };
-  const { listen, notice, story, plain } = coach;
+  const { listen, notice, story } = coach;
   return {
     ...coach,
     standIn: () => mode.now === 'stand-in',
@@ -23,7 +23,6 @@ export function onlyTheirs(coach: Coach, inSampleMonth: () => boolean, mode: Mod
     understand: async (...all) => { await allowed(); return coach.understand(...all); },
     ...(notice && { notice: async (...all: Parameters<typeof notice>) => { await allowed(); return notice(...all); } }),
     ...(story && { story: async (...all: Parameters<typeof story>) => { await allowed(); return story(...all); } }),
-    ...(plain && { plain: async (...all: Parameters<typeof plain>) => { await allowed(); return plain(...all); } }),
     agent: async (...all) => { await allowed(); return coach.agent(...all); },
     search: async (...all) => { await allowed(); return coach.search(...all); },
     answer: async (...all) => { await allowed(); return coach.answer(...all); },

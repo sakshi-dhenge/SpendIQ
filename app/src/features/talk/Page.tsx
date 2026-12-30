@@ -184,10 +184,7 @@ export default function Ask() {
   const status = note;
   const statusLine = <T size="small" w="m" color={c.onSky} accessibilityLiveRegion="polite" style={{ textAlign: 'center', paddingHorizontal: PAD }}>{status}</T>;
   const corner = { width: 44, height: BAR, alignItems: 'center', justifyContent: 'center' } as const;
-  // With its cards there already, the question is an answer without its words.
-  const early = waiting ? talk.early : undefined;
-  const shown = early ? [...turns, early] : turns;
-  const newest = waiting && !early ? undefined : shown.at(-1);
+  const newest = waiting ? undefined : turns.at(-1);
   return (
     <ToneContext value={air}>
       <View style={{ flex: 1, overflow: 'hidden' }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setPage((was) => was ?? { width, height }); }}>
@@ -216,15 +213,15 @@ export default function Ask() {
                     <Rise still={reduced} wait={120}>{examples}</Rise>
                   </View>
                 ) : null}
-                {shown.map((x, i) => {
+                {turns.map((x, i) => {
                   const mine = x === newest;
                   return (
                     <View key={x.id} onLayout={mine ? (e) => onNewest(e.nativeEvent.layout.y) : undefined} style={{ paddingBottom: BETWEEN, minHeight: mine ? room : undefined }}>
-                      <Answer turn={x} thinking={x === early ? talk.doing : undefined} ledger={s} chat={talk.chat} newest={mine && i === shown.length - 1} fresh={(x === early || talk.came.has(x.id)) && !reduced} onAsk={talk.ask} onAloud={process.env.EXPO_PUBLIC_QUIET ? undefined : talk.aloud} />
+                      <Answer turn={x} ledger={s} chat={talk.chat} newest={mine && i === turns.length - 1} fresh={talk.came.has(x.id) && !reduced} onAsk={talk.ask} onAloud={process.env.EXPO_PUBLIC_QUIET ? undefined : talk.aloud} />
                     </View>
                   );
                 })}
-                {waiting && !early ? (
+                {waiting ? (
                   <View key="now" onLayout={(e) => onNewest(e.nativeEvent.layout.y)} style={{ minHeight: room, gap: 16 }}>
                     {asked ? <Rise still={reduced}><Bubble spoken={talk.spoken}>{asked}</Bubble></Rise> : null}
                     {asksFirst ? <AskFirst onYes={talk.turnOn} onNo={talk.notNow} still={reduced} />

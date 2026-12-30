@@ -19,31 +19,6 @@ const ask = async (heard: string, replies: string[], { l = base, talk = newTalk(
   const { turn } = await watch((on, s) => agentFor({ talk, lang: 'en-IN', ai, ledger: () => l, now: () => NOW })(heard, on, s));
   return { turn, talk, asked: server.asked };
 };
-/** Whether an answer stands as he wrote it, asked about the sample month. */
-const stands = async (heard: string, say: string, l = base) => (await ask(heard, [say, 'X', 'X'], { l })).asked.length === 1;
-
-const FALSE: [string, string, World?][] = [
-  ['What is my free money?', 'You have **₹0** free right now.'],
-  ['What is my free money?', 'You have **₹13,731** free because all your card bills are paid.'],
-  ['How much is in my bank?', 'I don’t know, because your bank has not shared a balance.'],
-  ['How much did I spend this month?', 'You spent **₹13,310** this month.'],
-  ['How much do I owe on my card?', 'Your SBI card bill of **₹6,320** is due on 1 January.'],
-  ['Is any bill late?', 'Yes, your SBI card bill is overdue.'],
-];
-test('a false answer is sent back, though its figures are ones he read', async () => {
-  for (const [heard, say, l] of FALSE) assert.equal(await stands(heard, say, l), false, say);
-});
-const TRUE: [string, string][] = [
-  ['What is my free money?', '**₹13,731** is free, after the card bill and what the budgets still need.'],
-  ['How much did I spend this month?', 'You spent **₹14,260** this month, and ₹13,310 of it from your budgets.'],
-  ['How much do I owe on my card?', 'Your SBI card bill of **₹6,320** is due on 5 January.'],
-  ['When is my card due?', 'Your card bill is due on **5 January**, after your pay on 1 January.'],
-  ['Is any bill late?', 'No, none of your bills is late.'],
-];
-test('the true answers beside them stand', async () => {
-  for (const [heard, say] of TRUE) assert.ok(await stands(heard, say), say);
-});
-
 test('room in a budget is no yes while the bank is short or not known', async () => {
   const yes = await ask('Can I order dinner?', []);
   assert.match(yes.turn.say, /up to \*\*₹840\*\*/);
@@ -51,16 +26,14 @@ test('room in a budget is no yes while the bank is short or not known', async ()
   for (const l of [withBank(-4500), noBank]) {
     const alone = await ask('Can I order dinner?', [], { l, ai: false });
     assert.doesNotMatch(alone.turn.say, /^Yes|up to/);
-    // He weighs the bank and the budget himself, with both in front of him.
-    const { asked } = await ask('Can I order dinner?', ['Better not today.'], { l });
-    assert.match(asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n'), /no yes yet/);
+    assert.equal((await ask('Can I order dinner?', ['Better not today.'], { l })).turn.by, 'ai', 'he weighs the bank and the budget himself');
   }
 });
 
 test('"when do I pay it?" is of the bill that is named', async () => {
-  const read = async (heard: string) => (await ask(heard, ['Soon.'])).asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n');
-  assert.match(await read('When do I have to pay my EMI?'), /Say this first: ₹2,400 by 7 Jan/);
-  assert.match(await read('When do I have to pay my card bill?'), /Say this first: ₹6,320 by 5 Jan/);
+  const read = async (heard: string) => (await ask(heard, [], { ai: false })).turn.say;
+  assert.match(await read('When do I have to pay my EMI?'), /2,400[^]*7 Jan/);
+  assert.match(await read('When do I have to pay my card bill?'), /6,320[^]*5 Jan/);
 });
 
 test('an old bill of one card hides nothing about the others', () => {
@@ -72,7 +45,7 @@ test('an old bill of one card hides nothing about the others', () => {
 });
 
 test('a sum uses the amount he read, and not another one behind it', async () => {
-  const { talk } = await ask('What bills are coming up?', ['Your card bill is next.']);
+  const { talk } = await ask('What bills are coming up?', [], { ai: false });
   const [[id, text]] = [...talk.saw.values()].flat().map((r) => [r.id, r.text]);
   assert.equal(`₹${talk.values.get(id)!.toLocaleString('en-IN')}`, /₹[\d,]+/.exec(text)![0]);
 });
