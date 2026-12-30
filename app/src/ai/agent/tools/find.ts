@@ -254,6 +254,7 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
   }));
   // Whoever asks what they paid to a card means its bills.
   if (card && a.of[0] === 'all') for (const b of billsPaid(ctx, card).slice(-3)) lines.push(`${show(b.amount, { is: 'bill', of: `cards:${card}:paid` })} was paid to the ${account(card)} on ${day(b.on)}, for ${b.due ? `the bill due ${day(b.due)}, ${b.on <= b.due ? 'in time' : 'late'}` : 'an older bill'}.`);
+  if (only?.sort === 'cash' && mine.length) lines.push("What the cash was used for can't be seen, and neither whether some of it is still there.");
   if (credit && (a.of.some((x) => !sortOf(x)) || a.without?.length)) lines.unshift("The bank doesn't say who sent it. These are credits from any sender.");
   if (!refund && only?.name && mine.some((r) => r.e?.kind === 'person') && GAVE_BACK.test(ctx.heard)) lines.unshift("RESULT: it can't be told whether any of it was given back. The bank doesn't say who sent it.");
   if (transfers.length) lines.push(`Kept separate: ${show(total(transfers), { of: 'transfer' })} looks like money moved between their own accounts.`);
@@ -263,6 +264,7 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
   const c = !refund && only?.budget && month === monthOf(today) && l.categories.find((x) => x.id === only.budget);
   if (c && c.limit > 0) {
     const { left } = categoryState(c, l.spends, now);
+    if (left >= 0 && /\b(?:over|overspent|overspend\w*|exceed\w*|cross\w*|above)\b/i.test(ctx.heard)) lines.unshift(`RESULT: the ${partOf(c.id, ctx)} budget isn't over. ${show(Math.abs(left), { is: 'left', of: c.id })} of its ${show(c.limit, { is: 'limit', of: c.id })} is left this month. Say that first.`);
     lines.push(`Whole ${partOf(c.id, ctx)} budget this month: ${show(c.limit, { is: 'limit', of: c.id })} limit, ${show(Math.abs(left), { is: left < 0 ? 'over' : 'left', of: c.id })} ${left < 0 ? 'over' : 'left'}.`);
   }
   // Up to a day that is still to come, and for "when is the next one", what was paid is only half of it.
@@ -329,6 +331,11 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     const compared = (rows: Row[], then: Row[]) => { const [n, was] = [total(rows), total(then)]; return `${show(was, { month: monthOf(back) })} in ${pays(then.length)}, so ${n === was ? 'it is the same' : `${show(Math.abs(n - was), { is: 'diff' })} ${n > was ? 'more' : 'less'} in ${monthSaid(month, now)}`}`; };
     const label = `${monthSaid(monthOf(back), now)}${until < lastDay(back) ? `, also 1 to ${Number(until.slice(8))}` : ''}`;
     lines.push(both ? `${label}: ${spending} ${compared(everyday, daily(before))}. In all ${compared(mine, before)}.` : `${label}: ${compared(mine, before)}.`);
+    // Beside the same days, the whole month before is what they remember.
+    if (until < lastDay(back) && !paidWith && !a.above && !a.below && !a.days && !a.time) {
+      const month_ = daily(all.filter((e) => monthOf(e.day) === monthOf(back) && parts.some((p) => p.has(e)) && !out.some((p) => p.has(e)) && e.s.amount > 0).map((e) => ({ e, amount: e.s.amount, ts: e.ts, account: e.s.account })));
+      if (month_.length) lines.push(`The whole of ${monthSaid(monthOf(back), now)}, which is no fair comparison before this month is over: ${show(total(month_), { month: monthOf(back) })} in ${pays(month_.length)}.`);
+    }
   }
   if (mine.length && (a.each || mine.length === 1 || LATEST.test(ctx.heard) || !a.by && !SIZE.test(ctx.heard) && (only?.name || credit || refund || by !== 'place' && mine.length <= FEW))) {
     const rows = mine.slice(0, ROWS);

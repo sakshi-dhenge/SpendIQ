@@ -659,10 +659,21 @@ function standing(r: Round, final: Final): Turn {
  * about something they didn't ask, so then they are told plainly, and asking again is one tap.
  */
 function unanswered(r: Round): Turn {
-  const [first] = r.ran;
-  if (first && !first.made.failed && first.made.say && vouched(r, first)) return turnOf(r, { say: first.made.say, cards: first.made.card ? [first.made.card] : [], by: 'phone' }, true);
+  // They ran side by side, so the one that was ready first isn't always the one that was asked for first.
+  const [first] = [...r.ran].sort((a, b) => Number(a.call.id.slice(1)) - Number(b.call.id.slice(1)));
+  if (first && !first.made.failed && vouched(r, first)) {
+    const own = first.made.say ?? (r.lang === 'en-IN' && !r.typed && LOOKS_UP.has(first.call.name) ? toldPlainly(unmask(first.made.text, r.talk.names)) : undefined);
+    if (own) return turnOf(r, { say: own, cards: first.made.card ? [first.made.card] : [], by: 'phone' }, true);
+  }
   const say = agentCopy[r.lang];
   return turnOf(r, { say: r.why ? say.noReply[r.why] : coach.mode === 'live' ? say.sorry : say.noAI, ...(r.why !== 'limit' && { next: [r.heard] }), cards: [], by: 'phone' }, true);
+}
+/** A plan or a goal hangs on more than one of them, so none of those answers by itself. */
+const LOOKS_UP = new Set(['find', 'ahead', 'read']);
+/** The first line of what was looked up is the answer to it, and in English it can be said as it stands. */
+function toldPlainly(text: string): string | undefined {
+  const line = text.split('\n').find((x) => /₹|\bnot? \b/.test(x))?.replace(/^(?:RESULT|VERDICT)[^:]*: /, '').replace(/\bthey\b/g, 'you').replace(/\btheir\b/g, 'your').replace(/ \(own share only\)/, '');
+  return line && line.length < 400 ? line[0].toUpperCase() + line.slice(1) : undefined;
 }
 /** How a machine speaks of what it read. A person says the thing itself. */
 const MACHINE: [RegExp, string][] = [[/\b(?:the|your|these) (?:results?|records?|data|payments? data) (?:clearly )?(?:shows?|says?|gives?|lists?)(?: that)? /giu, ''], [/ (?:in|from|by|per) (?:the|your|these|any) (?:results?|records?|data)\b/giu, '']];

@@ -113,8 +113,11 @@ export function sheetOf(ctx: ToolCtx): Sheet {
   /** What a card took in fees and interest, because nobody finds that by themselves. */
   const took = (account: string) => {
     const all = matching('fees', l.spends.filter((s) => s.account === account && s.source !== 'plan' && Date.parse(s.at) <= +now));
-    const months = [...new Set(all.map((s) => s.at.slice(0, 7)))].sort().slice(-2);
-    return months.length ? ` It took fees and interest: ${listed(months.map((m) => { const n = sum(all.filter((s) => s.at.startsWith(m))); facts.push({ amount: n, is: 'spent', of: 'fees', month: m }); return `${rupees(n)} in ${monthName(new Date(`${m}-01T00:00:00`), 'en-IN')}`; }))}.` : '';
+    const now_ = dayKey(now).slice(0, 7), before_ = dayKey(new Date(now.getFullYear(), now.getMonth() - 1, 1)).slice(0, 7);
+    // The month they ask about stands first, because the first one is taken.
+    const [this_, last_] = [/\bthis month\b/i.test(ctx.heard), /\blast month\b/i.test(ctx.heard)];
+    const months = [...new Set(all.map((s) => s.at.slice(0, 7)))].sort().slice(-2).filter((m) => (this_ === last_ ? true : m === (this_ ? now_ : before_)));
+    return months.length ? ` It took fees and interest: ${this_ === last_ && months.length > 1 ? `${rupees(sum(all))} in all, ` : ''}${listed(months.map((m) => { const n = sum(all.filter((s) => s.at.startsWith(m))); facts.push({ amount: n, is: 'spent', of: 'fees', month: m }); return `${rupees(n)} in ${monthName(new Date(`${m}-01T00:00:00`), 'en-IN')}`; }))}.` : '';
   };
   const least = known.flatMap((k) => (k.bill?.least ? [{ amount: k.bill.least }] : []));
   if (least.length > 1) facts.push({ amount: sum(least), is: 'minimum', of: 'cards' });
@@ -178,7 +181,7 @@ export function sheetOf(ctx: ToolCtx): Sheet {
   const regular = running(l.spends, now, l.choices).map((u) => ({ u, is: repeatIs(u, l) }));
   for (const is of Object.keys(GROUP) as RepeatIs[]) {
     const all = regular.filter((x) => x.is === is).map((x) => x.u);
-    if (all.length) { const n = Math.round(monthlyTotal(all)); facts.push({ amount: n, is: 'monthly', of: is }, { amount: n, is: 'bill', of: is }); lines.push(`${GROUP[is]}: ${all.length}, ${rupees(n)} a month. ${all.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}${u.every === 'month' ? '' : ` a ${u.every}`}, next on ${day(u.on)}`).join('; ')}.`); }
+    if (all.length) { const n = Math.round(monthlyTotal(all)); facts.push({ amount: n, is: 'monthly', of: is }, { amount: n, is: 'bill', of: is }); lines.push(`${GROUP[is]}: ${all.length}, ${rupees(n)} a month. ${all.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}${u.every === 'month' ? '' : ` a ${u.every}`}, next on ${day(u.on)}`).join('; ')}.${is === 'loan' ? ' When they end, and how much of them is left, no message of the bank says. The lender\'s app does.' : ''}`); }
   }
   if (!regular.some((x) => x.is === 'plan')) lines.push('subscriptions: none was seen.');
 

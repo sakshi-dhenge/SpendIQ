@@ -191,3 +191,15 @@ test('a budget at another amount changes the month by that much, and free money 
   assert.match((await look('ahead', {}, 'how much is that per day?')).text, /Spread evenly that is ₹[\d,]+ a day for the \d days from today/);
   assert.match((await look('calc', { steps: [{ what: 'with the tip', sum: '1860*1.05' }, { what: 'each', sum: 's1/4' }] }, '', l, [1860, 5, 4])).text, /s2, each: s1\/4 = ₹488/);
 });
+
+test('an answer that can’t stand gives way to the phone’s own, and never to "I can’t"', async () => {
+  const looks: Prepared['looks'] = [{ name: 'read', args: { topic: 'cut_back' } }, { name: 'read', args: { topic: 'budgets' } }];
+  const wrong = () => says('The most you can save by choices that are yours alone is **₹7,777 a month**.');
+  ready('Where could I save the most this month?', looks, 'save');
+  server.replies = [wrong(), wrong()];
+  assert.match((await ask('zigzag where to keep more')).turn.say, /₹[\d,]+\*{0,2} you could keep each month/);
+  ready('Where could I save the most this month?', looks, 'save');
+  const sum = () => calls(['calc', { steps: [{ what: 'all', sum: '3000+2400' }] }]);
+  server.replies = [sum(), sum(), wrong(), wrong()];
+  assert.match((await ask('zigzag where to keep more')).turn.say, /₹[\d,]+\*{0,2} you could keep each month/);
+});

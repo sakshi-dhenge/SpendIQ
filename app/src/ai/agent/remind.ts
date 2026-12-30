@@ -14,6 +14,7 @@ const PARTS: [RegExp, string][] = [
   [/\b(?:in the )?evening\b|\bsha+m\b|\bsandhyakali\b|शाम|संध्याकाळी/i, '18:00'], [/\b(?:at )?night\b|\btonight\b|\bra+t\b|रात(?:्री)?/i, '21:00'],
 ];
 const EDGES = [
+  /^(?:(?:ok(?:ay)?|yes|yeah|haa?n|sure|then|so|acc?ha|(?:theek|thik) hai|ph?ir|and|also|aur|हाँ|हां|अच्छा|ठीक है|फिर|और|हो|बरं|आणि)(?![\p{L}\p{M}])[\s,.]*)+/iu,
   /^(?:please|can you|could you|chanakya|चाणक्य|mujhe|mala|मुझे|मला)\s+/i, /\s*\bremind me\b\s*(?:to|about|that|of)?\s*(?:on|by)?\s*/i,
   /\s*(?:\b(?:ki|ke liye)\s+)?\byaad dil\w*(?:\s+(?:do|dena|dijiye|dijiyega))?\s*$/i, /\s*(?:की|के लिए)?\s*याद दिला\S*(?:\s+(?:दो|देना|दीजिए|दीजिएगा))?\s*$/, /\s*आठवण (?:कर|दे)\S*(?:\s+द्या)?\s*$/,
   /\s+(?:on|by|at|to|ko|la|को|ला)$/i, /^(?:on|by|ko|को)\s+/i, /^(?:to|about)\s+/i,

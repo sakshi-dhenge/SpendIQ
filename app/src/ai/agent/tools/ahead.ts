@@ -212,6 +212,11 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
     if (goal) { add(goal.g.saved, 'saved'); add(goal.g.left, 'to_go'); lines.push(`The goal ${goal.goal.name}: ${rupees(goal.g.saved)} is set aside, ${rupees(goal.g.left)} still to go.`); }
   }
 
+  // "Does it fit in my food budget?" is about that budget, and what is free in all is another matter.
+  if (c && spend !== undefined && /\bbudget\b/i.test(ctx.heard) && dayKey(on).slice(0, 7) === dayKey(now).slice(0, 7)) {
+    const has = Math.round(categoryState(c, l.spends, now).left), stays = has - spend;
+    verdict = `RESULT: ${stays >= 0 ? 'yes, it fits' : 'no, it doesn\'t fit'} in the ${partOf(c.id, ctx)} budget: ${has < 0 ? `that is ${rupees(-has)} over already` : `${rupees(has)} is left there`}, so with ${rupees(spend)} ${stays >= 0 ? `${rupees(stays)} stays` : `it would be ${rupees(-stays)} over`}.\nAnother thing, from all the money that is there: ${verdict.replace(/^VERDICT: (.)/, (_, x: string) => x)}`;
+  }
   if (c && spend !== undefined) {
     // Every budget starts again on the 1st, so a later purchase has that month's money.
     const same = dayKey(on).slice(0, 7) === dayKey(now).slice(0, 7);

@@ -134,7 +134,7 @@ export async function prepare(sarvam: Pick<Sarvam, 'chat'>, request: PrepareRequ
 /** Something is only left out when they say so. */
 const LEFT_OUT = /\b(?:without|except|exclud\w*|ignor\w*|leav\w* (?:out|aside)|apart from|other than|besides|minus|don'?t|not?|nothing|zero|skip\w*|stop\w*|paus\w*|cancel\w*|cut\w*|drop\w*|avoid\w*|give up)\b/i;
 /** "Rent on the 3rd" says nothing of when their pay comes. */
-const PAY_MOVES = /\b(?:later?|delay\w*|earl(?:y|ier)|instead|never|stop(?:s|ped)?|los(?:e|t|ing)|laid off|fired|quit|resign\w*|unpaid|(?:without|no|not get) (?:\w+ ){0,2}(?:pay|salary|income)|(?:pay|salary|wages?|income|payday) (?:only |also )?(?:comes?|came|arrives?|gets?|will|won'?t|(?:is|does|did)(?:n'?t)?)|(?:am|get|got) paid|(?:employer|company|boss|office) pays)\b/i;
+const PAY_MOVES = /\b(?:later?|delay\w*|earl(?:y|ier)|instead|never|stop(?:s|ped)?|los(?:e|t|ing)|laid off|fired|quit|resign\w*|unpaid|(?:without|no|not get) (?:\w+ ){0,2}(?:pay|salary|income)|(?:pay|salary|wages?|income|payday)(?: of ₹?[\d,]+)? (?:only |also )?(?:comes?|came|arrives?|gets?|will|won'?t|(?:is|does|did)(?:n'?t)?)|(?:am|get|got) paid|(?:employer|company|boss|office) pays)\b/i;
 const wordsOf = (s: string) => s.toLowerCase().split(/[^\p{L}\p{M}\p{N}_]+/u).filter((w) => w.length > 2);
 /** Misheard or misspelt, a name still begins the same or has most of its letters. */
 const alike = (a: string, b: string) => a === b || (a.length > 3 && b.length > 3 && (a.slice(0, 4) === b.slice(0, 4) || a.includes(b) || b.includes(a) || (a[0] === b[0] && Math.abs(a.length - b.length) < 3 && [...new Set(a)].filter((x) => b.includes(x)).length >= new Set(a).size * 0.75)));
@@ -163,15 +163,16 @@ function dayIn(question: string, today: string): string | undefined {
 const KNOWS: { says: RegExp; topic: (typeof TOPICS)[number] }[] = [
   { says: /\bsubscriptions?\b|\bauto-?(?:pay|debit)|\brenews?\b/i, topic: 'regular' },
   { says: /(?<!\b(?:since|after|before|until|till|by) (?:my |the )?(?:next |last )?)\b(?:(?:my|the) (?:next|last) (?:pay|salary|payday)\b|(?:(?:my|the) pay|salary|wages?|pension|stipend|payday)\b(?=[^.?]*\b(?:come|came|arrived?|credited|received|expected|due|next)\b))/i, topic: 'pay' },
-  { says: /\b(?:minimum|total|payment) due\b|\bcard(?:'s)? (?:bill|dues?)\b|\bpay\w*\b(?=[^.?]*₹)[^.?]*\bon (?:my |the )?[\w ]{0,24}\bcard\b|\bbills? (?:for|of|on) (?:my |the )?[\w ]{0,24}\bcard\b|\bpa(?:y|id|ying)\b[^.?₹]*\b(?:for|to|off) (?:my |the )?[\w ]{0,24}\bcard\b|\b(?:interest|late fees?|finance charges?)\b[^.?]*\bcard\b|\bcard\b[^.?]*\b(?:interest|late fees?|charges?)\b/i, topic: 'cards' },
+  { says: /\b(?:minimum|total|payment) due\b|\bcard(?:'s)? (?:bill|dues?)\b|\bpay\w*\b(?=[^.?]*₹)[^.?]*\bon (?:my |the )?[\w ]{0,24}\bcard\b|\bbills? (?:for|of|on) (?:my |the )?[\w ]{0,24}\bcard\b|\bpa(?:y|id|ying)\b[^.?₹]*\b(?:for|to|off|on) (?:my |the )?[\w ]{0,24}\bcard\b|\b(?:interest|late fees?|finance charges?)\b[^.?]*\bcard\b|\bcard\b[^.?]*\b(?:interest|late fees?|charges?)\b/i, topic: 'cards' },
   { says: /\b(?:bank|account) balances?\b|\bbalances?\b(?=[^.?]*\b(?:bank|account)\b)|\bwhat the bank has\b/i, topic: 'bank' },
+  { says: /\b(?:emis?|instal+ments?)\b(?=[^.?]*\b(?:every|each|a|per) month\b|[^.?]*\bmonthly\b)|\bmonthly (?:emis?|instal+ments?)\b/i, topic: 'regular' },
 ];
 /** What each word of theirs is looked up as, when nothing else was. An answer about their money without a look at it is made up. */
-const THEIRS_IS: [RegExp, (typeof TOPICS)[number]][] = [[/\bbudgets?\b|\blimits?\b|\boverspen\w*/i, 'budgets'], [/\b(?:pay|salary|income|wages?|earn\w*|payday)\b/i, 'pay'], [/\bcards?\b/i, 'cards'], [/\bgoals?\b|\bsaving (?:up )?(?:for|towards?)\b/i, 'goals'], [/\b(?:bills?|dues?)\b/i, 'bills'], [/\b(?:loans?|emis?)\b/i, 'loans'], [/\b(?:bank|balances?|money|broke)\b/i, 'bank']];
+const THEIRS_IS: [RegExp, (typeof TOPICS)[number]][] = [[/\bbudgets?\b|\blimits?\b|\boverspen\w*/i, 'budgets'], [/\b(?:my|the|next|last) (?:\w+ )?pay\b|\b(?:salary|income|wages?|earn\w*|payday)\b/i, 'pay'], [/\bcards?\b/i, 'cards'], [/\bgoals?\b|\bsaving (?:up )?(?:for|towards?)\b/i, 'goals'], [/\b(?:bills?|dues?)\b/i, 'bills'], [/\b(?:loans?|emis?)\b/i, 'loans'], [/\b(?:bank|balances?|money|broke)\b/i, 'bank']];
 /** What goes into a sum, by its words in it. Each has to be there before anything can be worked out. */
 const IN_SUM: [RegExp, (typeof TOPICS)[number]][] = [[/\b(?:pay|salary|income|wages?|stipend)\b/i, 'pay'], [/\b(?:rent|emis?|loans?|subscriptions?|sips?|insurance|premiums?|regular payments?)\b/i, 'regular'], [/\bbudgets?\b/i, 'budgets'], [/\b(?:goals?|fund|saved)\b/i, 'goals'], [/\b(?:bank|balance)\b/i, 'bank'], [/\b(?:card|minimum)\b/i, 'cards']];
 /** They ask for a number that has to be worked out, whether or not the step here saw it. */
-const TO_WORK_OUT = /\bper ?cent(?:age)?\b|%|\bper (?:head|person)\b|\b(?:each|every) (?:person|one of us|of us)\b|\bsplit\b|\bdivid\w+|\bminus\b|\bsubtract\w*|\b(?:a|one) (?:third|quarter|half|fourth|fifth) of\b|\bhow many (?:more )?(?:\w+ )?(?:times|trips|orders|rides|round trips)\b|₹\s?[\d,]+ (?:a|per|each|every) day\b/i;
+const TO_WORK_OUT = /\bper ?cent(?:age)?\b|%|\bper (?:head|person)\b|\b(?:each|every) (?:person|one of us|of us)\b|\bsplit\b|\bdivid\w+|\bminus\b|\bsubtract\w*|\b(?:a|one) (?:third|quarter|half|fourth|fifth) of\b|\bhow many (?:more )?(?:\w+ )?(?:times|trips|orders|rides|round trips)\b|₹\s?[\d,]+ (?:a|per|each|every) day\b|\bleft (?:of|from|out of) (?:my |the )?(?:\w+ )?(?:pay|salary|income)\b[^.?]*\bafter\b|\b(?:funds?|goals?|savings)\b[^.?]*\b(?:cover|enough for|pay for)\b|\b(?:keep|put|set|keeping|setting) (?:aside|apart)\b[^.?]*\bfor\b[^.?]*\band\b/i;
 /** Money that comes once is no pay of every month. */
 const ONCE = /\b(?:bonus|incentive|arrears|refund|cashback|prize|gift|lottery|commission|inheritance)\b/i;
 const ABOUT_THEM = new Set<Kind | undefined>([undefined, 'fact', 'why', 'doubt', 'dispute', 'choose']);
@@ -284,6 +285,8 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
   const his = numbersOf(SPENDS.test(question) ? '' : before.map((t) => t.say).join(' '));
   const amounts = new Set([...numbersOf(said), ...[...numbersOf(question)].filter((n) => !his.has(n))]);
   const made = madeFrom(question, amounts);
+  /** Whom they paid and name now, by the name in the map. */
+  const spoken = payees.filter((x) => x.length > 2 && !SORTS.includes(x as never) && new RegExp(`(?<![\\p{L}\\p{N}_])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(question));
   const wrong: string[] = [];
   const looks = (Array.isArray(raw.looks) ? raw.looks as Record<string, unknown>[] : []).flatMap((x): Look[] => {
     const name = x.look as Look['name'], uses = USES[name];
@@ -292,10 +295,10 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
     if (name === 'find' && Array.isArray(args.of) && question) {
       const words = wordsOf(whole);
       // Many names at once are a guess at what belongs to it, unless each was said. What nobody could place is found by the thing's own name.
-      const named = args.of.map(String).filter((of, _, { length }) => (length < 5 && !payees.includes(of)) || whole.toLowerCase().includes(of.toLowerCase()) || wordsOf(of).some((w) => words.some((x) => alike(w, x))));
-      if (named.length) args.of = named; else { wrong.push(`Nobody said ${args.of.slice(0, 2).join(' or ')}. Put into of the thing itself that they name, such as "wedding" or "trip", or all.`); return []; }
+      const named = args.of.map(String).filter((of) => !/^(?:person|payee|health)_\d+$/.test(of) || whole.includes(of)).filter((of) => (args.of as unknown[]).length === 1 || ((args.of as unknown[]).length < 5 && !payees.includes(of)) || whole.toLowerCase().includes(of.toLowerCase()) || wordsOf(of).some((w) => words.some((x) => alike(w, x))));
+      if (named.length) args.of = named; else if (!args.of.some((of) => payees.includes(String(of)) && !/_\d+$/.test(String(of))) && spoken.length) args.of = spoken; else { wrong.push(`Nobody said ${args.of.slice(0, 2).join(' or ')}. Put into of the thing itself that they name, such as "wedding" or "trip", or all.`); return []; }
     }
-    const { args: fit, problem } = fitting(name, args, (n) => amounts.has(n) || made({ value: n, slack: 0 }));
+    const { args: fit, problem } = fitting(name, args, (n) => n >= 20 && (amounts.has(n) || made({ value: n, slack: 0 })));
     if (problem) wrong.push(`${problem}.`);
     return problem ? [] : [{ name, args: fit }];
   });
@@ -310,6 +313,8 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
   if (wants.length && !/\bfree\b/i.test(sum!)) for (const x of looks.filter((x) => x.name === 'ahead' && Object.keys(x.args).every((k) => ['on', 'pay_on', 'skip', 'what'].includes(k)))) looks.splice(looks.indexOf(x), 1);
   cover(looks, `${question}${sum ? `. ${sum}` : ''}`);
   for (const topic of wants) if (!looks.some((x) => (x.name === 'read' && (x.args.topic === topic || (topic === 'regular' && x.args.topic === 'loans'))) || (topic === 'regular' && x.name === 'find' && /rent|emi|loan|sip|invest|insur|subscr/i.test(String(x.args.of))) || (topic === 'pay' && x.name === 'month'))) looks.push({ name: 'read', args: { topic } });
+  const lookedFor = looks.flatMap((x) => (x.name === 'find' ? (x.args.of as string[]) : [])), lacks = sum ? spoken.filter((x) => !lookedFor.includes(x)) : [];
+  if (lacks.length && !lookedFor.includes('all')) looks.push({ name: 'find', args: { of: lacks.slice(0, 4), when: 'ever', by: 'month' } });
   // A bonus comes once. As a pay it would stand for every month.
   const once = new RegExp(`₹\\s?([\\d,]+)[^₹.?]{0,25}${ONCE.source}|${ONCE.source}[^₹.?]{0,25}₹\\s?([\\d,]+)`, 'i').exec(question), bonus = once && amount(once[1] ?? once[2]);
   if (bonus && looks.some((x) => x.name === 'month' && [x.args.pay, x.args.extra].includes(bonus))) {
@@ -326,15 +331,19 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
     const [first, ...more] = looks.filter((x) => x.name === name);
     for (const x of more) if (!Object.keys(x.args).some((k) => k !== 'what' && k in first.args)) { first.args = { ...x.args, ...first.args }; looks.splice(looks.indexOf(x), 1); }
   }
+  const now_ = looks.find((x) => x.name === 'find' && x.args.when === 'this_month'), then_ = now_ && looks.find((x) => x.name === 'find' && x.args.when === 'last_month' && String(x.args.of) === String(now_.args.of));
+  if (then_ && !/\b(?:whole|entire|full|all of)\b/i.test(question)) looks.splice(looks.indexOf(then_), 1);
   const finds = looks.filter((x) => x.name === 'find');
   // The same thing in two stretches is a comparison, and only the model tells those apart.
   const days = new Set(finds.map((x) => String(x.args.of))).size === finds.length && daysIn(question, today);
   // "How much goes on petrol a month" is about the months they had, and not about this one.
+  /** "And the biggest of it?" speaks of the same payments as before. */
+  const goesOn = (of: unknown) => JSON.stringify(/"of":(\[[^\]]*\])/.exec(before.at(-1)?.looked ?? '')?.[1] ?? '') === JSON.stringify(JSON.stringify(of));
   const monthly = /\bhow (?:much|many)\b/i.test(question) && /\b(?:per|a|each|every) month\b|\bmonthly\b/i.test(question) && !/\b(?:this|last) month\b|\bbudget\b|\bso far\b/i.test(question);
   for (const { args } of finds) {
     if (days) args.when = days;
     // They named no time now, so it is the one they spoke of, and never one that nobody said.
-    else if (!timed && was_ && args.when !== was_ && !['this_month', 'ever'].includes(String(args.when))) args.when = was_;
+    else if (!timed && was_ && args.when !== was_ && (!['this_month', 'ever'].includes(String(args.when)) || (/\d/.test(was_) && args.when === 'this_month' && goesOn(args.of)))) args.when = was_;
     // The last payment is looked for among all of them.
     if (LAST_ONE.test(question) && NAMED_DAYS.has(String(args.when))) { Object.assign(args, { when: 'ever', each: 'yes' }); delete args.by; }
     if (monthly && args.when === 'this_month') Object.assign(args, { when: 'ever', by: 'month' });
@@ -345,6 +354,8 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
   // Daily costs are no single extra.
   for (const { args } of looks) if (args.extra && args.everyday === undefined && /\b(?:daily|everyday|day-to-day|living|household|running|regular) (?:costs?|expenses?|spending|needs|use)\b/i.test(String(args.what ?? question))) { args.everyday = args.extra; delete args.extra; }
   if (kind === 'afford' && !(wants.length && !SPENDS.test(question)) && !(sum && !looks.length) && !looks.some((x) => x.name === 'ahead' || x.name === 'month')) looks.unshift({ name: 'ahead', args: {} });
+  // "What is left this month?" is what Home says: the budgets, and what is free in the bank. "What can I carry into January?" is that too.
+  if (!written_ && kind !== 'do' && (/\bleft\b[^.?]*\bthis month\b/i.test(question) && !/\b(?:bank|account|pay|salary)\b/i.test(said) || /\bcarry\b[^.?]*\b(?:into|over|to)\b/i.test(question)) && looks.every((x) => ['read', 'ahead', 'month'].includes(x.name) && !['spend', 'budget', 'limit', 'save', 'everyday'].some((k) => k in x.args)) && !spoken.length && !/\b(?:food|travel|shopping|groceries|goal|card)\b/i.test(question)) looks.splice(0, looks.length, { name: 'ahead', args: {} }, { name: 'read', args: { topic: 'budgets' } });
   const priced = kind === 'afford' && SPENDS.test(question) && !/how much/i.test(question);
   const prices = saidIn(question.replace(THEIRS, '')).filter((x) => x.money && x.value >= 100).map((x) => x.value);
   const by = dayIn(question, today), each = amount(/(\d[\d,]{2,})\s*(?:(?:a|per|every|each) month|monthly)/i.exec(question)?.[1]);
@@ -363,7 +374,7 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
     if (args.spend === each && !looks.some((y) => y.name === 'month')) looks[looks.indexOf(x)] = { name: 'month', args: /\b(?:sav\w*|put|set aside|sips?|invest\w*)\b/i.test(question) ? { save: each } : { extra: each, what: args.what ?? 'it' } };
   }
   // Whoever names one thing, or what goes into a sum, asks about that, and everything else beside it only pulls the answer away.
-  const one = !!sum || finds.some(({ args }) => (args.of as string[]).some((of) => of !== 'all' && (!(SORTS as readonly string[]).includes(of) || question.toLowerCase().includes(of))) || ['days', 'time', 'account', 'above', 'below'].some((k) => k in args));
+  const one = !!sum || finds.some(({ args }) => (args.of as string[]).some((of) => of !== 'all' && (!(SORTS as readonly string[]).includes(of) || question.toLowerCase().includes(of))) || ['days', 'time', 'account', 'above', 'below', 'without'].some((k) => k in args));
   const always = (!(one && kind === 'save') && !(sum && kind === 'goal') && kind && skill(kind).always) || [];
   // Everything by its size makes the largest payment look like the waste.
   const asked_ = kind === 'save' && !one ? looks.filter((x) => x.name !== 'find') : looks;
@@ -371,8 +382,9 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
   // What a kind always needs stands behind it, unless the same was asked for in more detail.
   const all = [...asked_, ...always.filter((x) => !asked_.some((y) => same(x, y) || (x.name === y.name && x.name !== 'read')))];
   // A shop they would give up is seen in what was paid there, and only a subscription stands among what comes every month.
-  const shop = kind === 'save' && all.every((x) => x.name !== 'find') && payees.find((x) => x.length > 3 && !/_\d+$/.test(x) && new RegExp(`(?<![\\p{L}\\p{N}])${x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`, 'iu').test(question));
+  const shop = kind === 'save' && all.every((x) => x.name !== 'find') && spoken.find((x) => !/_\d+$/.test(x));
   if (shop) all.unshift({ name: 'find', args: { of: [shop], when: 'ever', by: 'month' } });
+  if (kind === 'learn' && /\bcard\b/i.test(question) && /\bpa(?:y|id|ying)\b/i.test(question)) { for (const x of all.filter((x) => x.name === 'ahead' && (x.args.skip || !Object.keys(x.args).length))) all.splice(all.indexOf(x), 1); if (!all.some((x) => x.name === 'read' && x.args.topic === 'cards')) all.unshift({ name: 'read', args: { topic: 'cards' } }); }
   if (kind === 'cannot' && all.some((x) => x.name === 'read' && x.args.topic === 'regular') && !all.some((x) => x.name === 'known')) all.push({ name: 'known', args: { about: 'stop UPI autopay or cancel a subscription' } });
   const typed = langs.options.find((x) => x === raw.typed) as Lang | undefined;
   return { prepared: { ...(question && !/[ऀ-෿]/.test(question) && { question }), ...(kind && { kind }), ...(typed && { typed }), ...(sum && { sum }), looks: all.filter((x, i) => all.findIndex((y) => same(x, y)) === i).slice(0, MOST_LOOKS) }, wrong };
