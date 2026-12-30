@@ -275,13 +275,16 @@ const WHY_THESE = /\bwhy\b.{0,12}\b(?:these|this|those|that|so (?:low|high|much|
 /** "Why these amounts?", after a budget or a plan. */
 export const asksWhyThese = (heard: string, last: Last) => !!last && WHY_THESE.test(heard) && words(heard) <= 9 && !saidPrices(heard).length && (BUDGET.test(last.heard) || /\bplan\b|प्लान|प्लॅन|योजना/i.test(last.heard));
 
-export const WHERE_CUT = /\bwhere (?:should|can|do|could) i (?:cut(?: down| back)?|reduce|spend less)(?: (?:first|on|money|spending))?\s*[?.]*\s*$|\bkaha?n? (?:se|par|pe) (?:main )?(?:kam|cut|kaat\w*) kar\w*\s*[?.]*\s*$|(?:कहाँ|कहां|किधर)(?: से| पर)? (?:कम|कटौती) कर\S*\s*[?.]*\s*$|कुठे (?:कमी|कपात) कर\S*\s*[?.]*\s*$/i;
+export const WHERE_CUT = /\bwhere (?:should|can|do|could) (?:i|we) (?:cut(?: down| back)?|reduce|spend less|save)(?: (?:first|on|money|spending))?(?: without (?:hurt|touch|affect|cut|chang|bother)\w* .{2,40})?\s*[?.]*\s*$|\bkaha?n? (?:se|par|pe) (?:main )?(?:kam|cut|kaat\w*) kar\w*\s*[?.]*\s*$|(?:कहाँ|कहां|किधर)(?: से| पर)? (?:कम|कटौती) कर\S*\s*[?.]*\s*$|कुठे (?:कमी|कपात) कर\S*\s*[?.]*\s*$/i;
 /** "Where do I cut?" gets two places, each with what it keeps. */
 export function whereCutText(ctx: ToolCtx): Told | undefined {
-  const [one, two] = byKeeps(ctx);
+  const spare = /\bwithout \w+ (.{2,40}?)[?.\s]*$/i.exec(ctx.heard ?? '')?.[1];
+  // What is bought online may be theirs too, and nobody can tell which.
+  const [one, two] = byKeeps(ctx).filter((x) => !spare || !/\b(?:kid|child|son|daughter|baby|bachch|famil)/i.test(spare) || !['online', 'store'].includes(x.kind));
   if (!one) return undefined;
   return {
     text: joined([
+      spare && `What they don't want to touch: ${spare}. The places below leave it alone, and that is said first.`,
       `They ask where to cut. ${two ? 'Two places, the first one first' : 'One place'}, each with its change and what that keeps, "a week" or "a month" said with it:`,
       `1. ${one.what}: ${one.step}. ${rupees(one.amount)} so far this month.`, two && `2. ${two.what}: ${two.step}. ${rupees(two.amount)} so far.`,
       'Two or three sentences or two short rows. No other places.',

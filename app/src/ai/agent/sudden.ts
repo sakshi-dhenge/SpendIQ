@@ -254,7 +254,10 @@ export function twoWishesText(ctx: ToolCtx, { price, both, by }: { price: number
   const on = nthPayday(Math.max(1, k), ctx.l, ctx.now);
   const said = `${longDate(on, EN)}${on.getFullYear() === ctx.now.getFullYear() ? '' : ` ${on.getFullYear()}`}`;
   const end = by === undefined ? undefined : new Date(ctx.now.getFullYear() + (by < ctx.now.getMonth() ? 1 : 0), by + 1, 0);
-  const how = `${name} takes ${rupees(g.left)} more, and after it the ${rupees(price)} is there on ${said}, from the ${rupees(free)} that is free now and the ${rupees(over)} a usual month leaves, with nothing owed and no EMI`;
+  const each = Math.ceil((all - free) / Math.max(1, k) / 100) * 100;
+  const pays = `${rupees(each)} from ${k <= 1 ? 'the next payday' : `each of the next ${k} paydays`}`;
+  const how = free >= g.left ? `How: ${rupees(g.left)} of the ${rupees(free)} that is free finishes ${name} today, and then ${pays} has the ${rupees(price)} there on ${said}, with nothing owed`
+    : `How: ${pays} covers both, ${name} first, and the ${rupees(price)} is there on ${said}, with nothing owed`;
   return {
     text: joined([
       both ? `They ask whether both work${end ? ` by the end of ${longDate(end, EN).replace(/^\d+ /, '')}` : ''}. Say this first: ${!end || on <= end ? 'yes' : `not both by then, both by ${said}`}, one after the other. ${how}.`
@@ -262,6 +265,6 @@ export function twoWishesText(ctx: ToolCtx, { price, both, by }: { price: number
       !both && 'If what they have now is broken and needed every day, that one goes first and the goal gets a later day. Say that in one sentence.',
       'Two or three sentences. Never say that it is out of reach.',
     ]),
-    facts: [{ amount: price, is: 'target', of: 'wish' }, { amount: all, is: 'need', of: 'both' }],
+    facts: [{ amount: price, is: 'target', of: 'wish' }, { amount: each, is: 'suggested', of: 'both' }, { amount: each, is: 'monthly', of: 'both' }],
   };
 }
