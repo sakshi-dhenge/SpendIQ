@@ -15,6 +15,7 @@ import { isDay, readDay } from './day.ts';
 import { readNotice } from './notice.ts';
 import { readPlain } from './plain.ts';
 import { readPrepare } from './prepare.ts';
+import { readFormAsk } from './form.ts';
 import { checkDocument } from './pdf.ts';
 import { NAME } from './prompts.ts';
 import type { Clip, Lang, Provider } from './provider.ts';
@@ -241,6 +242,13 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
     const request = readPrepare(await c.req.json().catch(() => undefined));
     c.header('Cache-Control', 'no-store');
     return c.json(await provider.prepare?.(request) ?? { looks: [] });
+  });
+
+  // The question as a form: which figures it takes, and what is done with them. The phone looks them up and does the sum.
+  app.post('/v1/form', async (c) => {
+    const request = readFormAsk(await c.req.json().catch(() => undefined));
+    c.header('Cache-Control', 'no-store');
+    return c.json(await provider.form?.(request) ?? {});
   });
 
   app.post('/v1/notice', async (c) => {

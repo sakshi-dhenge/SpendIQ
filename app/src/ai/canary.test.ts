@@ -16,7 +16,7 @@ const NUMBERS = ['9876543210', '98765 43210', '4111111111111111', '123456789012'
 
 /** What the server says next in a question. */
 const replies: Reply[] = [];
-/** What a question is understood as, and looked up for it. */
+/** The form a question is put into. */
 let ready: object | undefined;
 const sent: { path: string; body: string }[] = [];
 const spoken: string[] = [];
@@ -25,7 +25,7 @@ const read = async (body: unknown): Promise<string> => body instanceof FormData
   : String(body);
 const answer = async (url: string, init: { body: unknown }) => {
   sent.push({ path: new URL(url).pathname, body: await read(init.body) });
-  if (url.endsWith('/v1/prepare')) return new Response(JSON.stringify(ready ?? { looks: [] }));
+  if (url.endsWith('/v1/form')) return new Response(JSON.stringify(ready ?? {}));
   if (url.endsWith('/v1/agent')) return new Response(JSON.stringify(replies.shift() ?? { answer: { say: 'Fine.', show: [] } }));
   if (url.endsWith('/v1/search')) return new Response(JSON.stringify({ found: [] }));
   if (url.endsWith('/v1/speak')) return new Response(new Uint8Array([1]));
@@ -46,6 +46,7 @@ const STUB: Record<string, string> = {
 };
 registerHooks({ resolve: (name, context, next) => (STUB[name] ? { url: `data:text/javascript,${encodeURIComponent(STUB[name])}`, shortCircuit: true } : next(name, context)) });
 const { liveCoach } = await import('../services/live.ts');
+const GETS = ['spent', 'received', 'due', 'regular', 'bank', 'free', 'card_bill', 'card_minimum', 'card_new', 'card_owed', 'card_fees', 'budget_limit', 'budget_left', 'goal_saved', 'goal_target', 'goal_left', 'pay', 'usual_month', 'cut_back', 'best_card', 'rule', 'days', 'unknown'];
 const { VOICE_NAME } = await import('../i18n/talk.ts');
 const { newNames, maskWords, unmask } = await import('./names.ts');
 const out = await import('./outbound.ts');
@@ -129,8 +130,10 @@ test('a whole conversation with him, with every tool, says nobody’s name and n
   for (const [i, heard] of words.entries()) {
     const four = all.slice((i * 4) % all.length, ((i * 4) % all.length) + 4);
     // He quotes a name back, as a tag or, by mistake, as it is.
-    ready = { question: heard.replace(/Fatima Demowala/g, 'person_1'), kind: 'fact', looks: four.slice(2) };
-    replies.push({ calls: four.slice(0, 2) }, { answer: { say: 'person_1 and Fatima Demowala, Fatima.', show: [] } });
+    const gets = Array.from({ length: 4 }, (_, n) => GETS[(i * 4 + n) % GETS.length]);
+    ready = { form: { meant: heard.replace(/Fatima Demowala/g, 'person_1'), goes_on: i > 0, kind: 'fact', how: 'what went to Fatima Demowala', sum: 'p0 - p1', suppose: { spend: 1009, what: 'gift for Fatima Demowala', skip: ['Fatima Demowala'] },
+      parts: gets.map((get, n) => ({ id: `p${n}`, get, of: [n % 2 ? 'person_1' : 'Fatima Demowala'], when: 'ever', give: (['each', 'last', 'largest', 'a_month'] as const)[n], about: 'why Fatima Demowala' })) } };
+    replies.push({ calls: four.slice(0, 2) }, { calls: four.slice(2) }, { answer: { say: 'person_1 and Fatima Demowala, Fatima.', show: [] } });
     await agentFor(ctx)(heard, quiet, new AbortController().signal);
     replies.length = 0;
   }

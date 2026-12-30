@@ -6,6 +6,8 @@ import type { Request as AgentRequest } from '../../app/src/ai/agent/types.ts';
 import { nextRound } from './agent.ts';
 import { plain, type PlainRequest } from './plain.ts';
 import { prepare, type PrepareRequest } from './prepare.ts';
+import { formOf } from './form.ts';
+import type { FormAsk } from '../../app/src/ai/agent/form.ts';
 import { rowsFromExtract, toSpend, wholeRupees } from './documents.ts';
 import { ApiError, nothingHeard } from './errors.ts';
 import { day, type DayRequest } from './day.ts';
@@ -177,6 +179,8 @@ export class LiveProvider implements Provider {
   plain(request: PlainRequest) { return orElse(() => plain(this.#sarvam, request, this.#agentModel), () => ({})); }
 
   prepare(request: PrepareRequest) { return orElse(() => prepare(this.#sarvam, request, this.#agentModel), () => ({ looks: [] })); }
+
+  form(request: FormAsk) { return orElse(() => formOf(this.#sarvam, request, this.#agentModel), () => ({})); }
 
   agent(request: AgentRequest, onLead?: (text: string) => void) {
     return nextRound(this.#sarvam, request, this.#agentModel, onLead);

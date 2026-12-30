@@ -1,5 +1,5 @@
 import { chargesOf } from '../../../brain/insights/look.ts';
-import { goesMonthly, subscriptionProduct } from '../../../brain/nextMonth.ts';
+import { goesMonthly, repeatIs, subscriptionProduct, type RepeatIs } from '../../../brain/nextMonth.ts';
 import { bookOf, creditsOf, dayPart, groupOf, refundsOf, type Entry } from '../../../core/book.ts';
 import { isCard } from '../../../core/banks.ts';
 import { monthName, rupees } from '../../../core/format.ts';
@@ -74,6 +74,8 @@ export function stretch(when: string, now: Date): { from?: string; to: string } 
   return { from: a.length === 7 ? `${a}-01` : a, to: b.length === 7 ? lastDay(`${b}-01`) : b };
 }
 
+/** What comes back every month and is seldom called by its kind in a message. */
+const REGULAR: Record<string, RepeatIs> = { rent: 'rent', bills: 'bills', 'phone bill': 'bills' };
 type Part = { has(e: Entry): boolean; label: string; budget?: string; name?: string; sort?: Sort };
 function partFor(said: string, all: Entry[], ctx: ToolCtx, notes: string[], hide: (s: string) => string, first: string): Part | undefined {
   const { l } = ctx;
@@ -99,7 +101,10 @@ function partFor(said: string, all: Entry[], ctx: ToolCtx, notes: string[], hide
   const name = 'name' in at ? at.name : said;
   if ('was' in at && at.was) notes.push(`"${hide(at.was)}" was read as ${hide(name)}.`);
   const exact = all.filter((e) => e.name === name);
-  const mine = exact.length ? exact.map((e) => e.s) : matching(name, l.spends);
+  const mine = [...(exact.length ? exact.map((e) => e.s) : matching(name, l.spends))];
+  // Rent goes to a person, and only its coming back every month says what it is.
+  const regular = REGULAR[key];
+  if (regular) for (const u of running(l.spends, ctx.now, l.choices)) if (repeatIs(u, l) === regular) for (const x of chargesOf(u, l.spends)) if (!mine.some((m) => m.id === x.id)) mine.push(x);
   if (!mine.length) { notes.push(`No payment to "${hide(said)}" was ever seen, from ${day(first)} to today.${'near' in at ? ` Names near it: ${at.near.map(hide).join(', ')}.` : ''}`); return undefined; }
   const ids = new Set(mine.map((s) => s.id));
   return { name, label: hide(name), has: (e) => ids.has(e.s.id) };
@@ -127,13 +132,14 @@ function nowhere(said: string[], notes: string[], ctx: ToolCtx): Made {
   return { text: [...notes, ...goals.map((x) => `But there is a ${x}`)].join('\n'), facts: goals.length ? facts : [] };
 }
 
-type Row = { amount: number; ts?: number; account?: string; e?: Entry; transfer?: boolean; bill?: boolean };
+export type Row = { amount: number; ts?: number; account?: string; e?: Entry; transfer?: boolean; bill?: boolean };
 const dateOf = (r: Row) => r.ts === undefined ? '' : dayKey(new Date(r.ts));
 const APARTS: Record<string, string> = { rent: 'rent', loan: 'loans and EMIs', invest: 'investing', insurance: 'insurance', subscription: 'subscriptions', goal: 'paid for a goal' };
 const DAY = 86_400_000;
 const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-export function found(asked: FindArgs, ctx: ToolCtx): Made {
+export type Paid = { rows: Row[]; from: string; to: string; /** Of these, what they choose day by day. */ everyday: Row[]; when: string; whom: string };
+export function found(asked: FindArgs, ctx: ToolCtx): Made & { paid?: Paid } {
   const { l, now } = ctx;
   const today = dayKey(now);
   const span = stretch(asked.when ?? 'ever', now);
@@ -347,7 +353,7 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     if (returned.length) lines.push(`Refunds already taken off: ${returned.slice(0, FEW).map((r) => `${show(r.e!.s.refunded!.amount, { is: 'diff', ...place(r.e!) })} of ${show(paidOf(r.e!.s), place(r.e!))} paid to ${who(r)} on ${day(r.e!.day)}`).join('; ')}.`);
   }
   const picture = !mine.length || credit || refund || gross || debits ? undefined : cardOf(a, only?.budget, names, from, to, both && by !== 'account' ? everyday : mine, by, ctx);
-  return { text: lines.join('\n'), value: missing ? undefined : sum, facts, ...picture };
+  return { text: lines.join('\n'), value: missing ? undefined : sum, facts, ...picture, paid: { rows: mine, from: from ?? first, to, everyday: everyday.filter((r) => !fixed.includes(r)), when, whom: credit ? 'money that came in' : everything ? 'everything spent' : `${whom}${out.length ? ` without ${listed(out.map((p) => p.label))}` : ''}` } };
 }
 
 function picked(mine: Row[], ctx: ToolCtx) {

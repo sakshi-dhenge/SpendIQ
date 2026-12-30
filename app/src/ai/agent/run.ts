@@ -41,6 +41,8 @@ import { andWeekend, asksWhySo, asksFromGoal, asksGoalMonth, asksNextRisk, asksW
 import { decidingOn, keep, namesIn, nextId, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
+import { catalogOf } from './catalog.ts';
+import { looksOf, tally } from './lookup.ts';
 import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
 import { RENT_HIGH } from './extra.ts';
 import { amountsOf, broken, follows, judge, type Proof } from './proof.ts';
@@ -169,6 +171,8 @@ class Round {
   /** What kind of question it is. */
   kind?: Kind;
   sum?: string;
+  /** The figure that answers the question, as it was worked out, and its line. */
+  head?: { value: number; line: string };
   /** How they want to see it, read from their own words. */
   wish?: Wish;
   /** What they asked in plain English, when it was in another language and the phone couldn't read it. */
@@ -640,7 +644,9 @@ async function answered(r: Round): Promise<Turn | undefined> {
     }
     const final = reply.answer;
     const read = withAnswer(r, final);
-    if (read.turn) return withTold(r, read.turn, final);
+    const missed = !last && !!read.turn && !(r.steps.at(-1)?.calls.length === 0) && misses(r, final.say);
+    if (read.turn && !missed) return withTold(r, read.turn, final);
+    if (missed) read.bad = [...(read.bad ?? []), `It leaves out what was worked out for their question: ${r.head!.line} Give that in the first sentence.`];
     if (last) return withTold(r, standing(r, final) ?? standing(r, last), final);
     last = final;
     r.works('look', agentCopy[r.lang].working.think);
@@ -756,10 +762,47 @@ function takenBack(r: Round): Turn {
 const BUSY_MS = 2_500;
 /** Six digits in a row are held back as a phone number may be, and ₹2,10,000 is none. */
 const inLakhs = (_: string, x: unknown) => (typeof x === 'number' && x >= 100_000 ? x.toLocaleString('en-IN') : x);
-const PREPARE_MS = 5_000;
+const PREPARE_MS = 5_000, FORM_MS = 6_000;
+/**
+ * The question is put into a form, and the form is looked up and worked out here. Its answer stands first, and the whole record of each
+ * thing it is about after it, so that what is told is what was asked, and what belongs to it is at hand.
+ */
+async function formed(r: Round): Promise<void> {
+  const { l, talk, at } = r;
+  r.map = catalogOf(r.toolCtx('map')).flatMap((x) => { try { return [resultOut(x, l.spends, talk.names).slice(0, 990)]; } catch { return []; } });
+  const before = talk.turns.slice(-2).flatMap((t) => (t.heard ? [{ t, form: talk.forms?.get(t.id) }] : [])).map(({ t, form }) => ({
+    heard: mask(t.heard, l.spends, talk.names), ...(form && { form: JSON.parse(resultOut(JSON.stringify({ kind: form.kind, parts: form.parts, sum: form.sum, suppose: form.suppose, until: form.until }, inLakhs), l.spends, talk.names)) as object }),
+    say: resultOut(plainOf(t.say), l.spends, talk.names).slice(0, 600),
+  }));
+  const got = await inTime(r, Math.min(FORM_MS, r.left), (signal) => coach.form!({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), list: r.map!, ...(before.length && { before }) }, signal));
+  if (got?.typed && r.lang === 'en-IN') r.typedAs ??= got.typed;
+  if (!got?.form) return;
+  const form = unmask(got.form, talk.names);
+  (talk.forms ??= new Map()).set(r.id, form);
+  r.plain = form.meant.trim(); (talk.plain ??= new Map()).set(r.id, r.plain);
+  r.kind = form.kind;
+  const looks = looksOf(form, r.toolCtx('form')), made = tally(form, r.toolCtx('form'));
+  if (made && /^RESULT/m.test(made.text)) r.sum = form.how.slice(0, 190) || 'the figures of the question';
+  if (made) {
+    const id = nextId(talk), call: Call = { id, name: 'calc', args: { steps: [{ what: form.how.slice(0, 80) || 'figures', sum: (form.sum ?? form.parts.map((p) => p.id).join(', ')).slice(0, 200) }] } };
+    r.steps.push({ calls: [{ ...call, args: masked(call.args, r) }], results: [r.take(call, made)] });
+  }
+  for (let i = 0; i < looks.length; i += 4) await runCalls(r, looks.slice(i, i + 4).map((x, n) => ({ ...x, id: `c${n + 1}` })));
+  if (made?.value && /^RESULT/m.test(made.text) && TOLD_FIRST.has(form.kind)) r.head = { value: Math.abs(made.value), line: /^RESULT.*$/m.exec(made.text)![0] };
+  r.failures = 0;
+  r.last = undefined;
+}
+/** Where the figure that was worked out is the answer, and not only something to go by. */
+const TOLD_FIRST = new Set<Kind>(['fact', 'afford', 'goal', 'doubt']);
+/** What was worked out for the question isn't in his answer, so he told another figure. */
+function misses(r: Round, say: string): boolean {
+  const v = r.head?.value; if (!v) return false;
+  return !(digits(plainOf(say)).replace(/(?<=\d),(?=\d)/g, '').match(/\d+(?:\.\d+)?/g) ?? []).some((n) => Math.abs(Number(n) - v) <= (v < 100 ? 0.6 : Math.max(1, v * 0.01)));
+}
 /** What they mean, with what it takes from the talk, and what has to be looked up for it, done. */
 async function understood(r: Round): Promise<void> {
   if (!r.heard) return;
+  if (coach.form) return formed(r);
   const { l, talk, at } = r;
   r.map = moneyOut(mapOf(r.toolCtx('map')), l.spends, talk.names);
   const before = talk.turns.slice(-3).flatMap((t) => (t.heard ? [{ t, was: talk.asked?.get(t.id) }] : [])).map(({ t, was }) => ({

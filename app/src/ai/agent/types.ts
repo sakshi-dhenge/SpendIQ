@@ -23,7 +23,7 @@ export type Kind = (typeof KINDS)[number];
 /** A question as it was understood before anything of theirs was read: whole and in English, its kind, and what to look up. */
 export type Prepared = { question?: string; kind?: Kind; /** The language of words in English letters. */ typed?: Lang; /** The sum it takes, in words, when no look-up gives the number. */ sum?: string; looks: Omit<Call, 'id'>[] };
 
-/* Between the phone and our server. */
+/* Between the phone and our server. The form of a question is in `form.ts`. */
 
 /** `id` is ours, "c1", "c2" and so on through a conversation. It is also how the answer names what to show. */
 export type Call = { id: string; name: ToolName; args: unknown };

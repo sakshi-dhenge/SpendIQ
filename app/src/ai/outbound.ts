@@ -1,3 +1,4 @@
+import type { FormAsk } from './agent/form.ts';
 import { MOST_OFFERED, textOf, type DayAsk, type DayFact, type Line } from '../brain/found/types.ts';
 import { offerFor } from '../brain/recap/editor.ts';
 import type { RecapAsk } from '../brain/recap/wire.ts';
@@ -122,6 +123,8 @@ export function seenOut(kind: SeenKind, app: 'web' | 'android', referrer?: strin
 /** What they asked with the names of what there is, to have it understood and to be told what to look up. */
 export type PrepareAsk = { heard: string; today: string; map: string[]; before?: { heard: string; /** What that question was understood as, and what was looked up for it. */ means?: string; looked?: string; say: string }[] };
 export const prepareOut = (ask: PrepareAsk): Out<string> => jsonOut(sealed(ask));
+/** What they asked and said before, with the names of what there is, to have it put into a form. No amount of theirs is in it but the ones that were said. */
+export const askFormOut = (ask: FormAsk): Out<string> => jsonOut(sealed(ask));
 export const placesOut = (names: Out<string>[]): Out<string> => jsonOut(sealed({ names: [...new Set(names)] }));
 type Upload = Blob | { uri: string };
 function form(fields: Record<string, unknown>, file?: { name: string; part: Upload }): Out<FormData> {

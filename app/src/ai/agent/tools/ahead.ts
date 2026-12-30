@@ -238,7 +238,7 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
   if (way && asks && spend === undefined) verdict = [way.replace('What can be done', 'RESULT, what can be done'), verdict].filter(Boolean).join('\n');
   else if (way) lines.push(way);
   if (first && !a.pay_on && (moves || varies)) lines.push(`Their last pays: ${listed(paid.map((x) => { add(x.amount, 'pay'); return `${rupees(x.amount)} on ${day(x.at)}`; }))}. So ${moves ? 'its day' : 'its amount'}${moves && varies ? ' and its amount aren\'t' : ' isn\'t'} sure.`);
-  return { text: [verdict, supposed.length > 0 && `Supposed: ${listed(supposed)}.`, ...lines].filter(Boolean).map((x) => `${(x as string)[0].toUpperCase()}${(x as string).slice(1)}`).join('\n') || 'Nothing about the days ahead is known yet.', facts };
+  return { text: [verdict, supposed.length > 0 && `Supposed: ${listed(supposed)}.`, ...lines].filter(Boolean).map((x) => `${(x as string)[0].toUpperCase()}${(x as string).slice(1)}`).join('\n') || 'Nothing about the days ahead is known yet.', facts, ...(then && { value: Math.round(then.free.free) }) };
 }
 /** "My SIP", "the Navi one", "subscriptions": the payment it is, by its name or by what it is. */
 const SORT_OF: Partial<Record<RepeatIs, RegExp>> = { invest: /\b(?:sips?|invest\w*|mutual funds?)\b/i, plan: /\bsubscriptions?\b/i, rent: /\brent\b/i, insurance: /\b(?:insurance|premium|policy)\b/i, loan: /\b(?:emis?|loans?)\b/i };
@@ -394,6 +394,6 @@ export function monthText(a: MonthArgs, ctx: ToolCtx): Made {
   const kinds = [...new Set(all.map((x) => x.is))].map((is) => { const of = all.filter((x) => x.is === is); return { is, of, cost: Math.round(of.reduce((n, x) => n + x.cost, 0)) }; }).sort((x, y) => y.cost - x.cost);
   if (kinds.length) lines.push(`Leaves by itself: ${kinds.map((k) => { add(k.cost, 'monthly', k.is); return `${CALLED[k.is]} ${rupees(k.cost)}${k.of.length > 1 ? ` (${k.of.slice(0, 5).map((x) => { add(x.cost, 'monthly', k.is); return `${x.name} ${rupees(x.cost)}`; }).join(', ')})` : ` (${k.of[0].name})`}`; }).join('; ')}.`);
   if (parts.length) lines.push(`Usual everyday spending by part, for limits: ${parts.slice(0, 8).map((p) => { add(p.usual, 'usual', p.id); const c = l.categories.find((x) => x.id === p.id); if (c) add(c.limit, 'limit', p.id); return `${partOf(p.id, ctx)} ${rupees(p.usual)}${c ? ` (its limit is ${rupees(c.limit)})` : ''}`; }).join('; ')}.`);
-  return { text: lines.join('\n'), facts };
+  return { text: lines.join('\n'), facts, ...(rest !== undefined && { value: Math.round(rest) }) };
 }
 export const month: Tool = { working: (_, lang) => agentCopy[lang].working.bank, run: async (a: MonthArgs, ctx) => monthText(a, ctx) };

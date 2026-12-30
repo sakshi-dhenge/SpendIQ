@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import type { PrepareAsk } from '../outbound.ts';
+import type { FormAsk, Formed } from './form.ts';
 import type { Final, Found, Prepared, Reply, Request, Turn, Working } from './types.ts';
 import type { ShopJob, ShopResult } from '../../core/shopping.ts';
 import { argsProblem } from './tools.ts';
@@ -11,6 +12,7 @@ export const server = {
   replies: [] as (Reply | Error | (() => Promise<Reply>))[], found: [] as Found[], shop: undefined as ((job: ShopJob) => ShopResult) | undefined,
   /** The first sentence of a reply as it streams in, and what the voice was then made ready for. */
   lead: undefined as string | undefined, voiced: [] as string[],
+  form: undefined as ((ask: FormAsk) => Promise<Formed>) | undefined,
   prepare: undefined as ((ask: PrepareAsk) => Promise<Prepared>) | undefined,
 };
 Object.assign(globalThis, { server });
@@ -21,6 +23,7 @@ const STUB: Record<string, string> = {
     export const coach = { get mode() { return s.mode; }, standIn: () => s.standIn,
       prefetch: (text) => void s.voiced.push(text),
       agent: async (q, signal, onLead) => { s.asked.push(structuredClone(q)); if (s.lead) onLead?.(s.lead); const r = s.replies.shift(); if (!r || r instanceof Error) throw r ?? new Error('offline'); return typeof r === 'function' ? r() : r; },
+      get form() { return s.form; },
       prepare: async (ask) => (await s.prepare?.(ask)) ?? { looks: [] },
       search: async (q) => { s.searched.push(q); return { found: s.found }; }, shop: async (ask) => { if (!s.shop) throw new Error('No shop'); return s.shop(ask.job); } };`,
 };

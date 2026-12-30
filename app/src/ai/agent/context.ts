@@ -1,3 +1,4 @@
+import type { Form } from './form.ts';
 import type { Ledger } from '../../brain/now.ts';
 import type { Watch } from '../../core/jobs.ts';
 import { leading, type Look, type Screen } from '../../core/screen.ts';
@@ -34,6 +35,8 @@ export type Talk = {
   plain?: Map<string, string>;
   /** How each question was understood and what was looked up for it, so that "and last month?" changes one thing of it. */
   asked?: Map<string, Prepared>;
+  /** The form of each question, by the turn, so that a question that goes on changes one thing of it. */
+  forms?: Map<string, Form>;
   /** The ledger each turn was answered from, so that a figure is worked out again once anything in it changed. */
   stamps: Map<string, Stamp>;
   last?: Screen;

@@ -1,0 +1,182 @@
+import { formula, type Functions } from '../../core/formula.ts';
+import { isThing, kindsSaid } from '../../core/things.ts';
+import { saidIn } from './numbers.ts';
+import type { Kind } from './types.ts';
+import type { Lang } from '../../core/types.ts';
+
+/**
+ * A question as a form: which figures it takes, by the names in the catalogue, and what is done with them. Both sides read it by the
+ * rules here. What can be put right without a guess is put right, and what can't is told in one line, so that it is written again.
+ */
+export type Get = 'spent' | 'received' | 'due' | 'regular' | 'bank' | 'free' | 'card_bill' | 'card_minimum' | 'card_new' | 'card_owed' | 'card_fees' | 'budget_limit' | 'budget_left' | 'goal_saved' | 'goal_target' | 'goal_left' | 'pay' | 'usual_month' | 'cut_back' | 'best_card' | 'rule' | 'web' | 'days' | 'unknown';
+export type Part = { id: string; get: Get; of?: string[]; without?: string[]; account?: string; when?: string; only?: 'everyday' | 'by_itself'; above?: number; below?: number; days?: 'weekdays' | 'weekends';
+  give?: 'total' | 'count' | 'average' | 'largest' | 'smallest' | 'last' | 'first' | 'each' | 'a_month'; by?: 'budget' | 'place' | 'day' | 'month' | 'account' | 'weekday'; about?: string };
+export type Supposed = { spend?: number; what?: string; on?: string; get?: number; get_on?: string; pay?: number; pay_on?: string; skip?: string[]; budget?: string; limit?: number; save?: number; everyday?: number };
+export type Form = { meant: string; goes_on: boolean; kind: Kind; how: string; parts: Part[]; sum?: string; suppose?: Supposed; until?: string };
+/** What is sent to have a question put into a form, and what comes back. */
+export type FormAsk = { heard: string; today: string; list: string[]; before?: Told[] };
+export type Formed = { form?: Form; /** The language of words in English letters. */ typed?: Lang };
+export type Told = { heard: string; form?: Partial<Form>; say: string };
+
+const CARD: Get[] = ['card_bill', 'card_minimum', 'card_new', 'card_owed', 'card_fees'], BUDGET: Get[] = ['budget_limit', 'budget_left'], GOAL: Get[] = ['goal_saved', 'goal_target', 'goal_left'], TOLD: Get[] = ['rule', 'web', 'unknown'];
+/** The fields that say something in each kind of part. Any other was filled in because it was there. */
+const FIELDS = (get: Get): (keyof Part)[] => get === 'spent' || get === 'received' ? ['of', 'without', 'account', 'when', 'only', 'above', 'below', 'days', 'give', 'by'] : get === 'due' ? ['of', 'when', 'without'] : get === 'regular' ? ['of', 'without', 'give']
+  : TOLD.includes(get) ? ['about'] : CARD.includes(get) || get === 'bank' ? ['account', ...(get === 'card_fees' ? ['when' as const] : [])] : BUDGET.includes(get) || GOAL.includes(get) || get === 'best_card' ? ['of', ...(get === 'budget_left' ? ['when' as const] : [])] : get === 'pay' || get === 'days' ? ['when'] : [];
+const NAMED = ['all', 'rent', 'loans', 'subscriptions', 'investing', 'insurance', 'bills', 'people', 'fees', 'cash', 'pay', 'cabs', 'refunds'];
+const DAYS = ['today', 'yesterday', 'this_week', 'last_week', 'this_month', 'last_month', 'ever', 'until_pay', 'next_month'];
+const DAY = '\\d{4}-\\d\\d(?:-\\d\\d)?';
+const WHEN = new RegExp(`^(?:${DAYS.join('|')}|${DAY}|${DAY} to (?:${DAY}|until_pay|today))$`);
+
+/** What a sum may use besides ids and numbers. */
+const DOES: Functions = { min: { takes: [1, 9], run: Math.min }, max: { takes: [1, 9], run: Math.max }, round: { takes: [1, 1], run: Math.round }, ceil: { takes: [1, 1], run: Math.ceil }, floor: { takes: [1, 1], run: Math.floor }, abs: { takes: [1, 1], run: Math.abs } };
+export const workOut = (sum: string, values: ReadonlyMap<string, number>): number | undefined => formula(sum, values, DOES)?.value;
+/**
+ * Rupees and a share of something can't be added. With every amount twice as large, a right sum is twice as large, as large as before, or
+ * four times, and the same again when they are doubled once more. "fund + fees / rent" is none of these.
+ */
+function adds(sum: string, parts: Part[]): boolean {
+  const at = (by: number) => workOut(sum.replace(/(?<![\w.*/]\s*)(?<![\w.])\d+(?:\.\d+)?(?![\w.])/g, (n) => (Number(n) > 31 ? String(Number(n) * by) : n)), new Map(parts.map((p, i) => [p.id.toLowerCase(), p.give === 'count' || p.get === 'days' ? 7 + i : (97 + 13 * i) * by])));
+  const [one, two, four] = [at(1), at(2), at(4)];
+  return !one || !two || !four || Math.abs(two / one - four / two) < 1e-6;
+}
+
+const flat = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+function near(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (a.length < 4 || b.length < 4 || Math.abs(a.length - b.length) > 2) return false;
+  const most = Math.max(a.length, b.length) > 6 ? 2 : 1, row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { let was = row[0]++; for (let j = 1; j <= b.length; j++) { const next = Math.min(row[j] + 1, row[j - 1] + 1, was + Number(a[i - 1] !== b[j - 1])); was = row[j]; row[j] = next; } }
+  return row[b.length] <= most;
+}
+/** Everything in the list that has a name, by what it is. */
+export function namesOf(list: string[]) {
+  const line = (key: string) => list.find((x) => x.startsWith(`${key}:`))?.slice(key.length + 2) ?? '';
+  const names = (s: string) => s.split(/[,;] /).map((x) => x.trim()).filter((x) => x && !/^(?:none|nothing)/.test(x));
+  const ids = (s: string) => names(s).map((x) => ({ id: x.replace(/ \(.*/, ''), name: /\((.*)\)/.exec(x)?.[1] ?? x }));
+  return {
+    banks: names(line('banks')), cards: line('cards').split('; ').filter((x) => x && x !== 'none seen').map((x) => ({ name: x.replace(/(?: \(|, ).*/, ''), kind: /\(([^)]*)\)/.exec(x)?.[1] })),
+    budgets: ids(line('budgets')), kinds: ids(line('spent without a budget')),
+    regular: line('every month by itself').split('; ').flatMap((g) => g.slice(g.indexOf(':') + 1).split(', ')).map((x) => x.replace(/ next \d.*$/, '').trim()).filter((x) => x && x !== 'nothing seen'),
+    goals: line('goals').split('; ').map((x) => x.replace(/, by .*$/, '')).filter((x) => x && x !== 'none'), paid: list.filter((x) => x.startsWith('paid to: ')).flatMap((x) => x.slice(9).split(', ')),
+  };
+}
+type Names = ReturnType<typeof namesOf>;
+/** Generic words of a name say nothing about which one it is. */
+const PLAIN = new Set('bank card account the credit debit goal money fees fund trip'.split(' '));
+const own = (name: string) => flat(name).split(' ').filter((w) => w.length > 1 && !PLAIN.has(w));
+const isIn = (name: string, text: string[]) => { const all = own(name); return (all.length ? all : flat(name).split(' ')).some((w) => text.some((t) => near(w, t))); };
+const find = (said: string, among: string[]) => among.find((x) => flat(x) === flat(said)) ?? (among.filter((x) => own(said).length && own(said).every((w) => own(x).some((y) => near(w, y))))).sort((a, b) => a.length - b.length)[0];
+
+export type Checked = { form: Form; /** What has to be written again, and why. */ wrong: string[] };
+/** `words` is what they said now and before, with what they were told: a bank, a card or an amount in the form comes from there. */
+/** Six digits in a row are held back as a phone number may be, so large amounts travel as "1,00,000". */
+const num = (x: unknown): number => Number(typeof x === 'string' ? x.replace(/[₹,\s]/g, '') : x);
+export function checkForm(raw: Partial<Form>, { heard, list, before = [], today }: { heard: string; list: string[]; before?: Told[]; today: string }): Checked {
+  const wrong: string[] = [], names: Names = namesOf(list);
+  const meant = String(raw.meant ?? heard).trim().slice(0, 400), goes_on = raw.goes_on === true && before.length > 0;
+  const earlier = goes_on ? before.flatMap((t) => [t.heard, t.say, JSON.stringify(t.form ?? {})]).join(' ') : '';
+  const latin = !/[^\u0000-\u024f\u2000-\u20cf]/.test(heard), text = flat(`${heard} ${earlier}${latin ? '' : ` ${meant}`}`).split(' ');
+  const amounts = new Set(saidIn(`${heard} ${latin ? '' : meant} ${earlier}`.replace(/[_"]/g, ' ')).map((x) => x.value));
+  const isSaid = (n: number) => amounts.has(n);
+  const account = (said: string, among: { name: string; kind?: string }[]) => among.find((a) => flat(a.name) === flat(said.replace(/ \(.*/, ''))) ?? among.find((a) => isIn(a.name, flat(said).split(' ')) || (a.kind && isIn(a.kind, flat(said).split(' '))));
+  /** What a part is about: the name it has in the list, the word for a thing, or their own word for what nothing here is called. */
+  const about = (said: string, get: Get): string | undefined => {
+    const s = String(said).trim(); if (!s) return undefined;
+    if (GOAL.includes(get)) return find(s, names.goals);
+    const budget = [...names.budgets, ...names.kinds].find((b) => flat(b.id) === flat(s) || flat(b.name) === flat(s))?.id;
+    if (BUDGET.includes(get)) return budget ?? names.budgets.find((b) => near(flat(b.id), flat(s)) || near(flat(b.name), flat(s)))?.id;
+    if (budget || NAMED.includes(flat(s))) return budget ?? flat(s);
+    const listed = find(s, [...names.regular, ...names.paid]);
+    return listed ?? (isThing(flat(s)) || kindsSaid(flat(s)).length || flat(s).split(' ').some((w) => text.some((t) => near(w, t))) || flat(meant).includes(flat(s)) ? s : undefined);
+  };
+  let coming: Supposed | undefined;
+  const parts: Part[] = [], same = new Map<string, string>(), renamed = new Map<string, string>();
+  for (const x of Array.isArray(raw.parts) ? raw.parts : []) {
+    if (!x?.get) continue;
+    const id = String(x.id ?? x.get).replace(/\W+/g, '_').replace(/^(?=\d)/, 'n').replace(/^(?:min|max|round|ceil|floor|abs)$/, '$&_');
+    renamed.set(String(x.id), id);
+    const p = Object.fromEntries(Object.entries(x).filter(([k, v]) => k === 'get' || (FIELDS(x.get).includes(k as keyof Part) && v !== null && v !== '' && !(Array.isArray(v) && !v.length)))) as Part;
+    if (p.account !== undefined) {
+      const cards = CARD.includes(p.get), a = account(p.account, cards ? names.cards : p.get === 'bank' ? names.banks.map((name) => ({ name })) : [...names.banks.map((name) => ({ name })), ...names.cards]);
+      const said = a && (isIn(a.name, text) || (a.kind && isIn(a.kind, text)));
+      // Nobody named it, so it is about all of them.
+      if (said) p.account = a.name; else { const theirs = [...names.cards.map((c) => c.name), ...names.banks].filter((n) => own(n).length && isIn(n, text)); if (theirs.length === 1 && cards && names.cards.some((c) => c.name === theirs[0])) p.account = theirs[0]; else delete p.account; }
+    }
+    for (const k of ['of', 'without'] as const) if (p[k]) {
+      const all = [p[k]].flat().map((s) => ({ s, is: about(s as string, p.get) })), missing = all.filter((y) => !y.is).map((y) => y.s);
+      if (missing.length) wrong.push(`${missing.join(', ')}: nobody said that and it isn't in the list${GOAL.includes(p.get) ? `. The goals are ${names.goals.join(', ') || 'none'}` : BUDGET.includes(p.get) ? `. The budgets are ${names.budgets.map((b) => b.id).join(', ') || 'none'}` : ''}.`);
+      p[k] = [...new Set(all.flatMap((y) => y.is ?? []))]; if (!p[k]!.length || String(p[k]) === 'all') delete p[k];
+    }
+    for (const k of ['above', 'below'] as const) if (p[k] !== undefined) { const n = num(p[k]); if (isSaid(n)) p[k] = n; else delete p[k]; }
+    if (p.when !== undefined) {
+      const w = String(p.when).trim().replace(/\s+(?:to|until|–|-)\s+(?=\d)/, ' to ');
+      if (!WHEN.test(w)) { wrong.push(`when "${p.when}" is none of the ways to write it.`); delete p.when; } else p.when = w;
+      // A payment they ask about without a day may be from any day, and a day that only the form put in hides it.
+      if (p.get === 'spent' && (p.when === 'today' || p.when === today) && !/\b(?:today|tonight|now|so far|this (?:morning|evening|afternoon))\b/i.test(meant)) p.when = p.of ? 'ever' : 'this_month';
+      const from = /^\d{4}-\d\d(?:-\d\d)?/.exec(p.when ?? '')?.[0];
+      if ((p.get === 'spent' || p.get === 'received') && from && from > today.slice(0, from.length)) {
+        const said = p.get === 'received' ? saidIn(heard).map((y) => y.value).find((n) => n >= 100) : undefined;
+        if (said) { coming = { get: said, ...(from.length === 10 && { get_on: from }) }; continue; }
+        if (p.get === 'spent') { p.get = 'due'; for (const k of Object.keys(p)) if (!['id', 'get', 'of', 'when', 'without'].includes(k)) delete p[k as keyof Part]; } else { p.get = 'pay'; delete p.of; delete p.when; }
+      }
+    }
+    const key = JSON.stringify(Object.entries(p).filter(([k]) => k !== 'id').sort(([a], [b]) => (a < b ? -1 : 1)));
+    const twin = same.get(key);
+    if (twin) { renamed.set(String(x.id), twin); continue; }
+    same.set(key, id); parts.push({ ...p, id });
+  }
+  // Who somebody is or what a payment was for isn't known, but what was paid to them is, and that is most of the answer.
+  for (const p of parts.filter((x) => x.get === 'unknown')) {
+    const about_ = flat(`${p.about} ${heard}`), who = names.paid.filter((n) => own(n).length && about_.includes(flat(n)) && !parts.some((x) => x.of?.includes(n)));
+    if (who.length && who.length < 3) parts.push({ id: `paid_${parts.length}`, get: 'spent', of: who, when: 'ever', give: 'last' });
+  }
+  for (const p of parts) if (p.get === 'spent' && p.of && !parts.some((x) => x.get.startsWith('goal_'))) p.of = p.of.map((x) => (names.goals.includes(x) && !names.paid.includes(x) && own(x).length ? own(x)[0] : x));
+  let sum = typeof raw.sum === 'string' && raw.sum.trim() ? raw.sum.replace(/[₹{}]/g, '').replace(/[×x](?=\s*[\d(])/g, '*').replace(/÷/g, '/').replace(/(?<=\d),(?=\d)/g, '').replace(/^\s*[\w ]+=(?!=)/, '').trim() : undefined;
+  if (sum && parts.some((p) => p.id === sum)) sum = undefined;
+  // What is free has the bills, the budgets and the goals taken off already.
+  const free = parts.find((p) => p.get === 'free'), off = sum && free && new RegExp(`^${free.id}\\s*-\\s*(\\w+)$`).exec(sum.replace(/[()]/g, ''));
+  if (sum && free && /^\w+\s*-\s*\d+$/.test(sum.trim()) && Number(/\d+$/.exec(sum.trim())![0]) > 31) { const n = Number(/\d+$/.exec(sum.trim())![0]); if ([raw.suppose?.spend, raw.suppose?.limit].some((x) => num(x) === n)) sum = undefined; }
+  if (sum && off && ['regular', 'due', 'card_bill', 'card_minimum', 'card_owed', 'budget_left', 'budget_limit'].includes(parts.find((p) => p.id === off[1])?.get ?? '')) sum = undefined;
+  if (sum) {
+    const none = parts.filter((p) => TOLD.includes(p.get) && new RegExp(`\\b${p.id}\\b`).test(sum!)).map((p) => p.id);
+    if (none.length) wrong.push(`${none.join(', ')} has no figure, so it can't be in sum.`);
+    for (const [was, id] of [...renamed].sort((a, b) => b[0].length - a[0].length)) if (was !== id && was) sum = sum.replace(new RegExp(`(?<![\\w])${was.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`, 'g'), id);
+    // The same figure under two ids was meant once.
+    for (const id of new Set(same.values())) if ([...renamed.values()].filter((v) => v === id).length > 1) { let seen = false; sum = sum.replace(new RegExp(`(\\s*[-+]\\s*)?\\b${id}\\b`, 'g'), (all) => (seen ? '' : ((seen = true), all))); }
+    const ids = [...sum.matchAll(/[A-Za-z_]\w*/g)].map((m) => m[0]).filter((w) => !['min', 'max', 'round', 'ceil', 'floor', 'abs'].includes(w)), lost = [...new Set(ids.filter((w) => !parts.some((p) => p.id === w)))];
+    // A figure that needs no more than its own name was only left out of the parts.
+    for (const w of [...lost]) if (['pay', 'bank', 'free', 'days', 'card_bill', 'card_minimum', 'card_owed', 'card_new'].includes(w)) { parts.push({ id: w, get: w as Get }); lost.splice(lost.indexOf(w), 1); }
+    if (lost.length) wrong.push(`sum uses ${lost.join(', ')}, and no part has that id.`);
+    else if (workOut(sum, new Map(parts.map((p, i) => [p.id.toLowerCase(), 97 + 13 * i]))) === undefined) wrong.push(`sum "${sum}" can't be worked out. Use only ids, numbers, + - * / and brackets.`);
+    else if (/[*/]\s*1(?![\d.])/.test(sum)) wrong.push('Dividing by 1 changes nothing. For an amount a day, the days until the pay are a part: get days.');
+    else if (!adds(sum, parts)) wrong.push(`sum "${sum}" adds rupees to a number that isn't rupees. Put brackets where they belong.`);
+    const made = (sum.replace(/[A-Za-z_]\w*/g, ' ').match(/\d+(?:\.\d+)?/g) ?? []).map(Number).filter((n) => n > 31 && ![100, 365, 360, 52].includes(n) && !isSaid(n));
+    if (made.length) wrong.push(`Nobody said ${made.join(' or ')}. A figure of theirs is a part, and not a number in sum.`);
+  }
+  const given = { ...raw.suppose, ...coming } as Supposed, suppose: Supposed = {};
+  for (const k of ['spend', 'get', 'pay', 'limit', 'save', 'everyday'] as const) { const n = num(given[k]); if (given[k] !== undefined && n > 1 && isSaid(n)) suppose[k] = n; }
+  if (suppose.spend !== undefined && given.what) suppose.what = String(given.what).slice(0, 60);
+  for (const [k, needs] of [['on', suppose.spend], ['get_on', suppose.get], ['pay_on', true]] as const) if (needs && given[k] && /^\d{4}-\d\d-\d\d$/.test(String(given[k])) && String(given[k]) >= today) suppose[k] = String(given[k]);
+  if (given.pay_on === 'never') suppose.pay_on = 'never';
+  // Their pay on the day it is expected anyway supposes nothing.
+  if (suppose.pay_on && suppose.pay === undefined && list.some((x) => x.startsWith('pay:') && x.includes(suppose.pay_on!))) delete suppose.pay_on;
+  if (suppose.limit !== undefined && given.budget) { const b = about(String(given.budget), 'budget_limit'); if (b) suppose.budget = b; else delete suppose.limit; }
+  if (suppose.pay !== undefined && !/\b(?:salary|income|stipend|wages?|job|offer)\b|\b(?:my|the|a|new|next|monthly) (?:\w+ )?pay\b|\bpay (?:is|of|comes|becomes|was|were)\b/i.test(meant)) delete suppose.pay;
+  // Only what they said they would leave out.
+  if (Array.isArray(given.skip)) { const mean = flat(`${meant} ${heard}`).split(' '), s = given.skip.map(String).filter((y) => !/\d{4}/.test(y) && ([...own(y), ...flat([...names.budgets, ...names.kinds].find((b) => b.id === y)?.name ?? '').split(' ')].some((w) => w && mean.some((t) => near(w, t)))) ).slice(0, 6).flatMap((y) => about(y, 'spent') ?? []); if (s.length) suppose.skip = [...new Set(s)]; }
+  // A thing bought on a day has to be lived with until the pay after it, so that day itself is no end.
+  const until = typeof raw.until === 'string' && (raw.until === 'pay' || (/^\d{4}-\d\d-\d\d$/.test(raw.until) && raw.until > today && raw.until !== suppose.on && !list.some((x) => x.startsWith('pay:') && x.includes(raw.until!)))) ? raw.until : undefined;
+  const kind = raw.kind ?? 'fact';
+  const form: Form = { meant, goes_on, kind, how: String(raw.how ?? '').slice(0, 200), parts, ...(sum && { sum }), ...(Object.keys(suppose).length && { suppose }), ...(until && { until }) };
+  // Whoever names a shop or a card asks about that one, and an amount they say has a place in the working.
+  const whole = flat(JSON.stringify([parts, suppose])), wants = !['chat', 'other', 'learn', 'fraud', 'stolen', 'feeling', 'invest', 'do', 'cannot'].includes(kind);
+  if (wants) {
+    const now = flat(heard).split(' '), lost = [...names.paid, ...names.regular].filter((n) => own(n).length === 1 && own(n)[0].length > 3 && !/^(?:person|payee|health)$/.test(own(n)[0]) && now.includes(own(n)[0]) && !whole.includes(flat(n)));
+    if (lost.length) wrong.push(`They said ${[...new Set(lost)].join(' and ')}, and no part is about it.`);
+    const figures = [...new Set(saidIn(['afford', 'plan', 'goal', 'choose', 'save'].includes(kind) ? `${heard} ; ${meant.replace(/\b20\d\d\b/g, '')}` : heard).map((x) => x.value))].filter(isSaid).filter((n) => n >= 100 && !(n >= 1900 && n < 2100)), used = new Set(JSON.stringify([form.parts, form.sum, form.suppose]).match(/\d+(?:\.\d+)?/g)?.map(Number));
+    const loose = figures.filter((n) => !used.has(n));
+    if (loose.length && ['afford', 'plan', 'goal', 'choose', 'save'].includes(kind)) wrong.push(`They said ${loose.join(' and ')}. It belongs in sum or suppose.`);
+  }
+  if (!parts.length && !sum && !coming && !['chat', 'other', 'do', 'feeling'].includes(kind)) wrong.push('There is no part. Which figure is it about?');
+  return { form, wrong };
+}
