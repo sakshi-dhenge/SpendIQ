@@ -162,6 +162,23 @@ function policyRate(sentence: string, results: string): string | undefined {
   const own = [...results.matchAll(/(?:fixed deposit|\bFDs?\b)[^.%\n]{0,60}?(\d+(?:\.\d+)?) ?%/gi)].map((m) => Number(m[1]));
   return said.some((n) => policy.includes(n) && !own.includes(n)) ? 'That is a rate between RBI and the banks, and not what a fixed deposit pays. Say that it differs by bank and by how long, and that the bank\'s own website has today\'s. Give no figure.' : undefined;
 }
+const GOAL_FIRST = /\bafter\b[^.]{0,40}\bgoals?\b|\bgoals? (?:ke|se) baad\b|\blaksh?ya ke baad\b/i;
+/** What a usual month leaves is what it leaves before their goals have had a part. */
+function beforeGoals(sentence: string, p: Proof): string | undefined {
+  if (!GOAL_FIRST.test(sentence)) return undefined;
+  const over = p.facts.find((f) => f.is === 'stays' && f.of === 'usual month')?.amount;
+  const said = [...bare(sentence).matchAll(/₹([\d,]+)/g)].map((m) => Number(m[1].replace(/,/g, '')));
+  return over && said.includes(over) ? `${rupees(over)} is what a usual month leaves before anything goes to a goal. Say it without "after goals".` : undefined;
+}
+const INTO = /\b(?:put|move|add|set aside|keep) (?:about |another )?₹([\d,]+)[^.₹]{0,16}\b(?:in|into|to|for|towards)\b([^.₹]{0,60})/i;
+/** The money in the wallets of their goals is not there for a budget. */
+function intoBudget(sentence: string, p: Proof): string | undefined {
+  const [, n, to] = INTO.exec(bare(sentence)) ?? [];
+  const amount = n && Number(n.replace(/,/g, ''));
+  if (!amount || !/\b(?:budgets?|food|groceries|shopping|travel)\b/i.test(to) || /\b(?:goal|goa|trip|wallet|reserve)\b/i.test(to)) return undefined;
+  const about = p.facts.filter((f) => f.amount === amount);
+  return about.length && about.every((f) => ['saved', 'to_go', 'bill'].includes(f.is)) && about.some((f) => f.is === 'saved') ? `${rupees(amount)} is already kept for their goals, and goes to no budget. Leave it out.` : undefined;
+}
 const MOST = /\b(?:most|the bulk|a majority|the majority|more than half) of (?:your |the |all |this month['’]s )*(?:money|spending|expenses?)\b|\b(?:sabse zyada|zyadatar|zyada) (?:paisa|kharch)\b|(?:सबसे ज़्यादा|सबसे ज्यादा|ज़्यादातर|ज्यादातर) (?:पैसा|खर्च)/i;
 const SMALLS = /\b(?:small|tiny|little|chhot[aei]) (?:payments?|things|spends?|amounts?|kharch\w*)\b|\b(?:under|below) ₹|छोट[ेीा] /i;
 /** "Most of your money went to small payments", when they took 16% of it. */
@@ -170,4 +187,4 @@ function smallIsMost(sentence: string, results: string): string | undefined {
   const share = Number(/payments this month were under ₹[^%\n]*? (\d+)% of all spending/.exec(results)?.[1]);
   return share < 50 ? `The small payments took ${share}% of the spending, which is not most of it. Say how many there were and what they took together.` : undefined;
 }
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [beforeGoals(sentence, p), intoBudget(sentence, p), smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];

@@ -84,7 +84,9 @@ const SUPPOSES = /\bif\b|\bagar\b|अगर|(?<![\p{L}\p{M}])जर(?![\p{L}\p{M
 const LARGEST = /\b(?:biggest|largest|highest|main) (?:\w+ )?(?:expense|spend\w*|cost|payment)\b|\bsabse (?:bada|zyada|jyada)\b|\b(?:eating|draining) (?:up )?(?:all )?my (?:money|salary|pay)\b|\bwhere (?:does|did|is) (?:all )?my money\b|सबसे (?:बड़ा|बडा|ज़्यादा|ज्यादा)|सर्वात (?:मोठा|जास्त)/i;
 /** "How do I reduce it?", as it is read with nothing before it. */
 const KEEP_MORE = /^(?:how can i save more|aur kaise bachau)$/i;
-export const breaksHabit = (heard: string, last?: { heard: string }) => !SUPPOSES.test(heard) && (ORDERS_LESS.test(heard) || URGE.test(heard) || (BREAKS.test(heard) && !!last && (asksHabit(last.heard) || URGE.test(last.heard) || LARGEST.test(last.heard))) || (!!last && LARGEST.test(last.heard) && KEEP_MORE.test(heard)));
+/** "I order too much food, how do I stop?" */
+const TOO_OFTEN = /(?=.*\btoo (?:much|many|often)\b)(?=.*\b(?:order|food|shop|buy|cab|spend|eat)\w*\b)(?=.*\bhow (?:do|can|to|should)\b.*\b(?:stop|less|reduce|cut|control|quit)\b)/i;
+export const breaksHabit = (heard: string, last?: { heard: string }) => !SUPPOSES.test(heard) && (TOO_OFTEN.test(heard) || ORDERS_LESS.test(heard) || URGE.test(heard) || (BREAKS.test(heard) && !!last && (asksHabit(last.heard) || URGE.test(last.heard) || LARGEST.test(last.heard))) || (!!last && LARGEST.test(last.heard) && KEEP_MORE.test(heard)));
 const ASK_HOW: Partial<Record<Kind, string>> = {
   food_app: 'Take the saved card out of the app, so that every order needs a moment. Turn off its notifications, because most of them come at mealtimes. Choose the days for ordering beforehand, and one quick dinner for the other days',
   eating_out: 'Decide on Sunday which days are for eating out. On the others, eat before going out',

@@ -30,6 +30,7 @@ import type { Tap } from '../types.ts';
 import { undoWith } from '../undo.ts';
 import { placeSaid } from '../which.ts';
 import { aloud, answerCard } from './status.ts';
+import { dearText } from '../further.ts';
 import type { Fact } from '../meaning.ts';
 
 /**
@@ -146,6 +147,9 @@ function plan(a: DoArgs, ctx: ToolCtx): Made {
     const id = useDid.getState().doIt(budgetFor(full.categoryId, l.categories).id, shown.plan.steps);
     return done(ctx, agentCopy[lang].done.aside(full.amount, full.item ?? nameOf(budgetFor(full.categoryId, l.categories).id, l, lang)), () => void useDid.getState().undo(id), text);
   }
+  // No budget has room for it, so the bank decides, and a day.
+  const dear = !shown.plan?.later && ['never', 'first', 'waits'].includes(shown.plan?.verdict ?? '') ? dearText(full.amount, ctx, shown.plan!.verdict === 'waits' ? { budget: categoryWords('en-IN', budgetFor(full.categoryId, l.categories)).name } : undefined) : undefined;
+  if (dear) return { ...answerCard(shown, dear.text, ctx), facts: dear.facts };
   const moved = (shown.plan?.steps ?? []).flatMap((x) => (x.do === 'move' ? (['need', 'suggested', 'to_go', 'keeps'] as const).flatMap((is): Fact[] => [{ amount: Math.round(x.amount), is, of: x.from }, { amount: Math.round(x.amount), is, of: 'move' }]) : []));
   return { ...answerCard(shown, `The card under your words says this, so say the same: ${text}${shown.plan?.steps.length ? ' Nothing is changed yet. A button on their screen does it.' : ''}`, ctx), ...(moved.length && { facts: moved }) };
 }

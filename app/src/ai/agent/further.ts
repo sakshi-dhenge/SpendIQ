@@ -16,6 +16,7 @@ import { RETIRES, TEACHES_ME, WORTH } from './extra.ts';
 import { joined, nextPay, partOf } from './facts.ts';
 import { RULE } from './insight.ts';
 import type { Fact } from './meaning.ts';
+import { usualOrders } from './visit.ts';
 
 /** Where a talk goes on from something general to their own money: "is mine doing well?", "how do I grow it?", "how do I use that?", "convince me not to". */
 
@@ -638,5 +639,85 @@ export function nextRiskText(ctx: ToolCtx): Told | undefined {
       'Three sentences.',
     ]),
     facts: [...(last && before && last > before ? [{ amount: last - before, is: 'diff' } as Fact] : []), ...(each >= 500 ? [{ amount: each, is: 'suggested', of: 'reserve' } as Fact, { amount: each, is: 'stays', of: 'reserve' } as Fact] : []), ...(over < 0 ? [{ amount: -over, is: 'short' } as Fact] : [])],
+  };
+}
+
+/** "Can I buy a phone for 25,000?", when no budget has room for it: what the bank has free decides, and then the day it becomes possible. */
+export function dearText(price: number, ctx: ToolCtx, waits?: { budget: string }): Told | undefined {
+  const free = freeOf(ctx);
+  if (free === undefined) return undefined;
+  const g = goalOf(ctx);
+  const [over, pay] = [nextMonth(ctx.l, ctx.now)?.over, nextPay(ctx)];
+  const after = 'in the bank after the bills, the budgets and the goals';
+  const next = MONTHS[(ctx.now.getMonth() + 1) % 12].replace(/^./, (c) => c.toUpperCase());
+  const wait = waits && `It fits the ${waits.budget} budget of ${next}, so waiting costs nothing.`;
+  if (free >= price) return {
+    text: joined([
+      `Say this first: not out of this month's budgets, but the bank can pay it. ${rupees(free)} is free ${after}, and ${rupees(free - price)} of that stays.`,
+      wait || 'That money is also what is there on a bad day, so it is worth it for something they need.',
+      'Two or three sentences.',
+    ]),
+    facts: (['stays', 'free'] as const).map((is): Fact => ({ amount: free - price, is, of: 'coming' })),
+  };
+  const missing = Math.round(price - Math.max(0, free));
+  const spare = over === undefined ? 0 : Math.floor(over - (g?.monthly ?? 0));
+  const months = spare > 0 && free >= 0 ? Math.ceil(missing / spare) : 0;
+  const on = months && pay ? longDate(new Date(pay.on.getFullYear(), pay.on.getMonth() + months - 1, pay.on.getDate()), 'en-IN') : undefined;
+  const keeps = g?.monthly ? ` ${ctx.l.goal.name} keeps its part.` : '';
+  return {
+    text: joined([
+      free > 0 ? `Say this first: no, not today. ${rupees(price)} is more than the ${rupees(free)} that is free ${after}, so ${rupees(missing)} is missing.` : `Say this first: no, not now. ${free < 0 ? `${rupees(-free)} is missing for what is due before the pay` : 'Nothing is free after what is due'}, so nothing is there for it.`,
+      wait || (on && months <= 24 && (months === 1 ? `When it works: on ${on}, when pay comes, if ${rupees(missing)} of it goes there first.${keeps}` : `When it works: in about ${months} months, on ${on}, from what a usual month leaves.${keeps}`)),
+      'Three short sentences. An EMI adds interest, so bring it up only if they ask.',
+    ]),
+    facts: [{ amount: price, is: 'target', of: 'wish' }, ...(['short', 'to_go', 'need', 'suggested'] as const).map((is): Fact => ({ amount: missing, is, of: 'wish' }))],
+  };
+}
+
+const MOVES = /\b(?:go|do|move|push|shift|delay|postpone|travel|change|karu\w*|karo\w*|kare\w*|kar[ue]n|jau\w*|jaa\w*|jata|jate|rakh\w*)\b|कर(?:ूँ|ूं|ें|ू)|जा(?:ऊँ|ऊं|एं|ऊ)|केल|गेल/i;
+/** "And if I do it in March?", about the trip they save for. */
+export const asksGoalMonth = (heard: string, last: Last, l: ToolCtx['l'], now: Date): number | undefined => {
+  if (!hasGoal(l.goal) || l.goal.paused || words(heard) > 12 || saidPrices(heard).length || !MOVES.test(heard)) return undefined;
+  const name = l.goal.name.split(' ')[0].toLowerCase();
+  const about = (x: string) => x.toLowerCase().includes(name) || /\b(?:my|the) (?:goal|trip)\b/i.test(x);
+  const month = monthIn(heard);
+  return month !== undefined && month !== new Date(goalState(l, now).by ?? now).getMonth() && (about(heard) || (!!last && about(last.heard) && !toOf(heard))) ? month : undefined;
+};
+export function goalMonthText(month: number, ctx: ToolCtx): Told | undefined {
+  const g = goalOf(ctx);
+  if (!g?.by) return undefined;
+  const { now, l } = ctx;
+  const day = new Date(g.by).getDate();
+  const year = now.getFullYear() + (month < now.getMonth() ? 1 : 0);
+  const by = new Date(year, month, Math.min(day, new Date(year, month + 1, 0).getDate()));
+  if (+by <= +now) return undefined;
+  const then = goalState({ ...l, goal: { ...l.goal, planDays: Math.round((+by - +new Date(`${l.goal.startedOn.slice(0, 10)}T00:00:00`)) / 86_400_000) } }, now);
+  const [was, each] = [Math.round(g.monthly), Math.round(then.monthly)];
+  const over = nextMonth(l, now)?.over;
+  const free = freeOf(ctx);
+  const later = +by > +new Date(g.by);
+  return {
+    text: joined([
+      `Say this first: ${over === undefined || over >= each ? 'yes, it works' : 'it gets tight'}. By ${longDate(by, 'en-IN')} it takes ${rupees(each)} a month instead of ${rupees(was)}, for the ${rupees(Math.round(g.left))} still to save${over === undefined ? '' : over >= each ? `, and a usual month leaves ${rupees(Math.round(over))}` : `, and a usual month leaves only ${rupees(Math.round(over))}`}.`,
+      free !== undefined && free >= g.left && !later && `What makes it easy: ${rupees(free)} is free now, and that covers it.`,
+      'Nothing is changed yet: the day is changed on the Goals page. Two or three sentences.',
+    ]),
+    facts: (['monthly', 'suggested', 'to_go', 'need'] as const).map((is): Fact => ({ amount: each, is, of: 'after' })).concat([{ amount: each, is: 'monthly' }]),
+  };
+}
+
+const NO_APPS = /\b(?:delet\w*|uninstall\w*|remov\w*|get rid of)\b.*\bapps?\b|\bapps? (?:ko )?(?:hata\w*|delete|uninstall|nikaa?l\w*)\b|ऐप.*(?:हटा|डिलीट|काढ)/i;
+/** "What if I just delete the apps?" is a month without any order, and not one order fewer. */
+export const asksNoApps = (heard: string) => NO_APPS.test(heard) && !/\b(?:account|data|spendiq|history)\b/i.test(heard) && words(heard) <= 14;
+export function noAppsText(ctx: ToolCtx): Told | undefined {
+  const all = usualOrders(ctx);
+  if (!all) return undefined;
+  return {
+    text: joined([
+      `Say this first: it would keep up to about ${rupees(all)} a month, which is what the delivery apps take in a usual month.`,
+      'A part of that comes back, because cooking or eating out costs something too.',
+      'The step: do it for one week first, with two quick dinners planned for it. Three sentences and no other amount.',
+    ]),
+    facts: (['keeps', 'usual', 'monthly', 'suggested'] as const).map((is): Fact => ({ amount: all, is, of: 'apps' })),
   };
 }

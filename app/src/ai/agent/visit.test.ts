@@ -38,6 +38,14 @@ const TALKS: [string, RegExp, ...[string, string][]][] = [
   ['the gift from the trip, in Hinglish', /₹15,250 is still to save then/, ['kya main 2000 ka gift le sakta hoon?', 'Haan, agar ₹350 travel se lein.'], ['goa ke paise se?', 'Ho sakta hai. Tab **₹15,250** aur jodne honge, ₹6,630 ki jagah **₹7,630** mahine ke, aur trip 26 February ko hi rahegi.']],
   ['a trip in Hinglish, and an amount for it', /₹60,000 can be there by June/, ['mujhe Thailand jaana hai june mein, kitna chahiye?', 'Yeh din, flight aur hotel par depend karta hai.'], ['60000 mein ho jayega?', '**₹60,000** June tak ho sakte hain, 6 paydays par ₹10,000 har baar.']],
   ['a pay that came, in Hinglish', /₹8,720 aside first/, ['meri salary aa gayi', 'Pehle **₹8,720** alag rakhiye bills ke liye, phir **₹6,630** Goa trip ke liye.']],
+  ['a phone the bank can\'t pay yet', /no, not today\. ₹25,000 is more than the ₹13,731 that is free.*₹11,269 is missing.*on 1 January/s, ['can I buy a phone for 25000?', 'No, not today. ₹25,000 is more than the **₹13,731** that is free after your bills, budgets and goals, so **₹11,269** is missing. It works on 1 January, when your pay comes, if that much goes to it first.']],
+  ['a machine in Hinglish', /₹4,269 is missing/, ['ek washing machine leni hai 18k ki, le lu kya', 'Abhi nahi. Bank mein **₹13,731** free hai, isliye **₹4,269** kam hai. 1 January ko salary aane par le sakte hain.']],
+  ['EMI or at once, for it', /₹1,500 a month for a year/, ['ek washing machine leni hai 18k ki, le lu kya', 'Abhi nahi. ₹4,269 kam hai.'], ['emi pe lu ya ek saath?', 'Ek saath, 1 January ko. EMI ₹1,500 mahine ki hogi, aur uspar byaaj alag.']],
+  ['shoes that wait a week', /₹10,731 of that stays.*fits the Shopping budget of January/s, ['can I buy shoes for 3000?', 'Not out of this month\'s Shopping budget. ₹13,731 is free in your bank, so it can be paid and **₹10,731** of that stays. It also fits January\'s budget, so waiting costs nothing.']],
+  ['the bank after the card bill', /₹26,410 stays in the bank after the card bill/, ['how much is in my bank?', '₹32,730 is in your bank now.'], ['ok and how much after the card bill?', '**₹26,410** stays in your bank after the card bill of ₹6,320, due by 5 January.']],
+  ['the trip in another month', /yes, it works\. By 26 March it takes ₹4,420 a month instead of ₹6,630/, ['goa trip feb me hai, paise pure nhi hue. ho payega?', 'Haan, ₹13,250 aur chahiye.'], ['aur march me karu to?', 'Haan, ho jayega. 26 March tak **₹4,420 mahine ke** lagenge, ₹6,630 ki jagah.']],
+  ['how to stop', /Take the saved card out of the app/, ['i order too much food. how do i stop', 'Take your saved card out of Swiggy and Zomato, and turn off their notifications this week. One fewer order a week keeps about **₹1,040 a month**.']],
+  ['no apps at all', /up to about ₹2,\d{3} a month, which is what the delivery apps take/, ['i order too much food. how do i stop', 'One fewer order a week.'], ['what if i just delete the apps', 'It would keep up to about **₹2,600 a month**, though cooking costs something too. Try it for one week first.']],
   ['a job that may go', /about 1 month and 3 days.*Four short sentences.*stop the subscriptions, ₹1,748 a month/s, ['what if I lose my job tomorrow?', 'Without pay, your bank would last about **1 month and 3 days**. Today, stop the subscriptions, ₹1,748 a month. Keep the ₹6,320 of the card bill aside, and halve the food orders, which keeps about ₹1,300 a month.']],
   ['the same in Hinglish', /about 1 month and 3 days/, ['agar meri job chali gayi toh?', 'Bina salary ke aapka bank lagbhag **1 mahina aur 3 din** chalega. Aaj hi subscriptions band kijiye, ₹1,748 mahine ke. Card bill ke ₹6,320 alag rakhiye.']],
   ['and what goes first then', /They ask what to stop first.*the subscriptions/s, ['what if I lose my job tomorrow?', 'Without pay, your bank would last about 1 month and 3 days.'], ['what should I cut first?', 'The subscriptions first, ₹1,748 a month. Then pause investing, ₹3,000 a month, which stays yours.']],
@@ -271,4 +279,19 @@ test('an age and a month of difference are no amounts to work with', async () =>
   assert.match(server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n'), /The common rule: 25 to 30 times/);
   await ask('hmm, look at the change since november', [calls(['look', { as: 'versus', period: 'this_month', than_period: 'last_month' }]), calls(['work_out', { what: 'sum', sum: '{c1}-339', title: 'Net change', unit: 'rupees' }]), calls(['work_out', { what: 'sum', sum: '14260-339', title: 'Net change', unit: 'rupees' }]), says('You spent ₹339 less than in November by the same day.')]);
   assert.ok(!server.asked.flatMap((x) => x.steps.flatMap((s) => s.results.map((r) => r.text))).some((t) => /₹13,921: /.test(t)));
+});
+
+test('all of the bank is never extra, goals come off what a month leaves, and their wallets go to no budget', () => {
+  const facts = [{ amount: 18_398, is: 'stays', of: 'usual month' }, { amount: 6_050, is: 'saved', of: 'wallets' }] as never;
+  const said = (x: string) => stated(x, '', [], '', () => [], { facts, names: [], now: new Date(DEMO_NOW) } as never).filter(Boolean).join(' ');
+  assert.match(said('You have ₹18,398 left every month after bills and goals.'), /before anything goes to a goal/);
+  assert.equal(said('A usual month leaves ₹18,398 after the bills.'), '');
+  assert.match(said('Then put ₹6,050 into Food and the other budgets.'), /goes to no budget/);
+  assert.equal(said('Put ₹6,050 into the Goa trip.'), '');
+});
+
+test('the whole bank called extra is sent back in Hinglish too', async () => {
+  Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('Bank mein ₹32,730 extra hai.'), says('Bank mein ₹32,730 hain, aur usmein se ₹13,731 extra hain.')], found: [], shop: undefined });
+  const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('bank mein kitna hai?', on, s));
+  assert.doesNotMatch(turn.say, /32,730\S* extra/);
 });

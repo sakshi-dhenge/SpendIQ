@@ -30,6 +30,7 @@ const WHEN = /\bwhen\b|\b(?:last|due) date\b|\bkab\b|कब|कधी|आखि�
 const SETTLED = /\b(?:is|has|was|did)\b.*\b(?:settled|paid|cleared)\b|\bbhar (?:diya|chuk\w*|gaya)\b|(?:बिल|वो|वह|ते).*(?:भर (?:दिया|चुक|गया)|चुका दिया|भरल|भरून झाल)/i;
 const LIMIT = /\b(?:available|free|unused|remaining|left)\b.*\b(?:limit|credit)\b|\bcredit limit\b|\bcard\b.*\blimit\b|\blimit\b.*\bcard\b|क्रेडिट लिमिट|कार्ड.*लिमिट|लिमिट.*कार्ड/i;
 const STAYS = /\b(?:left|remain\w*|stays?|bach\w*|ur(?:el|til|tat)\w*)\b|बच|उर/i;
+const HAVE = /\bhave\b|\bpaying\b|\brahega\b|\brahenge\b|रहेग|रहेंगे|राहील|^\s*(?:(?:ok|okay|and|so|then|aur)[\s,]+)*(?:how much|kitna)\b.{0,12}\b(?:after|baad)\b/i;
 const BILL = /\bbill\b|बिल/i;
 const PAYING_IT = /\b(?:after|once|if|minus|less|without|subtract\w*|take away|side me(?:in)?|hata\w*|nikal\w*|bhar\w*|chuka\w*|cut)\b|के बाद|अलग|हटा|निकाल|भर|चुका|वजा|नंतर/i;
 /** What was bought with it, or which card to use, are other questions. */
@@ -40,6 +41,8 @@ const first = (account: string) => bankOf(account).replace(/ card$/i, '');
 export const namedIn = <T extends Pick<CardNow, 'account'>>(heard: string, cards: T[]) => cards.filter((k) => new RegExp(`(?<![\\p{L}\\p{M}])${first(k.account).split(' ')[0]}(?![\\p{L}\\p{M}])`, 'iu').test(heard));
 
 function askIn(heard: string, named: boolean): Ask | undefined {
+  // "How much will I have after the card bill?" is about the bank, and "how much since the bill?" about the card.
+  if (SINCE.test(heard) && CARD.test(heard) && !/\bsince\b/i.test(heard) && !OTHER.test(heard) && !/[₹\d]{3,}/.test(heard) && (STAYS.test(heard) || HAVE.test(heard))) return 'after_bill';
   if (SINCE.test(heard) && (CARD.test(heard) || named)) return 'since';
   if (OTHER.test(heard) || /[₹\d]{3,}/.test(heard)) return undefined;
   if (ONLY_LEAST.test(heard)) return 'only_minimum';

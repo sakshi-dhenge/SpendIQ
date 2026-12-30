@@ -37,7 +37,7 @@ import { nextMonth } from '../../brain/nextMonth.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBERSHIP, membershipText, PUSH, pushText, STRESSED, stressedText, tooMuchOnText, WASTES, wasteText } from './open.ts';
 import { againstLastWeek, AM_I_GOOD, asksEasiest, asksPayWent, asksProof, asksRefusal, asksSaved, asksTreat, asksWorth, easiestText, isPriceOk, needsPlan, needsPlanText, payWentText, priceOkText, proofText, reachesThen, refusalText, risesBy, risesText, savedText, treatText, useCardText, usesCard, vehicleWhenText, wantsTips, whenVehicle, worthItText } from './onward.ts';
-import { asksFees, asksFromGoal, asksMyInterest, asksNextLooks, asksOneRule, asksRunsOut, feesText, fromGoalText, myInterestText, nextLooksText, oneRuleText, runsOutText, asksMeans, asksNextRisk, asksStopInterest, asksTodayRoom, meansText, nextRiskText, stopInterestText, thenChange, todayRoomText, saysPayCame, asksUnseen, asksWeekendRoom, FOR_GOAL, weekendRoomText, asksTerm, asksWhereGoal, termText, whereGoalText, asksCushionTime, asksEarns, asksFixWeekend, asksGoalEach, asksIfFollows, asksWhichBetter, earnsText, fixWeekendText, goalEachText, whichBetterText, againstText, agrees, asksAgainst, asksFdOrSip, asksGrow, asksHealthy, asksOwnFund, asksTopDay, asksTrip, asksUseIt, fdOrSipText, growText, healthyText, NOW_WHAT, ownFundText, spentBill, topDayText, tripText, useItText } from './further.ts';
+import { asksFees, asksFromGoal, asksGoalMonth, goalMonthText, asksNoApps, noAppsText, asksMyInterest, asksNextLooks, asksOneRule, asksRunsOut, feesText, fromGoalText, myInterestText, nextLooksText, oneRuleText, runsOutText, asksMeans, asksNextRisk, asksStopInterest, asksTodayRoom, meansText, nextRiskText, stopInterestText, thenChange, todayRoomText, saysPayCame, asksUnseen, asksWeekendRoom, FOR_GOAL, weekendRoomText, asksTerm, asksWhereGoal, termText, whereGoalText, asksCushionTime, asksEarns, asksFixWeekend, asksGoalEach, asksIfFollows, asksWhichBetter, earnsText, fixWeekendText, goalEachText, whichBetterText, againstText, agrees, asksAgainst, asksFdOrSip, asksGrow, asksHealthy, asksOwnFund, asksTopDay, asksTrip, asksUseIt, fdOrSipText, growText, healthyText, NOW_WHAT, ownFundText, spentBill, topDayText, tripText, useItText } from './further.ts';
 import { asksBankAgain, asksInsteadOfShares, insteadOfSharesText, unevenPay, unevenText, asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
 import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, asksEmiHigh, emiHighText, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
 import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
@@ -431,6 +431,9 @@ function furtherIn(heard: string, l: World, now: Date, lang: Lang, last?: { hear
   if (healthy) return [worked(readBudget(healthy), (ctx) => healthyText(healthy, ctx))];
   const place = asksFdOrSip(heard, last);
   if (place) return [spoken(readStatus('free'), (ctx) => fdOrSipText(place, ctx))];
+  const moved = asksGoalMonth(heard, last, l, now);
+  if (moved !== undefined) return [spoken(readStatus('goal'), (ctx) => goalMonthText(moved, ctx))];
+  if (asksNoApps(heard)) return [spoken(readStatus('ways'), noAppsText)];
   const trip = asksTrip(heard, last);
   if (trip) return [spoken(readStatus('next_month'), (ctx) => tripText(trip, ctx))];
   const billed = spentBill(heard, l);
@@ -514,7 +517,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (asksFun(heard, last)) return [spoken(readStatus('left'), funText)];
   if (MEMBERSHIP.test(heard) && /\bworth\b|\bshould i\b|\bget\b|\bbuy\b|\blu\b|\blena\b|लूँ|लेना|घ्याव/i.test(heard)) return [spoken(readStatus('ways'), membershipText)];
   const named = saidPrices(heard).length || brandIn(heard) ? undefined : guessCategory(heard, l.categories);
-  if (named && asksTooMuchOn(heard)) return [worked(readBudget(named), (ctx) => tooMuchOnText(ctx, named))];
+  if (named && asksTooMuchOn(heard) && !breaksHabit(heard)) return [worked(readBudget(named), (ctx) => tooMuchOnText(ctx, named))];
   if (named && asksHowMuchOn(heard)) return [worked(readBudget(named), (ctx) => howMuchOnText(ctx, named))];
   if (WASTES.test(heard) && !named && !brandIn(heard) && !saidPrices(heard).length) return [worked(readStatus('ways'), wasteText)];
   const onward = onwardIn(heard, l, now, lang, last, talk);

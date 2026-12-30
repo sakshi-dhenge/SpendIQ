@@ -67,7 +67,7 @@ export function droppedIt(heard: string, last: Screen | undefined, cards: Card[]
 const IN_FULL = /\b(?:cash|upi|full payment|one go|ek saath)\b|कैश|कॅश|नकद|रोख|एक साथ/i;
 const JUST_WHY = /^\s*(?:but |par |lekin )?(?:why(?: not)?|kyu|kyun|kyon|kyu nahi|kyun nahi|क्यों|क्यूँ|का)\s*[?？]*\s*$/i;
 const SHOULD_I = /^\s*(?:so |then |ok(?:ay)? )*(?:should|can|shall|may|must|do) (?:i|we) (?:really )?(?:buy|get|take|order|book)(?: (?:it|this|that|one))?\s*(?:then|now|or not)?\s*[?]*\s*$|^\s*(?:to |toh |phir |kya )*(?:main |mai )?(?:le|kharid)? ?(?:lu|loon|lun|leni chahiye|lena chahiye)(?: (?:kya|ya nahi|na))?\s*[?]*\s*$|^\s*(?:तो |फिर |क्या )*(?:मैं )?(?:ले|ख़?रीद)? ?(?:लूँ|लूं|लेना चाहिए)(?: क्या)?\s*[?？]*\s*$|^\s*(?:मग |मी )*घेऊ(?: का)?\s*[?？]*\s*$/iu;
-export const samePlan = (heard: string, last: Screen | undefined): Plan | undefined => (((IN_FULL.test(heard) && short(heard, 6)) || JUST_WHY.test(heard) || SHOULD_I.test(heard)) && !saidPrices(heard).length ? planOn(last) : undefined);
+export const samePlan = (heard: string, last: Screen | undefined): Plan | undefined => (((IN_FULL.test(heard) && short(heard, 6)) || JUST_WHY.test(heard) || SHOULD_I.test(heard)) && !saidPrices(heard).length && (!EMI.test(heard) || saysNo(heard)) ? planOn(last) : undefined);
 
 const EMI = /\bemis?\b|\binstal?lments?\b|ईएमआई|ईएमआय|किस्त|किश्त/i;
 /** "And on EMI?" while deciding: the same purchase, with its price as a year of months. */

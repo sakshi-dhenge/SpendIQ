@@ -272,6 +272,9 @@ export function factRead(heard: string, l: World, now: Date, lang: Lang): Read |
   return a && { name: 'status', args: { of: OF[fact] }, run: async (ctx) => {
     const text = aloud(factAnswer(fact, l, now, 'en-IN', heard)!);
     const pace = fact === 'cushion' ? fundPace(firstRupees(text) ?? 0, ctx) : undefined;
-    return { ...answerCard(a, joined([text, pace?.text]), ctx), ...(pace && { facts: pace.facts }) };
+    // The EMI of something they only think of is as much an EMI as the ones they pay.
+    const emi = fact === 'new_emi' ? firstRupees(text) : undefined;
+    const facts = pace?.facts ?? (emi ? (['bill', 'monthly', 'each', 'suggested'] as const).map((is) => ({ amount: emi, is, of: 'loan' })) : undefined);
+    return { ...answerCard(a, joined([text, pace?.text]), ctx), ...(facts && { facts }) };
   } };
 }

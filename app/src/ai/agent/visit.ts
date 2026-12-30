@@ -85,14 +85,18 @@ const NONE = /\b(?:skip\w*|stop\w*|no|without|avoid\w*|don['’]?t|band|chh?od\w
 const FOOD = /\b(?:food|order\w*|swiggy|zomato|deliver\w*|khana)\b|खाना|ऑर्डर|जेवण/i;
 /** "What if I skip food orders for a week?" is one week of them, once, and not every month. */
 export const skipsWeek = (heard: string) => WEEK.test(heard) && NONE.test(heard) && FOOD.test(heard) && !saidPrices(heard).length && !/\b(?:per|every|each|har) (?:week|haf?t\w*)\b|हर (?:हफ़?्त|सप्ताह)|दर आठवड/i.test(heard);
-export function weekText(ctx: ToolCtx): Told | undefined {
-  const { l, now, heard } = ctx;
-  const brand = brandIn(heard);
+const ordersOf = ({ l, now }: ToolCtx, brand?: string) => {
   const of = (all: Entry[]) => all.filter((e) => e.kind === 'food_app' && (!brand || placeKey(e.name).includes(placeKey(brand))));
   const months = [...bookOf(l.spends).months].filter(([m]) => m < monthOf(now)).sort(([a], [b]) => a - b).slice(-2);
   const orders = months.map(([, rows]) => of(rows).filter((e) => e.paid).reduce((n, e) => n + e.s.amount, 0)).filter((n) => n > 0);
-  const mine = of(chosenIn(l, now, 'food_app'));
-  const month = orders.length ? orders.reduce((n, x) => n + x, 0) / orders.length : mine.reduce((n, e) => n + e.s.amount, 0);
+  return orders.length ? orders.reduce((n, x) => n + x, 0) / orders.length : of(chosenIn(l, now, 'food_app')).reduce((n, e) => n + e.s.amount, 0);
+};
+/** What the delivery apps take in a usual month. */
+export const usualOrders = (ctx: ToolCtx) => tens(ordersOf(ctx));
+export function weekText(ctx: ToolCtx): Told | undefined {
+  const { l, now, heard } = ctx;
+  const brand = brandIn(heard);
+  const month = ordersOf(ctx, brand);
   const once = tens((month * 7) / 30);
   if (!once) return undefined;
   const g = goalOf(ctx);

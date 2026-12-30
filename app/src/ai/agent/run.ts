@@ -1,6 +1,6 @@
 import { current } from '../../core/about.ts';
 import { readAnything } from '../../core/aboutTell.ts';
-import { stepLine, type AskRoute } from '../../core/ask.ts';
+import { answer, stepLine, type AskRoute } from '../../core/ask.ts';
 import { bookOf } from '../../core/book.ts';
 import { rupees } from '../../core/format.ts';
 import { categoryState, dayKey, goalsOf, MOST_GOALS } from '../../core/money.ts';
@@ -39,7 +39,7 @@ import { briefFor, mask, monthFor, requestFor, resultOut, type Month } from '../
 import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
-import { andWeekend, asksFromGoal, asksNextRisk, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
+import { andWeekend, asksFromGoal, asksGoalMonth, asksNextRisk, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
 import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
@@ -998,7 +998,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // A named goal or a known bill takes precedence over the last answer and a dictionary definition.
   const specific = r.goals?.length === 1 && goalPart(words, true) !== 'saved' && part;
   // A cost taken out of the goal's money is worked out, and not read from the goal.
-  const taken = ctx.ai && asksFromGoal(heard, previous, l) !== undefined;
+  const taken = ctx.ai && (asksFromGoal(heard, previous, l) !== undefined || asksGoalMonth(heard, previous, l, at) !== undefined);
   const explicit = r.goals ? !taken && (specific || readStatus('goal')) : personal;
   const surely = explicit ? [explicit] : again ?? shown ?? needs ?? (top ? [top] : undefined) ?? monthlyRead(words, l, at, lang) ?? (year ? [year] : undefined) ?? (onIt ? [onIt] : undefined) ?? (both ? [both] : undefined) ?? thatOne(words, talk.last, before, l, lang, at) ?? card(words) ?? (more ? [more] : undefined) ?? (part ? [part] : undefined);
   const loan = deciding || surely ? undefined : emiIn(words, before?.heard ?? '', lang);
@@ -1063,7 +1063,9 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     r.steps.push(await r.phone(phoneReads(one, words)));
     return signal.aborted ? stopped(r) : finish(r, ownTurn(r, false), one);
   }
-  if (tap || !asks || (!explicit && !needs && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
+  // A purchase no budget has room for wants more than a verdict: what is free, and the day it works.
+  const dear = asks && (ASKS.test(heard) || MAY_BUY.test(heard)) && screen.looks.length === 1 && screen.looks[0].as === 'route' && screen.looks[0].route.kind === 'plan' && ['never', 'first', 'waits'].includes(answer(screen.looks[0].route, l, at, 'en-IN').plan?.verdict ?? '');
+  if (tap || !asks || (!explicit && !needs && !dear && (sure || plansOne(screen, words, at)) && reads.length && atOnce)) {
     if (reads[0]?.name === 'shops') r.works('shops', TOOL.shops.working(reads[0].args as never, lang));
     return alone(false);
   }

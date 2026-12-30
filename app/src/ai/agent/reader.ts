@@ -297,7 +297,8 @@ export function claimsIn(say: string, names: Names, now: Date, ours = false): Cl
         c.is = is.includes('interest') ? ['interest'] : is.includes('minimum') ? ['minimum'] : [...new Set(is)];
         // "₹13,731 is left in the bank after your bills" is about what is free, and never about the bank itself.
         const over = c.is.includes('bank') && one && cues.some((q) => q.is[0] === 'free' || (STAYS.has(q.is[0]) && AFTER_BILLS.test(sentence.slice(x.end))) || ALL_PAID.test(sentence.slice(x.end).replace(/^\s*(?:is |are )?in (?:the|your) bank/, '')) || (AFTER_BILLS.test(sentence.slice(x.end)) && WHICH_IS_LEFT.test(sentence.slice(x.end))));
-        if (over) { c.is = ['free', 'stays']; continue; }
+        // "Bank mein ₹32,730 extra hai" calls it free by name, and all that is in the bank never is.
+        if (over) { c.is = cues.some((q) => q.is[0] === 'free') ? ['free'] : ['free', 'stays']; continue; }
         // "Only ₹590 is left in the bank" is about the bank.
         if (c.is.includes('bank')) c.is = c.is.filter((k) => !['left', 'keeps', 'to_go', 'bill', 'owed'].includes(k));
         // "In the bank there is ₹13,731 extra" has two words for it in every language, and here only one is known.
