@@ -254,9 +254,14 @@ const AGREES = /^\s*(?:(?:ok(?:ay)?|yes|yeah|haa?n|sure|great|cool|acha|accha|th
 /** "Ok, let's do it", after a sum of what a change would keep. */
 export const agrees = (heard: string) => AGREES.test(heard);
 
+/** "I want to start saving for a phone, 20,000 by April" asks for one as well. */
+const START = /^\s*(?:(?:i|we) (?:want|would like|need) to |let['’]?s )?start saving (?:up )?for\b/i;
+const YEAR = /\b(20[2-4]\d)\b(?!\s*(?:rs|rupees|\/-))/i;
 const NEW_GOAL = /^\s*(?:(?:ok(?:ay)?|and|please|can you|could you|hey|chanakya)[\s,]+)*(?:(?:new|another|second)|(?:add|create|make|start|set(?: up)?|open)(?: me)?(?: (?:a|an|another|new|my|one more))*|(?:ek )?naya) (?:savings? )?(?:goal|target|lakshya)\b[\s:,-]*(?:(?:for|of|called|named|to)\b\s*)?(?:(?:a|an|the|my|buy|go to)\s+)*(.*)$/i;
 /** "New goal Thailand, 60,000 by June": a name, an amount and, if they give one, the month. */
-export function newGoalIn(heard: string, now: Date): { item: string; amount: number; on?: string } | undefined {
+export function newGoalIn(said: string, now: Date): { item: string; amount: number; on?: string } | undefined {
+  // "June 2027" has a year and no second amount in it.
+  const year = monthIn(said) === undefined ? undefined : YEAR.exec(said)?.[1], heard = (year ? said.replace(YEAR, ' ').replace(/ {2,}/g, ' ').trim() : said).replace(START, 'new goal for');
   const rest = NEW_GOAL.exec(heard)?.[1];
   const all = saidPrices(heard).filter((n) => n >= 500);
   if (!rest || all.length !== 1) return undefined;
@@ -264,7 +269,8 @@ export function newGoalIn(heard: string, now: Date): { item: string; amount: num
   const item = rest.replace(/(?:₹|\brs\.? ?)?\d[\d,.]*\s*(?:k|lakhs?|lacs?|thousand|rupees|rs)?\b/gi, ' ').replace(/^[\s,:-]*(?:(?:of|for|to|buy|save|worth|a|an|the|my)\s+)*/i, '').split(/\s*(?:[,;:.]|\b(?:for|of|by|in|worth|till|before|with|at)\b)/i)[0].trim();
   const month = monthIn(heard);
   if (!/^[\p{L}\p{M}][\p{L}\p{M}' -]{1,28}$/u.test(item) || new RegExp(`^(?:${MONTHS.join('|')})$`, 'i').test(item)) return undefined;
-  const by = month === undefined ? undefined : new Date(now.getFullYear() + (month <= now.getMonth() ? 1 : 0), month, 1);
+  const by = month === undefined ? undefined : new Date(year ? Number(year) : now.getFullYear() + (month <= now.getMonth() ? 1 : 0), month, 1);
+  if (by && by <= now) return undefined;
   return { item: `${item[0].toUpperCase()}${item.slice(1)}`, amount: all[0], ...(by && { on: dayKey(by) }) };
 }
 const EACH = /\b(?:per|a|each|every) month\b|\bmonthly\b|\bhar mah?in\w*|हर मह|दर मह/i;
