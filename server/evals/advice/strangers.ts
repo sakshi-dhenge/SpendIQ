@@ -271,4 +271,11 @@ export const TRIES: Case[] = [
   ask('try97', 'en-IN', 'aaj kitna kharch kar sakta hoon?', 'aur food mein?'),
   ask('try98', 'hi-IN', 'आज मैं कितना खर्च कर सकता हूँ?', 'क्या मैं आज बाहर खाना खा सकता हूँ?'),
   ask('try99', 'en-IN', 'hi, how am I doing?', 'anything I should worry about?', 'ok what should I do today?'),
+  ask('try100', 'en-IN', 'can I buy a phone for 25000?', 'on emi?', 'ok what if I wait?'),
+  ask('try101', 'en-IN', 'ek washing machine leni hai 18k ki, le lu kya', 'emi pe lu ya ek saath?'),
+  ask('try102', 'en-IN', 'is my EMI too high?', 'should I close it early?'),
+  ask('try103', 'en-IN', 'how much is in my bank?', 'ok and how much after the card bill?'),
+  ask('try104', 'en-IN', 'will I make it to goa in february?', 'and if I do it in march?'),
+  ask('try105', 'en-IN', 'i order too much food. how do i stop', 'what if i just delete the apps'),
+  ask('try106', 'en-IN', 'meri salary aa gayi', 'pehle kya karun?'),
 ];
