@@ -3,6 +3,7 @@ import { bookOf, creditsOf, dayPart, groupOf, refundsOf, type Entry } from '../.
 import { isCard } from '../../../core/banks.ts';
 import { monthName, rupees } from '../../../core/format.ts';
 import { categoryState, dayKey, hasGoal } from '../../../core/money.ts';
+import { running } from '../../../core/repeats.ts';
 import type { Look, Money } from '../../../core/screen.ts';
 import { paidOf } from '../../../core/share.ts';
 import { isThing, kindsSaid, matching } from '../../../core/things.ts';
@@ -15,7 +16,7 @@ import { SORTS, WHEN, type GROUPED } from '../tools.ts';
 import { placeSaid } from '../which.ts';
 import { drawnFor, lookCard } from './look.ts';
 import { goalLines } from './read.ts';
-import { dueRow, duesOf } from '../sheet.ts';
+import { dueOf, dueRow, duesOf } from '../sheet.ts';
 
 type Sort = (typeof SORTS)[number];
 export type FindArgs = {
@@ -29,6 +30,10 @@ const SORT: Record<Sort, string> = { all: 'everything they spent', loans: 'loans
 const sortOf = (s: string) => SORTS.find((x) => x === s.trim().toLowerCase().replace(/[ -]/g, '_'));
 const [ROWS, FEW, PARTS] = [12, 4, 8];
 const GAVE_BACK = /\b(?:return(?:ed|s)?|repa(?:y|id)|(?:pa(?:y|id)|g(?:ive|ave|iven)|sen[dt]|got|get)\b[^.?!]*\bback|owes?|still owe)\b/i;
+/** "What was the last thing I bought?" */
+const LATEST = /\b(?:(?:last|latest|most recent|newest) (?:(?:single|one|card|upi|online|\d{1,2}|two|three|four|five) )?(?:payments?|purchases?|transactions?|orders?|things?|expenses?|spends?|one)|last (?:bought|paid|spent|ordered|sent|time)|did i last|most recently)\b/i;
+/** They ask about what comes, and not only about what went. */
+const COMES = /\b(?:next|upcoming|coming|due|will|again)\b/i;
 const pays = (n: number) => (n === 1 ? '1 payment' : `${n} payments`);
 const total = (all: Row[]) => Math.round(all.reduce((n, e) => n + e.amount, 0));
 const at = (key: string) => new Date(`${key}T00:00:00`);
@@ -230,6 +235,17 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     const { left } = categoryState(c, l.spends, now);
     lines.push(`Whole ${partOf(c.id, ctx)} budget this month: ${show(c.limit, { is: 'limit', of: c.id })} limit, ${show(Math.abs(left), { is: left < 0 ? 'over' : 'left', of: c.id })} ${left < 0 ? 'over' : 'left'}.`);
   }
+  // Up to a day that is still to come, and for "when is the next one", what was paid is only half of it.
+  const later = span.to > today && !/^\d{4}-\d\d$/.test(asked.when.trim());
+  if (!credit && !refund && !debits && (later || (to === today && !everything && COMES.test(ctx.heard)))) {
+    const its = everything ? duesOf(ctx).all : running(l.spends, now, l.choices)
+      .filter((u) => all.some((e) => (e.name === u.merchant || e.s.merchant === u.merchant) && parts.some((p) => p.has(e))))
+      .map((u) => dueOf({ is: 'repeat', amount: u.amount, on: u.on, u }, ctx)).sort((x, y) => +x.on - +y.on);
+    const next = its.filter((d) => dayKey(d.on) >= today && (!later || dayKey(d.on) <= span.to)).slice(0, ROWS);
+    for (const d of next) facts.push({ amount: d.amount, is: 'bill', of: d.of });
+    if (later) lines.push(`Still to come from today until ${day(span.to)}, as far as their payments show: ${next.length ? next.map(dueRow).join('; ') : 'nothing that comes back every month'}.`);
+    else if (next.length) lines.unshift(`RESULT: the next one is still to come: ${next.map(dueRow).join('; ')}. What follows was paid already.`);
+  }
   const stamp = (r: Row) => r.ts === undefined ? 'date unknown' : day(dateOf(r));
   const who = (r: Row) => r.bill ? 'card bill' : r.e ? payeeOf(ctx, r.e.s.id) : r.account ? account(r.account) : 'bank unknown';
   const one = (r: Row) => show(r.amount, { ...(r.e ? place(r.e) : {}), month: dateOf(r).slice(0, 7) || undefined, part: 'one' });
@@ -244,6 +260,7 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     const size = /average|typical|usual/i.test(ctx.heard) ? [mean, largest, smallest] : /smallest|cheapest/i.test(ctx.heard) ? [smallest, mean, largest] : [largest, mean, smallest];
     lines.unshift(`RESULT: ${size.join(' ')}`);
   }
+  else if (mine.length && LATEST.test(ctx.heard)) lines.unshift(`RESULT: the last one: ${one(mine[0])} ${credit || refund ? 'from' : 'to'} ${who(mine[0])} on ${stamp(mine[0])}.`);
   const by = (credit && (a.by === 'place' || a.by === 'budget')) ? 'account' : a.by ?? (credit || debits ? 'account' : only?.name || refund ? undefined : everything ? 'budget' : 'place');
   if (by && mine.length > 1) {
     const budgets = new Set(l.categories.map((c) => c.id));
@@ -283,7 +300,7 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
     const label = `${monthSaid(monthOf(back), now)}${until < lastDay(back) ? `, also 1 to ${Number(until.slice(8))}` : ''}`;
     lines.push(both ? `${label}: everyday spending ${compared(everyday, daily(before))}. In all ${compared(mine, before)}.` : `${label}: ${compared(mine, before)}.`);
   }
-  if (mine.length && (a.each || mine.length === 1 || !a.by && !SIZE.test(ctx.heard) && (only?.name || credit || refund || by !== 'place' && mine.length <= FEW))) {
+  if (mine.length && (a.each || mine.length === 1 || LATEST.test(ctx.heard) || !a.by && !SIZE.test(ctx.heard) && (only?.name || credit || refund || by !== 'place' && mine.length <= FEW))) {
     const rows = mine.slice(0, ROWS);
     lines.push(`${mine.length > rows.length ? `The last ${rows.length} of them` : mine.length > 1 ? 'Each, newest first' : 'It was'}: ${rows.map((r) => `${stamp(r)} ${who(r)}${mine.length > 1 ? ` ${one(r)}` : ''}${(r.e || r.bill) && r.account ? `, ${refund ? 'to' : 'from'} ${account(r.account)}` : ''}`).join('; ')}.`);
   }

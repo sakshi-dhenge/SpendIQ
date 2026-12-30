@@ -51,10 +51,14 @@ function worldOf(p: Person): World {
   return { categories, spends: spends.sort((a, b) => a.at.localeCompare(b.at)), skips: [], wishes: [], goal, otherGoals: [], profile: { ...seedProfile, monthlyPay: p.monthlyPay ?? 0, rent: undefined }, told, watches: [] } as unknown as World;
 }
 
+const ABOUT: Record<string, string> = { salaried: 'The sample month: paid ₹40,000 on the 1st, one card bill open, a Goa trip to save for', student: 'A student living on what comes from home', emis: 'Paid ₹42,000, with three loans and a card bill larger than what is easy to pay', family: 'A family with rent, school fees to save for and more than one card' };
 const folder = new URL('./blind/', import.meta.url);
+/** What strangers would type about the four people of the live demo, whose month is the app's own. */
+const demo = readdirSync(new URL('demo/', folder)).filter((f) => f.endsWith('.json')).map((f) => ({ by: `demo-${f.split('-')[0]}`, p: JSON.parse(readFileSync(new URL(`demo/${f}`, folder), 'utf8')) as Pick<Person, 'talks'> & { who: Case['who'] } }));
 const people = ['astra', 'opus'].flatMap((by) => readdirSync(new URL(`${by}/`, folder)).filter((f) => f.endsWith('.json')).map((f) => ({ by, p: JSON.parse(readFileSync(new URL(`${by}/${f}`, folder), 'utf8')) as Person })));
 export const BLIND_PEOPLE: Record<string, World> = Object.fromEntries(people.map(({ by, p }) => [`${by}-${p.id}`, worldOf(p)]));
 export const BLIND_AT: Record<string, string> = Object.fromEntries(people.map(({ by, p }) => [`${by}-${p.id}`, p.now]));
 /** What a right answer has to say, by the conversation and the turn, and who the person is. For the judge alone. */
-export const MUST: Record<string, { about: string; turns: Turn[] }> = Object.fromEntries(people.flatMap(({ by, p }) => p.talks.map((t) => [`blind-${by}-${t.id}`, { about: p.about, turns: t.turns }])));
-export const BLIND: Case[] = people.flatMap(({ by, p }) => p.talks.map((t): Case => ({ id: `blind-${by}-${t.id}`, who: `${by}-${p.id}`, lang: LANG[t.lang] ?? 'en-IN', turns: t.turns.map((x) => [x.say]), rubric: p.about, blind: true })));
+export const MUST: Record<string, { about: string; turns: Turn[] }> = Object.fromEntries([...people, ...demo.map(({ by, p }) => ({ by, p: { ...p, about: ABOUT[p.who] ?? p.who } }))].flatMap(({ by, p }) => p.talks.map((t) => [`blind-${by}-${t.id}`, { about: p.about, turns: t.turns }])));
+export const BLIND: Case[] = people.flatMap(({ by, p }) => p.talks.map((t): Case => ({ id: `blind-${by}-${t.id}`, who: `${by}-${p.id}`, lang: LANG[t.lang] ?? 'en-IN', turns: t.turns.map((x) => [x.say]), rubric: p.about, blind: true })))
+  .concat(demo.flatMap(({ by, p }) => p.talks.map((t): Case => ({ id: `blind-${by}-${t.id}`, who: p.who, lang: LANG[t.lang] ?? 'en-IN', turns: t.turns.map((x) => [x.say]), rubric: ABOUT[p.who] ?? p.who, blind: true }))));

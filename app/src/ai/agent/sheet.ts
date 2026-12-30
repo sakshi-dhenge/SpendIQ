@@ -107,6 +107,12 @@ export function sheetOf(ctx: ToolCtx): Sheet {
 
   const lasts = moneyLasts(l.told ?? [], now, l.payday).bills;
   const doubt = notCertain(ctx, lasts);
+  /** What has to be paid now, before what is owed in all, because the second one holds what no bill asks for yet. */
+  const toPayOnCards = () => {
+    const bills = known.flatMap((k) => (k.bill ? [{ name: cardName(k.account), ...k.bill }] : [])), never = known.filter((k) => !k.billed && k.owed > 0).map((k) => cardName(k.account));
+    facts.push({ amount: sum(bills.map((b) => ({ amount: b.left }))), is: 'bill', of: 'cards' });
+    return `cards: ${bills.length ? `${rupees(sum(bills.map((b) => ({ amount: b.left }))))} is to be paid on their cards now: ${bills.map((b) => `${b.name} ${rupees(b.left)} by ${day(b.due)}`).join('; ')}` : 'no bill of a card is waiting'}.${least.length > 1 ? ` Their minimums come to ${rupees(sum(least))}.` : ''}${never.length ? ` What is due on ${listed(never)} isn't known.` : ''} With what no bill asks for yet, ${rupees(a.onCards)} is owed on all of them.`;
+  };
   if (a.reading) lines.push('bank and cards: not known yet. Their bank emails are still being read from the beginning, and in a few minutes it can be told.');
   else {
     const has = a.banks.map((b) => {
@@ -122,11 +128,11 @@ export function sheetOf(ctx: ToolCtx): Sheet {
       free && a.inBank === undefined && free.free === 0 && `free: nothing for sure. What ${listed(a.banks.map((b) => bank(b.account)))} has is all needed, and what is in ${listed(a.quiet.map(bank))} comes on top.`,
       free && !(a.inBank === undefined && free.free === 0) && (free.free < 0 ? `short: ${rupees(-free.free)} is missing. ` : `free: ${a.inBank === undefined ? 'at least ' : ''}${rupees(free.free)} has no job yet${doubt.card && `, if ${doubt.card}`}. `) + `That is ${free.bank < 0 ? `a bank ${rupees(-free.bank)} below zero` : `${rupees(free.bank)} in the bank`}, less ${rupees(free.card)} owed on cards, ${rupees(free.coming)} of regular payments ${pay ? 'before the next pay' : `before ${day(lasts)}`}, ${rupees(free.budgets)} the budgets still need${free.cushion ? `, ${rupees(free.cushion)} they always keep` : ''}${free.goal ? `, ${rupees(free.goal)} in their goal wallets` : ''}. All of that is off already, so nothing of it comes off again.${doubt.again ? ` ${doubt.say(free.free, facts)}.` : ''}`,
       !free && 'free: not known, because the bank or a card isn\'t.',
-      ...known.map((k) => { const paid = k.bill ? '' : paidLine(k.account); return `card: ${cardLines(ctx, [k])[0]}${paid ? ` Before that, ${paid}.` : ''}`; }),
+      !a.uncertainCard && a.cards.filter((k) => k.owed > 0).length > 1 && toPayOnCards(),
+      ...known.map((k) => { const paid = k.bill ? '' : paidLine(k.account); return `card: ${cardLines(ctx, [k])[0]}${paid ? ` ${paid[0].toUpperCase()}${paid.slice(1)}.` : ''}`; }),
       unsure.length > 0 && `card not known: ${unsureLine(unsure)}`,
       ...(a.settled ?? []).map((k) => `card: ${cardName(k.account)}: ${paidLine(k.account) || 'its bill is paid'}, and nothing is waiting.`),
       ...usedLately(ctx, [...known, ...(a.settled ?? [])].map((k) => k.account).concat(unsure)).map((account) => `card: ${cardName(account)} was used lately, and nothing on it this month. No bill for it was seen, so what is due on it isn't known.`),
-      !a.uncertainCard && a.cards.filter((k) => k.owed > 0).length > 1 && `cards: ${rupees(a.onCards)} is owed on all of them together.${least.length > 1 ? ` Their minimums come to ${rupees(sum(least))}.` : ''}`,
       !a.uncertainCard && !a.cards.length && !a.settled?.length && !usedLately(ctx, []).length && 'cards: no card was seen in their payments.',
       `late: ${late.length ? `${late.map(dueRow).join('; ')}, unpaid as far as their messages show` : unsure.length ? 'none of the others' : 'no bill that was seen is late'}.`,
     );
@@ -158,7 +164,7 @@ export function sheetOf(ctx: ToolCtx): Sheet {
   const regular = running(l.spends, now, l.choices).map((u) => ({ u, is: repeatIs(u, l) }));
   for (const is of Object.keys(GROUP) as RepeatIs[]) {
     const all = regular.filter((x) => x.is === is).map((x) => x.u);
-    if (all.length) { const n = Math.round(monthlyTotal(all)); facts.push({ amount: n, is: 'monthly', of: is }, { amount: n, is: 'bill', of: is }); lines.push(`${GROUP[is]}: ${all.length}, ${rupees(n)} a month. ${all.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}${u.every === 'month' ? '' : ` a ${u.every}`}`).join('; ')}.`); }
+    if (all.length) { const n = Math.round(monthlyTotal(all)); facts.push({ amount: n, is: 'monthly', of: is }, { amount: n, is: 'bill', of: is }); lines.push(`${GROUP[is]}: ${all.length}, ${rupees(n)} a month. ${all.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}${u.every === 'month' ? '' : ` a ${u.every}`}, next on ${day(u.on)}`).join('; ')}.`); }
   }
   if (!regular.some((x) => x.is === 'plan')) lines.push('subscriptions: none was seen.');
 

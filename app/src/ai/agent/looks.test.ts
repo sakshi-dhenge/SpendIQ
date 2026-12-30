@@ -107,6 +107,20 @@ test('find tells never seen, not then and nothing apart', async () => {
   assert.match((await look('find', { of: ['Fatima Demowala'], when: 'ever' }, 'Did she pay me back?')).text, /^RESULT: it can't be told whether any of it was given back/);
 });
 
+test('find tells what is still to come, and which one was the last', async () => {
+  const until = (await look('find', { of: ['all'], when: '2026-12-20 to 2027-01-05' })).text;
+  assert.match(until, /\nStill to come from today until 5 Jan, as far as their payments show: .*₹[\d,]+ on \d+ (?:Dec|Jan)/);
+  assert.match((await look('find', { of: ['subscriptions'], when: 'ever' }, 'When is my next subscription due?')).text, /^RESULT: the next one is still to come: .+ on \d+ (?:Dec|Jan)/);
+  assert.doesNotMatch((await look('find', { of: ['subscriptions'], when: 'ever' }, 'How much went on subscriptions?')).text, /still to come/i);
+  assert.match((await look('find', { of: ['food'], when: 'ever' }, 'What was the last thing I ordered?')).text, /^RESULT: the last one: ₹[\d,]+ to .+ on 2\d Dec\./);
+});
+
+test('without pay, how long it lasts is told first, also when one bank is not known', async () => {
+  assert.match((await look('ahead', { pay_on: 'never' }, 'How long will my money last?')).text, /RESULT: with .+ paid and nothing coming in, the bank reaches until about \d+ \w+/);
+  const two = world({ told: [...l.told!, { kind: 'came', account: 'Kotak', at: '2026-12-20T10:00:00', amount: 500 }] });
+  assert.match((await look('ahead', { pay_on: 'never' }, 'How long will my money last?', two)).text, /^RESULT: with (?:nothing coming in, the ₹[\d,]+ that is known, less the ₹[\d,]+ owed on cards, lasts for about \d+\.\d months|.+ the bank reaches)/m);
+});
+
 test('ahead begins with the same free as Home, and takes off what they suppose', async () => {
   const free = Math.round(moneyNow({ ...l, told: l.told ?? [] }, NOW, l.choices).free!.free);
   assert.match((await look('ahead', {})).text, new RegExp(`^RESULT: ${rupees(free).replace(/[₹,]/g, '.')} is free to spend before the pay`));

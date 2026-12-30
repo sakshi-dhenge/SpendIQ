@@ -1,4 +1,4 @@
-import { everyday, groupIn, repeatIs, type RepeatIs } from '../../../brain/nextMonth.ts';
+import { everyday, groupIn, nextMonth, repeatIs, type RepeatIs } from '../../../brain/nextMonth.ts';
 import { daysAhead, type Days, type Out, type Suppose } from '../../../core/ahead.ts';
 import { rupees } from '../../../core/format.ts';
 import { goalsNow, reachedWith } from '../../../core/goal.ts';
@@ -9,7 +9,7 @@ import { monthlyCost, running, type Upcoming } from '../../../core/repeats.ts';
 import { agentCopy } from '../../../i18n/agent.ts';
 import { guessCategory, saidPrices } from '../../../services/parse.ts';
 import { failed, type Made, type Tool, type ToolCtx } from '../context.ts';
-import { accountName, cardName, day, listed, partOf, payee, withoutPay } from '../facts.ts';
+import { accountName, cardName, day, HOW_LONG, listed, partOf, payee, withoutPay } from '../facts.ts';
 import { ALL, type Fact } from '../meaning.ts';
 import { dueOf, dueRow, notCertain, payMoves, type Due } from '../sheet.ts';
 import { placeSaid } from '../which.ts';
@@ -169,7 +169,9 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
     if (!first) {
       const bought = spend !== undefined && fits, reaches = d.live ? d.lasts(bought) : undefined;
       if (!never) lines.push('When the next pay comes isn\'t known, so none is counted.');
-      if (d.live) lines.push(`With ${listed([bought && 'this', x.card > 0 && 'the cards'].filter(Boolean) as string[]) || 'the bills'} paid and ${comes && (!reaches || comes.on <= reaches) ? `only the ${rupees(gets)} of ${day(comes.on)}` : 'nothing'} coming in, the bank ${!reaches ? 'reaches for more than two years' : reaches < d.today ? 'has nothing left today' : `reaches until about ${day(reaches)}`}, when every budget is used.`);
+      // "How long will it last?" is answered by its day, and what is free comes after that.
+      if (HOW_LONG.test(ctx.heard)) lines.forEach((x, i) => { lines[i] = x.replace(/^RESULT: /, ''); });
+      if (d.live) lines[HOW_LONG.test(ctx.heard) ? 'unshift' : 'push'](`${HOW_LONG.test(ctx.heard) ? 'RESULT: w' : 'W'}ith ${listed([bought && 'this', x.card > 0 && 'the cards'].filter(Boolean) as string[]) || 'the bills'} paid and ${comes && (!reaches || comes.on <= reaches) ? `only the ${rupees(gets)} of ${day(comes.on)}` : 'nothing'} coming in, the bank ${!reaches ? 'reaches for more than two years' : reaches < d.today ? 'has nothing left today' : `reaches until about ${day(reaches)}`}, when every budget is used.`);
     }
     if (doubt.again) lines.push(`${doubt.say(free, facts)}${spend === undefined ? '' : ' without this purchase'}.`);
   } else {
@@ -183,6 +185,9 @@ export function aheadText(a: AheadArgs, ctx: ToolCtx): Made {
       verdict = spend === undefined ? `RESULT: what is free can't be told, because ${unknown} isn't known. What a budget has left is no money on top.`
         : rest < 0 ? `VERDICT: not yet, by what is known. ${rupees(-rest)} is missing for ${rupees(spend)} and the ${rupees(owed)} of payments ${till(n)}. ${unknown[0].toUpperCase()}${unknown.slice(1)} isn't known, and with that much there it would work.`
           : `VERDICT: not for sure. What is known has room for it: ${rupees(rest)} stays after ${rupees(spend)}${owed ? ` and the ${rupees(owed)} of payments ${till(n)}` : ''}, before any everyday spending. But ${unknown} isn't known, so neither a plain yes nor a plain no can be said.`;
+      // How long a part of the money lasts can be told, and the rest only makes it longer.
+      const usual = never && spend === undefined && nextMonth(l, now), [takes, own] = [usual ? Math.round(usual.usual + usual.apart) : 0, has - Math.round(accounts.onCards)];
+      if (takes && own > 0) verdict = `RESULT: with nothing coming in, the ${rupees(has)} that is known${accounts.onCards ? `, less the ${rupees(add(accounts.onCards, 'owed'))} owed on cards,` : ''} lasts for about ${(own / add(takes, 'usual', 'monthly')).toFixed(1)} months, at the ${rupees(takes)} a usual month takes. ${unknown[0].toUpperCase()}${unknown.slice(1)} isn't known, and changes that.`;
       lines.push(`Known: ${accounts.banks.map((b) => `${accountName(b.account)} ${b.amount < 0 ? `${rupees(-b.amount)} below zero` : rupees(b.amount)}`).join('; ')}${comes && comes.on <= on ? `, and the ${rupees(gets)} that comes` : ''}${n && pay ? `, and ${n === 1 ? 'a pay' : `${n} pays`} of ${rupees(pay)}` : ''}. Not known: ${unknown}.`);
     } else {
       // What has to be there today, so that every payment finds its money on its day.

@@ -4,7 +4,9 @@
  * Nobody here is real. `AT` is the moment each of them asks, when it isn't the sample's own.
  */
 import type { World } from '../../../app/src/ai/agent/context.ts';
+import type { Tell } from '../../../app/src/core/about.ts';
 import { DEMO_NOW } from '../../../app/src/core/seed.ts';
+import { yourMonth } from '../../../app/src/core/yours.ts';
 import type { Goal, Spend, Told } from '../../../app/src/core/types.ts';
 import { BLIND_AT, BLIND_PEOPLE } from './blind.ts';
 import { PEOPLE, type Case } from './cases.ts';
@@ -34,6 +36,16 @@ const LIVES: Record<string, { is: string; at?: string; l: object }> = {
   wealthy: { is: 'Pay of ₹2,40,000, ₹8,75,000 in the bank and a card bill of ₹1,12,000 due on 5 January.', l: { ...sample, profile: { ...sample.profile, monthlyPay: 240_000 }, told: [came('IDFC First', '2026-11-01T09:00:00', 240_000), came('IDFC First', '2026-12-01T09:00:00', 240_000), balance('IDFC First', '2026-12-25T16:05:00', 875_000), bill('SBI Card 82', '2026-12-18T09:00:00', 112_000, '2027-01-05')] } },
   lastday: { is: 'The last evening of the month: ₹1,900 in the bank, food and shopping over their budgets, the pay comes tomorrow, the card bill of ₹6,320 is due on 5 January.', at: '2026-12-31T21:00:00', l: { ...sample, spends: [...sample.spends, pay('z1', '2026-12-29T21:00:00', 'Swiggy', 'food', 1450, 'IDFC First'), pay('z2', '2026-12-30T15:00:00', 'Myntra', 'shopping', 2600, 'IDFC First')], told: [...without('balance'), balance('IDFC First', '2026-12-31T18:00:00', 1900)] } },
 };
+const bills = (all: Record<string, number>): Tell[] => Object.entries(all).map(([subject, amount]) => ({ key: 'bill', subject, value: { amount } }));
+/** What visitors of the live demo answer in its first minute. The app makes a month around it, and that month is asked about. */
+const VISITORS: Record<string, Tell[]> = {
+  'you-firstjob': [{ key: 'pay', value: 28_000 }, ...bills({ rent: 9_000 }), { key: 'goal', value: { name: 'Goa trip', amount: 25_000, by: '2027-03-31' } }],
+  'you-family': [{ key: 'pay', value: 85_000 }, { key: 'payday', value: 7 }, ...bills({ rent: 22_000, family: 10_000, emi: 14_500 }), { key: 'goal', value: { name: 'School fees', amount: 60_000, by: '2027-06-30' } }],
+  'you-high': [{ key: 'pay', value: 180_000 }, { key: 'payday', value: 'last' }, ...bills({ rent: 45_000, sip: 25_000 }), { key: 'goal', value: { name: 'MacBook', amount: 150_000, by: '2027-08-31' } }],
+  'you-stipend': [{ key: 'pay', value: 12_000 }, { key: 'goal', value: { name: 'Phone', amount: 20_000, by: '2027-09-30' } }],
+  'you-nogoal': [{ key: 'pay', value: 50_000 }, ...bills({ rent: 14_000, emi: 6_000 })],
+};
+Object.assign(PEOPLE, Object.fromEntries(Object.entries(VISITORS).map(([who, told]) => [who, { wishes: [], watches: [], ...yourMonth(told) }])));
 Object.assign(PEOPLE, BLIND_PEOPLE, Object.fromEntries(Object.entries(LIVES).map(([who, x]) => [who, x.l])));
 /** What is special about each, for whoever judges. */
 export const IS: Record<string, string> = Object.fromEntries(Object.entries(LIVES).map(([who, x]) => [who, x.is]));

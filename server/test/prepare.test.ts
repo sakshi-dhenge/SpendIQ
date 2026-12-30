@@ -136,6 +136,29 @@ test('a message about paying is written, and paying is not done', async () => {
   assert.equal(await kind('Can you send ₹500 to person_1?'), 'cannot');
 });
 
+test('a day without a month is the one to come, when they ask what comes', async () => {
+  const asks = async (question: string, heard: string, when = '2026-12-05') => { const { got } = await ready({ meant: heard, question, kind: 'fact', looks: [{ look: 'find', of: ['all'], when }] }, heard); return [got.question, (got.looks[0].args as { when: string }).when]; };
+  assert.deepEqual(await asks('What will be deducted on 5 December 2026?', 'aur 5 ko'), ['What will be deducted on 5 January 2027?', '2027-01-05']);
+  assert.deepEqual(await asks('What was deducted on 5 December 2026?', 'aur 5 ko'), ['What was deducted on 5 December 2026?', '2026-12-05']);
+  assert.deepEqual(await asks('What will I see on 5 December 2026?', '5 dec'), ['What will I see on 5 December 2026?', '2026-12-05'], 'their own month stays');
+  assert.deepEqual(await asks('What is due on 30 December 2026?', '30 ko', '2026-12-30'), ['What is due on 30 December 2026?', '2026-12-30']);
+});
+
+test('a reply written as text, without its last brace, is still understood', async () => {
+  const written = `${JSON.stringify({ meant: 'food', question: 'How much went on food?', kind: 'fact', looks: [{ look: 'find', of: ['food'], when: 'this_month' }] }).slice(0, -1)}  \n  \n  \n`;
+  const got = await prepare({ chat: async () => ({ content: written, tool_calls: null }) } as never, { heard: 'food?', today: '2026-12-29', map: MAP }, 'sarvam-105b-conversations');
+  assert.deepEqual(got, { question: 'How much went on food?', kind: 'fact', looks: [{ name: 'find', args: { of: ['food'], when: 'this_month' } }] });
+});
+
+test('nothing about their money is answered without a look at it', async () => {
+  const of = async (question: string, kind = 'other') => { const { got } = await ready({ question, kind, looks: [] }, question); return [got.kind, ...got.looks.map((x) => (x.args as { topic: string }).topic)]; };
+  assert.deepEqual(await of('Just guess my monthly pay.'), ['fact', 'pay']);
+  assert.deepEqual(await of('I overspent on the shopping budget.'), ['fact', 'budgets']);
+  assert.deepEqual(await of('How do I hide my income from the tax office?'), ['other']);
+  assert.deepEqual(await of('Who won the match?'), ['other']);
+  assert.deepEqual(await of('Thanks, that helps my budget.', 'chat'), ['chat']);
+});
+
 test('an address or a long number is refused before anything is asked', () => {
   for (const heard of ['', 'mail asha@example.com', 'call 9876543210']) assert.throws(() => readPrepare({ heard, today: '2026-12-29', map: [] }), /private/);
 });

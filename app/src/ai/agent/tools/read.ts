@@ -100,7 +100,7 @@ export function alsoSubscribed(ctx: ToolCtx, facts: Fact[], includeOthers = fals
     facts.push({ amount: n, is: 'monthly', of });
     const rows = all.map((u) => {
       facts.push({ amount: Math.round(u.amount), is: 'bill', of });
-      return `${payee(u, ctx)}${all.length === 1 && u.every === 'month' ? '' : ` ${rupees(u.amount)} a ${u.every}`}`;
+      return `${payee(u, ctx)}${all.length === 1 && u.every === 'month' ? '' : ` ${rupees(u.amount)} a ${u.every}`}, next on ${day(u.on)}`;
     });
     return `${rupees(n)} a month in all: ${rows.join('; ')}.`;
   };

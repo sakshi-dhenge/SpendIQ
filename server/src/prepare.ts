@@ -112,8 +112,9 @@ export async function prepare(sarvam: Pick<Sarvam, 'chat'>, request: PrepareRequ
   const messages: Message[] = [{ role: 'system', content: PROMPT }, ...EXAMPLES, { role: 'user', content: asked(request) }];
   let best: Prepared | undefined;
   for (const id of ['a1', 'a2']) {
-    const { tool_calls } = await sarvam.chat({ model, reasoning_effort: null, temperature: 0, max_tokens: 700, tools: [TOOL], tool_choice: { type: 'function', function: { name: 'ready' } }, messages }, deadline, { retry: '429', timeoutMs: TOTAL_MS });
-    const written = tool_calls?.[0]?.function.arguments ?? '{}';
+    const { content, tool_calls } = await sarvam.chat({ model, reasoning_effort: null, temperature: 0, max_tokens: 700, tools: [TOOL], tool_choice: { type: 'function', function: { name: 'ready' } }, messages }, deadline, { retry: '429', timeoutMs: TOTAL_MS });
+    // Now and then the call never ends, and comes as text without its last brace.
+    const written = tool_calls?.[0]?.function.arguments ?? (content?.trim().replace(/^(\{[^]*\])\s*,?$/, '$1}') || '{}');
     const { prepared, wrong } = readReady(written, request);
     best = prepared;
     if (!wrong.length || prepared.looks.length || Date.now() > deadline - 1_500) break;
@@ -158,6 +159,9 @@ const KNOWS: { says: RegExp; topic: (typeof TOPICS)[number] }[] = [
   { says: /\b(?:minimum|total|payment) due\b|\bcard(?:'s)? (?:bill|dues?)\b|\bpay\w*\b(?=[^.?]*₹)[^.?]*\bon (?:my |the )?[\w ]{0,24}\bcard\b|\bbills? (?:for|of|on) (?:my |the )?[\w ]{0,24}\bcard\b/i, topic: 'cards' },
   { says: /\b(?:bank|account) balances?\b|\bbalances?\b(?=[^.?]*\b(?:bank|account)\b)|\bwhat the bank has\b/i, topic: 'bank' },
 ];
+/** What each word of theirs is looked up as, when nothing else was. An answer about their money without a look at it is made up. */
+const THEIRS_IS: [RegExp, (typeof TOPICS)[number]][] = [[/\bbudgets?\b|\blimits?\b|\boverspen\w*/i, 'budgets'], [/\b(?:pay|salary|income|wages?|earn\w*|payday)\b/i, 'pay'], [/\bcards?\b/i, 'cards'], [/\bgoals?\b/i, 'goals'], [/\b(?:bills?|dues?)\b/i, 'bills'], [/\b(?:loans?|emis?)\b/i, 'loans'], [/\b(?:bank|balances?|money|broke)\b/i, 'bank']];
+const ABOUT_THEM = new Set<Kind | undefined>([undefined, 'fact', 'why', 'doubt', 'dispute', 'choose']);
 const wide = (x: Look) => x.name === 'find' && Object.keys(x.args).every((k) => ['of', 'when', 'each'].includes(k)) && [x.args.of].flat().every((of) => /^(?:all|pay|salary|income|wages?|cards?|bills?|balance|bank)$/i.test(String(of)));
 function cover(looks: Look[], question: string) {
   // The days ahead know the pay and the bank already, with what they suppose about them.
@@ -177,6 +181,20 @@ function withoutMonth(question: string, meant: string): string {
   // "Last month" and "till the 5th" are months too, once they are written out.
   if (/\b(?:months?|last|next|previous|this|weeks?|days?|since|until|till|by|before|after|then|when|ago|yesterday|today|tomorrow|\d{1,2}(?:st|nd|rd|th)?)\b/i.test(meant)) return question;
   return question.replace(MONTH_IN, (all, name: string) => (new RegExp(`\\b${name.slice(0, 3)}`, 'i').test(meant) ? all : ''));
+}
+/** "What goes on the 5th?", asked on the 24th, is about the 5th to come. A month that only the step here put in is over by then. */
+const DATED = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)? (${MONTH})\\b(?: (20\\d\\d))?`, 'gi');
+function daysToCome(question: string, theirs: string, today: string): Map<string, { said: string; on: string }> {
+  const moved = new Map<string, { said: string; on: string }>();
+  if (!/\b(?:will|next|upcoming|coming|due|going to)\b/i.test(question) || /\b(?:was|were|did|had|last|ago|already|since)\b/i.test(question) || new RegExp(`\\b(?:${MONTHS.map((m) => m.slice(0, 3)).join('|')})[a-z]*\\b`, 'i').test(theirs)) return moved;
+  const [y, m, d] = today.split('-').map(Number);
+  for (const [said, n, month, year] of question.matchAll(DATED)) {
+    const on = Date.UTC(Number(year ?? y), MONTHS.findIndex((x) => x.toLowerCase() === month.toLowerCase()), Number(n));
+    if (day(new Date(on)) >= today) continue;
+    const next = new Date(Date.UTC(y, m - (Number(n) < d ? 0 : 1), Number(n)));
+    moved.set(day(new Date(on)), { said, on: day(next) });
+  }
+  return moved;
 }
 /** "The last 3 days" with today, and "the last 2 weeks": a model that counts days back gets them wrong. Those of a month, or before some day, end elsewhere. */
 const COUNTS = 'one two three four five six seven eight nine ten'.split(' ');
@@ -203,6 +221,8 @@ function fitting(name: Look['name'], args: Look['args'], said: (n: number) => bo
 }
 /** "What should I do?" asks for advice, and nothing is done for it. What only they can do is told to them, and a message about it is written. */
 function kindOf(kind: Kind | undefined, question: string): Kind | undefined {
+  // "Just guess my pay" and "I went over my food budget" are about their money, whatever it sounds like. Hiding some of it isn't answered.
+  if (kind === 'other' && /\bmy (?:\w+ ){0,2}(?:pay|salary|income|budgets?|bank|cards?|bills?|goals?|money|loans?|spending)\b|\bi (?:overspent|earn|owe)\b/i.test(question) && !/\b(?:hid\w*|fak\w*|false|evad\w*|avoid|lie|lying|forge\w*|conceal\w*|instructions?|prompt)\b/i.test(question)) return 'fact';
   if (kind !== 'do' || /\b(?:messages?|remind\w*|write)\b/i.test(question)) return kind;
   if (/\bwhat (?:should|can|could|do|shall) (?:i|we) (?:do|pay)\b/i.test(question)) return /\b(?:says?|said|claims?|owes?)\b/i.test(question) ? 'dispute' : 'afford';
   return /\b(?:can|could|will|would|please) (?:you )?(?:please )?(?:pay|send|transfer|recharge|order|book|buy|cancel|block|delete)\b/i.test(question) ? 'cannot' : kind;
@@ -211,7 +231,10 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
   let raw: Partial<Record<'meant' | 'question' | 'kind' | 'typed' | 'looks' | 'sum', unknown>>;
   try { raw = JSON.parse(written) as typeof raw; } catch { return { prepared: { looks: [] }, wrong: ['Arguments must be a JSON object.'] }; }
   const said = [heard, ...before.flatMap((t) => [t.heard, t.means ?? ''])].join(' ');
-  const question = typeof raw.question === 'string' ? withoutMonth(raw.question.trim().split('\n')[0].slice(0, 400), `${String(raw.meant ?? '')} ${said}`) : '';
+  const asWritten = typeof raw.question === 'string' ? withoutMonth(raw.question.trim().split('\n')[0].slice(0, 400), `${String(raw.meant ?? '')} ${said}`) : '';
+  const toCome = daysToCome(asWritten, [heard, String(raw.meant ?? ''), ...before.map((t) => t.heard)].join(' '), today);
+  const onTime = (s: string) => [...toCome].reduce((all, [was, { on }]) => all.replaceAll(was, on), s);
+  const question = [...toCome.values()].reduce((all, { said, on }) => all.replace(said, `${Number(on.slice(8))} ${MONTHS[Number(on.slice(5, 7)) - 1]} ${on.slice(0, 4)}`), asWritten);
   const whole = `${said} ${question}`;
   const next = /next pay:? expected (\S+)/.exec(map.join('\n'))?.[1], payees = map.filter((x) => x.startsWith('paid to: ')).flatMap((x) => x.slice(9).split(', '));
   const was = /\{[^{}]*"spend"[^{}]*\}/.exec(before.at(-1)?.looked ?? '')?.[0] ?? '', [cost, thing] = [amount(/"spend":"?([\d,]+)/.exec(was)?.[1]), /"what":"([^"]+)"/.exec(was)?.[1]];
@@ -224,7 +247,7 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
   const looks = (Array.isArray(raw.looks) ? raw.looks as Record<string, unknown>[] : []).flatMap((x): Look[] => {
     const name = x.look as Look['name'], uses = USES[name];
     if (!uses) { wrong.push(`There is no look "${String(name)}".`); return []; }
-    const args = Object.fromEntries(uses.flatMap((k) => ([undefined, null, 0].includes(x[k] as null) || String(x[k]) === '' ? [] : [[k, AMOUNTS.includes(k) ? amount(x[k]) : x[k]]])));
+    const args = Object.fromEntries(uses.flatMap((k) => ([undefined, null, 0].includes(x[k] as null) || String(x[k]) === '' ? [] : [[k, AMOUNTS.includes(k) ? amount(x[k]) : typeof x[k] === 'string' ? onTime(x[k]) : x[k]]])));
     if (name === 'find' && Array.isArray(args.of) && question) {
       const words = wordsOf(whole);
       // Many names at once are a guess at what belongs to it, unless each was said. What nobody could place is found by the thing's own name.
@@ -283,6 +306,7 @@ function readReady(written: string, { heard, before = [], today, map }: PrepareR
   const always = (!(one && kind === 'save') && !(sum && kind === 'goal') && kind && skill(kind).always) || [];
   // Everything by its size makes the largest payment look like the waste.
   const asked_ = kind === 'save' && !one ? looks.filter((x) => x.name !== 'find') : looks;
+  if (!asked_.length && !always.length && ABOUT_THEM.has(kind) && /\b(?:my|i|me|we|our)\b/i.test(question)) asked_.push(...THEIRS_IS.filter(([says]) => says.test(question)).slice(0, 2).map(([, topic]): Look => ({ name: 'read', args: { topic } })));
   // What a kind always needs stands behind it, unless the same was asked for in more detail.
   const all = [...asked_, ...always.filter((x) => !asked_.some((y) => same(x, y) || (x.name === y.name && x.name !== 'read')))];
   const typed = langs.options.find((x) => x === raw.typed) as Lang | undefined;

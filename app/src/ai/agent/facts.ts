@@ -135,7 +135,7 @@ export function cardLines({ l, now }: ToolCtx, cards = moneyNow({ ...l, told: l.
     const next = since > 0 ? `. ${rupees(since)} was bought after that bill and comes in the next one, so ${rupees(k.owed)} is owed on it in all` : '';
     if (k.bill && k.bill.due < dayKey(now)) return `${cardName(k.account)}: a bill ${lateBill(k.bill, now)}${next}.`;
     const more = k.bill && minimumAdds(k.bill);
-    return `${cardName(k.account)}: ${k.bill ? `a bill of ${rupees(k.bill.left)} is due on ${day(k.bill.due)}${k.bill.least ? `, minimum ${rupees(k.bill.least)}${more ? `. Paying all of it by then adds no interest. Paying only the minimum leaves ${rupees(k.bill.left - k.bill.least)} of the bill to pay and adds about ${rupees(more)} of interest a month. Paid after that day, interest is added, and when it is more than ${GRACE} days late, a late fee comes on top and it is reported as late` : ''}` : ''}${next}` : `${k.owed > 0 ? `${rupees(k.owed)} used` : 'nothing is owed on it'}, no bill waiting`}.`;
+    return `${cardName(k.account)}: ${k.bill ? `a bill of ${rupees(k.bill.left)} is due on ${day(k.bill.due)}${k.bill.least ? `, minimum ${rupees(k.bill.least)}${more ? `. Paying all of it by then adds no interest. Paying only the minimum leaves ${rupees(k.bill.left - k.bill.least)} of the bill to pay and adds about ${rupees(more)} of interest a month. Paid after that and by ${day(dayKey(new Date(+new Date(`${k.bill.due}T00:00:00`) + GRACE * 86_400_000)))}, it only takes interest. Paid later still, a late fee comes on top and it is reported as late` : ''}` : ''}${next}` : k.owed > 0 ? `no bill is waiting now. ${rupees(k.owed)} was bought since the last one and comes in the next` : 'nothing is owed on it, no bill is waiting'}.`;
   });
 }
 /** What the bank has against what leaves before the next pay. */
@@ -180,7 +180,7 @@ export function moneyText(of: 'bank' | 'card' | 'free', ctx: ToolCtx): string {
 }
 
 /** "How long will my money last?" in any of their words. */
-const HOW_LONG = /\bhow (?:long|many (?:months|days|weeks))\b|\blasts?\b|\bkitn[ei] (?:din|mah?in\w*|der)\b|\bkab tak\b|\bkiti (?:divas|mahin\w*)\b|कितने (?:दिन|महीन)|कब तक|किती (?:दिवस|महिन)|कधीपर्यंत/i;
+export const HOW_LONG = /\bhow (?:long|many (?:months|days|weeks))\b|\blasts?\b|\bkitn[ei] (?:din|mah?in\w*|der)\b|\bkab tak\b|\bkiti (?:divas|mahin\w*)\b|कितने (?:दिन|महीन)|कब तक|किती (?:दिवस|महिन)|कधीपर्यंत/i;
 const WHOLE_MONTH = 30;
 /** Worked out here, because a model that divides money by a month adds what is free to the bank it lies in. */
 function lastsText({ l, now }: ToolCtx): string | undefined {
