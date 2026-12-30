@@ -95,3 +95,8 @@ test('a month they imagine is answered by that month, and not by what is free to
   const { form } = check({ kind: 'afford', parts: [{ id: 'free', get: 'free' }], suppose: { save: 10000, everyday: 12000 } }, 'can i save 10000 a month and still spend 12000');
   assert.deepEqual([form.parts.map((p) => p.get), form.suppose], [['usual_month'], { save: 10000, everyday: 12000 }]);
 });
+
+test('what is left after the rent is shared by the days, and not the rent alone', () => {
+  const parts = [{ id: 'all', get: 'spent', when: 'this_month' }, { id: 'rent', get: 'regular', of: ['rent'] }];
+  assert.equal(check({ parts, sum: 'all - rent / 26' }, 'Without rent, how much is that per day?').form.sum, '(all - rent) / 26');
+});

@@ -172,6 +172,8 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   // What is saved for a goal is in the bank already, so the two are never added.
   const [bank_, goal_] = [parts.find((p) => p.get === 'bank'), parts.find((p) => p.get === 'goal_saved')];
   if (sum && bank_ && goal_) sum = sum.replace(new RegExp(`\\b(${bank_.id})\\s*\\+\\s*${goal_.id}\\b|\\b${goal_.id}\\s*\\+\\s*(${bank_.id})\\b`, 'g'), '$1$2').replace(/\((\w+)\)/g, '$1');
+  // "All less the rent, by the day" shares out what is left, and not the rent alone.
+  const byDay = sum && /\b(?:per|a|each|every) day\b|\bdaily\b/i.test(meant) && /^([^()*/]+[-+][^()*/]+)\/\s*(\w+)$/.exec(sum); if (byDay) sum = `(${byDay[1].trim()}) / ${byDay[2]}`;
   // All banks together have each of them in it.
   const banks = parts.filter((p) => p.get === 'bank'), whole_ = banks.find((p) => !p.account);
   if (sum && whole_) for (const p of banks) if (p.account) sum = sum.replace(new RegExp(`\\b${p.id}\\s*\\+\\s*(?=${whole_.id}\\b)|(?<=\\b${whole_.id})\\s*\\+\\s*${p.id}\\b`, 'g'), '');

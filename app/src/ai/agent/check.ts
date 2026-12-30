@@ -33,6 +33,7 @@ const CLAIMS = new RegExp([
   String.raw`\bI(?:['’]ll| will) (?:also |then |now )?(?:remind|notify|let you know|tell you (?:when|once|if)|add|set|log|note|move|watch|keep (?:an eye|track))\b`,
   String.raw`\bI(?:['’]ve| have)?(?: just| now| also)? (?:added|logged|noted|recorded|moved|scheduled|set (?:a|an|the|your|it|up))\b`,
   String.raw`\b(?:reminder|limit|budget|goal|payment|alert) (?:is|has been) (?:now )?(?:set|added|created|updated|scheduled|moved)\b`,
+  String.raw`\b(?:reminder|goal|alert) (?:to|of|for|with)\b[^.!?]{1,90}? (?:is|has been) (?:now |all )?(?:set(?! aside)|added|created|scheduled)\b`,
   String.raw`\b(?:message|text|reminder|draft|split) (?:for \w+ )?is (?:now )?ready\b|\bready to (?:share|send|copy)\b`,
   String.raw`^\W*(?:done|added|noted|logged|reminder set)\b`,
   String.raw`\bI['’]?a?m (?:now |also )?(?:setting|adding|scheduling|moving|logging)\b|\b(?:set|add|note|schedule|save) kar (?:rah[aei]|det[aei]|d(?:oo|u)n?g[ai])\b`,
