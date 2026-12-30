@@ -569,3 +569,6 @@ Harder questions, written by others about the people of the demo, got 72 of 144 
 - **Know a question you wrote yourself.** The app offers seventeen of them. They carry their finished form, so they can't be misread.
 - **Audit the test as well.** Somebody who hadn't written it read every mark. Most were fair, five expected answers were wrong, and between two runs of the same version up to 11 answers of 144 differ by chance.
 - **Count first questions and follow-ups apart.** 62% and 41% were hidden behind one "50%", and only the second needed a new idea.
+- **One line may call itself the answer.** Six look-ups gave six lines that began with RESULT, and he picked one. The phone now picks it.
+- **Look at the answers that were thrown away.** "₹548 a day" was right and was asked for, and our own rule "never a daily amount" replaced it with a card about something else. A rule about taste gives way when they ask for just that.
+- **Keep some questions that nobody working on it has seen.** 76% on the known ones was 73% on 60 new ones. Once they are read they are known, and the next honest number needs new ones.

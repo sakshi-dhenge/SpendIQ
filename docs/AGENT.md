@@ -44,6 +44,8 @@ A question the app offers itself, such as "Why is food over?", has its form read
   model took the row beside it. Now he sees what there is to look up, and only the figures that were looked up for this question.
 - **The form is small enough to be checked.** Before, he wrote a sentence and chose look-ups with their arguments, and rules for one kind of mistake each put them right.
   Now code checks the form as a whole: a name has to be in the index, an amount in their words, and rupees are never added to a number of days. What is wrong is told to him once or twice.
+- **Each question is read twice, at once.** Where both forms come to the same figures there is one answer. Where they differ, both are worked out, and he takes the one that fits their own words. Two forms that agreed were right about twice as often as two that didn't.
+- **One line is the answer.** Every look-up used to begin with its own RESULT. Now the phone decides which one answers the question, and the other records only stand beside it.
 - **What can't go into the form is said.** When something they said fits nowhere, the result says that it isn't counted, and so does he.
 - **A question that goes on changes one thing.** The form before goes along with "and last month?", so what it was about stays as it was.
 - **A figure comes as a whole record.** A bill is of no use without its day, its minimum and what the bank has. So a part of a form brings all of its thing.
