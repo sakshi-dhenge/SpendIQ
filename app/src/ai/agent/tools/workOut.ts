@@ -71,6 +71,12 @@ function sum(a: WorkArgs, ctx: ToolCtx): Made {
   };
   const year = /\*\s*12(?!\d)|(?<!\d)12\s*\*/.test(plain) && numbersIn(plain).find((n) => n > 12 && [...talk.saw.values()].flat().some((x) => new RegExp(`${rupees(n)} (?:a|in a|every) year`).test(x.text)));
   if (year) return failed(`${rupees(year)} is for a whole year already, so twelve times it is wrong. Say ${rupees(year)} a year.`);
+  // ₹339 less than last month, taken from this month's total once more, is nobody's money.
+  const twice = /[+-]/.test(plain) ? [...talk.cards].flatMap(([id, c]) => (c.is === 'look' && c.drawn.as === 'versus' ? [{ id, by: Math.round(Math.abs(c.drawn.slices[0].amount - c.drawn.slices[1].amount)), of: c.drawn.slices.map((x) => Math.round(x.amount)) }] : [])).find((d) => {
+    const all = [...refs.flatMap((r) => (r === d.id ? [d.by] : [Math.round(valueOf(r) ?? 0)])), ...numbersIn(plain).map(Math.round)];
+    return all.includes(d.by) && all.some((n) => d.of.includes(n));
+  }) : undefined;
+  if (twice) return failed(`${rupees(twice.by)} is the difference between the two times already, so it isn't taken from or added to a total again. Say it as the result has it.`);
   const value = workOut(plain, valueOf);
   if (value === undefined) return failed(`${a.sum} can't be worked out, or comes to nothing or less. Use + - * / ( ), numbers and {c1}. When one side is smaller, turn it around and say which is more.`);
   const amount = (s: string) => {

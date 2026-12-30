@@ -46,7 +46,9 @@ const CLAIMS = new RegExp([
   'যোগ করেছি|যোগ করে দিয়েছি|মনে করিয়ে দেব|சேர்த்துவிட்டேன்|சேர்த்துட்டேன்|நினைவூட்டுவேன்|நினைவூட்டுகிறேன்|జోడించాను|చేర్చాను|గుర్తు చేస్తాను|ಸೇರಿಸಿದ್ದೇನೆ|ನೆನಪಿಸುತ್ತೇನೆ|ചേർത്തിട്ടുണ്ട്|ഓർമ്മിപ്പിക്കാം',
   'ઉમેરી દીધ(?:ું|ો|ી|ા)|યાદ અપાવીશ|ਜੋੜ ਦਿੱਤ(?:ਾ|ੀ|ੇ)|ਯਾਦ ਕਰਵਾ(?:ਵਾਂ|ਊਂ| ?ਦਿਆਂ)ਗ[ਾੀ]|ଯୋଡ଼ିଦେଇଛି|ଯୋଡ଼ିଛି|ମନେ ପକାଇଦେବି',
 ].join('|'), 'iu');
-export const claims = (say: string) => CLAIMS.test(plainOf(say));
+/** "Say 'new goal' and I'll set it up" is an offer, and nothing is said to be done. */
+const OFFERS = /\b(?:say|tell me|type)\b[^.!?]{2,90}?\band I(?:['’]ll| will)\b[^.!?]*/giu;
+export const claims = (say: string) => CLAIMS.test(plainOf(say).replace(OFFERS, ' '));
 export const UNDONE = 'Nothing was done or set for this question, so an answer must not say that it was, or that it will be.';
 /** Leaves the person with a sum or a look that a tool does at once. */
 const LEAVES = new RegExp([

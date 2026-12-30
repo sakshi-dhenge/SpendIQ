@@ -37,6 +37,7 @@ import { nextMonth } from '../../brain/nextMonth.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBERSHIP, membershipText, PUSH, pushText, STRESSED, stressedText, tooMuchOnText, WASTES, wasteText } from './open.ts';
 import { againstLastWeek, AM_I_GOOD, asksEasiest, asksPayWent, asksProof, asksRefusal, asksSaved, asksTreat, asksWorth, easiestText, isPriceOk, needsPlan, needsPlanText, payWentText, priceOkText, proofText, reachesThen, refusalText, risesBy, risesText, savedText, treatText, useCardText, usesCard, vehicleWhenText, wantsTips, whenVehicle, worthItText } from './onward.ts';
+import { againstText, agrees, asksAgainst, asksFdOrSip, asksGrow, asksHealthy, asksOwnFund, asksTopDay, asksTrip, asksUseIt, fdOrSipText, growText, healthyText, NOW_WHAT, ownFundText, spentBill, topDayText, tripText, useItText } from './further.ts';
 import { asksBankAgain, asksInsteadOfShares, insteadOfSharesText, unevenPay, unevenText, asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
 import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
 import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
@@ -396,9 +397,35 @@ const SMARTER = /\bspend (?:\w+ )?(?:smarter|wiser|better|wisely|smartly)\b|\b(?
 const SKIPPED = /\bwhat (?:did|have) i (?:skip|avoid|resist)\w*|\bhow much (?:did|have) i (?:skip|avoid)\w*|\b(?:my|the) skip(?:s|ped)\b/i;
 const WHICH_PLAN = /\bwhat (?:can|should|could) i (?:\w+ (?:or|and) )?(?:cancel|unsubscribe)\b|(?=.*(?:\bwhich\b|\bwhat\b|\bkaun ?s[ai]\w*|\bkons[aei]\b|कौन|कोणत))(?=.*(?:\bcancel\w*|\bstop\b|\bcut\b|\bband\b|\bdrop\b|बंद|रद्द))(?=.*(?:\bsubscri\w*|\bplans?\b|\bmemberships?\b|सब्सक्रि|सबस्क्रि|मेंबरशिप))/i;
 /** What follows on an answer, or is asked in a few words of its own. */
+function furtherIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard: string; say: string }): Read[] | undefined {
+  if (asksOwnFund(heard, last)) return [spoken(readStatus('next_month'), ownFundText)];
+  if (asksGrow(heard, last)) return [spoken(readStatus('next_month'), growText)];
+  const use = asksUseIt(heard, last);
+  if (use) return [spoken(readStatus('free'), (ctx) => useItText(ctx, use))];
+  if (last && FEELS.test(last.heard) && NOW_WHAT.test(heard)) return [spoken(readStatus('free'), todayText)];
+  const against = asksAgainst(heard, last);
+  if (against) return [spoken(readStatus('goal'), (ctx) => againstText(against.price, ctx))];
+  const top = asksTopDay(heard, last);
+  if (top) return [spoken(seen({ as: 'split', period: 'this_month', by: 'weekday' }), (ctx) => topDayText(ctx, top))];
+  const healthy = asksHealthy(heard, last, l);
+  if (healthy) return [worked(readBudget(healthy), (ctx) => healthyText(healthy, ctx))];
+  const place = asksFdOrSip(heard, last);
+  if (place) return [spoken(readStatus('free'), (ctx) => fdOrSipText(place, ctx))];
+  const trip = asksTrip(heard, last);
+  if (trip) return [spoken(readStatus('next_month'), (ctx) => tripText(trip, ctx))];
+  const billed = spentBill(heard, l);
+  if (billed) return phoneReads({ looks: [{ as: 'total', of: { period: pastIn(heard, now).period ?? 'this_month', names: [billed] } }] }, heard);
+  const agreed = last && agrees(heard) ? whatIfRead(last.heard, l, lang) : undefined;
+  if (agreed) return agreed.map((x) => noted(x, () => 'They agree to do it. Say that it is a good step. If a button is drawn under your words, one tap on it sets the budget. Without one, they do it themselves. Nothing is done yet, so don\'t say that it is, and ask nothing back. One or two sentences.'));
+  return undefined;
+}
 function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard: string; say: string }, talk?: Talk): Read[] | undefined {
   if (asksProof(heard, last)) return [spoken(readStatus('left'), proofText)];
   const before = last ? saidPrices(last.heard).filter((n) => n >= 100) : [];
+  // "Can I retire at 45?" has an age in it, and no price.
+  if (RETIRES.test(heard)) return [noted(readStatus('next_month'), (ctx) => retiresText(ctx)?.text ?? 'No whole month is known yet, so say what it depends on and nothing more.', unsure, (ctx) => retiresText(ctx)?.facts ?? [])];
+  const further = furtherIn(heard, l, now, lang, last);
+  if (further) return further;
   if (asksComingBills(heard)) return [worked(readStatus('bills'), comingBillsText)];
   if (asksBankAgain(heard, last)) return [readStatus('bank')];
   if (talk && asksInsteadOfShares(heard, talk.turns)) return [spoken(readStatus('free'), insteadOfSharesText)];

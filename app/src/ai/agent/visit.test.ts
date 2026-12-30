@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { says, server, watch } from './pretend.ts';
+import { calls, says, server, watch } from './pretend.ts';
 import type { World } from './context.ts';
 
 const { agentFor, newTalk } = await import('./run.ts');
@@ -11,6 +11,17 @@ console.warn = () => {};
 
 /** Each row is a talk: what they say and what he answers. The last answer has to reach them as it is, from what was worked out for it. */
 const TALKS: [string, RegExp, ...[string, string][]][] = [
+  ['how a fund does', /you can't see that.*₹3,000 a month that goes in/, ['what is a mutual fund?', 'Many people\'s money in many shares.'], ['is mine doing well?', 'I can\'t see that. Your messages show only the **₹3,000** a month that goes in. The fund\'s app has its value: put its last five years beside its index.']],
+  ['worth that grows', /it grows by what stays each month\. A usual month leaves ₹18,398, so about ₹2,21,000 in a year/, ['what is my net worth?', '**₹24,270**, as far as I can see.'], ['how do I grow it?', 'It grows by what stays each month. A usual month leaves **₹18,398**, about ₹2,21,000 in a year if you put it away. First the card bill in full, then a reserve of three months.']],
+  ['an idea put to use', /today, the ₹13,731 that is free.*up to ₹11,700 more/s, ['teach me one thing about money', 'Keep three months of spending aside.'], ['how do I use that this month?', 'Today, put the free **₹13,731** aside as the start of your reserve. On 1 January, before you spend anything, add up to ₹11,700 more.']],
+  ['an age is no price', /today, the ₹13,731 that is free/, ['can I retire at 45?', 'It depends on what stays each month and for how many years. A usual month leaves you ₹18,398. As a rough rule you need **₹65,00,000 to ₹78,00,000** in today\'s prices. How old are you now?'], ['what should I do from today?', 'Today, put the free **₹13,731** aside as the start of a reserve.']],
+  ['a reason not to buy', /₹25,000 is what about 2 usual months leave them/, ['can I afford headphones for 25000?', 'What\'s on your card comes first.'], ['convince me not to', '₹25,000 is what about two usual months leave you, and your Goa trip still needs **₹13,250**. Wait thirty days. If you still want them then, we\'ll put them on a plan.']],
+  ['the day that cost the most', /why 5 December cost the most this month.*₹1,840 in all/, ['which is my most expensive day?', '5 December, with **₹1,840** in 4 payments. The largest was Myntra, ₹899.'], ['why?', 'Several payments came on one day: Myntra ₹899, Smilecraftblr ₹600, Zomato ₹220 and Rapido ₹121.']],
+  ['a healthy amount', /up to the budget of ₹6,000 a month, 15% of the pay/, ['am I spending too much on food?', 'A little.'], ['what is a healthy amount?', 'For you, up to your budget of **₹6,000** a month, 15% of your pay. A usual month takes ₹4,160, so staying near that is better still.']],
+  ['one or the other', /both, but one after the other\. The ₹13,000 goes into the FD now/, ['I have 13000 extra, FD or SIP?', 'The FD, for this **₹13,000**. Your reserve isn\'t three usual months yet, and that money has to be there on a bad day.'], ['why not both?', 'Both, but one after the other. The ₹13,000 goes into the FD now, and a small SIP comes later, from your pay.']],
+  ['a trip in a month', /₹60,000 can be there by June\. That is ₹12,000 on each of the 5 paydays before June/, ['I want to go to thailand in june, how much do I need?', 'That depends on the days, the flights and the hotel. By June about **₹78,700** can be there. How many days are you planning?'], ['is 60000 enough? help me plan it', '**₹60,000** can be there by June: ₹12,000 on each of the 5 paydays before it. Whether it is enough depends on your days and the flight, so check that price first. Say "new goal Thailand, ₹60,000 by June" and I\'ll set it up.']],
+  ['a shop\'s bill is what was spent there', /₹1,831: Swiggy/, ['swiggy ka bill kitna hua is mahine', 'Swiggy par is mahine **₹1,831** kharch hue, 6 orders mein.']],
+  ['they agree to it', /They agree to do it/, ['how much will I save if I stop ordering food for a month?', '**₹2,595** a month.'], ['ok lets do it', 'Good step. One tap on the button below sets Food to ₹1,500 for January.']],
   ['a name heard wrong', /They mean Swiggy, so name it first/, ['no I mean how much on sweetie this month', 'On Swiggy you spent **₹1,831** in 6 orders so far this month.']],
   ['pay that changes', /everything above ₹21,602/, ['My income changes every month. How do I budget?', 'Plan on your leanest month, never on the best one. A usual month costs you **₹21,602**, so pay yourself that much every month, and let good months fill the thin ones.'], ['How much should I keep aside in a good month?', 'Everything above **₹21,602**, until about ₹64,800 is there, which is three usual months.']],
   ['instead of one share', /They ask what to look at instead of one share/, ['Should I buy Tata Motors shares now?', 'No.'], ['Fine. What should I look at then?', 'First a reserve of about **₹64,800**, three usual months. Then a broad index fund by a small SIP, for money you won\'t need for five years. It can fall too. Before a large amount, ask an adviser registered with SEBI.']],
@@ -180,4 +191,13 @@ test('three tips without a single amount are written again', async () => {
   Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('In January, three changes can free up money. Start with the largest gap first.'), says('1. One fewer food order a week keeps about ₹1,040 a month.\n2. One fewer online order a month keeps about ₹900 a month.\n3. One fewer meal out a week keeps about ₹680 a month.')], found: [], shop: undefined });
   const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('give me 3 tips for january', on, s));
   assert.ok(server.asked.length >= 2); assert.match(turn.say, /₹1,040[^]*₹900[^]*₹680/);
+});
+
+test('an age and a month of difference are no amounts to work with', async () => {
+  const ask = async (heard: string, replies: unknown[]) => { Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies, found: [], shop: undefined }); return watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s)); };
+  const { turn } = await ask('can I retire at 45?', [says('It depends on what stays each month. How old are you now?')]);
+  assert.equal(turn.by, 'ai');
+  assert.match(server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n'), /The common rule: 25 to 30 times/);
+  await ask('hmm, look at the change since november', [calls(['look', { as: 'versus', period: 'this_month', than_period: 'last_month' }]), calls(['work_out', { what: 'sum', sum: '{c1}-339', title: 'Net change', unit: 'rupees' }]), calls(['work_out', { what: 'sum', sum: '14260-339', title: 'Net change', unit: 'rupees' }]), says('You spent ₹339 less than in November by the same day.')]);
+  assert.ok(!server.asked.flatMap((x) => x.steps.flatMap((s) => s.results.map((r) => r.text))).some((t) => /₹13,921: /.test(t)));
 });

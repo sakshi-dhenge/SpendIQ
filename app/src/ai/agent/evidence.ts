@@ -35,7 +35,7 @@ export function factsOfLook(card: Extract<Card, { is: 'look' }>, l: World, now: 
 }
 
 /** The payments behind numbered rows. */
-const paymentFacts = (ids: string[], l: World, talk: ToolCtx['talk']): Fact[] => { const { byId } = bookOf(l.spends); return ids.flatMap((id): Fact[] => { const e = byId.get(id); return e ? [{ amount: Math.round(e.s.amount), is: 'spent', of: placeKey(e.name), names: [...new Set([payeeOf({ l, talk }, id), e.name])] }] : []; }); };
+export const paymentFacts = (ids: string[], l: World, talk: ToolCtx['talk']): Fact[] => { const { byId } = bookOf(l.spends); return ids.flatMap((id): Fact[] => { const e = byId.get(id); return e ? [{ amount: Math.round(e.s.amount), is: 'spent', of: placeKey(e.name), names: [...new Set([payeeOf({ l, talk }, id), e.name])] }] : []; }); };
 
 /** Told at every moment, so whatever another source says of them has to agree. */
 const KNOWN = new Set<Is>(['bank', 'left', 'free', 'limit', 'owed', 'target', 'to_go', 'minimum', 'pay']);

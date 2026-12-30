@@ -307,7 +307,7 @@ export function missesText(ctx: ToolCtx): Told {
 }
 
 const RENT_SHARE = 0.3;
-export const RENT_HIGH = /(?=.*\brent\b)(?=.*\b(?:too (?:high|much)|high|okay|ok|fine|reasonable|zyada|jyada|should)\b)(?!.*\b(?:buy|own|or)\b)|(?=.*(?:किराया|भाडं|भाडे))(?=.*(?:ज़्यादा|ज्यादा|जास्त))/i;
+export const RENT_HIGH = /(?=.*\brent\b)(?=.*\b(?:too (?:high|much)|high|okay|ok|fine|reasonable|zyada|jyada|should|how much rent|afford)\b)(?!.*\b(?:buy|own|or)\b)|(?=.*(?:किराया|भाडं|भाडे))(?=.*(?:ज़्यादा|ज्यादा|जास्त))/i;
 export function rentText(ctx: ToolCtx): Told | undefined {
   const pay = nextMonth(ctx.l, ctx.now)?.pay;
   if (!pay) return undefined;
