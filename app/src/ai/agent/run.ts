@@ -42,7 +42,7 @@ import { decidingOn, keep, namesIn, nextId, type Made, type Talk, type ToolCtx, 
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
 import { catalogOf } from './catalog.ts';
-import { looksOf, tally } from './lookup.ts';
+import { looksOf, settled, tally } from './lookup.ts';
 import { readyForm } from './ready.ts';
 import { evidence, sameStamp, stampOf, type Stamp } from './evidence.ts';
 import { RENT_HIGH } from './extra.ts';
@@ -783,7 +783,7 @@ async function understood(r: Round): Promise<void> {
   const got: Formed | undefined = own ? { form: own } : await inTime(r, Math.min(FORM_MS, r.left), async (signal) => coach.form?.({ heard: mask(r.heard, l.spends, talk.names), today: dayKey(at), list: r.map!, ...(before.length && { before }) }, signal));
   if (got?.typed && r.lang === 'en-IN') r.typedAs ??= got.typed;
   if (!got?.form) return;
-  const form = unmask(got.form, talk.names);
+  const form = settled(unmask(got.form, talk.names), r.toolCtx('form'));
   (talk.forms ??= new Map()).set(r.id, form);
   // A figure of theirs that got lost on the way makes it another question.
   if (figuresIn(r.heard).every((n) => figuresIn(`${form.meant} ${form.sum ?? ''} ${JSON.stringify(form.suppose ?? {})}`).some((x) => x.startsWith(n)))) { r.plain = form.meant.trim(); (talk.plain ??= new Map()).set(r.id, r.plain); }

@@ -306,7 +306,8 @@ export function rightDays(say: string, now: Date): string {
     return Math.round((+at - +today) / 86_400_000);
   };
   const near = (n: number, big: boolean) => { const w = n === 0 ? 'today' : n === 1 ? 'tomorrow' : undefined; return w && big ? w[0].toUpperCase() + w.slice(1) : w; };
-  return say.replace(WORD_BEFORE, (all, word: string, gap: string, d: string, m: string) => {
+  // A day as it stands in the index is no way to say it.
+  return say.replace(/\b(20\d\d)-(\d\d)-(\d\d)\b/g, (_, y: string, m: string, d: string) => `${Number(d)} ${MONTHS.split('|')[Number(m) - 1] ?? m} ${y}`).replace(WORD_BEFORE, (all, word: string, gap: string, d: string, m: string) => {
     const n = away(d, m);
     const right = near(n, /^[A-Z]/.test(word));
     return right?.toLowerCase() === word.toLowerCase() ? all : right ? `${right}${gap}${d} ${m}` : `${/^[A-Z]/.test(word) ? 'On' : 'on'} ${d} ${m}${gap.includes('(') ? ' (' : ''}`;

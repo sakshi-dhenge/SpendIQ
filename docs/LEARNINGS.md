@@ -552,3 +552,20 @@ Asked fresh questions by somebody who hadn't seen him, the version that was live
   otherwise asks for it to be written again.
 - **Check with a calculator that shares no code.** The tests passed while 25 mixtures of `ahead` were wrong, because they came from the same head as the code. A second program, written from the raw
   payments by somebody else, compared 44,000 figures in half an hour and named the cause of each difference.
+
+### One form instead of many rules
+
+Harder questions, written by others about the people of the demo, got 72 of 144 right. For weeks every wrong answer had got its own rule, and the score stood still.
+
+- **Three rounds of the same score mean that the design is wrong.** Each rule put one question right and another one wrong. We stopped, read all 72 wrong answers for their cause, and only then drew the next
+  design. Look for the cause of the whole pile before mending the first thing on it.
+- **Let him fill in a form.** Choosing look-ups with their arguments, writing a sentence about a sum and doing the sum later were three chances to go wrong. Now one form holds the figures, the days,
+  the sum and what is supposed. Code can check a form as a whole, and nobody can check a sentence.
+- **He never does a sum.** The phone works the form out, and the result says what the figure means: "So ₹2,300 is missing." A share as "0.3" and a price that is "less than nothing" were both read wrongly by him.
+- **Give the record and not the figure.** "₹6,320 is due" led to the next question without its day. Each figure now brings what belongs to it.
+- **What can't be worked out is said.** A form that still lacks something after three tries was used as if it were whole. The result now says what isn't counted.
+- **A name that isn't found must not turn into everything.** With its only name struck out, "what went to Blinkit?" became the total of all payments.
+- **Test the examples you teach with.** One of our 45 examples broke our own check, so the model was sent back whenever it did what it was shown.
+- **Know a question you wrote yourself.** The app offers seventeen of them. They carry their finished form, so they can't be misread.
+- **Audit the test as well.** Somebody who hadn't written it read every mark. Most were fair, five expected answers were wrong, and between two runs of the same version up to 11 answers of 144 differ by chance.
+- **Count first questions and follow-ups apart.** 62% and 41% were hidden behind one "50%", and only the second needed a new idea.

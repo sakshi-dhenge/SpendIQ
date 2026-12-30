@@ -335,7 +335,7 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made & { paid?: Paid } {
   if (months.length > 1) lines.push(`By month${both ? `, ${spending} only` : ''}: ${months.map((m) => { const some = everyday.filter((r) => monthOf(dateOf(r)) === m); return `${monthSaid(m, now)}${m === monthOf(today) ? ' so far' : ''} ${show(total(some), { month: m })} in ${some.length}`; }).join('; ')}.`);
   if (month && back && until && first <= monthOf(back) + '-04' && !credit && !refund && !debits) {
     const compared = (rows: Row[], then: Row[]) => { const [n, was] = [total(rows), total(then)]; return `${show(was, { month: monthOf(back) })} in ${pays(then.length)}, so ${n === was ? 'it is the same' : `${show(Math.abs(n - was), { is: 'diff' })} ${n > was ? 'more' : 'less'} in ${monthSaid(month, now)}`}`; };
-    const label = `${monthSaid(monthOf(back), now)}${until < lastDay(back) ? `, also 1 to ${Number(until.slice(8))}` : ''}`;
+    const label = `${monthSaid(monthOf(back), now)}${until < lastDay(back) ? `, only its days 1 to ${Number(until.slice(8))}` : ''}`;
     // Split into parts, the whole is what is compared. Two totals beside each other were taken for one another.
     lines.push(both ? `${label}: ${a.by ? '' : `${spending} ${compared(everyday, daily(before))}. `}${a.by ? 'in' : 'In'} all ${compared(mine, before)}.` : `${label}: ${compared(mine, before)}.`);
     // Beside the same days, the whole month before is what they remember.

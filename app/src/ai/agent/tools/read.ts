@@ -124,7 +124,7 @@ function cutBack(ctx: ToolCtx, facts: Fact[], budget?: string): string {
   return [
     ways.length ? `RESULT: ${rupees(waysTotal(ways))} a month can be kept with all of these, the largest first: ${ways.map((w) => { const { title, why } = wayWords(w, lang); return `"${title}" keeps ${rupees(w.saves)} (${why.replace(/[.।]$/, '')})`; }).join('; ')}.` : l.spends.length ? 'RESULT: no habit stands out that could simply shrink.' : 'No payment is known yet, so no habit can be named. It shows as soon as payments come in.',
     alsoSubscribed(ctx, facts).replace(/^RESULT: /, 'Beside that: '),
-    parts.size > 0 && `What took the most this month, whether or not it can shrink: ${[...parts].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${partOf(k, ctx)} ${rupees(n)}`).join('; ')}. Nothing in the payments says that any of it was a waste.`,
+    parts.size > 0 && `What took the most this month, whether or not it can shrink: ${[...parts].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${partOf(k, ctx)} ${rupees(n)}`).join('; ')}.`,
     free && free.free > 0 && `Another thing, and only once: ${rupees(free.free)} is free in the bank after everything that is due, and could be put aside.`,
   ].filter(Boolean).join('\n');
 }

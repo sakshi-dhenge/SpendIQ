@@ -95,3 +95,7 @@ Rate the 15 before the judge runs, into `mine-<old>-against-<new>.json`, or the 
   such as "not" missing from the words for no. Read every failure once before believing a score.
 - **The phone has three rounds for a question.** Looking up, working out and answering use all three, so one sent-back answer ends
   in the phone's own words. The server now catches an amount that stands nowhere while a tool can still be called.
+- **Chance moves the score by about 8 points.** Two runs of the same version over the same 144 questions differ in up to 11 answers. A smaller difference proves nothing, so run a version again before
+  believing it.
+- **Two marks for an answer.** Is the main thing right, and is nothing in it false. First questions and follow-ups are counted apart, because follow-ups are much harder.
+- **An expected answer can be wrong.** The people who write the questions work the answers out by hand. Before a wrong mark leads to a change, the expected answer is checked against the month.

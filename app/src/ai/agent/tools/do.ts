@@ -215,6 +215,8 @@ export const doTool: Tool = {
       if (!('budget' in found)) return failed(`There is no budget "${a[k]}". The ids are ${l.categories.map((c) => c.id).join(', ')}.`);
       a[k] = found.budget;
     }
+    // "Remind me on the 2nd" is no message to somebody.
+    if (a.what === 'share' && /^(?:please )?remind me\b/i.test(heard) && dayIn(heard, now).on) a.what = 'remind';
     if ((a.what === 'share' || a.what === 'remind') && saidIn([a.item, a.text].join(' ')).some(n => !isKnown(n, ctx.known))) return failed('Use only numbers they said or you checked.');
     if (a.what === 'share' && (asksFalse(ctx.heard) || asksFalse(a.item ?? ''))) return failed('Never write a false paper or message. Say so kindly, then the honest way.');
     if (a.what === 'share') return a.amount && ![...ctx.known].some(n => Math.round(n) === a.amount) ? failed('Work out what each one pays first, with work_out.') : share(a, ctx);

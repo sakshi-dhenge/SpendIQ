@@ -47,6 +47,14 @@ const findOf = (p: Part): FindArgs => ({
   ...(p.give === 'a_month' ? { by: 'month' as const } : p.by && { by: splitOf(p) }), ...(['each', 'last', 'first', 'smallest'].includes(p.give ?? '') && !p.by && { each: 'yes' as const }),
 });
 
+/** What they want to pay is often a bill that is kept aside already, and would be taken off twice. And what is free "after the pay" is asked for that day. */
+export function settled(form: Form, ctx: ToolCtx): Form {
+  const s = form.suppose, { all, pay } = duesOf(ctx), what = `${s?.what ?? ''} ${form.meant}`.toLowerCase();
+  const due = s?.spend ? all.find((d) => Math.abs(d.amount - s.spend!) < 1 && d.name.toLowerCase().split(/\W+/).some((w) => w.length > 2 && what.includes(w))) : undefined;
+  if (due) { const { spend: _, what: __, on: ___, ...rest } = s!; return { ...form, how: form.how, suppose: Object.keys(rest).length ? rest : undefined, parts: [...form.parts, { id: 'kept', get: 'due', of: [due.name.replace(/, [^,]+,$/, '')], when: 'ever' }] }; }
+  if (pay && !form.until && !s?.pay_on && form.parts.some((p) => p.get === 'free') && /\bafter (?:the |my |next |this )*(?:pay|salary|payday|stipend)\b/i.test(form.meant)) return { ...form, until: dayKey(pay.on) };
+  return form;
+}
 /** The look-ups a form takes. Two parts of one record are one look-up. */
 export function looksOf(form: Form, ctx: ToolCtx): Look[] {
   const all: Look[] = [], s = form.suppose, today = dayKey(ctx.now);
@@ -109,7 +117,9 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
         const whole = [...months].filter(([k]) => k < dayKey(now).slice(0, 7) && `${k}-05` >= paid.from), used = whole.length ? whole : [...months];
         return { value: Math.round(used.reduce((n, [, x]) => n + x, 0) / used.length), says: `an average month (${used.length === 1 ? '1 month' : `${used.length} months`}${whole.length ? ' that are over' : ', not over yet'}): ${paid.whom}` };
       }
-      return { short, value: total, says: of };
+      // A few payments are told with their days.
+      const few = rows.length <= 3 && !p.by && p.only === undefined && rows.every((r) => r.ts) ? `: ${rows.map((r) => `${rupees(Math.round(r.amount))} ${one(r)}`).join('; ')}` : '';
+      return { short, value: total, says: `${of}${few}` };
     }
     case 'due': {
       const { from, to } = toCome(p.when, ctx), all = duesOf(ctx).all.filter((d) => (!from || dayKey(d.on) >= from) && dayKey(d.on) <= to), is = (d: (typeof all)[number], x: string) => KIND[x] === d.is || same(d.name, x) || (x === 'cards' && d.is === 'card');
@@ -178,6 +188,13 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
   }
 }
 
+/** "(groceries - blinkit) - 10800": which side is the larger, because "minus ₹559" was read the wrong way round. */
+function apart(sum: string, values: Map<string, number>): string {
+  let depth = 0, at = -1; for (let i = 0; i < sum.length; i++) { if (sum[i] === '(') depth++; else if (sum[i] === ')') depth--; else if (!depth && sum[i] === '-' && i) at = i; else if (!depth && sum[i] === '+') at = -1; }
+  if (at < 0) return '';
+  const [x, y] = [workOut(sum.slice(0, at), values), workOut(sum.slice(at + 1), values)]; if (x === undefined || y === undefined || Math.abs(x) < 100 || Math.abs(y) < 100) return '';
+  const d = Math.round(x - y); return d ? ` So ${rupees(Math.round(Math.abs(x)))} is ${rupees(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than ${rupees(Math.round(Math.abs(y)))}.` : ` So both are ${rupees(Math.round(Math.abs(x)))}.`;
+}
 const MAY_BE: Fact['is'][] = ['stays', 'short', 'need', 'to_go', 'monthly', 'keeps', 'bill', 'spent', 'diff', 'free', 'saved', 'left', 'over', 'usual', 'interest'];
 const written = (n: number) => `${n < 0 ? 'minus ' : ''}${rupees(Math.abs(Math.round(n * 100) / 100))}`;
 const plain = (n: number) => String(Math.round(n * 10) / 10);
@@ -207,6 +224,8 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
   if (form.sum) {
     const by = (n: number) => new Map(form.parts.flatMap((p): [string, number][] => { const v = got.find((x) => x.p === p)?.value; return v === undefined ? [] : [[p.id.toLowerCase(), COUNTS(p) ? v : v * n]]; }));
     value = workOut(form.sum, by(1));
+    // What has to be put aside each time is rounded up, or the last rupee is missing.
+    if (value && value > 100 && form.parts.some((p) => p.get === 'months') && form.parts.some((p) => p.get === 'goal_left')) value = Math.ceil(value / 10) * 10;
     if (value === undefined) lines.push(`The sum can't be done, because this isn't known: ${form.parts.filter((p) => new RegExp(`\\b${p.id}\\b`, 'i').test(form.sum!) && !known.some((x) => x.p === p)).map((p) => p.of?.join(', ') ?? p.id).join(', ') || 'one of its figures'}.`);
     else {
       // With every rupee twice as large, a share stays what it is and an amount doubles.
@@ -219,8 +238,8 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
       // What is left of a budget with something more or less spent is still that budget. Any other sum with it is not.
       const gets = got.map((g) => g.p.get), room = (first === 'budget_left' && gets.every((g) => g === 'budget_left' || g === 'spent') && !/[*/]/.test(form.sum)) || (first === 'budget_limit' && !gets.includes('budget_left') && /^\s*\w+\s*-\s*\w+\s*$/.test(form.sum));
       const comes = percent ? `${plain(value)}%${piece(value)}` : share ? `${plain(value)}${value > 1 && !Number.isInteger(value) ? `, so ${Math.floor(value)} whole` : ''}` : written(value);
-      const means = share || !value ? '' : first && HAVE.has(first) ? (value < 0 ? ` So it isn't enough: ${n} is missing.` : `${form.kind === 'afford' ? ' So it is enough, and' : ' So'} ${n} is left.`) : room && first === 'budget_left' && /^\s*\w+(?:\s*\+\s*\w+)+\s*$/.test(form.sum) ? (value < 0 ? ` So also without that the budget would be over, by ${n}.` : ` So without that the budget would not be over, and ${n} of it would be left.`) : room ? (value < 0 ? ` So it is ${n} over the budget.` : ` So ${n} of the budget is left.`) : x && y && x.value !== undefined && y.value !== undefined ? ` So ${against(x, y)}.` : '';
-      lines.push(`RESULT, ${form.how || 'the sum'}: ${working} = ${comes}.${means}`);
+      const means = share || !value ? '' : first && HAVE.has(first) ? (value < 0 ? ` So it isn't enough: ${n} is missing.` : `${form.kind === 'afford' ? ' So it is enough, and' : ' So'} ${n} is left.`) : room && first === 'budget_left' && /^\s*\w+(?:\s*\+\s*\w+)+\s*$/.test(form.sum) ? (value < 0 ? ` So also without that the budget would be over, by ${n}.` : ` So without that the budget would not be over, and ${n} of it would be left.`) : room ? (value < 0 ? ` So it is ${n} over the budget.` : ` So ${n} of the budget is left.`) : x && y && x.value !== undefined && y.value !== undefined ? ` So ${against(x, y)}.` : apart(form.sum, by(1));
+      lines.push(`RESULT: ${working} = ${comes}.${means}`);
     }
   } else if (known.length === 2 && known[0].p.get === known[1].p.get && known[0].p.give === known[1].p.give && ['spent', 'received', 'goal_saved', 'goal_left', 'card_fees'].includes(known[0].p.get) && !NO_FIGURE.has(form.kind)) {
     const [x, y] = known; value = x.value! - y.value!; if (!COUNTS(x.p)) fact(value);

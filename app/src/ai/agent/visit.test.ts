@@ -59,6 +59,7 @@ test('a day beside its date is the right one', async () => {
     ['Pay it by 5 January, in 10 days.', 'Pay it by 5 January, in 10 days.'],
     ['It is due tomorrow, 27 December.', 'It is due tomorrow, 27 December.'],
     ['Today you have ₹840 left till 31 December.', 'Today you have ₹840 left till 31 December.'],
+    ['until your pay on 2027-01-07.', 'until your pay on 7 January 2027.'],
   ]) assert.equal(rightDays(say, now), so);
 });
 
