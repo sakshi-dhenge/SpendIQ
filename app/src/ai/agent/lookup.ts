@@ -111,11 +111,11 @@ function figure(p: Part, form: Form, ctx: ToolCtx): Got | undefined {
       const short = `${p.give === 'average' ? 'an average payment to ' : p.give === 'count' ? 'the number of payments to ' : ''}${p.only ? of : `${paid.whom}${/^in all their/.test(paid.when) ? '' : ` ${paid.when}`}`}`;
       // "Where did the most go?" has a place for an answer, and not the whole.
       if ((p.by === 'place' || p.by === 'day') && !p.give && !form.sum && /\b(?:most|highest|largest|biggest)\b/i.test(form.meant)) {
-        // A rent or a SIP falls on its day by itself, so days are told by what was chosen on them.
+        // A rent or a SIP leaves by itself and is no shop, so days and places are told by what was chosen, as on the card.
         const days = p.by === 'day', on = days ? 'on ' : 'to ';
-        const by = new Map<string, typeof rows>(); for (const r of days && !p.of && paid.everyday.length ? paid.everyday : rows) if (days ? r.ts : r.e) { const k = days ? day(dayKey(new Date(r.ts!))) : payeeOf(ctx, r.e!.s.id); by.set(k, [...(by.get(k) ?? []), r]); }
+        const by = new Map<string, typeof rows>(); for (const r of !p.of && paid.everyday.length ? paid.everyday : rows) if (days ? r.ts : r.e) { const k = days ? day(dayKey(new Date(r.ts!))) : payeeOf(ctx, r.e!.s.id); by.set(k, [...(by.get(k) ?? []), r]); }
         const top = [...by].map(([name, its]) => ({ name, n: sum(its), many: its.length })).sort((x, y) => y.n - x.n), one_ = (x: (typeof top)[number]) => `${rupees(x.n)} ${on}${x.name}${x.many > 1 ? ` in ${x.many} payments` : ''}`;
-        if (top.length > 1) return { short, value: top[0].n, says: `the most went ${on}${top[0].name}${top[0].many > 1 ? `, in ${top[0].many} payments` : ''}: ${days && !p.of ? `everyday spending, ${paid.when}` : of}`, more: `After it: ${top.slice(1, 4).map(one_).join('; ')}.` };
+        if (top.length > 1) return { short, value: top[0].n, says: `the most went ${on}${top[0].name}${top[0].many > 1 ? `, in ${top[0].many} payments` : ''}: ${!p.of && paid.everyday.length ? `everyday spending, ${paid.when}` : of}`, more: `After it: ${top.slice(1, 4).map(one_).join('; ')}.` };
       }
       if (p.give === 'count') return { short, value: rows.length, says: `payments: ${of}` };
       if (!rows.length) return { short, value: 0, says: of };

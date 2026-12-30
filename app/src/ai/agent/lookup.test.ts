@@ -97,7 +97,7 @@ test('another amount a month says when the goal is reached and what is missing o
 });
 
 test('where the most went is a place, and whether money lasts is what is free', () => {
-  assert.match(tally(form([{ id: 'p', get: 'spent', when: 'this_month', by: 'place' }], { meant: 'Where did I spend the most?' }), ctxOf(sample, NOW))!.text, /^RESULT: ₹[\d,]+, the most went to \S/);
+  assert.match(tally(form([{ id: 'p', get: 'spent', when: 'this_month', by: 'place' }], { meant: 'Where did I spend the most?' }), ctxOf(sample, NOW))!.text, /^RESULT: ₹1,831, the most went to Swiggy, /);
   assert.match(tally(form([{ id: 'free', get: 'free' }, { id: 'pay', get: 'pay' }], { kind: 'afford', meant: 'Will my money last until my salary?' }), ctxOf(sample, NOW))!.text, /RESULT: ₹[\d,]+ is free until the pay .* So the money lasts until then\./);
 });
 
