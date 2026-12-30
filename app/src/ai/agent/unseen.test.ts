@@ -6,7 +6,6 @@ import { people } from './people.ts';
 const { newTalk } = await import('./context.ts');
 const { evidence } = await import('./evidence.ts');
 const { judge } = await import('./proof.ts');
-const { plainer } = await import('./clauses.ts');
 
 /**
  * Written after the check was finished, by somebody who didn't look at its words, so they say how it does with what it has never read.
@@ -325,13 +324,9 @@ for (const [who, { right, wrong }] of Object.entries(SETS)) {
     for (const say of lines(wrong)) {
       const { bad, vague } = judge(say, proof);
       assert.ok(bad.length || vague.length, say);
-      if (bad.length) continue;
-      const voice = /[\u0900-\u097f]/.test(say) ? 'hi-IN' : 'en-IN';
-      const ours = plainer(say, proof, say, voice);
-      if (!ours.left.length) assert.deepEqual(judge(ours.say, proof).bad, [], `${say} -> ${ours.say}`);
     }
   });
-  test(`a true sentence stays, or is said again as truly: ${who}`, () => {
+  test(`a true sentence stays: ${who}`, () => {
     const all = lines(right);
     const refused = all.filter((say) => judge(say, proof).bad.length);
     assert.ok(refused.length / all.length <= MOST_REFUSED, refused.join('\n'));

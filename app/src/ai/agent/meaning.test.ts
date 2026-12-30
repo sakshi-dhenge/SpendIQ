@@ -1,40 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { says, server, watch } from './pretend.ts';
-import { SAMPLE_NOW, people, sample as l } from './people.ts';
+import { SAMPLE_NOW, sample as l } from './people.ts';
 import type { World } from './context.ts';
-import type { Is } from './reader.ts';
 
 const { newTalk } = await import('./context.ts');
-const { evidence, stampOf } = await import('./evidence.ts');
+const { evidence } = await import('./evidence.ts');
 const { judge } = await import('./proof.ts');
-const { clausesOf } = await import('./clauses.ts');
 const { rupees } = await import('../../core/format.ts');
 
 const now = SAMPLE_NOW;
 const proofFor = (of: World = l, at = now) => evidence({ l: of, now: at, talk: newTalk(), ran: [], given: new Set() });
-
-/** What the phone looks up by itself, for questions of every kind. A new one is added here with the first question it is for. */
-const LOOKED_UP = ['how do I pay the card bill and the EMI?', 'Feb mein ek shaadi hai, 15000 lagega. kaise jodun?', 'how much is in my bank?', 'How much did I charge to my SBI card after the last statement?', 'How much did I spend on my SBI card this month?', 'How much of it was on my credit card?', 'How much would be left in my bank after I pay the card?', 'How much is going out every month for music and cloud storage?', 'how much do I spend each day on average', 'average spend per day last month', 'cousin ki shaadi mein kitna gift dena chahiye?', 'भाई की शादी में कितना शगुन दूँ?', 'लग्नात किती आहेर द्यावा?', 'emergency fund kitna hona chahiye mere liye', 'where can i cut 2000', 'can i afford a trip to goa 15000 next month', 'make a plan to get out of my loans', 'my friend wants to borrow 20000, should I give it?', 'If I cut my shopping budget to 2500 how much will I have left', 'can i take one more emi of 3k', 'can i get shoes for 3500 today', 'how long till I reach goa if I save 10000 a month', 'What if I drop just the music plan', 'i want to spend less on uber', 'How many purchases did I skip?', 'what bills are coming?', 'which card should I use at Swiggy?', 'agle mahine ka plan bana do', 'how can I save?', 'Which days did I order food this month?', 'how much went on small payments under 200?', 'can i afford a 60000 iphone on emi', 'When will my goal be reached?', 'What was my biggest expense?', 'compare this month with last month', 'what if I cook at home on weekdays and order only on weekends?'];
-for (const { who, l, now } of people) test(`every amount the phone looks up by itself has a meaning: ${who}`, async () => {
-  const { agentFor } = await import('./run.ts');
-  const warned: string[] = [];
-  const { warn } = console;
-  try {
-    for (const heard of LOOKED_UP) {
-      console.warn = (x: unknown) => void (String(x).startsWith('No meaning') && warned.push(`${heard}: ${x}`));
-      server.replies = [says('Fine.'), says('Fine.')];
-      await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => now })(heard, on, s));
-    }
-  } finally { console.warn = warn; }
-  assert.deepEqual([...new Set(warned)], []);
-});
-test('an amount that a tool gives without a meaning is found out', () => {
-  const made = { text: 'The zigzag of it: ₹4,321.' };
-  const e = evidence({ l, now, talk: newTalk(), given: new Set(), ran: [{ call: { id: 'c1', name: 'status', args: {} }, made, said: { id: 'c1', text: made.text }, stamp: stampOf(l, now) }] });
-  assert.deepEqual(e.bare.map((b) => b.said.value), [4321]);
-  assert.equal(judge('That comes to ₹4,321.', e).bad.length, 1, 'and it is not said');
-});
 
 /** What is so in the sample month, with the way a person would say it in English, in Hindi typed in English letters, and in Hindi. */
 const ROLES: Record<string, [amount: number, en: (n: string) => string, roman: (n: string) => string, hi: (n: string) => string]> = {
@@ -70,20 +45,3 @@ test('any true figure told as another one is caught, and told as itself it passe
   }
 });
 
-test('every sentence of ours says what its figure is, and nothing else', () => {
-  const wordings = new Set<string>();
-  const wrong = new Set<string>();
-  for (const { who, l, now } of people) {
-    const proof = proofFor(l, now);
-    const kinds = new Map<Is, number>();
-    for (const f of proof.facts) for (const voice of ['en-IN', 'hinglish', 'hi-IN', 'mr-IN'] as const) for (const say of clausesOf(f, voice, now)) {
-      if (!f.amount) continue;
-      kinds.set(f.is, 1);
-      wordings.add(`${voice} ${say.replace(/[\d,]+/g, '')}`);
-      for (const x of judge(say, proof).bad) wrong.add(`${who}, ${voice}: ${say}: ${x.why}`);
-    }
-    assert.ok(kinds.size >= 8, `${who}: ${[...kinds.keys()].join()}`);
-  }
-  assert.deepEqual([...wrong], []);
-  assert.ok(wordings.size > 200, `${wordings.size} wordings`);
-});

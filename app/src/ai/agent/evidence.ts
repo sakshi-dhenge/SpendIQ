@@ -11,7 +11,7 @@ import { moneyNow } from '../../core/moneyNow.ts';
 import { running } from '../../core/repeats.ts';
 import { payeeOf, who, type Made, type ToolCtx, type World } from './context.ts';
 import { EVERYDAY, familyOf, keyOf, lookFacts, monthFacts, placeKey, standing, type Fact } from './meaning.ts';
-import { numbersOf, type Said } from './numbers.ts';
+import { numbersOf } from './numbers.ts';
 import { namesOf, readFrom, type Change, type Proof } from './proof.ts';
 import { monthKey, type Is, type Names } from './reader.ts';
 import { sheetOf } from './sheet.ts';
@@ -26,7 +26,7 @@ export const stampOf = (l: World, now: Date): Stamp => ({ spends: l.spends, told
 export const sameStamp = (a: Stamp | undefined, b: Stamp) => a === b || (!!a && (Object.keys(b) as (keyof Stamp)[]).every((k) => a[k] === b[k] || (JSON.stringify(a[k])?.length === JSON.stringify(b[k])?.length && JSON.stringify(a[k]) === JSON.stringify(b[k]))));
 
 export type Found = { call: Call; made: Made; said: Result; /** The ledger it was read from. */ stamp?: Stamp };
-type Asked = { l: World; now: Date; talk: ToolCtx['talk']; ran: Found[]; month?: Month; /** Said by them or by a page. */ given: ReadonlySet<number>; /** Of whoever the question names. */ named?: Fact[] };
+type Asked = { l: World; now: Date; talk: ToolCtx['talk']; ran: Found[]; month?: Month; /** Said by them or by a page. */ given: ReadonlySet<number>; };
 
 const isSum = (c?: Card) => c?.is === 'look' && c.look.as === 'sum';
 const looksOf = (cards: Card[]) => cards.flatMap((c) => (c.is === 'look' && c.look.as !== 'route' ? [c] : []));
@@ -65,18 +65,18 @@ export function whyChanged(was: Fact, before: Stamp | undefined, l: World, at: s
   return `${more.length === 1 ? 'a payment' : `${more.length} payments`} ${more.every((s) => s.at < at) ? 'from before' : ''} came in since`.replace('  ', ' ');
 }
 
-export function evidence({ l, now, talk, ran, month, given, named = [] }: Asked): Proof & { /** Amounts a tool gave and nobody said the meaning of, by the call. */ bare: { call: Call; said: Said }[] } {
+export function evidence({ l, now, talk, ran, month, given }: Asked): Proof {
   const stamp = stampOf(l, now);
   const { facts: firm, unknown } = standing(l, now);
   if (month) firm.push(...monthFacts(month, now));
   firm.push(...sheetOf({ l, now, talk, heard: '', lang: 'en-IN' } as unknown as ToolCtx).facts);
-  const tagged: Fact[] = [...named];
+  const tagged: Fact[] = [];
   const own = new Set(given);
   const supposed = new Set<number>();
   /** What each sum was made from. That it was worked out says nothing of what it is. */
   const sums = new Map<number, number[]>();
   const summed = (d: Drawn) => { if (d.as !== 'sum' || d.unit || !/[-+*/]/.test(d.sum)) return; const [value, parts] = [Math.round(d.value), [...numbersOf([d.working])]]; if (!given.has(value) && !parts.every((n) => given.has(n))) sums.set(value, parts); };
-  const texts: { text: string; is?: Is; call?: Call; fresh: boolean }[] = [];
+  const texts: { text: string; is?: Is; fresh: boolean }[] = [];
   for (const { call, made, said, stamp: from } of ran) {
     if (made.failed) continue;
     if (call.name === 'web' || call.name === 'shops' || call.name === 'known') continue;
@@ -85,13 +85,13 @@ export function evidence({ l, now, talk, ran, month, given, named = [] }: Asked)
     if (made.card?.is === 'look' && made.card.look.as !== 'sum') {
       const drawn = fresh ? made.card.drawn : drawnFor(made.card.look, { l, now } as ToolCtx);
       if (drawn) tagged.push(...factsOfLook({ ...made.card, drawn, ...(!fresh && { inside: undefined }) }, l, now, talk));
-      if (fresh) texts.push({ text: said.text, is: made.card.look.as === 'repeats' ? 'bill' : 'spent', call, fresh });
+      if (fresh) texts.push({ text: said.text, is: made.card.look.as === 'repeats' ? 'bill' : 'spent', fresh });
       continue;
     }
     if (made.rows) tagged.push(...paymentFacts(made.rows, l, talk));
     // A sum they asked for and a thing that was done are theirs. What they mean stands beside them on the card.
     if (made.card?.is === 'look') summed(made.card.drawn);
-    if (call.name === 'work_out' || call.name === 'do') { if (!made.facts) for (const n of numbersOf([said.text])) own.add(n); } else if (fresh) texts.push({ text: said.text, call, fresh });
+    if (call.name === 'work_out' || call.name === 'do') { if (!made.facts) for (const n of numbersOf([said.text])) own.add(n); } else if (fresh) texts.push({ text: said.text, fresh });
   }
   // A habit and what less of it keeps stand in many of the phone's own texts.
   if (ran.some((x) => x.call.name === 'status' && !x.made.failed)) tagged.push(...habitFacts({ l, now, talk }));
@@ -114,13 +114,11 @@ export function evidence({ l, now, talk, ran, month, given, named = [] }: Asked)
   const looked = tagged.filter((f) => !(f.is === 'usual' && !f.of && f.amount === everyday));
   const names: Names = namesOf([...firm, ...looked]);
   const facts = [...firm, ...looked];
-  const bare: { call: Call; said: Said }[] = [];
-  for (const { text, is, call, fresh } of texts) {
+  for (const { text, is, fresh } of texts) {
     const read = readFrom(text, names, facts, now, is);
     // "₹13,250 of what is free" doesn't make ₹13,250 free: what the ledger says of an amount goes before what a text seems to.
     facts.push(...agreeing(read.facts, firm, fresh).filter((f) => !['free', 'bank', 'left'].includes(f.is) || !firm.some((x) => x.amount === f.amount && familyOf(x.is) !== f.is)));
     for (const x of read.supposed) supposed.add(x.value);
-    if (call) bare.push(...read.bare.filter((x) => !given.has(x.value)).map((said) => ({ call, said })));
   }
   const seen = new Set<string>();
   for (const t of turns) for (const was of t.said ?? []) {
@@ -140,5 +138,5 @@ export function evidence({ l, now, talk, ran, month, given, named = [] }: Asked)
   const dues = [...(held.sure ?? held.cards).flatMap((k) => (k.bill ? [k.bill.left, k.bill.least].flatMap((n) => (n ? [{ amount: Math.round(n), on: k.bill!.due.slice(0, 10), of: `cards:${k.account}` }] : [])) : [])), ...running(l.spends, now, l.choices).map((u) => ({ amount: Math.round(u.amount), on: dayKey(u.on), of: `${repeatIs(u, l)}:${u.key}` }))];
   const paid = new Map<string, Set<number>>([['all', new Set()]]);
   for (const e of bookOf(l.spends).byId.values()) for (const key of ['all', placeKey(e.name)]) paid.set(key, (paid.get(key) ?? new Set()).add(Math.round(e.s.amount)));
-  return { now, dues, paid, ...(pay && { payOn: dayKey(pay) }), names, facts, unknown, given: own, sums, supposed, old, changed, bare, before: turns.flatMap((t) => (sameStamp(talk.stamps.get(t.id), stamp) ? (talk.saw.get(t.id) ?? []).map((x) => x.text) : [])).join('\n'), steady: turns.some((t) => t.said?.length) && !old.length && !changed.length, noPay: !!talk.noPay, days: goalsNow(l, now).flatMap(({ g }) => [g.by, g.arrivesOn].flatMap((d) => (d ? [dayKey(d)] : []))) };
+  return { now, dues, paid, ...(pay && { payOn: dayKey(pay) }), names, facts, unknown, given: own, sums, supposed, old, changed, before: turns.flatMap((t) => (sameStamp(talk.stamps.get(t.id), stamp) ? (talk.saw.get(t.id) ?? []).map((x) => x.text) : [])).join('\n'), steady: turns.some((t) => t.said?.length) && !old.length && !changed.length, noPay: !!talk.noPay, days: goalsNow(l, now).flatMap(({ g }) => [g.by, g.arrivesOn].flatMap((d) => (d ? [dayKey(d)] : []))) };
 }

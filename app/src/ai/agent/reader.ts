@@ -162,8 +162,6 @@ const NEAR = 3;
 
 const MONTHS = [['january', 'जनवरी', 'जानेवारी'], ['february', 'फरवरी', 'फेब्रुवारी'], ['march', 'मार्च'], ['april', 'अप्रैल', 'एप्रिल'], ['may', 'मई'], ['june', 'जून'], ['july', 'जुलाई', 'जुलै'], ['august', 'अगस्त', 'ऑगस्ट'], ['september', 'सितंबर', 'सप्टेंबर'], ['october', 'अक्टूबर', 'ऑक्टोबर'], ['november', 'नवंबर', 'नोव्हेंबर'], ['december', 'दिसंबर', 'डिसेंबर']];
 const monthWords = MONTHS.map((all) => new RegExp(`${B}(?:${all.filter((x) => x !== 'may').join('|') || 'मई'})`, 'iu'));
-/** The month a text begins with, from 1. */
-export const monthAt = (text: string) => { const [first = ''] = /^\s*(?:st|nd|rd|th)?\s*[\p{L}\p{M}]+/u.exec(bare(text)) ?? []; const short = /^\s*(?:st|nd|rd|th)?\s*(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*$/i.exec(first)?.[1].toLowerCase(); return short ? ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(short) + 1 : monthWords.findIndex((is) => is.test(first)) + 1; };
 const AGO: [RegExp, number][] = [
   [/\bthis month\b|\bso far\b|\b(?:is|iss) mah?ine\b|\bya mahin\w*|इस महीने|या महिन्य/i, 0],
   [/\blast month\b|\bpich\w* mah?ine\b|\b(?:magch\w*|gely\w*) mahin\w*|पिछले महीने|(?:मागच्या|गेल्या) महिन्य/i, 1],

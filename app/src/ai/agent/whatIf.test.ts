@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { beforeEach, test } from 'node:test';
-import { says, server, watch } from './pretend.ts';
+import { calls, says, server, watch } from './pretend.ts';
 import type { World } from './context.ts';
 import type { AgentCtx } from './run.ts';
 
@@ -59,12 +59,12 @@ test('with nobody to ask, the phone answers with its own sum, its card, and the 
   }
 });
 
-test('he gets the sum before he is asked, needs one round, and its card stays whatever he shows', async () => {
-  server.replies = [says('Ordering half as much keeps a good bit every month.', [])];
+test('the card of a what-if stays whatever he shows', async () => {
+  server.replies = [calls(['work_out', { what: 'what_if', names: ['Swiggy', 'Zomato'], keep: 'half', title: 'Kept a month', unit: 'rupees' }]), says('Ordering half as much keeps a good bit every month.', [])];
   const { turn } = await ask('What if I order half as much?');
   const w = whatIfOn(turn)!;
-  const first = server.asked[0].steps[0];
-  assert.deepEqual([server.asked.length, turn.by, first.calls[0].name, (first.calls[0].args as { what: string }).what], [1, 'ai', 'work_out', 'what_if']);
+  const [first] = server.asked[1].steps;
+  assert.equal(turn.by, 'ai');
   assert.ok(w, 'the card is there though he showed nothing');
   const goal = outcomeOf(w, w.keeps).goal!;
   assert.match(first.results[0].text, new RegExp(`^${rupees(w.keeps).replace('₹', '₹')} kept a month`));

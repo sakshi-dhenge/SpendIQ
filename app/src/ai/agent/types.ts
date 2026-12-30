@@ -30,7 +30,7 @@ export type Call = { id: string; name: ToolName; args: unknown };
 /** What a tool found, as a few short lines with every amount written out. Names in it are masked. */
 export type Result = { id: string; text: string };
 export type Step = { calls: Call[]; results: Result[] };
-/** An earlier question: what they said, what he answered, and the results he had, cut short. */
+/** An earlier question: what they said and what he answered. Only an older app still sends `saw`, the results he had. */
 export type Before = { heard: string; say: string; saw?: Result[] };
 export type Request = {
   heard: string;
@@ -127,6 +127,6 @@ export type Chat = { id: string; at: string; turns: Turn[] };
 /** What a tool gives back: `text` for the model, `card` for the person. */
 export type Ran = { text: string; card?: Card };
 /** While it works, in the person's language: "Looking at Rapido", and under it what he found so far. */
-export type Working = { tool: ToolName; line: string; done: string[]; /** Cards the phone is sure of, on the screen while his words are on their way. The whole answer comes with the same id. */ early?: Turn };
+export type Working = { tool: ToolName; line: string; done: string[] };
 export type Ask = (heard: string, on: { working(w: Working): void }, signal: AbortSignal) => Promise<Turn | undefined>;
 export type Sealed = Out<Request>;

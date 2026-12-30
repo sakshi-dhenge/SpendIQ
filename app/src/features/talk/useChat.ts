@@ -226,7 +226,7 @@ export function useChat({ ideas, chat: wanted }: { ideas: string[]; /** An earli
   const said = asked || (listening ? '' : ear.words);
 
   return {
-    chat, turns, asked: said, saying, spoken: spoken || !!ear.words, came, note, /** With a recording that is still to be heard, the note is what sends it. */ resend: note && unheard.current ? resend : undefined, live, listening, thinking, early: working?.early, doing: slow ? talkCopy[replyLang(said, lang)].slow : working?.line ?? '', draft, setDraft, asksFirst, shop, reply: replyLang(said, lang),
+    chat, turns, asked: said, saying, spoken: spoken || !!ear.words, came, note, /** With a recording that is still to be heard, the note is what sends it. */ resend: note && unheard.current ? resend : undefined, live, listening, thinking, doing: slow ? talkCopy[replyLang(said, lang)].slow : working?.line ?? '', draft, setDraft, asksFirst, shop, reply: replyLang(said, lang),
     // A phone can take a moment to open the microphone, and words said before that would be lost.
     hearing: listening && (!live || ear.on),
     levels: live ? ear.levels : undefined,

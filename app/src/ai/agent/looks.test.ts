@@ -4,7 +4,6 @@ import type { Spend } from '../../core/types.ts';
 import type { World } from './context.ts';
 import type { AgentCtx } from './run.ts';
 import type { Prepared } from './types.ts';
-process.env.EXPO_PUBLIC_LOOKS = 'on';
 import { calls, says, server, watch } from './pretend.ts';
 
 const { agentFor, newTalk } = await import('./run.ts');

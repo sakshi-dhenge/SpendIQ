@@ -28,13 +28,11 @@ import { placeSaid } from './which.ts';
 import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
-import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
 import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, keepsThatToo, CHALLENGE, challengeText, comesLess, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, owedOf, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentMostText, rentText, RETIRES, retiresText, SAVINGS_RATE, savingsRateText, SCORE, scoreText, SMART_NOW, TEACHES_ME, teachText, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
 import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, beginsInvesting, bigThing, breaksHabit, everyMonth, everyMonthText, goneEveryMonth, habitText, investingText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
 import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsLoanFirst, getsLess, givesBack, givesBackText, givesHalf, onceForThing, paydayText, laidOffText, saysLaidOff, withoutPayRead, withoutPayText } from './owes.ts';
 import { betterText, cantSave, cantSaveText, correctedText, correctsBank, GETS_BETTER, MONTH_GOES, monthGoesText, monthText, MY_MONTH, NAMES_PAY, NICE, niceText, personText, startText, WHERE_START, UNNOTICED, unnoticedText, WHEN_MOST, whenText } from './aware.ts';
-import { briefText, wantsAdvice } from './brief.ts';
 import { goesOnAbout, towardsFacts, towardsText } from './coming.ts';
 import { nextMonth } from '../../brain/nextMonth.ts';
 import { cantCopy } from '../../i18n/cant.ts';
@@ -58,6 +56,12 @@ import { scopeCopy } from '../../i18n/scope.ts';
 import { monthlyCopy } from '../../i18n/monthly.ts';
 import { halfHis } from './scope.ts';
 import { savesOn, whatIfIn } from './whatIf.ts';
+
+/** "Show me the sum", "how can it be that much?" */
+const SHOWS_SUM = /\b(?:show|give|tell|walk)\b.{0,20}\b(?:sum|math|maths|calculation|working|breakup|break-?down)\b|\bhow (?:did|do|have) you (?:get|got|work|calculate|arrive|count)\w*|\bhow is (?:that|it|this) (?:made|worked|calculated)\b|\bhow can (?:it|that|this)(?: \w+)? be\b|\bhisaab (?:dikha|bata|samjha)\w*|\bkaise (?:nika\w*|aaya|ho sakta)\b|हिसाब (?:दिखा|बता|समझा)|कैसे (?:निकाल|निकल|आया|हो सकता)|हिशोब (?:दाखव|सांग|समजाव)|कसं (?:काढल|आलं)|कसा काय/i;
+/** Rates, prices and offers of today, which nothing on the phone can answer. */
+const PUBLIC = /\b(?:interest|fd|rd|repo|loans?|gold|silver|ppf|epf|nps|petrol|diesel|inflation|market)\b.*\b(?:rates?|prices?|returns?)\b|\brates? (?:of|on|for|now|today|right now)\b|\b(?:good|best|current|latest|today'?s) (?:\w+ ){0,2}(?:rates?|prices?|offers?)\b|\boffers? (?:on|for|at|from|now|today)\b|(?:ब्याज|व्याज)\s*दर|(?:सोने|गोल्ड|एफ ?डी)\S* .*(?:दर|भाव|रेट)|\b(?:rate|bhav|offer) (?:kya|kitna|kiti|kay)\b/i;
+const OWN = /\b(?:my|mine|mera|meri|mere|majh\w*)\b|मेर[ाेी]|माझ/i;
 
 /**
  * What the answer will probably rest on, looked up before the model is asked, so that most questions need it once. A hint only
@@ -761,14 +765,6 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   }, undefined, (ctx) => [...(cookText(ctx)?.facts ?? []), ...(['each', 'usual', 'spent'] as const).flatMap((is): Fact[] => [30, 60].map((amount) => ({ amount, is, of: 'a plate at home' })))])];
 }
 
-/** `screen` is the phone's own reading, `sure` or not. */
-/** For advice with nothing worked out for it: how their month stands, beside what else was found. What already says how to save or plan is an answer, and a question about the market isn't theirs. */
-const ANSWERS = ['ways', 'next_month', 'goal', 'loans', 'which_card', 'card'];
-export function withBrief(heard: string, hints: Read[]): Read[] {
-  const t = `${heard} ${spelled(heard)}`;
-  if (!wantsAdvice(heard) || (PUBLIC.test(t) && !OWN.test(t)) || hints.some((x) => x.name === 'work_out' || x.name === 'do' || ('of' in x.args && ANSWERS.includes(String(x.args.of))))) return hints;
-  return [noted(readStatus('free'), (ctx) => briefText(ctx)?.text ?? 'Little is known of their month yet.', true, (ctx) => briefText(ctx)?.facts ?? []), ...hints.filter((x) => !('of' in x.args && x.args.of === 'free'))];
-}
 /** A place read by its sound isn't in their words, so the model is told which one they mean. */
 const meant = (read: Read, heard: string): Read => {
   const [name, ...more] = (read.name === 'look' && 'names' in read.args && Array.isArray(read.args.names) ? read.args.names : []) as string[];

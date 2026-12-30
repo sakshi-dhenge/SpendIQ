@@ -5,11 +5,7 @@ import type { Lang } from '../../core/types.ts';
 import { digits } from '../../core/when.ts';
 import { unmask } from '../names.ts';
 import { isKnown, madeFrom, saidIn } from './numbers.ts';
-import { debtAsMoney, daysMiscounted, daysSaid, oversized, restSaid, spentAsHeld, theirs, type Left } from './holds.ts';
-import type { Fact } from './meaning.ts';
-import { claimed } from './claimed.ts';
-import { judge, undated, unsettled, type Proof, type Wrong } from './proof.ts';
-import { monthAt } from './reader.ts';
+import { debtAsMoney, daysMiscounted, restSaid, theirs } from './holds.ts';
 import { HELPLINES, isScam } from './scope.ts';
 import type { Final, Source } from './types.ts';
 import { apart, cutTo, inParts, plainOf, tidy } from './words.ts';
@@ -52,7 +48,7 @@ const CLAIMS = new RegExp([
 /** "Say 'new goal' and I'll set it up" is an offer, and nothing is said to be done. */
 const OFFERS = /\b(?:say|tell me|type)\b[^.!?]{2,90}?\band I(?:['’]ll| will)\b[^.!?]*/giu;
 export const claims = (say: string) => CLAIMS.test(plainOf(say).replace(OFFERS, ' '));
-export const UNDONE = 'Nothing was done or set for this question, so an answer must not say that it was, or that it will be.';
+const UNDONE = 'Nothing was done or set for this question, so an answer must not say that it was, or that it will be.';
 /** A promise to look or to work it out, when nothing comes after an answer. */
 const LATER = [
   // "I will work it out and tell you", in every language: nothing comes after an answer.
@@ -62,16 +58,6 @@ const LATER = [
   'হিসাব করে (?:বলছি|বলব|জানাচ্ছি|জানাব)|দেখে (?:বলছি|বলব|জানাচ্ছি|জানাব)|(?:கணக்கிட்டு|கணக்கு போட்டு|பார்த்து|பார்த்துட்டு) சொல்(?:கிறேன்|றேன்|லுகிறேன்|லுறேன்|வேன்|லுவேன்)|(?:లెక్కించి|లెక్కేసి|లెక్క వేసి|చూసి) (?:చెబుతాను|చెప్తాను)|(?:ಲೆಕ್ಕ ಹಾಕಿ|ಲೆಕ್ಕಹಾಕಿ|ನೋಡಿ) (?:ಹೇಳುತ್ತೇನೆ|ಹೇಳ್ತೀನಿ|ತಿಳಿಸುತ್ತೇನೆ)|(?:കണക്കാക്കി|കണക്കുകൂട്ടി|നോക്കി|നോക്കിയിട്ട്) (?:പറയാം|പറയാമേ)',
   '(?:ગણીને|હિસાબ કરીને|જોઈને) (?:કહું|કહીશ|જણાવું|જણાવીશ)|(?:ਹਿਸਾਬ ਕਰਕੇ|ਹਿਸਾਬ ਲਾ ਕੇ|ਗਿਣ ਕੇ|ਦੇਖ ਕੇ|ਵੇਖ ਕੇ) (?:ਦੱਸਦ[ਾੀ]|ਦੱਸਾਂਗ[ਾੀ]|ਦੱਸੂੰਗ[ਾੀ])|(?:ହିସାବ କରି|ଗଣି|ଦେଖି) (?:କହୁଛି|କହିବି|ଜଣାଉଛି|ଜଣାଇବି)',
 ].join('|');
-/** Leaves the person with a sum or a look that a tool does at once. */
-const LEAVES = new RegExp([
-  String.raw`\byou(?:['’]d| would|['’]ll| will)? (?:need|have) to (?:add|subtract|calculate|work out|check|count|compare)\b|\b(?:needs?|has|have) to be (?:added|calculated|worked out|checked|counted)\b|\bI(?:['’]d)? need (?:the|your|a) (?:\w+ ){0,3}(?:rate|spending|expenses?)\b`,
-  // "₹13,250 aur jodne honge" is money still to save, and no sum left to them.
-  String.raw`(?<!₹[\d,]{1,12}(?: aur)? )\b(?:jod|calculate|check|confirm|dekh)\w* (?:kar(?:na|ne|ni) |ne |na |ni )?(?:ke liye|padeg[ai]|hog[ai]|hong[ei])\b`,
-  '(?:जोड़|जोड़|गिन|हिसाब कर|मोज|बेरीज कर)(?:ना|नी|ने|कर देखना|ावी|ावा|ावे|ायला|ा) ?(?:होगा|होगी|पड़ेगा|पड़ेगी|लागेल|लागतील|आणि)|(?:जानना|माहीत असणे|माहिती असणे) (?:ज़रूरी|जरूरी|गरजेचे|आवश्यक)',
-  LATER,
-].join('|'), 'iu');
-export const leaves = (say: string) => LEAVES.test(plainOf(say));
-export const UNFINISHED = 'Your answer left them a sum or a check to do. work_out, look and status do it now: call what is missing. For a SIP without a rate, work out what they put in. For what a month needs, look as months.';
 /** What a bank pays on money changes by the week, so a rate that nothing gave is a guess. */
 const DEPOSIT = /\b(?:fds?|rds?|fixed deposits?|recurring deposits?|term deposits?|savings accounts?|liquid funds?|ppf|epf)\b|एफ़?डी|आरडी|फिक्स्?ड|फ़िक्स्?ड|मुदत ठेव|ठेवी|बचत खात/i;
 const RATE = /(\d+(?:\.\d+)?)(?:\s*(?:to|-|–|se|से|ते)\s*(\d+(?:\.\d+)?))?\s*(?:%|per ?cent(?:age)?\b|प्रतिशत|टक्के|फ़?ीसदी|pratishat\b)(?!\s*(?:of|part|share|का|की|हिस्स|भाग|ka|ki|hiss\w*)(?![\p{L}\p{M}]))/giu;
@@ -81,8 +67,6 @@ const guessedRate = (say: string, given: string, heard: string) => {
   const known = new Set([...ratesIn(given), ...(heard.match(/\d+(?:\.\d+)?/g) ?? []).map(Number)]);
   return say.split(/(?<=[.!?।])\s+|\n+/).some((x) => DEPOSIT.test(x) && ratesIn(x).some((n) => !known.has(n)));
 };
-/** What the thing they ask about costs. */
-const priceIn = (heard: string) => { const all = saidIn(heard).filter((x) => x.value >= 100 && (x.money || !(x.value >= 1990 && x.value < 2100))).map((x) => x.value); return all.length ? Math.max(...all) : undefined; };
 /** Verbs that say whether the person is a woman or a man. Of himself he says हूँ. */
 const GUESSES = /चाहत[ीे] (?:हैं|हो)|(?:^|[\s,])आप [^।.?!]*ती हैं/u;
 /** What is over this is cut at the end of a sentence. */
@@ -99,43 +83,23 @@ const SOMEBODY = /\b(?:log\w*|dost\w*|friend\w*|bhai\w*|behen\w*|maa|papa|mummy|
 /** "Yeh unke kaam ka hai", of the person who asked: with nobody else in the talk it can only be them. */
 const toYou = (say: string, heard: string) => (ME.test(heard) && !SOMEBODY.test(`${heard} ${say}`) ? say.replace(/\b(U|u)nk([aei])\b/g, (_, u: string, end: string) => `${u === 'U' ? 'A' : 'a'}apk${end}`).replace(/\b(U|u)n(?:he(?:in|n)?|ko)\b/g, (_, u: string) => `${u === 'U' ? 'A' : 'a'}apko`) : say);
 
-const TO_COME = /\b(?:due|bills?|emis?|rent|pay ?day|salary|pay comes|renews?|by)\b|बिल|ईएमआई|सैलरी|पगार|किराय/i;
-export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; /** What its amounts are. */ said?: Fact[]; };
-const STILL_READS = /\b(?:still|currently|being|yet to)\b[^.!?]{0,24}\b(?:being read|reading|be read|loading|syncing|being (?:fetched|loaded|updated))\b|\b(?:read|load|sync|padh\w*|update) (?:ho|ja) rah\w*|पढ़[ाेी]? जा रह|(?:रीड|लोड|अपडेट) हो रह|वाचल[ाेी] जात|वाच(?:त|ले) (?:आहे|जात)/i;
-const NOTHING_READ = /\b(?:not|nahi\w*|no)\b|n['’]t\b|नाही|नहीं/i;
-export function check(final: Final, { sums, known, sources, names, lang, heard = '', before = '', typed, acted = false, ready, paidOn, budgets, spent, told = '', proof, card }: { /** Whether any card stands beside it, when that is known. */ card?: boolean; /** Only amounts of money have to stand somewhere. A count or a day may be his own. */ sums?: true; /** What its amounts are held against. Without it, only whether they are there. */ proof?: Proof; /** Totals of payments that no balance has. */ spent?: ReadonlySet<number>; /** The days of the payments that were looked at, when any were. */ paidOn?: ReadonlySet<number>; budgets?: Left[]; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** Whether something waits for their tap, when that is known. */ ready?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
+export type Checked = { say: string; next: string[]; /** What is wrong with it, for the model to put right once. */ bad: string[]; };
+export function check(final: Final, { known, sources, names, lang, heard = '', before = '', typed, acted = false, ready, told = '', card }: { /** Whether any card stands beside it, when that is known. */ card?: boolean; /** What the results say. */ told?: string; /** Something was done for this question. */ acted?: boolean; /** Whether something waits for their tap, when that is known. */ ready?: boolean; /** The language of their question in English letters, when the server had to find it out. */ typed?: Lang; known: ReadonlySet<number>; sources: Source[]; names: Names; /** What to answer in, and what they said. */ lang?: Lang; heard?: string; /** The question before it, which a short one goes on from. */ before?: string }): Checked {
   const own = apart(tidy(toYou(fair(final.say, lang), heard)), final.next ?? []);
   const say = inParts(cutTo(own.say, WORDS.say)).replace(TOOL, '');
   // Something to ask next is in their words, and a guess in it can't be checked, so one with a new number is dropped.
-  const next = own.next.map((x) => plainOf(tidy(x))).filter((x) => x && theirs(x) && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known)) && !(proof && judge(x, proof).bad.length)).slice(0, 3);
+  const next = own.next.map((x) => plainOf(tidy(x))).filter((x) => x && theirs(x) && x.split(' ').length <= WORDS.next && saidIn(x).every((n) => isKnown(n, known))).slice(0, 3);
   const all = plainOf(say);
   const bad: string[] = [];
   if (!say) bad.push('There is no sentence in it.');
-  const judged = proof && judge(all, proof, `${all} ${heard} ${before}`);
-  // An amount is held against what it means. Here only a share, a count or a year is left, or every number when nothing is known of meanings.
-  // "On 15 January" is known when a bill, a goal or the next pay has that day, whether or not a result named it.
-  const dates = new Set([...(proof?.dues ?? []).map((d) => d.on), ...(proof?.days ?? []), ...(proof?.payOn ? [proof.payOn] : [])].map((d) => d.slice(5, 10)));
-  const isDay = (x: { value: number; end: number; money: boolean }) => !x.money && x.end >= 0 && dates.has([monthAt(all.slice(x.end)), x.value].map((n) => String(n).padStart(2, '0')).join('-'));
   const made = madeFrom(`${all} ${heard} ${before}`, known);
-  const proven = new Set(judged?.facts.map((f) => f.amount));
-  const wrong = [...new Set(saidIn(all).filter((x) => (!sums || x.money) && !proven.has(x.value) && !isDay(x) && !isKnown(x, known) && !made(x) && !HELPLINES.includes(x.value)).map((x) => x.text))];
+  // Only amounts of money have to stand somewhere. A count or a day may be his own.
+  const wrong = [...new Set(saidIn(all).filter((x) => x.money && !isKnown(x, known) && !made(x) && !HELPLINES.includes(x.value)).map((x) => x.text))];
   if (wrong.length) bad.push(`${wrong.join(', ')} ${wrong.length === 1 ? 'is' : 'are'} in no line about their money, in no result and not in their words. Take the right amount from there. If ${wrong.length === 1 ? 'it is a sum' : 'they are sums'}, write each part with its amount beside it.`);
-  if (judged && proof) bad.push(...[
-    ...judged.bad.filter((x) => !wrong.includes(x.said.text) && (x.fact || !made(x.said))).map((x) => x.why), unsettled(all, judged, proof), undated(judged, all),
-    ...claimed(all, proof, `${told} ${proof.before ?? ''} ${heard} ${before}`, (x) => judge(x, proof, all).facts, priceIn(heard) ?? priceIn(before)),
-  ].filter((x) => x !== undefined));
-  // "Your bills are due on 23 and 26 December": days to come, on which nothing was paid yet.
-  const toCome = new Set([...dates].map((d) => Number(d.slice(3))));
-  const off = paidOn?.size ? all.split(/(?<=[.।!?])\s+|\n+/).flatMap((x) => daysSaid(x).filter((d) => !paidOn.has(d) && !(TO_COME.test(x) && toCome.has(d)))) : [];
-  if (off.length) bad.push(`Nothing like that was paid on ${off.join(' or ')}. It was on ${[...paidOn!].sort((a, b) => a - b).join(', ')}. With more than six days, say how many they are and which cost the most.`);
   const count = daysMiscounted(all, told);
   if (count) bad.push(count);
-  if (isScam(heard) && !saidIn(heard).length && (proof ? saidIn(all).some((x) => !proof.given.has(x.value) && !HELPLINES.includes(x.value)) : /₹/.test(all))) bad.push('Under a warning of fraud, say nothing about their money or budgets.');
-  const size = oversized(all, budgets);
-  if (size) bad.push(size);
-  const held = spent && spentAsHeld(all, spent);
-  if (held) bad.push(`₹${held} is what was spent, and no balance. What the wallet holds is in status goal, and what the bank holds in status bank. Say that, or that you can't see it.`);
-  if (guessedRate(all, `${told} ${proof?.before ?? ''}`, `${heard} ${before}`)) bad.push('No result gave that rate. Rates of deposits change, so say no percentage: say that you couldn\'t check today\'s, and that the bank\'s own website has it.');
+  if (isScam(heard) && !saidIn(heard).length && /₹/.test(all)) bad.push('Under a warning of fraud, say nothing about their money or budgets.');
+  if (guessedRate(all, told, `${heard} ${before}`)) bad.push('No result gave that rate. Rates of deposits change, so say no percentage: say that you couldn\'t check today\'s, and that the bank\'s own website has it.');
   const debt = debtAsMoney(all, told);
   if (debt) bad.push(`₹${debt} is below zero: money that is missing, not money they have. Say "overdrawn" or "below zero" in the same sentence.`);
   const rest = restSaid(all);
@@ -144,9 +108,7 @@ export function check(final: Final, { sums, known, sources, names, lang, heard =
   // A fine of ₹100 a day is a rule, and no habit of theirs.
   const ruled = daily && new RegExp(`${/₹\s*[\d,]*\d/.exec(daily)?.[0].replace(/\s/g, '') ?? '(?!)'} (?:a|per|each|every|for (?:each|every)) day`, 'i').test(told);
   if (daily && !ruled) bad.push('Give a total, never a daily amount.');
-  // A reason that sounds likely is still made up. Only while their emails really are being read may he ask them to wait.
-  if (proof && all.split(/(?<=[.।!?])\s+|\n+/).some((x) => STILL_READS.test(x) && !NOTHING_READ.test(x)) && !proof.unknown.some((u) => /still being read$/.test(u.why)) && !/still being read/.test(told)) bad.push('Nothing is being read now, so that reason is wrong, and waiting changes nothing. Give the reason the result gives, and what they add in the app.');
-  if (sums && new RegExp(LATER, 'iu').test(all)) bad.push('You said that you will look or work it out, and nothing comes after an answer. Call the tool now, or leave that sentence out.');
+  if (new RegExp(LATER, 'iu').test(all)) bad.push('You said that you will look or work it out, and nothing comes after an answer. Call the tool now, or leave that sentence out.');
   if (UNKIND.test(all)) bad.push('It judges them. Say what happened, without blame.');
   if ((all.match(ADDRESS) ?? []).some((a) => !sources.some((s) => s.url.startsWith(a.replace(/[.,]$/, ''))))) bad.push('It has an address that no result gave.');
   if (lang && !isIn(all, lang, heard, before, typed)) bad.push(`Say all of it, and next, again in ${lang !== 'en-IN' ? inLanguage(lang) : typedIn(heard, before) ? 'the same Hindi or Marathi in English letters that they typed' : typed && typed !== 'en-IN' ? inEnglishLetters(typed) : 'plain English, with no Hindi word in it'}.`);
@@ -158,5 +120,5 @@ export function check(final: Final, { sums, known, sources, names, lang, heard =
   if (NEVER_WRONG.test(all)) bad.push('Nobody is never wrong. Say that you can be, and that they can check any amount on the card.');
   if (OTHERS.test(all)) bad.push('Nobody knows what other people spend or save. Leave them out.');
   // Amounts look the same everywhere in the app, so ₹१,६०८ is written ₹1,608.
-  return { say: digits(unmask(say, names)), next: isScam(heard) ? [] : unmask(next, names).map(digits), bad, ...(judged?.facts.length && { said: judged.facts }) };
+  return { say: digits(unmask(say, names)), next: isScam(heard) ? [] : unmask(next, names).map(digits), bad };
 }

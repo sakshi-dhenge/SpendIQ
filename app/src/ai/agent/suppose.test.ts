@@ -16,21 +16,18 @@ test('a month without pay is supposed only when they say so', () => {
   for (const x of ['meri salary month end tak nahi bachti', 'When does my salary come?', 'How much is left in Food?', 'my salary is 40000']) assert.equal(supposesNoPay(x), false, x);
 });
 
-test('it is looked up at once, holds for what goes on from it, and ends when pay is spoken of again', async () => {
+test('he is told of it at once, it holds for what goes on from it, and ends when pay is spoken of again', async () => {
   const talk = newTalk();
   const ask = async (heard: string) => {
     server.asked = [];
     server.replies = [says('Spend only on food, rent and bills first.')];
     await watch((on, s) => agentFor({ talk, lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));
-    const r = server.asked[0];
-    return { text: r.steps.flatMap((s) => s.results.map((x) => x.text)).join('\n'), knows: r.brief.knows.join(' ') };
+    return server.asked[0].brief.knows.join(' ');
   };
   const first = await ask('What if I earn nothing next month?');
-  assert.match(first.text, /no pay at all[\s\S]*lasts? without pay/);
-  assert.match(first.knows, /no pay comes next month/);
+  assert.match(first, /no pay comes next month/);
   const then = await ask('So how do I fill that gap?');
-  assert.match(then.text, /no pay at all/);
-  assert.doesNotMatch(then.text, /stays over in January/);
+  assert.match(then, /no pay comes next month/);
   const over = await ask('My salary does come on the 1st. Make a plan for next month');
-  assert.doesNotMatch(over.text + over.knows, /no pay/);
+  assert.doesNotMatch(over, /no pay/);
 });

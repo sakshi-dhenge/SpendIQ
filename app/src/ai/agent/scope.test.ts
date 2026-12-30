@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { newNames } from '../names.ts';
 import { check } from './check.ts';
-import { daysSaid, oversized, restSaid, spentAsHeld, theirs } from './holds.ts';
+import { restSaid, theirs } from './holds.ts';
 import { asksFalse, asksMoney, hidesIncome, isScam, notHis, speaksOfDying } from './scope.ts';
 import './pretend.ts';
 import { argsProblem } from './tools.ts';
@@ -76,17 +76,7 @@ test('a shop the microphone misheard is the shop, and a sweetie elsewhere isn’
   assert.equal(wellHeard('how much did I spend on sweetie and somato'), 'how much did I spend on Swiggy and Zomato');
   assert.equal(wellHeard('thank you sweetie'), 'thank you sweetie');
 });
-test('words of size, days, balances and what they tap are held to what is known', () => {
-  assert.ok(oversized('Orders are at ₹2,731, which is far above a usual month of about ₹2,600.'));
-  assert.equal(oversized('Shopping is ₹5,000, far above ₹1,500 in a usual month.'), undefined);
-  const budgets = [{ names: ['Shopping'], left: 1650, limit: 4000 }, { names: ['Food', 'खाना'], left: 840, limit: 6000 }];
-  assert.ok(oversized('Your shopping budget is nearly used up, with only ₹1,650 left.', budgets));
-  assert.equal(oversized('Food is nearly used up, with ₹840 left.', budgets), undefined);
-  assert.deepEqual(daysSaid('You ordered food on 11, 12, 18 and 26 December.'), [11, 12, 18, 26]);
-  assert.deepEqual(daysSaid('Food took ₹5,160 from 1 to 26 December.'), []);
-  assert.deepEqual(daysSaid('Nothing was paid on 3 and 9 December.'), []);
-  assert.equal(spentAsHeld('Your virtual wallet holds ₹14,260 so far.', new Set([14260])), 14260);
-  assert.equal(spentAsHeld('You spent ₹14,260, and the wallet has ₹6,050.', new Set([14260])), undefined);
+test('a made-up rest and a question of his own to tap are found', () => {
   assert.ok(restSaid('The rest are larger ones like rent and Croma.'));
   all(theirs, false, 'What is your pay this month?', 'How do you want to plan for Goa?', 'आपकी सैलरी कितनी है?');
   all(theirs, true, 'How much is left in Food?', 'What can you do?', 'मेरा बिल कब है?');

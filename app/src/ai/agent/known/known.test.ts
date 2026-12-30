@@ -9,7 +9,7 @@ import { askFor, knownFor } from './ask.ts';
 import { IDEAS } from './ideas.ts';
 import { MOST_TEXT, pick, toldOf } from './pick.ts';
 import { dueBy, REFS } from './refs.ts';
-import { known, knownFirst, NOTHING } from './tool.ts';
+import { known, NOTHING } from './tool.ts';
 
 const DAY = '2026-12-30';
 const DATE = /^20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/;
@@ -142,10 +142,6 @@ test('what the picker missed the model can ask for, and finding nothing leaves i
   assert.match(await asked('credit card minimum due interest'), /^card-minimum \(RBI/);
   assert.match(await asked('fake KYC message asking to click a link'), /fraud-/);
   assert.equal(await asked('how to talk to my family about money'), NOTHING);
-  assert.equal(knownFirst('mera naam Rohan hai', ctx), undefined);
-  const first = knownFirst('Rohan bola card ka minimum due bhar do, theek hai kya', ctx)!;
-  assert.deepEqual(first.args, { about: 'card minimum' });
-  assert.doesNotMatch(first.made.text, /Rohan/i);
 });
 
 test('entries that need to be looked at again are listed, and none is left for long', (t) => {
