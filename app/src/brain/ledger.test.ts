@@ -194,7 +194,7 @@ test('a bank that never sends its balance hides nothing that is known, and never
     assert.equal(part.accounts.known?.more, true);
     if (part.free) assert.ok(part.free.free >= 0);
     assert.match(moneyText('free', context(partial, now)), /Not counted, because the current balance is unknown/);
-    assert.match(moneyText('bank', context(partial, now)), /overall bank balance is unknown/);
+    assert.match(moneyText('bank', context(partial, now)), /What all their banks hold together is not known/);
     const poor = { ...partial, told: partial.told.map((r) => (r.kind === 'balance' ? { ...r, amount: 200 } : r)) };
     assert.equal(moneyNow(poor, now).free, undefined);
     assert.doesNotMatch(moneyText('free', context(poor, now)), /short|missing/);
@@ -310,7 +310,7 @@ test('one named card, the earliest due date, and the net of a shared refund', as
 test('no bill seen is different from paid, and yesterday’s bill is overdue', async () => {
   const { base, now } = uncertain(1);
   const l = { ...base, told: base.told.slice(0, 1), spends: [{ ...base.spends[0], account: 'Axis 11' }] };
-  assert.match(moneyText('card', context(l, now)), /this month.*bill.*unknown/i);
+  assert.match(moneyText('card', context(l, now)), /this month\. No bill for it was seen.*isn't known/);
   assert.equal(await cardWords('How much on Axis card since bill?', l, now), undefined);
   assert.doesNotMatch((await cardWords('What is the minimum due?', l, now)) ?? '', /No card bill is waiting/);
   const late = { ...base, told: [base.told[0], { ...base.told[1], due: '2026-12-31' }] };

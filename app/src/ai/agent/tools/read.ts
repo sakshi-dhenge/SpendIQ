@@ -44,13 +44,13 @@ function called({ l, now }: ToolCtx): string {
   return names.length ? `The names of their cards: ${names.join('; ')}.` : cards.length === 1 ? 'It is the only card they have, so when they call it by another name, such as Regalia or Millennia, they mean this one.' : '';
 }
 /** A gym or an app that no list knows is a subscription to whoever pays it every month. */
-function alsoSubscribed(ctx: ToolCtx, facts: Fact[]): string {
+export function alsoSubscribed(ctx: ToolCtx, facts: Fact[]): string {
   const all = running(ctx.l.spends, ctx.now, ctx.l.choices).map((u) => ({ u, is: repeatIs(u, ctx.l) }));
   const [sure, more] = [all.filter((x) => x.is === 'plan'), all.filter((x) => x.is === 'other')];
-  if (!more.length) return '';
+  if (!sure.length && !more.length) return '';
   const n = Math.round(monthlyCost([...sure, ...more].map((x) => x.u)));
   facts.push({ amount: n, is: 'monthly', of: 'plan' });
-  return `RESULT: ${sure.length + more.length} subscriptions and other things renew by themselves and can be stopped, ${rupees(n)} a month in all: ${[...sure, ...more].map((x) => `${payee(x.u, ctx)} ${rupees(x.u.amount)}`).join('; ')}.`;
+  return `RESULT: ${sure.length + more.length} ${more.length ? 'subscriptions and other things renew by themselves and can be stopped' : 'subscriptions renew by themselves'}, ${rupees(n)} a month in all: ${[...sure, ...more].map((x) => `${payee(x.u, ctx)} ${rupees(x.u.amount)}`).join('; ')}.`;
 }
 
 export const read: Tool = {

@@ -7,7 +7,7 @@ const says = (content: string | null, seen: object[] = []) => ({ chat: async (re
 test('a question in another language comes back as one line of plain English', async () => {
   const seen: { messages: { role: string; content: string }[] }[] = [];
   assert.deepEqual(await plain(says(' "Where is my money going?"\nIt goes to food.', seen as never), { heard: 'nanna dudda elli hogtide?' }, 'sarvam-105b-conversations'), { english: 'Where is my money going?' });
-  assert.equal(seen[0].messages.at(-1)!.content, 'nanna dudda elli hogtide?');
+  assert.equal(seen[0].messages.at(-1)!.content, 'now: "nanna dudda elli hogtide?"');
 });
 
 test('what isn’t English is worth nothing', async () => {

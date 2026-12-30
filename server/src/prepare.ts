@@ -158,7 +158,9 @@ function readReady(written: string, { payees, said, told, next, today, was }: { 
   let raw: { question?: unknown; kind?: unknown; typed?: unknown; looks?: unknown };
   try { raw = JSON.parse(written) as typeof raw; } catch { return { prepared: { looks: [] }, wrong: ['Arguments must be a JSON object.'] }; }
   const question = typeof raw.question === 'string' ? raw.question.trim().split('\n')[0].slice(0, 400) : undefined;
-  const kind = KINDS.find((k) => k === raw.kind);
+  // "What should I do?" asks for advice, and nothing is done for it.
+  const said_ = KINDS.find((k) => k === raw.kind);
+  const kind = said_ === 'do' && /\bwhat (?:should|can|could|do|shall) (?:i|we) (?:do|pay)\b/i.test(question ?? '') ? (/\b(?:says?|said|claims?|owes?)\b/i.test(question ?? '') ? 'doubt' : 'afford') : said_;
   const [own, his] = [numbersOf(said), numbersOf(told)];
   const amounts = new Set([...own, ...[...numbersOf(question ?? '')].filter((n) => !his.has(n))]);
   const wrong: string[] = [];

@@ -14,7 +14,7 @@ import { ALL, placeKey, type Fact } from '../meaning.ts';
 import { SORTS, WHEN, type GROUPED } from '../tools.ts';
 import { placeSaid } from '../which.ts';
 import { drawnFor, lookCard } from './look.ts';
-import { goalLines } from './read.ts';
+import { alsoSubscribed, goalLines } from './read.ts';
 
 /**
  * One question to all their payments: whose or what for, when, paid from where, and how to group it. The result is always the whole of
@@ -148,6 +148,8 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
   const paidWith = a.account && accounts.filter((x) => { const [mine, said] = [account(x).toLowerCase(), a.account!.toLowerCase()]; return mine === said || (/\bcard\b/.test(said) ? isCard(x) && said.includes(bank(x).toLowerCase()) : mine.includes(said) || said.includes(mine)); });
   if (a.account && !paidWith?.length) return failed(`No payment was made with "${hide(a.account)}". There are ${accounts.map(account).join(', ')}.`);
 
+  // A service that a budget holds is still a subscription, and only the list of what renews knows it.
+  if (sort === 'subscriptions') notes.push(alsoSubscribed(ctx, []));
   // What was never seen is not nothing.
   if (to < first) return { text: [`Not known: their payments were seen only from ${day(first)} ${first.slice(0, 4)}, so what they spent ${whenSaid(from, to, first, now)} can't be told. Never say that it was ₹0.`, ...notes].join('\n') };
   const same = (e: Entry) => parts_.some((p) => p.has(e)) && !out.some((p) => p.has(e)) && (!paidWith || (!!e.s.account && paidWith.includes(e.s.account)))
@@ -163,6 +165,7 @@ export function found(asked: FindArgs, ctx: ToolCtx): Made {
   const of: Pick<Fact, 'of' | 'names'> = single ? { of: single, names: [...new Set([payeeOf(ctx, parts_[0].ids![0]), names[0]])] } : budget ? { of: budget } : sort && sort !== 'all' ? { of: APART[sort] === 'subscription' ? 'plan' : APART[sort] ?? sort } : names.length ? { names: names.map(hide) } : paidWith ? { of: isCard(paidWith[0]) ? `cards:${paidWith[0]}` : paidWith[0] } : { of: ALL };
   const part: Pick<Fact, 'part'> = paidWith ? { part: 'account' } : {};
   if (!mine.length) {
+    if (sort === 'subscriptions' && notes.some((x) => x.startsWith('RESULT'))) return { text: notes.join('\n') };
     // Single payments of other days would be added up as if they were of these, so only whole months stand here.
     const months = [...new Set(ever.map((e) => monthOf(e.day)))].slice(0, 3).map((m) => ({ m, sum: total(ever.filter((e) => monthOf(e.day) === m)), n: ever.filter((e) => monthOf(e.day) === m).length }));
     return { text: [`${what} ${when}: nothing, ₹0. No such payment was made in those days.`, ...notes, months.length > 0 && `In other months, not in these days: ${months.map((x) => `${monthSaid(x.m, now)} ${rupees(x.sum)} in ${pays(x.n)}`).join('; ')}.`].filter(Boolean).join('\n'), value: 0, facts: months.map((x) => ({ amount: x.sum, is: 'spent' as const, ...of, month: x.m })) };

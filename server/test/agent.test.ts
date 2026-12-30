@@ -50,7 +50,7 @@ test('unknown fields, private strings anywhere and unmatched results never reach
 });
 
 test('the same schema checks the phone, replayed calls and model choices', () => {
-  assert.equal(tools.length, 8);
+  assert.equal(tools.length, 13);
   for (const [name, args] of [
     ['look', { ...look, as: 'forecast' }], ['look', { ...look, show: 'average', top: 2 }],
     ['work_out', { what: 'sip', title: 'If invested', amount: 500, rate: 7, months: 36, unit: 'rupees' }],
