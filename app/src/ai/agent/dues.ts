@@ -1,17 +1,17 @@
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { rupees } from '../../core/format.ts';
 import { goalState } from '../../core/goal.ts';
-import { accountsNow, cardBills } from '../../core/accounts.ts';
+import { accountsNow } from '../../core/accounts.ts';
 import { categoryState, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { monthsOf } from '../../core/months.ts';
-import { running } from '../../core/repeats.ts';
 import { brandIn } from '../../core/where.ts';
 import { nextMonth } from '../../brain/nextMonth.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import { monthSoFar } from './aware.ts';
 import { payeeOf, type ToolCtx } from './context.ts';
-import { bank, changesOf, day, joined, listed, nextPay, partOf, payee } from './facts.ts';
+import { bank, cardName, changesOf, day, joined, listed, nextPay, partOf, whyQuiet } from './facts.ts';
+import { type Due, dueRow, duesOf, lateLine } from './sheet.ts';
 import type { Fact } from './meaning.ts';
 
 /** What their month asks of them: the bills to come in one order, what to put aside, what was the largest and why something is high. */
@@ -23,30 +23,132 @@ const sum = (all: number[]) => all.reduce((n, x) => n + x, 0);
 const freeOf = ({ l, now }: ToolCtx) => { const free = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).free?.free; return free === undefined ? undefined : Math.round(free); };
 const near = (d: Date, now: Date) => { const n = Math.round((+new Date(d.getFullYear(), d.getMonth(), d.getDate()) - +new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000); return n === 0 ? 'today' : n === 1 ? 'tomorrow' : `on ${day(d)}`; };
 
+const CARDS_DUE = /\b(?:cards?|credit)\b.*\b(?:due|owe|pay|dena|bharn\w*|bill)\b|\b(?:due|owe|pay|dena|bharn\w*|bill)\b.*\bcards?\b|(?:कार्ड).*(?:देना|भरना|भरायच|द्यायच|बिल|बाकी|बकाया)/i;
+const BEFORE_PAY = /\b(?:before|until|till|by) (?:my |the )?(?:next )?(?:pay ?(?:day|check|cheque)?|salary)\b|\b(?:salary|pay|pagar)\b.{0,12}\b(?:se )?(?:pehle|pahle|tak)\b|(?:सैलरी|तनख्वाह|वेतन).{0,10}(?:से पहले|तक)|पगारा?(?:च्या)? ?(?:आधी|पर्यंत)/i;
+/** "How much is due on my cards before my next pay?" */
+export const asksCardsDue = (heard: string) => CARDS_DUE.test(heard) && BEFORE_PAY.test(heard) && !saidPrices(heard).length && words(heard) <= 16;
+/** A bill that is late comes first, because it costs more every day. A card without a bill is said to be one, and never as nothing owed. */
+export function cardsDueText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const a = accountsNow(l.told ?? [], l.spends, now);
+  if (a.reading || a.uncertainCard) return undefined;
+  const { pay, ...dues } = duesOf(ctx);
+  const [late, soon, then] = [dues.late, dues.soon, dues.then].map((all) => all.filter((d) => d.is === 'card'));
+  const none = a.cards.filter((k) => !k.billed);
+  if (!late.length && !soon.length && !then.length && !none.length) return undefined;
+  const till = pay ? `the next pay on ${day(pay.on)}` : 'the next pay';
+  const total = sum(soon.map((d) => d.amount));
+  const next = soon.length ? `${rupees(total)} is due before ${till}: ${listed(soon.map(dueRow))}` : `no ${late.length ? 'other ' : ''}card bill that is known falls due before ${till}`;
+  return {
+    text: joined([
+      late.length > 0 ? `Say this first: ${late.length === 1 ? 'one bill is late' : `${late.length} bills are late`}. ${lateLine(ctx)}\nThen: ${next}.` : `Say this first: ${next}.`,
+      !soon.length && then[0] && `The one after it: ${dueRow(then[0])}.`,
+      none.length > 0 && `Not known: what is due on ${listed(none.map((k) => cardName(k.account)))}, because no bill for ${none.length === 1 ? 'it' : 'them'} was seen in their messages. Nothing is being read now, so don't ask them to wait. The card's own app shows it.`,
+      'Two or three sentences.',
+    ]),
+    facts: total ? [{ amount: total, is: 'bill', of: 'due' }] : [],
+  };
+}
+
+const LATE = /\b(?:late|overdue|missed|past due|pending|due date (?:gone|passed|nikal\w*))\b|\b(?:chhoot|chhut|reh|miss) ?ga(?:y[aei]|yi)\b|लेट|छूट गय|बाकी रह|राहिल/i;
+const ANY_BILL = /\b(?:any|a|some|koi|which|kaun\w*|kon\w*|did i|have i|am i|do i have|is my|are my|kya)\b|कोई|क्या|कौन|काही|कोण/i;
+/** "Is any bill late?" and "did I miss a card payment?" want a yes or a no, and not what a late fee is. */
+export const asksLate = (heard: string) => LATE.test(heard) && ANY_BILL.test(heard) && /\b(?:bills?|cards?|payments?|dues?|emis?)\b|बिल|कार्ड|पेमेंट/i.test(heard) && !/\b(?:if|agar|what happens|how much|can i|should i|charges?|fees?|interest)\b|अगर|जर|क्या होगा|काय होईल/i.test(heard) && !saidPrices(heard).length && words(heard) <= 10;
+export function lateText(ctx: ToolCtx): Told | undefined {
+  const a = accountsNow(ctx.l.told ?? [], ctx.l.spends, ctx.now);
+  if (a.reading || a.uncertainCard) return undefined;
+  const { late, soon, then } = duesOf(ctx);
+  const [next] = [...soon, ...then];
+  const none = a.cards.filter((k) => !k.billed).map((k) => cardName(k.account));
+  return {
+    text: joined([
+      `They ask whether a bill is late. Say this first: ${late.length ? `yes. ${lateLine(ctx)}` : 'no, none that you can see'}.`.replace('..', '.'),
+      next && `The next one: ${dueRow(next)}.`,
+      none.length > 0 && `For ${listed(none)} no bill was seen, so whether one is due there only the card's own app shows.`,
+      'Two or three short sentences.',
+    ]),
+    facts: [],
+  };
+}
+
+const ITS_DAY = /\b(?:when|by when|which day|what day|date|kab|kadhi|till when|kab tak|last day)\b|कब|कधी|तारीख/i;
+const PAY_IT = /\bpay (?:it|that|this|them|those|these|both|the (?:bill|card|rest|minimum|emi)|my (?:bill|card|emi))\b|\b(?:is|are) (?:it|that|this|they|those) due\b|\bdue (?:date|on)\b|\b(?:bharn\w*|chukan\w*|den[aei]|jama)\b|भरन|चुकान|देना|भरायच|द्यायच/i;
+const CARD = /\b(?:cards?|bill|owe|minimum|emi)\b|कार्ड|बिल|बकाया|ईएमआई/i;
+/** "When do I have to pay it?", after a card or a bill, and "card ka bill kab bharna hai?" */
+export const asksItsDay = (heard: string, last: Last) => ITS_DAY.test(heard) && PAY_IT.test(heard) && (CARD.test(heard) || (!!last && CARD.test(last.heard))) && !saidPrices(heard).length && words(heard) <= 12;
+export function itsDayText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const a = accountsNow(l.told ?? [], l.spends, now);
+  if (a.reading || a.uncertainCard) return undefined;
+  const cards = duesOf(ctx).all.filter((d) => d.is === 'card');
+  const [late, open] = [cards.filter((d) => d.when === 'late'), cards.filter((d) => d.when !== 'late')];
+  const none = a.cards.filter((k) => !k.billed).map((k) => cardName(k.account));
+  if (!cards.length && !none.length && !a.settled?.length) return undefined;
+  return {
+    text: joined([
+      `They ask by which day the card bill has to be paid. Say this first: ${late.length ? `now. ${lateLine(ctx)}` : open.length ? `${listed(open.map((d) => `${rupees(d.amount)} by ${day(d.on)}${cards.length > 1 ? `, the ${d.name}` : ''}`))}` : a.settled?.length ? 'nothing is waiting, the bill is paid' : 'that day isn\'t known'}.`.replace('..', '.'),
+      late.length > 0 && open.length > 0 && `Then ${listed(open.map(dueRow))}.`,
+      none.length > 0 && `For ${listed(none)} no bill was seen, so its day isn't known. The card's own app shows it.`,
+      open.length > 0 && a.inBank !== undefined && a.inBank >= sum(open.map((d) => d.amount)) && 'The bank has enough for it today. All of it by that day costs no interest.',
+      'Two sentences. It is about the bill, and never about their pay day.',
+    ]),
+    facts: [],
+  };
+}
+
+const FREE_MONEY = /\bfree (?:money|cash|paisa|paise)\b|\b(?:money|cash|paisa|paise)\b.{0,12}\b(?:is|are|do i have|hai) (?:really |actually )?free\b|\bhow much (?:do i have |is |money is )?(?:really |actually )?free\b|\bkitn\w* (?:paisa |paise )?(?:free|khali|faltu)\b|(?:फ्री|फ़्री|खाली) पैस|कितन\S* (?:पैस\S* )?फ्री/i;
+/** "What is my free money right now?" */
+export const asksFreeMoney = (heard: string) => FREE_MONEY.test(heard) && !saidPrices(heard).length && words(heard) <= 10;
+/** With one bank missing, what the others leave is a least, and the reason comes from their messages. */
+export function freeMoneyText(ctx: ToolCtx): Told | undefined {
+  const { l, now } = ctx;
+  const { accounts: a, free } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  if (a.reading || a.uncertainCard || !a.banks.length) return undefined;
+  const have = Math.round(sum(a.banks.map((b) => b.amount)));
+  const from = listed(a.banks.map((b) => bank(b.account)));
+  const [quiet, missing] = [a.quiet.length > 0, listed(a.quiet.map(bank))];
+  if (!free) return quiet ? {
+    text: joined([
+      `Say this first: it can't be told yet, because the balance of ${missing} isn't known. ${from} has ${rupees(have)}, and that alone doesn't cover what is owed on cards, what leaves before the next pay and what the budgets still need. So it is not free money.`,
+      whyQuiet(ctx, a.quiet), 'Three short sentences: that, the reason, and what they add.',
+    ]), facts: [],
+  } : undefined;
+  if (free.free < 0) return undefined;
+  const kept = [free.card > 0 && `${rupees(free.card)} owed on cards`, free.coming > 0 && `${rupees(free.coming)} that leaves before the next pay`, free.budgets > 0 && `${rupees(free.budgets)} the budgets still need`, free.goal > 0 && `${rupees(free.goal)} in the goal wallet${(l.otherGoals ?? []).length ? 's' : ''}`, free.cushion > 0 && `${rupees(free.cushion)} they always keep`].filter((x) => !!x) as string[];
+  return {
+    text: joined([
+      `Say this first: ${quiet ? 'at least ' : ''}${rupees(free.free)} is free. It is what stays of the ${rupees(have)} in ${from}${kept.length ? ` after ${listed(kept)}` : ''}. All of that is taken off already.`,
+      quiet && `${missing} isn't in it, so what is there comes on top. ${whyQuiet(ctx, a.quiet)}`,
+      'Two or three sentences, with at most two of those amounts.',
+    ]),
+    facts: [],
+  };
+}
+
 const COMING_BILLS = /\b(?:upcoming|coming|next|pending|due)\b.{0,16}\b(?:bills?|payments?|dues)\b|\b(?:bills?|payments?|dues)\b.{0,20}\b(?:upcoming|coming up|due|pending|left to pay|aa?n[ei] wal\w*|baaki)\b|\bwhat (?:do i|all do i) (?:have|need) to pay\b|(?:आने वाले|बाकी|बाक़ी|अगले) (?:बिल|पेमेंट)|(?:कौन ?से|कोणती|कोणते) (?:बिल|पेमेंट)|(?:येणारी|येणारे|पुढची|पुढचे) (?:बिल|पेमेंट)/i;
 /** "What are my upcoming bills?" */
 export const asksComingBills = (heard: string) => COMING_BILLS.test(heard) && !/\b(?:before|till|until|by|after|today|tomorrow|week|month)\b|से पहले|तक|\bpaid\b|\bdid i\b|\bwhy\b|\blast\b|\bhow much (?:was|were)\b/i.test(heard) && !saidPrices(heard).length && !brandIn(heard) && words(heard) <= 12;
 /** Cards and what renews stand in one order here, because a list without the card bill leaves out the largest. */
 export function comingBillsText(ctx: ToolCtx): Told | undefined {
   const { l, now } = ctx;
-  const accounts = accountsNow(l.told ?? [], l.spends, now);
-  const cards = cardBills(accounts, now).map((b) => ({ name: `the ${bank(b.name)} bill`, amount: Math.round(b.amount), on: b.on, late: b.inDays < 0 }));
-  const rest = running(l.spends, now, l.choices).filter((u) => u.inDays <= 31).map((u) => ({ name: payee(u, ctx), amount: Math.round(u.amount), on: u.on, late: false }));
-  const all = [...cards, ...rest].sort((a, b) => +a.on - +b.on);
-  if (all.length < 2 || accounts.uncertainCard) return undefined;
+  if (accountsNow(l.told ?? [], l.spends, now).uncertainCard) return undefined;
+  const { late, soon, then } = duesOf(ctx);
+  const all = [...soon, ...then].filter((d) => +d.on - +now <= 31 * 86_400_000);
+  if (late.length + all.length < 2 || !all.length) return undefined;
   const [first, ...others] = all;
   const [large] = [...others].sort((a, b) => b.amount - a.amount);
   const total = sum(all.map((x) => x.amount));
   const free = freeOf(ctx);
-  const line = (x: (typeof all)[number]) => `${x.name} ${rupees(x.amount)} ${x.late ? `was due ${near(x.on, now)}` : near(x.on, now)}`;
+  const line = (x: Due) => `${x.name} ${rupees(x.amount)} ${near(x.on, now)}`;
   const rows = others.filter((x) => x.amount >= 500).slice(0, 5);
   const small = others.filter((x) => !rows.includes(x));
   return {
     text: joined([
-      `They ask what is coming. Say this first: next is ${line(first)}, and the largest is ${line(large)}. Then these, as short rows in this order:`,
+      late.length > 0 && `Say this first, because it can't wait: ${lateLine(ctx)}`,
+      `They ask what is coming. ${late.length ? 'Then' : 'Say this first'}: next is ${line(first)}${large ? `, and the largest after it is ${line(large)}` : ''}.${others.length ? ' Then these, as short rows in this order:' : ''}`,
       ...rows.map((x) => `- ${line(x)}`),
       small.length > 0 && `- The small ones: ${listed(small.map((x) => `${x.name} ${rupees(x.amount)}`))}.`,
-      `In all ${rupees(total)} until ${day(all.at(-1)!.on)}.${free !== undefined && free >= 0 ? ' The bank and the pay cover all of it.' : ''}`,
+      `In all ${rupees(total)} until ${day(all.at(-1)!.on)}${late.length ? ', besides what is late' : ''}.${free !== undefined && free >= 0 ? ' The bank and the pay cover all of it.' : ''}`,
     ]),
     facts: [{ amount: total, is: 'bill', of: 'due' }, { amount: total, is: 'monthly', of: 'due' }],
   };
@@ -56,10 +158,10 @@ const ENOUGH = /\b(?:do i have|have i got|is there|will i have|got) (?:the )?(?:
 /** "Do I have enough for them?", after the bills. */
 export const asksCovers = (heard: string, last: Last) => !!last && asksComingBills(last.heard) && ENOUGH.test(heard) && words(heard) <= 9 && !saidPrices(heard).length;
 export function coversText(ctx: ToolCtx): Told | undefined {
-  const { l, now } = ctx;
   const [free, pay] = [freeOf(ctx), nextPay(ctx)];
   if (free === undefined || free < 0 || !pay) return undefined;
-  const soon = sum([...cardBills(accountsNow(l.told ?? [], l.spends, now), now).map((b) => ({ amount: b.amount, on: b.on })), ...running(l.spends, now, l.choices).map((u) => ({ amount: u.amount, on: u.on }))].filter((x) => x.on < pay.on).map((x) => Math.round(x.amount)));
+  const { late, soon: before } = duesOf(ctx);
+  const soon = sum([...late, ...before].map((x) => x.amount));
   return {
     text: joined([
       `They ask whether there is enough for the bills. Say this first: yes. ${soon ? `Only ${rupees(soon)} of them is due before the pay comes on ${day(pay.on)}` : `None of them is due before the pay comes on ${day(pay.on)}`}, and ${rupees(free)} stays free now after the card bills and the budgets.`,

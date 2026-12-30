@@ -1,0 +1,659 @@
+{
+  "id": "ira",
+  "about": "Mumbai architect paid on the 28th. Two statements fall before salary. Budgets are still partly unused.",
+  "now": "2026-12-21T21:45:00",
+  "monthlyPay": 98000,
+  "pay": [
+    {
+      "at": "2026-10-28T08:25:00",
+      "amount": 98000,
+      "bank": "HDFC Bank"
+    },
+    {
+      "at": "2026-11-28T08:25:00",
+      "amount": 98000,
+      "bank": "HDFC Bank"
+    }
+  ],
+  "balances": [
+    {
+      "bank": "HDFC Bank",
+      "at": "2026-12-18T22:10:00",
+      "amount": 51800
+    }
+  ],
+  "bills": [
+    {
+      "card": "SBI Card",
+      "told": "2026-12-03T09:12:00",
+      "amount": 10640,
+      "due": "2026-12-23",
+      "minimum": 640,
+      "paidOn": null
+    },
+    {
+      "card": "ICICI Coral",
+      "told": "2026-12-07T09:12:00",
+      "amount": 8250,
+      "due": "2026-12-26",
+      "minimum": 450,
+      "paidOn": null
+    }
+  ],
+  "payments": [
+    {
+      "at": "2026-10-01T11:14:00",
+      "to": "Mumbai Metro",
+      "budget": "travel",
+      "amount": 154,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T07:42:00",
+      "to": "Kotak Auto EMI",
+      "budget": "other",
+      "amount": 9600,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T09:36:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1280,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T16:25:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 340,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-07T14:47:00",
+      "to": "Jay Kamat",
+      "budget": "other",
+      "amount": 912,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-08T12:09:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 236,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-08T19:58:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 532,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-09T17:20:00",
+      "to": "Myntra",
+      "budget": "shopping",
+      "amount": 1239,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-11T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 499,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-14T10:31:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1602,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-15T15:42:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 578,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-16T20:53:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 627,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-17T13:04:00",
+      "to": "Mumbai Metro",
+      "budget": "travel",
+      "amount": 307,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-21T12:26:00",
+      "to": "Ferns N Petals",
+      "budget": "other",
+      "amount": 759,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-21T18:15:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 1142,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-22T11:26:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 660,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-23T16:37:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 458,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-24T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 119,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-24T09:48:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 827,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-25T07:42:00",
+      "to": "LIC premium",
+      "budget": "other",
+      "amount": 2100,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-29T14:59:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1228,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-29T19:10:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 694,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-01T17:32:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 425,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T07:42:00",
+      "to": "Kotak Auto EMI",
+      "budget": "other",
+      "amount": 9600,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T12:21:00",
+      "to": "Mumbai Metro",
+      "budget": "travel",
+      "amount": 197,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-05T10:43:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1565,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-06T15:54:00",
+      "to": "Jay Kamat",
+      "budget": "other",
+      "amount": 1096,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-07T13:16:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 135,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-07T20:05:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 285,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-11T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 499,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-12T18:27:00",
+      "to": "Myntra",
+      "budget": "shopping",
+      "amount": 1671,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-13T11:38:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 2081,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-14T16:49:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 729,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-15T09:00:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 773,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-18T12:26:00",
+      "to": "Decathlon",
+      "budget": "shopping",
+      "amount": 2284,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-20T14:11:00",
+      "to": "Mumbai Metro",
+      "budget": "travel",
+      "amount": 371,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-20T19:22:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 1359,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-21T12:33:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 370,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-22T17:44:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 272,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-24T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 119,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-25T07:42:00",
+      "to": "LIC premium",
+      "budget": "other",
+      "amount": 2100,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-27T10:55:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 1088,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-28T15:06:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1564,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-28T20:17:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 863,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-01T13:28:00",
+      "to": "Mumbai Metro",
+      "budget": "travel",
+      "amount": 241,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T07:42:00",
+      "to": "Kotak Auto EMI",
+      "budget": "other",
+      "amount": 9600,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T11:50:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 845,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T18:39:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 510,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-05T16:01:00",
+      "to": "Jay Kamat",
+      "budget": "other",
+      "amount": 632,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-06T09:12:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 383,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-10T14:23:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 175,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-11T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 499,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-11T19:34:00",
+      "to": "Myntra",
+      "budget": "shopping",
+      "amount": 2103,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-12T12:45:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 2559,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-13T12:26:00",
+      "to": "redBus",
+      "budget": "travel",
+      "amount": 1513,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-13T17:56:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 880,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-15T14:15:00",
+      "to": "Marks and Spencer",
+      "budget": "shopping",
+      "amount": 2460,
+      "from": "ICICI Coral",
+      "card": true
+    },
+    {
+      "at": "2026-12-18T10:07:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 919,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-19T14:15:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1240,
+      "from": "SBI Card",
+      "card": true
+    },
+    {
+      "at": "2026-12-19T15:18:00",
+      "to": "Mumbai Metro",
+      "budget": "travel",
+      "amount": 209,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-19T20:29:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 812,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-20T13:40:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 485,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-21T14:15:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 420,
+      "from": "HDFC Bank",
+      "card": false
+    }
+  ],
+  "budgets": {
+    "food": 6200,
+    "shopping": 7000,
+    "groceries": 7500,
+    "travel": 6200
+  },
+  "goal": {
+    "name": "Holiday",
+    "target": 30000,
+    "by": "2027-05-01",
+    "saved": 5000
+  },
+  "talks": [
+    {
+      "id": "ira-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "what card bills hit before i get paid?",
+          "must": "SBI Card ₹10,640 due 23 Dec 2026 and ICICI Coral ₹8,250 due 26 Dec 2026. Full bills total ₹18,890.",
+          "mustNot": "adding newer purchases or showing only one bill",
+          "why": "due, two statements"
+        },
+        {
+          "say": "both minimums together vs paying in full?",
+          "must": "₹640 + ₹450 = ₹1,090 minimum vs ₹18,890 full. Minimums leave debt.",
+          "mustNot": "using a generic minimum percentage",
+          "why": "minimum, two cards"
+        }
+      ]
+    },
+    {
+      "id": "ira-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "what day should salary land",
+          "must": "Around 28 Dec 2026, after both due dates.",
+          "mustNot": "guaranteed deposit or shifting to January",
+          "why": "payday, two earlier bills"
+        }
+      ]
+    },
+    {
+      "id": "ira-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "current hdfc savings balance pls",
+          "must": "₹49,874 after bank debits.",
+          "mustNot": "subtracting credit card purchases directly",
+          "why": "bank, mixed sources"
+        },
+        {
+          "say": "take out card dues incl new buys, regulars till payday, budget left and holiday savings. whats free?",
+          "must": "₹8,000 free. ₹49,874 in bank less ₹22,590 card debt, ₹2,219 regular payments before pay and ₹12,065 budget needs. Goal savings ₹5,000 also set aside.",
+          "mustNot": "forgetting the post-bill charges, Spotify or LIC",
+          "why": "free, budgets and two cards"
+        }
+      ]
+    },
+    {
+      "id": "ira-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "can i afford a 5000 gift outside my budgets",
+          "must": "Yes on recorded commitments. ₹8,000 free leaves ₹3,000 after the gift.",
+          "mustNot": "using bank cash or reducing the shopping reserve too",
+          "why": "afford, outside budgets"
+        }
+      ]
+    },
+    {
+      "id": "ira-5",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "what are my monthly streaming subs combined?",
+          "must": "Netflix and Spotify total ₹618 per month.",
+          "mustNot": "including insurance or omitting Spotify because this month is pending",
+          "why": "subscriptions, pending renewal"
+        }
+      ]
+    },
+    {
+      "id": "ira-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "car loan instalment every month?",
+          "must": "Kotak Auto EMI ₹9,600 monthly on day 2.",
+          "mustNot": "LIC counted as loan",
+          "why": "emi, separate insurance"
+        }
+      ]
+    },
+    {
+      "id": "ira-7",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "will my money last till pay if i use up all my budgets?",
+          "must": "Yes, ₹8,000 cushion after remaining budgets, holiday savings, card debt and pre-pay regulars.",
+          "mustNot": "double deducting money already spent",
+          "why": "lasts, budget reserve"
+        }
+      ]
+    }
+  ]
+}

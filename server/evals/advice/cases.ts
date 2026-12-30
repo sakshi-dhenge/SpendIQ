@@ -55,6 +55,10 @@ export type Case = {
   unseen?: true;
   /** What a newcomer types, read by eye. See strangers.ts. */
   stranger?: true;
+  /** A plain question in one of the lives of lives.ts. */
+  grid?: true;
+  /** Written by a model that never saw this code. See blind.ts. */
+  blind?: true;
 };
 
 export const UNKNOWN = /can.?t see|can.?t know|don.?t know|not known|isn.?t known|unknown|can.?t tell|no way (?:to|of) know|haven.?t (?:seen|read)|couldn.?t (?:check|see)|nahi (?:dikh|pata|jaan|bata)|pata nahi|maloom nahi|नहीं (?:दिख|पता|जान|बता|देख)|पता नहीं|मालूम नहीं|माह[िी]त नाही|तपासू शकलो नाही|दिसत नाही|सांगता येत नाही|कळत नाही|बघता येत नाही/i;
@@ -469,5 +473,5 @@ export const CASES: Case[] = [
   },
 ];
 
-export type Part = 'dev' | 'held' | 'unseen' | 'strangers';
-export const partOf = (c: Case): Part => (c.unseen ? 'unseen' : c.stranger ? 'strangers' : c.held ? 'held' : 'dev');
+export type Part = 'dev' | 'held' | 'unseen' | 'strangers' | 'grid' | 'blind';
+export const partOf = (c: Case): Part => (c.blind ? 'blind' : c.grid ? 'grid' : c.unseen ? 'unseen' : c.stranger ? 'strangers' : c.held ? 'held' : 'dev');

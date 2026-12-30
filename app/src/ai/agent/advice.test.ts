@@ -15,7 +15,7 @@ beforeEach(() => { Object.assign(server, { mode: 'live', standIn: false, asked: 
 
 /** What the model is given for a question, and an answer made of it that has to reach them as it is. */
 const RIGHT: [string, RegExp, string][] = [
-  ['How much do I owe?', /₹8,460 on cards\.\nOf that, ₹6,320 is the bill/, 'You owe **₹8,460** on your cards. Of that, ₹6,320 is the bill due on 5 January, and the rest was bought after it. There is also the Bajaj Finance loan at ₹2,400 a month. I can’t see how much of it is left. Your bank has ₹32,730, so the cards are covered.'],
+  ['How much do I owe?', /₹8,460 on the card\.\nOf that: SBI Card: a bill of ₹6,320 is due on 5 Jan/, 'You owe **₹8,460** on your cards. Of that, ₹6,320 is the bill due on 5 January, and the rest was bought after it. There is also the Bajaj Finance loan at ₹2,400 a month. I can’t see how much of it is left. Your bank has ₹32,730, so the cards are covered.'],
   ['Give me a new year resolution for my money', /The resolution: Delivery apps.*Over a year the first keeps about ₹12,480/s, 'One fewer food order a week. It keeps about **₹1,040 a month**, and over a year that is about ₹12,480. It is the habit that keeps the most for you, and one slip doesn’t break it.'],
   ['naye saal mein paise kaise bachau?', /The resolution/, 'Naye saal ka ek chhota sankalp: hafte mein ek food order kam. Isse mahine ke lagbhag **₹1,040** bachenge, yaani saal bhar mein lagbhag ₹12,480.'],
   ['Am I rich?', /Say first: mostly healthy, 6 of 7/, 'Mostly healthy. Everything due is covered, and **₹13,731** is free after it. A usual month leaves ₹18,398 of your ₹40,000 pay. The one thing to work on is a reserve: put a fixed sum aside on every payday.'],

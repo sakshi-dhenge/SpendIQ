@@ -116,6 +116,8 @@ export function seenOut(kind: SeenKind, app: 'web' | 'android', referrer?: strin
   const from = app === 'android' ? undefined : host ? (SITES.find(([, r]) => r.test(host))?.[0] ?? 'other') : 'direct';
   return jsonOut(sealed({ kind, app, ...(from && { from }) }));
 }
+/** A question that isn't in English, to have it in plain English. */
+export const plainOut = (heard: Out<string>): Out<string> => jsonOut(sealed({ heard }));
 export const placesOut = (names: Out<string>[]): Out<string> => jsonOut(sealed({ names: [...new Set(names)] }));
 type Upload = Blob | { uri: string };
 function form(fields: Record<string, unknown>, file?: { name: string; part: Upload }): Out<FormData> {

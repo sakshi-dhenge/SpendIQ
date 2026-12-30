@@ -10,7 +10,7 @@ import { running } from '../../core/repeats.ts';
 import { spelled } from '../../core/when.ts';
 import { guessCategory, saidPrices } from '../../services/parse.ts';
 import type { Talk, ToolCtx, World } from './context.ts';
-import { changesOf, day, joined, listed, payee } from './facts.ts';
+import { cardLines, changesOf, day, joined, listed, payee } from './facts.ts';
 import type { Fact } from './meaning.ts';
 import { monthKey } from './reader.ts';
 import type { WhatIfArgs } from './tools/whatIf.ts';
@@ -80,21 +80,23 @@ export function smarterText(ctx: ToolCtx, about: string): Told | undefined {
 
 /** "How much do I owe?" is everything of theirs that is still to be paid back, and not only the next bill. */
 export const OWES = /\b(?:how much|what|kitn[aei]) (?:do|is|does|all)? ?(?:i|we)? ?(?:owe|(?:my |mera |meri )?(?:total )?(?:debts?|dues|udhaar|karz\w*|karj\w*))\b|\b(?:my|mera|meri|total) (?:total )?(?:debts?|dues|karz\w*|karj\w*)\b|(?:मुझ पर|मुझपर|मेरा|माझ\S*) (?:कुल |एकूण )?(?:कितन\S* |किती )?(?:कर्ज|क़र्ज़|उधार|देणं)/i;
+const ONLY_CARD = /\bcards?\b|कार्ड/i;
 export function owesText(ctx: ToolCtx): Told | undefined {
-  const { l, now } = ctx;
+  const { l, now, heard } = ctx;
   const { accounts: a } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
-  const loans = running(l.spends, now, l.choices).filter((u) => repeatIs(u, l) === 'loan');
-  const bill = a.cards.flatMap((k) => (k.bill ? [k.bill] : []))[0];
+  const loans = ONLY_CARD.test(heard) ? [] : running(l.spends, now, l.choices).filter((u) => repeatIs(u, l) === 'loan');
   const under = a.inBank !== undefined && a.inBank < 0 ? -a.inBank : 0;
-  if (!a.cards.length && !loans.length && !under) return undefined;
+  if (a.uncertainCard || a.reading || (!a.cards.length && !loans.length && !under)) return undefined;
+  const used = a.cards.filter((k) => k.owed > 0);
+  const cards = cardLines(ctx, used);
   return {
     text: joined([
-      `They ask what they owe in all. Say this first: ${a.onCards > 0 ? `${rupees(a.onCards)} on cards` : 'nothing on cards'}${under ? `, and the bank is overdrawn by ${rupees(under)}` : ''}.`,
-      !!bill && a.onCards > 0 && `Of that, ${bill.left < a.onCards ? `${rupees(bill.left)} is the bill due on ${day(new Date(`${bill.due}T00:00:00`))}. The other ${rupees(a.onCards - bill.left)} was bought after that bill and comes in the next one` : `all of it is due on ${day(new Date(`${bill.due}T00:00:00`))}`}.`,
+      `They ask what they owe. Say this first: ${a.onCards > 0 ? `${rupees(a.onCards)} on ${used.length > 1 ? `${used.length} cards` : 'the card'}` : 'nothing on cards'}${under ? `, and the bank is overdrawn by ${rupees(under)}` : ''}.`,
+      cards.length > 0 && `${cards.length > 1 ? 'Then each card, one line for each' : 'Of that'}: ${cards.join(' ')}`,
       loans.length > 0 && `Then the loans: ${listed(loans.map((u) => `${payee(u, ctx)}, ${rupees(u.amount)} a month`))}. What is left of a loan is in no payment, so say that you can't see it and that the lender's app has it.`,
       a.inBank !== undefined && a.onCards > 0 && (a.inBank >= a.onCards ? `The bank has ${rupees(a.inBank)}, so the cards are covered.` : `The bank has ${rupees(Math.max(0, a.inBank))}, which doesn't cover the cards yet.`),
     ]),
-    facts: [{ amount: Math.round(a.onCards), is: 'owed' }, ...(bill && a.onCards > bill.left ? [{ amount: Math.round(a.onCards - bill.left), is: 'owed', of: 'next bill' } as Fact] : []), ...(under ? [{ amount: under, is: 'short' } as Fact] : []), ...loans.map((u): Fact => ({ amount: Math.round(u.amount), is: 'bill', of: 'loan' }))],
+    facts: [{ amount: Math.round(a.onCards), is: 'owed' }, ...(under ? [{ amount: under, is: 'short' } as Fact] : []), ...loans.map((u): Fact => ({ amount: Math.round(u.amount), is: 'bill', of: 'loan' }))],
   };
 }
 

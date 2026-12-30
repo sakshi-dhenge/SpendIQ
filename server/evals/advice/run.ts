@@ -20,10 +20,11 @@ import { readSettings } from '../../src/settings.ts';
 import { CASES, PEOPLE, partOf, type Case, type Part } from './cases.ts';
 import { FRESH, LATER, MORE, OTHERS, STRANGERS, VISITORS, OPENS, TRIES } from './strangers.ts';
 import { UNSEEN } from './unseen.ts';
+import { AT, GRID } from './lives.ts';
+import { BLIND } from './blind.ts';
 import { atMost, check, GST, paid, Purse, sunk, THINGS, type Check, type Prices } from './score.ts';
 
 const { agentFor, newTalk } = await import('../../../app/src/ai/agent/run.ts');
-const { DEMO_NOW } = await import('../../../app/src/core/seed.ts');
 
 /**
  * What is compared. `now` is the server as it stands. Each other arm changes the request on its way out, so two arms ask the
@@ -53,10 +54,10 @@ const { SARVAM_URL, SARVAM_API_KEY, SARVAM_AGENT_MODEL } = process.env;
 const real = !SARVAM_URL;
 const arms = flags.arms.split(',');
 for (const a of arms) if (!ARMS[a]) throw new Error(`No arm "${a}". There are: ${Object.keys(ARMS).join(', ')}`);
-if (!['dev', 'held', 'unseen', 'strangers', 'all'].includes(flags.part)) throw new Error('--part is dev, held, unseen, strangers or all');
+if (!['dev', 'held', 'unseen', 'strangers', 'grid', 'blind', 'all'].includes(flags.part)) throw new Error('--part is dev, held, unseen, strangers, grid, blind or all');
 // "all" is dev and held. The never-seen ones are asked once, so they run only when named.
-const chosen = [...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES].filter((c) => (flags.part === 'all' ? !c.unseen && !c.stranger : partOf(c) === flags.part)).filter((c) => !positionals.length || positionals.includes(c.id));
-for (const id of positionals) if (![...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES].some((c) => c.id === id)) throw new Error(`No conversation "${id}"`);
+const chosen = [...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES, ...GRID, ...BLIND].filter((c) => (flags.part === 'all' ? !c.unseen && !c.stranger && !c.grid && !c.blind : partOf(c) === flags.part)).filter((c) => !positionals.length || positionals.includes(c.id));
+for (const id of positionals) if (![...CASES, ...UNSEEN, ...STRANGERS, ...LATER, ...MORE, ...OTHERS, ...FRESH, ...VISITORS, ...OPENS, ...TRIES, ...GRID, ...BLIND].some((c) => c.id === id)) throw new Error(`No conversation "${id}"`);
 const folder = new URL(`../../../outputs/advice/${flags.run ?? (real ? 'sarvam' : 'stand-in')}/`, import.meta.url).pathname;
 mkdirSync(folder, { recursive: true });
 
@@ -158,7 +159,7 @@ export type Result = { arm: string; id: string; held: boolean; part: Part; lang:
 
 async function talk(arm: string, one: Case): Promise<Result | undefined> {
   const now: Now = { arm, id: one.id, fresh: 0, again: 0, paise: 0, asked: [] };
-  const ctx = { talk: newTalk(), lang: one.lang, ai: true, ledger: () => PEOPLE[one.who], now: () => new Date(DEMO_NOW) };
+  const ctx = { talk: newTalk(), lang: one.lang, ai: true, ledger: () => PEOPLE[one.who], now: () => new Date(AT(one.who)) };
   const answers: Answer[] = [];
   for (const [said, want] of one.turns) {
     const start = Date.now();
@@ -206,7 +207,7 @@ function written(r: Result) {
     ...a.checks.filter((c) => !c.ok).map((c) => `FAILS ${c.of}: ${c.is}`), '<details><summary>what he saw</summary>\n\n' + a.saw.map((s) => '    ' + s.replaceAll('\n', '\n    ')).join('\n\n') + '\n</details>',
   ].filter(Boolean).join('\n\n')).join('\n\n---\n\n') + '\n\n';
 }
-const PARTS: Part[] = ['dev', 'held', 'unseen', 'strangers'];
+const PARTS: Part[] = ['dev', 'held', 'unseen', 'strangers', 'grid', 'blind'];
 // A result saved before parts had names has none.
 const inPart = (r: Result, arm: string, part: Part) => r.arm === arm && (r.part ?? (r.held ? 'held' : 'dev')) === part;
 for (const arm of arms) for (const part of PARTS) {

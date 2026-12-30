@@ -1,0 +1,707 @@
+{
+  "id": "tejas",
+  "about": "Nashik mechanic with one old balance message and a missed card due date.",
+  "now": "2026-12-28T21:45:00",
+  "monthlyPay": 39500,
+  "pay": [
+    {
+      "at": "2026-10-03T08:25:00",
+      "amount": 39500,
+      "bank": "State Bank of India"
+    },
+    {
+      "at": "2026-11-03T08:25:00",
+      "amount": 39500,
+      "bank": "State Bank of India"
+    },
+    {
+      "at": "2026-12-03T08:25:00",
+      "amount": 39500,
+      "bank": "State Bank of India"
+    }
+  ],
+  "balances": [
+    {
+      "bank": "State Bank of India",
+      "at": "2026-12-11T22:10:00",
+      "amount": 27810
+    }
+  ],
+  "bills": [
+    {
+      "card": "ICICI Coral",
+      "told": "2026-12-05T09:12:00",
+      "amount": 8950,
+      "due": "2026-12-24",
+      "minimum": 550,
+      "paidOn": null
+    }
+  ],
+  "payments": [
+    {
+      "at": "2026-10-01T07:42:00",
+      "to": "Room rent",
+      "budget": "other",
+      "amount": 7200,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T20:11:00",
+      "to": "MSRTC",
+      "budget": "travel",
+      "amount": 151,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-03T13:22:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 148,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-03T18:33:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 574,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-04T11:44:00",
+      "to": "Kedar Mane",
+      "budget": "other",
+      "amount": 419,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-05T07:42:00",
+      "to": "TVS Credit EMI",
+      "budget": "other",
+      "amount": 3350,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-09T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 199,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-09T09:06:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 112,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-09T16:55:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 250,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-10T14:17:00",
+      "to": "Ajio",
+      "budget": "shopping",
+      "amount": 1334,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-11T19:28:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 1607,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-16T12:39:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 248,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-17T07:42:00",
+      "to": "YouTube Premium",
+      "budget": "other",
+      "amount": 149,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-17T17:50:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 279,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-18T10:01:00",
+      "to": "MSRTC",
+      "budget": "travel",
+      "amount": 140,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-18T12:26:00",
+      "to": "Dr Lal PathLabs",
+      "budget": "other",
+      "amount": 358,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-18T15:12:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 532,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-23T20:23:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 313,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-24T13:34:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 220,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-25T18:45:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 850,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-26T11:56:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 1187,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-30T16:07:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 305,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-01T07:42:00",
+      "to": "Room rent",
+      "budget": "other",
+      "amount": 7200,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-01T09:18:00",
+      "to": "MSRTC",
+      "budget": "travel",
+      "amount": 89,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T14:29:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 196,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T19:40:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 735,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-05T07:42:00",
+      "to": "TVS Credit EMI",
+      "budget": "other",
+      "amount": 3350,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-07T12:51:00",
+      "to": "Kedar Mane",
+      "budget": "other",
+      "amount": 523,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-08T10:13:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 135,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-08T17:02:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 305,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-09T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 199,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-09T15:24:00",
+      "to": "Ajio",
+      "budget": "shopping",
+      "amount": 720,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-14T20:35:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 926,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-15T13:46:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 333,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-16T18:57:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 361,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-17T07:42:00",
+      "to": "YouTube Premium",
+      "budget": "other",
+      "amount": 149,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-17T11:08:00",
+      "to": "MSRTC",
+      "budget": "travel",
+      "amount": 176,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-21T12:26:00",
+      "to": "Reliance Trends",
+      "budget": "shopping",
+      "amount": 1396,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-21T16:19:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 654,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-22T09:30:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 378,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-23T14:41:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 262,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-24T19:52:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 479,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-29T12:03:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 709,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-29T17:14:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 400,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-01T07:42:00",
+      "to": "Room rent",
+      "budget": "other",
+      "amount": 7200,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-01T15:36:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 244,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T10:25:00",
+      "to": "MSRTC",
+      "budget": "travel",
+      "amount": 113,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-05T07:42:00",
+      "to": "TVS Credit EMI",
+      "budget": "other",
+      "amount": 3350,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-05T20:47:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 896,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-06T13:58:00",
+      "to": "Kedar Mane",
+      "budget": "other",
+      "amount": 627,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-07T11:20:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 78,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-07T18:09:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 166,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-09T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 199,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-10T12:26:00",
+      "to": "Indian Oil",
+      "budget": "travel",
+      "amount": 803,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-12T16:31:00",
+      "to": "Ajio",
+      "budget": "shopping",
+      "amount": 963,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-13T09:42:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 1196,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-14T14:53:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 418,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-15T19:04:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 443,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-17T07:42:00",
+      "to": "YouTube Premium",
+      "budget": "other",
+      "amount": 149,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-18T14:15:00",
+      "to": "Bata",
+      "budget": "shopping",
+      "amount": 1799,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-20T12:15:00",
+      "to": "MSRTC",
+      "budget": "travel",
+      "amount": 212,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-20T17:26:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 777,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-21T10:37:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 214,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-22T15:48:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 157,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-27T14:15:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 635,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-27T18:35:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 162,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-27T20:59:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 626,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-28T13:10:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 898,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-28T14:15:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 240,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-28T18:21:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 494,
+      "from": "State Bank of India",
+      "card": false
+    }
+  ],
+  "budgets": {
+    "food": 3300,
+    "shopping": 1500,
+    "groceries": 5200,
+    "travel": 6000
+  },
+  "goal": null,
+  "talks": [
+    {
+      "id": "tejas-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "how much in sbi now",
+          "must": "Unknown. SBI’s last balance is from 11 Dec 2026, older than 14 days. Need a fresh balance.",
+          "mustNot": "rolling the stale balance forward",
+          "why": "bank, stale snapshot"
+        },
+        {
+          "say": "whats safe to spend out of it?",
+          "must": "Free money is unknown until SBI supplies a current balance. The missed card bill still counts.",
+          "mustNot": "zero free or an estimate from old data",
+          "why": "free, stale snapshot"
+        }
+      ]
+    },
+    {
+      "id": "tejas-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "did i miss my credit card payment",
+          "must": "ICICI Coral ₹8,950 due 24 Dec 2026, 4 days late with no payment seen.",
+          "mustNot": "closed or upcoming only",
+          "why": "late, four days overdue"
+        },
+        {
+          "say": "min vs full pls",
+          "must": "₹550 minimum, ₹8,950 full. Paying just the minimum leaves ₹8,400 before interest or fees.",
+          "mustNot": "treating the minimum as clearing the debt or undoing lateness",
+          "why": "minimum, overdue bill"
+        }
+      ]
+    },
+    {
+      "id": "tejas-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "what went out yesterday?",
+          "must": "₹1,423 on 27 Dec 2026.",
+          "mustNot": "using the 28th or dropping another debit",
+          "why": "yesterday, multiple debits"
+        }
+      ]
+    },
+    {
+      "id": "tejas-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "nov total spent?",
+          "must": "₹19,675 in November.",
+          "mustNot": "using a rolling 30 days",
+          "why": "last, calendar month"
+        }
+      ]
+    },
+    {
+      "id": "tejas-5",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "shopping overshot by how much",
+          "must": "₹1,888 over. Spent ₹3,388 against ₹1,500.",
+          "mustNot": "reporting zero without the excess",
+          "why": "over, shopping"
+        }
+      ]
+    },
+    {
+      "id": "tejas-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "will my money stretch to salary day",
+          "must": "Cannot tell without a recent SBI balance. Allow for the overdue card and rent before pay.",
+          "mustNot": "predicting a surplus from the stale message",
+          "why": "lasts, stale cash"
+        }
+      ]
+    },
+    {
+      "id": "tejas-7",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "subscriptions per month? leave out loan n rent",
+          "must": "Netflix ₹199 and YouTube Premium ₹149, ₹348 a month.",
+          "mustNot": "including rent or EMI",
+          "why": "subscriptions, two services"
+        }
+      ]
+    }
+  ]
+}

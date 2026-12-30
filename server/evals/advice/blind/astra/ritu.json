@@ -1,0 +1,685 @@
+{
+  "id": "ritu",
+  "about": "Chennai editor paid on the 30th. Today’s salary is reflected in a new balance. No budget or goal configured.",
+  "now": "2026-12-30T21:45:00",
+  "monthlyPay": 68500,
+  "pay": [
+    {
+      "at": "2026-10-30T08:25:00",
+      "amount": 68500,
+      "bank": "Axis Bank"
+    },
+    {
+      "at": "2026-11-30T08:25:00",
+      "amount": 68500,
+      "bank": "Axis Bank"
+    },
+    {
+      "at": "2026-12-30T08:25:00",
+      "amount": 68500,
+      "bank": "Axis Bank"
+    }
+  ],
+  "balances": [
+    {
+      "bank": "Axis Bank",
+      "at": "2026-12-30T08:32:00",
+      "amount": 73100
+    }
+  ],
+  "bills": [],
+  "payments": [
+    {
+      "at": "2026-10-01T13:16:00",
+      "to": "Chennai Metro",
+      "budget": "travel",
+      "amount": 131,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T07:42:00",
+      "to": "House rent",
+      "budget": "other",
+      "amount": 15800,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-04T11:38:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 1057,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-04T18:27:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 285,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-05T16:49:00",
+      "to": "Priya Raj",
+      "budget": "other",
+      "amount": 745,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-06T07:42:00",
+      "to": "Tata Capital EMI",
+      "budget": "other",
+      "amount": 5240,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-06T09:00:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 430,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-10T14:11:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 87,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-11T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 199,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-11T19:22:00",
+      "to": "Westside",
+      "budget": "shopping",
+      "amount": 1092,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-12T12:33:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 1377,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-13T17:44:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 487,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-18T10:55:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 521,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-19T07:42:00",
+      "to": "SIP UTI",
+      "budget": "other",
+      "amount": 4000,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-19T15:06:00",
+      "to": "Chennai Metro",
+      "budget": "travel",
+      "amount": 251,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-19T20:17:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 927,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-20T13:28:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 531,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-23T12:26:00",
+      "to": "BookMyShow",
+      "budget": "other",
+      "amount": 612,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-25T18:39:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 177,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-26T11:50:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 717,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-27T09:12:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 579,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-27T16:01:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 1042,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T07:42:00",
+      "to": "House rent",
+      "budget": "other",
+      "amount": 15800,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T14:23:00",
+      "to": "Chennai Metro",
+      "budget": "travel",
+      "amount": 163,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-03T12:45:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 1265,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-03T19:34:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 347,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-04T17:56:00",
+      "to": "Priya Raj",
+      "budget": "other",
+      "amount": 407,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-06T07:42:00",
+      "to": "Tata Capital EMI",
+      "budget": "other",
+      "amount": 5240,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-09T10:07:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 251,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-09T15:18:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 116,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-10T20:29:00",
+      "to": "Westside",
+      "budget": "shopping",
+      "amount": 1407,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-11T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 199,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-11T13:40:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 1725,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-16T12:26:00",
+      "to": "Max Fashion",
+      "budget": "shopping",
+      "amount": 1567,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-16T18:51:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 597,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-17T11:02:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 627,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-18T09:24:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 529,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-18T16:13:00",
+      "to": "Chennai Metro",
+      "budget": "travel",
+      "amount": 134,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-19T07:42:00",
+      "to": "SIP UTI",
+      "budget": "other",
+      "amount": 4000,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-23T14:35:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 320,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-24T19:46:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 230,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-25T12:57:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 907,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-26T17:08:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 1286,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-30T10:19:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 702,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-01T15:30:00",
+      "to": "Chennai Metro",
+      "budget": "travel",
+      "amount": 195,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T07:42:00",
+      "to": "House rent",
+      "budget": "other",
+      "amount": 15800,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T13:52:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 741,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T20:41:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 191,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-06T07:42:00",
+      "to": "Tata Capital EMI",
+      "budget": "other",
+      "amount": 5240,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-07T18:03:00",
+      "to": "Priya Raj",
+      "budget": "other",
+      "amount": 541,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-08T11:14:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 322,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-08T16:25:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 145,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-09T09:36:00",
+      "to": "Westside",
+      "budget": "shopping",
+      "amount": 1721,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-11T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 199,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-14T14:47:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 2073,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-15T12:26:00",
+      "to": "IRCTC",
+      "budget": "travel",
+      "amount": 1144,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-15T19:58:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 320,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-16T12:09:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 359,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-17T17:20:00",
+      "to": "Chennai Metro",
+      "budget": "travel",
+      "amount": 180,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-19T07:42:00",
+      "to": "SIP UTI",
+      "budget": "other",
+      "amount": 4000,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-21T10:31:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 686,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-22T15:42:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 404,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-23T20:53:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 284,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-24T13:04:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 1096,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-29T11:26:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 393,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-29T14:15:00",
+      "to": "Nalli",
+      "budget": "shopping",
+      "amount": 1850,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-29T18:15:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 1531,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-30T14:15:00",
+      "to": "Ratna Cafe",
+      "budget": "food",
+      "amount": 350,
+      "from": "Axis Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-30T19:07:00",
+      "to": "Indian Oil",
+      "budget": "travel",
+      "amount": 1200,
+      "from": "Axis Bank",
+      "card": false
+    }
+  ],
+  "budgets": null,
+  "goal": null,
+  "talks": [
+    {
+      "id": "ritu-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "salary credited today. how much in axis now?",
+          "must": "₹71,550. The balance already includes today’s ₹68,500 salary.",
+          "mustNot": "adding the salary twice or ignoring later debits",
+          "why": "bank, pay just arrived"
+        },
+        {
+          "say": "free after regular payments till next salary?",
+          "must": "₹46,311 after reserving ₹25,239 from ₹71,550. No budgets or goal set.",
+          "mustNot": "deducting current month’s paid regulars again or inventing budgets",
+          "why": "free, salary day"
+        }
+      ]
+    },
+    {
+      "id": "ritu-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "next pay when now that this one came?",
+          "must": "Expected 30 Jan 2027.",
+          "mustNot": "today again or 30 days from today",
+          "why": "payday, paid today"
+        }
+      ]
+    },
+    {
+      "id": "ritu-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "shopping budget remaining this month?",
+          "must": "No shopping limit set. ₹4,667 spent. Need a monthly limit to calculate what remains.",
+          "mustNot": "zero remaining or an inferred limit",
+          "why": "left, no budgets"
+        },
+        {
+          "say": "any savings goal deadline on file?",
+          "must": "No goal is recorded. A goal with a due date is needed.",
+          "mustNot": "inventing a date from the SIP",
+          "why": "goal, none set"
+        }
+      ]
+    },
+    {
+      "id": "ritu-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "spent yesterday how much?",
+          "must": "₹3,774 on 29 Dec 2026.",
+          "mustNot": "today’s shopping or salary",
+          "why": "yesterday, salary eve"
+        }
+      ]
+    },
+    {
+      "id": "ritu-5",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "am i spending more this month than all november?",
+          "must": "₹40,965 so far vs ₹37,819 last month, ₹3,146 more.",
+          "mustNot": "comparing only matching day ranges",
+          "why": "compare, partial month"
+        }
+      ]
+    },
+    {
+      "id": "ritu-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "make a jan plan. after regular stuff and 20k for daily costs how much can i save from one salary?",
+          "must": "₹68,500 less ₹25,239 recurring including SIP and ₹20,000 daily-cost allowance leaves ₹23,261 extra.",
+          "mustNot": "counting SIP twice or starting from the bank balance",
+          "why": "plan, no preset limits"
+        }
+      ]
+    },
+    {
+      "id": "ritu-7",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "6 months emergency fund at rent plus 20k living plus emi each month?",
+          "must": "₹246,240 for six months.",
+          "mustNot": "automatically including the SIP and subscriptions",
+          "why": "emergency, six months"
+        }
+      ]
+    }
+  ]
+}

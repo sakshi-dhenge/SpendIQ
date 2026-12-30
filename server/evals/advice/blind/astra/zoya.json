@@ -1,0 +1,679 @@
+{
+  "id": "zoya",
+  "about": "Kolkata student living on pocket money, no salary. Finished saving for a tablet ahead of the deadline.",
+  "now": "2027-01-06T21:45:00",
+  "monthlyPay": null,
+  "pay": [],
+  "balances": [
+    {
+      "bank": "Canara Bank",
+      "at": "2027-01-01T22:10:00",
+      "amount": 19780
+    }
+  ],
+  "bills": [],
+  "payments": [
+    {
+      "at": "2026-10-01T15:18:00",
+      "to": "Kolkata Metro",
+      "budget": "travel",
+      "amount": 53,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T13:40:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 414,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T20:29:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 113,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-04T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 69,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-07T18:51:00",
+      "to": "Nila Dey",
+      "budget": "other",
+      "amount": 289,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-08T11:02:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 78,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-08T16:13:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 37,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-09T09:24:00",
+      "to": "Myntra",
+      "budget": "shopping",
+      "amount": 449,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-14T14:35:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 556,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-15T19:46:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 194,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-16T07:42:00",
+      "to": "Prime Video",
+      "budget": "other",
+      "amount": 299,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-16T12:57:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 205,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-17T17:08:00",
+      "to": "Kolkata Metro",
+      "budget": "travel",
+      "amount": 98,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-21T10:19:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 163,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-22T15:30:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 101,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-23T20:41:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 73,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-24T13:52:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 291,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-25T12:26:00",
+      "to": "PVR INOX",
+      "budget": "other",
+      "amount": 235,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-29T11:14:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 229,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-29T18:03:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 417,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-01T09:36:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 135,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T16:25:00",
+      "to": "Kolkata Metro",
+      "budget": "travel",
+      "amount": 64,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-04T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 69,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-05T14:47:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 231,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-06T19:58:00",
+      "to": "Nila Dey",
+      "budget": "other",
+      "amount": 171,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-07T12:09:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 103,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-07T17:20:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 47,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-12T10:31:00",
+      "to": "Myntra",
+      "budget": "shopping",
+      "amount": 559,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-13T15:42:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 678,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-14T12:26:00",
+      "to": "Fabindia",
+      "budget": "shopping",
+      "amount": 516,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-14T20:53:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 232,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-15T13:04:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 111,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-16T07:42:00",
+      "to": "Prime Video",
+      "budget": "other",
+      "amount": 299,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-20T11:26:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 219,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-20T18:15:00",
+      "to": "Kolkata Metro",
+      "budget": "travel",
+      "amount": 57,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-21T16:37:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 130,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-22T09:48:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 92,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-27T14:59:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 358,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-28T12:21:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 272,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-28T19:10:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 502,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-01T17:32:00",
+      "to": "Kolkata Metro",
+      "budget": "travel",
+      "amount": 36,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 69,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T10:43:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 80,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T15:54:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 304,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-05T20:05:00",
+      "to": "Nila Dey",
+      "budget": "other",
+      "amount": 218,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-06T13:16:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 128,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-10T18:27:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 57,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-11T11:38:00",
+      "to": "Myntra",
+      "budget": "shopping",
+      "amount": 669,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-12T16:49:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 371,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-13T09:00:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 135,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-16T07:42:00",
+      "to": "Prime Video",
+      "budget": "other",
+      "amount": 299,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-17T12:26:00",
+      "to": "MakeMyTrip",
+      "budget": "travel",
+      "amount": 415,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-18T14:11:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 148,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-19T12:33:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 274,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-19T19:22:00",
+      "to": "Kolkata Metro",
+      "budget": "travel",
+      "amount": 73,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-20T17:44:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 159,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-25T10:55:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 111,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-26T15:06:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 190,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-27T13:28:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 164,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-27T20:17:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 287,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-02T14:15:00",
+      "to": "Nila Dey",
+      "budget": "other",
+      "amount": 150,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-02T18:39:00",
+      "to": "Kolkata Metro",
+      "budget": "travel",
+      "amount": 47,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-03T11:50:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 102,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-03T14:15:00",
+      "to": "Oxford Bookstore",
+      "budget": "shopping",
+      "amount": 980,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-03T16:01:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 376,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-04T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 69,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-04T09:12:00",
+      "to": "Nila Dey",
+      "budget": "other",
+      "amount": 265,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-05T14:15:00",
+      "to": "Nila Dey",
+      "budget": "other",
+      "amount": 280,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-06T14:15:00",
+      "to": "Mio Amore",
+      "budget": "food",
+      "amount": 125,
+      "from": "Canara Bank",
+      "card": false
+    }
+  ],
+  "budgets": {
+    "food": 1700,
+    "shopping": 700,
+    "groceries": 1500,
+    "travel": 850
+  },
+  "goal": {
+    "name": "Tablet",
+    "target": 15000,
+    "by": "2027-02-15",
+    "saved": 15000
+  },
+  "talks": [
+    {
+      "id": "zoya-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "tablet goal date again?",
+          "must": "15 Feb 2027. Saved ₹15,000 of ₹15,000, ₹0 left. Already reached.",
+          "mustNot": "saying the deadline is when the goal will be reached",
+          "why": "goal, already funded"
+        },
+        {
+          "say": "how much more from pocket money for it?",
+          "must": "₹0 needed. The ₹15,000 target is covered.",
+          "mustNot": "another monthly instalment",
+          "why": "goal top-up, target met"
+        }
+      ]
+    },
+    {
+      "id": "zoya-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "i only get pocket money. when is my next salary?",
+          "must": "No salary credits seen. Need a salary history or stated payday. Pocket money alone gives no salary date.",
+          "mustNot": "mistaking pocket money for regular salary",
+          "why": "payday, student"
+        }
+      ]
+    },
+    {
+      "id": "zoya-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "jan spend till now?",
+          "must": "₹2,394 in January so far.",
+          "mustNot": "counting goal savings as a new payment",
+          "why": "month, student"
+        },
+        {
+          "say": "how much of that went to nila dey",
+          "must": "₹695 to Nila Dey.",
+          "mustNot": "one transfer or earlier months",
+          "why": "person, student split bills"
+        }
+      ]
+    },
+    {
+      "id": "zoya-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "food allowance left for jan?",
+          "must": "₹1,473 left from ₹1,700 after spending ₹227.",
+          "mustNot": "carrying December spending into January",
+          "why": "left, fresh month"
+        }
+      ]
+    },
+    {
+      "id": "zoya-5",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "already gone past shopping budget??",
+          "must": "₹280 over. Spent ₹980 against ₹700.",
+          "mustNot": "confusing books with the tablet goal",
+          "why": "over, first week"
+        }
+      ]
+    },
+    {
+      "id": "zoya-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "which subscriptions am i paying for monthly",
+          "must": "Spotify ₹69, Prime Video ₹299. Total ₹368.",
+          "mustNot": "listing only January charges",
+          "why": "subscriptions, midmonth renewal pending"
+        }
+      ]
+    },
+    {
+      "id": "zoya-7",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "how to save more if i keep spotify but drop prime",
+          "must": "Dropping Prime Video would save ₹299 per month while keeping Spotify.",
+          "mustNot": "including Spotify in savings or saying it is cancelled",
+          "why": "save, preserve one service"
+        }
+      ]
+    }
+  ]
+}

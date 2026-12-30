@@ -11,7 +11,7 @@ declare const checked: unique symbol;
 /** Safe to send. Only `outbound.ts` makes one, and the client takes nothing else. */
 export type Out<T> = T & { readonly [checked]: true };
 
-export const MOST = { heard: 500, budgets: 12, places: 24, months: 13, knows: 8 } as const;
+export const MOST = { heard: 500, budgets: 12, places: 24, months: 13, knows: 8, money: 40 } as const;
 
 /** The month at a glance, so the model can choose its first tools without asking. `ref` names a line. */
 export type Brief = {
@@ -23,6 +23,8 @@ export type Brief = {
   /** Whole months, the latest first. */
   months: { month: string; spent: number }[];
   goal?: { name?: string; target: number; saved: number; by?: string };
+  /** What they have, owe and wait for at this moment, one line each, and why something isn't known. Only a question about money takes it along. */
+  money?: string[];
   /** What they told us that changes advice, as short lines: "keeps the gym", "shares groceries with 3". */
   knows: string[];
 };

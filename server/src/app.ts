@@ -13,6 +13,7 @@ import { LiveProvider } from './live.ts';
 import { mockProvider } from './mock.ts';
 import { isDay, readDay } from './day.ts';
 import { readNotice } from './notice.ts';
+import { readPlain } from './plain.ts';
 import { checkDocument } from './pdf.ts';
 import { NAME } from './prompts.ts';
 import type { Clip, Lang, Provider } from './provider.ts';
@@ -225,6 +226,13 @@ export function createApp({ settings, allow, clientIp, listen, charge = dailyLim
         controller.close();
       },
     }));
+  });
+
+  // A question in another language, in plain English, so that the phone can work out its part of the answer.
+  app.post('/v1/plain', async (c) => {
+    const request = readPlain(await c.req.json().catch(() => undefined));
+    c.header('Cache-Control', 'no-store');
+    return c.json(await provider.plain?.(request) ?? {});
   });
 
   app.post('/v1/notice', async (c) => {

@@ -1,0 +1,437 @@
+{
+  "id": "om",
+  "about": "New signup on 1 January in Delhi. Imported older debits, just three January purchases and no salary messages.",
+  "now": "2027-01-03T21:45:00",
+  "monthlyPay": null,
+  "pay": [],
+  "balances": [
+    {
+      "bank": "State Bank of India",
+      "at": "2026-12-31T22:10:00",
+      "amount": 8850
+    }
+  ],
+  "bills": [],
+  "payments": [
+    {
+      "at": "2026-10-02T14:17:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 74,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-05T12:39:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 588,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-06T17:50:00",
+      "to": "Reva Malik",
+      "budget": "other",
+      "amount": 412,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-07T15:12:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 50,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-12T20:23:00",
+      "to": "Nykaa",
+      "budget": "shopping",
+      "amount": 624,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-14T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 119,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-14T18:45:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 273,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-20T09:18:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 512,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-20T16:07:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 139,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-22T19:40:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 101,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-24T12:26:00",
+      "to": "Dr Lal PathLabs",
+      "budget": "other",
+      "amount": 337,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-10-28T17:02:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 586,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-01T15:24:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 91,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-04T13:46:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 313,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-05T18:57:00",
+      "to": "Reva Malik",
+      "budget": "other",
+      "amount": 235,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-10T16:19:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 65,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-11T09:30:00",
+      "to": "Nykaa",
+      "budget": "shopping",
+      "amount": 789,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-13T19:52:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 331,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-14T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 119,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-15T12:26:00",
+      "to": "Reliance Trends",
+      "budget": "shopping",
+      "amount": 798,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-19T10:25:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 303,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-19T17:14:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 78,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-25T20:47:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 130,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-11-27T18:09:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 714,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T16:31:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 49,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-03T14:53:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 422,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T19:04:00",
+      "to": "Reva Malik",
+      "budget": "other",
+      "amount": 306,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-09T17:26:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 81,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-10T10:37:00",
+      "to": "Nykaa",
+      "budget": "shopping",
+      "amount": 954,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-14T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 119,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-16T12:26:00",
+      "to": "Indian Oil",
+      "budget": "travel",
+      "amount": 612,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-16T20:59:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 186,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-18T11:32:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 386,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-18T18:21:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 102,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-24T09:54:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 158,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-26T19:16:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 391,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2026-12-30T12:27:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 226,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2027-01-01T14:15:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 782,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2027-01-02T14:15:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 150,
+      "from": "State Bank of India",
+      "card": false
+    },
+    {
+      "at": "2027-01-03T14:15:00",
+      "to": "Keventers",
+      "budget": "food",
+      "amount": 210,
+      "from": "State Bank of India",
+      "card": false
+    }
+  ],
+  "budgets": null,
+  "goal": null,
+  "talks": [
+    {
+      "id": "om-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "new here when do i get paid?",
+          "must": "No salary history. Need past salary credits or a stated payday to estimate the next one.",
+          "mustNot": "inferring salary from a bank balance or month end",
+          "why": "payday, no pay seen"
+        },
+        {
+          "say": "will this last till then?",
+          "must": "₹7,708 in SBI. Need a payday and expected spending to judge how long it lasts.",
+          "mustNot": "giving a definite yes or no",
+          "why": "lasts, unknown horizon"
+        }
+      ]
+    },
+    {
+      "id": "om-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "sbi balance after jan payments?",
+          "must": "₹7,708 after ₹1,142 in debits.",
+          "mustNot": "discarding the December balance at the year boundary",
+          "why": "bank, prior-year balance"
+        }
+      ]
+    },
+    {
+      "id": "om-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "how much spent since new years incl jan 1",
+          "must": "₹1,142 in January so far.",
+          "mustNot": "including December or treating no salary as no spending",
+          "why": "month, three transactions"
+        },
+        {
+          "say": "last month total too?",
+          "must": "₹3,992 in December 2026.",
+          "mustNot": "no history because signup was recent",
+          "why": "last, imported payments"
+        }
+      ]
+    },
+    {
+      "id": "om-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "what did i pay for yesterday",
+          "must": "Delhi Metro, ₹150 on 2 Jan 2027.",
+          "mustNot": "today’s drink",
+          "why": "yesterday, one payment"
+        }
+      ]
+    },
+    {
+      "id": "om-5",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "largest payment this yr so far?",
+          "must": "DMart, ₹782 on 1 Jan 2027.",
+          "mustNot": "a December purchase",
+          "why": "largest, year boundary"
+        }
+      ]
+    },
+    {
+      "id": "om-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "help budget for feb if i get 18000 and save 3000 first",
+          "must": "Under that assumption set aside ₹3,000 and cap February expenses at ₹15,000.",
+          "mustNot": "claiming a confirmed income",
+          "why": "plan, hypothetical pay"
+        }
+      ]
+    },
+    {
+      "id": "om-7",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "how big a buffer for 4 months on 9k a month",
+          "must": "₹36,000 target at ₹9,000 per month.",
+          "mustNot": "assuming the bank balance is already earmarked",
+          "why": "emergency, user supplied estimate"
+        }
+      ]
+    }
+  ]
+}

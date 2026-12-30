@@ -40,7 +40,7 @@ test('a card bill that is skipped is no change of a habit, whatever the lender i
   Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('A late fee and interest.')], found: [], shop: undefined });
   await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => monthOf('emis'), now: () => new Date(DEMO_NOW) })('What happens if I skip my credit card payment?', on, s));
   const told = server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n');
-  assert.match(told, /₹12,258, due on 30 Dec/); assert.doesNotMatch(told, /Stopping Home Credit/);
+  assert.match(told, /₹12,258, due on 30 Dec\./); assert.doesNotMatch(told, /Stopping Home Credit/);
 });
 
 const asks = async (l: World, line: string) => {
@@ -144,7 +144,7 @@ test('a week, a year, the largest and the odd ones are read however they are ask
   assert.match(await asks(seeded(), 'how much did I spend in 2026?'), /₹41,468: All spending, 1 Jan to 26 Dec.*only known from October/s);
   assert.match(await asks(seeded(), 'what is the most expensive thing I bought?'), /AJIO, ₹951/);
   for (const odd of ['do I have any hidden charges?', 'is there anything unusual in my spending?']) assert.match(await asks(seeded(), odd), /Nothing looks odd/, odd);
-  assert.match(await asks(monthOf('emis'), 'mera total karz kitna hai?'), /₹14,797 on cards.*The other ₹2,539 was bought after that bill.*doesn't cover the cards yet/s);
+  assert.match(await asks(monthOf('emis'), 'mera total karz kitna hai?'), /₹14,797 on the card.*₹2,539 was bought after that bill.*doesn't cover the cards yet/s);
 });
 
 test('money a friend wants back is only given back where it is there', async () => {

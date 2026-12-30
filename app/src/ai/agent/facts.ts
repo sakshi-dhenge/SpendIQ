@@ -6,7 +6,7 @@ import { asOf } from '../../core/days.ts';
 import { waysFor, waysOf, waysTotal, YOUNG, type Way } from '../../brain/ways.ts';
 import { minimumAdds } from '../../core/accounts.ts';
 import { bankOf } from '../../core/banks.ts';
-import { accountsNow, cardBills } from '../../core/accounts.ts';
+import { accountsNow, FRESH_BALANCE } from '../../core/accounts.ts';
 import { bookOf, groupOf, isSpent, monthOf, type Entry } from '../../core/book.ts';
 import { longDate, monthName, rupees, shortDate } from '../../core/format.ts';
 import { cardFor, cardOf, cardsRest } from '../../core/cards.ts';
@@ -78,12 +78,12 @@ export function billsText(ctx: ToolCtx): { text: string; value: number } {
   const [soon, later] = [all.filter((u) => u.on < end), all.filter((u) => u.on >= end && u.inDays <= 45)];
   const value = sum(soon.map((u) => u.amount));
   const accounts = accountsNow(l.told ?? [], l.spends, now);
-  const cards = cardBills(accounts, now).map((b) => `${bank(b.name)}: ${rupees(b.amount)} ${b.inDays < 0 ? 'was due on' : 'by'} ${day(b.on)}`);
+  const cards = cardLines(ctx);
   return { value, text: joined([
     soon.length ? `${rupees(value)}: regular payments still due this month. ${soon.map(line).join('; ')}.` : 'No regular payment is due any more this month.',
     later.length > 0 && `${rupees(sum(later.map((u) => u.amount)))} after that: ${later.map(line).join('; ')}.`,
     accounts.reading && READING, accounts.uncertainCard && 'The card bill is unknown and excluded.',
-    cards.length > 0 && `A card bill is not in those sums. ${cards.join('; ')}.`,
+    cards.length > 0 && `Cards are not in those sums. ${cards.join(' ')}`,
   ]) };
 }
 
@@ -110,13 +110,24 @@ export function budgetsText(ctx: ToolCtx): string {
   ]);
 }
 
-function cardLines({ l, now }: ToolCtx): string[] {
-  return moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards.map((k) => {
-    if (!k.billed) return `${bank(k.account)} card: ${rupees(k.since)} bought this month. The bill and any earlier balance are unknown.`;
-    const late = k.bill && k.bill.due < dayKey(now);
-    const more = !late && k.bill && minimumAdds(k.bill);
+export const cardName = (account: string) => { const name = bank(account); return /card$/i.test(name) ? name : `${name} card`; };
+/** A bill whose day has passed. Whether it was paid some other way nobody can see, so both are said. */
+export const lateBill = (b: { left: number; due: string }, now: Date) => `of ${rupees(b.left)} was due on ${day(b.due)}, ${Math.round((Date.parse(dayKey(now)) - Date.parse(b.due)) / 86_400_000)} days ago, and no payment for it was seen. If it isn't paid, it is paid today, because a late fee and interest are added. If it is, nothing more is needed`;
+/** Why a bank's balance isn't known, so that nobody has to make up a reason. */
+export function whyQuiet({ l, now }: Pick<ToolCtx, 'l' | 'now'>, accounts: string[]): string {
+  const why = accounts.map((account) => {
+    const last = (l.told ?? []).filter((r) => r.kind === 'balance' && r.account === account && Date.parse(r.at) <= +now).sort((a, b) => b.at.localeCompare(a.at))[0];
+    return `${bank(account)}: ${!last ? 'none of its messages says a balance' : +now - Date.parse(last.at) > FRESH_BALANCE ? `the last one it told is from ${day(last.at)}, too old to count on` : 'its last messages don\'t add up to one balance'}`;
+  });
+  return `Why it isn't known: ${why.join('; ')}. Nothing is being read now, and waiting changes nothing. They tap "Your bank" on Home and add today's balance once, and it is counted on from there.`;
+}
+export function cardLines({ l, now }: ToolCtx, cards = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices).accounts.cards): string[] {
+  return cards.map((k) => {
+    if (!k.billed) return `${cardName(k.account)}: ${rupees(k.since)} bought this month. No bill for it was seen in their messages, so what is due on it isn't known. The card's own app shows it.`;
+    if (k.bill && k.bill.due < dayKey(now)) return `${cardName(k.account)}: a bill ${lateBill(k.bill, now)}.`;
+    const more = k.bill && minimumAdds(k.bill);
     const since = k.bill ? k.owed - k.bill.left : 0;
-    return `${bank(k.account)} card: ${k.bill ? `a bill of ${rupees(k.bill.left)} ${late ? 'was' : 'is'} due on ${day(k.bill.due)}${k.bill.least ? `, minimum ${rupees(k.bill.least)}${more ? `. Paying all of it by then adds no interest. Paying only the minimum adds about ${rupees(more)} of interest a month` : ''}` : ''}${since > 0 ? `. ${rupees(since)} was bought after that bill and comes in the next one` : ''}` : `${rupees(k.owed)} used, no bill waiting`}.`;
+    return `${cardName(k.account)}: ${k.bill ? `a bill of ${rupees(k.bill.left)} is due on ${day(k.bill.due)}${k.bill.least ? `, minimum ${rupees(k.bill.least)}${more ? `. Paying all of it by then adds no interest. Paying only the minimum adds about ${rupees(more)} of interest a month` : ''}` : ''}${since > 0 ? `. ${rupees(since)} was bought after that bill and comes in the next one` : ''}` : `${k.owed > 0 ? `${rupees(k.owed)} used` : 'nothing is owed on it'}, no bill waiting`}.`;
   });
 }
 /** What the bank has against what leaves before the next pay. */
@@ -129,7 +140,7 @@ function tillPayText(ctx: ToolCtx): string | undefined {
 }
 const WHEN_SHORT = 'When spending less can\'t close the gap: food, rent and bills come first, ask the lender for a smaller EMI or more time before the due date, pay at least the minimum on a card, and take no new loan.';
 /** What a bank holds, in words. A minus is easily lost on the way to an answer, and then a debt sounds like money. */
-const held = (n: number) => (n < 0 ? `${rupees(-n)} overdrawn, so there is no money in it` : rupees(n));
+export const held = (n: number) => (n < 0 ? `${rupees(-n)} overdrawn, so there is no money in it` : rupees(n));
 const READING = 'Their bank emails are still being read from the beginning, so what the bank has and what the cards owe is not known yet, and an amount said earlier in this conversation may be wrong. Say so plainly, give no amount for either, and ask them to try again in a few minutes.';
 /** What the banks and cards said, with every step of a sum, so that nothing in it has to be guessed. */
 export function moneyText(of: 'bank' | 'card' | 'free', ctx: ToolCtx): string {
@@ -137,16 +148,16 @@ export function moneyText(of: 'bank' | 'card' | 'free', ctx: ToolCtx): string {
   const { accounts: a, free: f } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
   if (a.reading) return READING;
   const cards = cardLines(ctx);
-  const missing = a.quiet.length ? ` Not counted, because the current balance is unknown: ${a.quiet.map(bank).join(', ')}.` : '';
+  const missing = a.quiet.length ? ` Not counted, because the current balance is unknown: ${a.quiet.map(bank).join(', ')}. ${whyQuiet(ctx, a.quiet)}` : '';
   const old = a.stale ? `A balance from ${day(a.stale)} ${new Date(a.stale).getFullYear()} is too old to use today. ` : '';
   const balance = (n: number) => n < 0 ? `The bank is below zero: ${held(n)}. Say "overdrawn" or "below zero" with that amount` : `${rupees(n)} in the bank now`;
   const banks = a.inBank === undefined
-    ? `${old}The overall bank balance is unknown.${missing} ${a.banks.map((b) => `${bank(b.account)} only: ${balance(b.amount)}.`).join(' ')}`
+    ? `${old}${a.banks.map((b) => `${bank(b.account)}: ${balance(b.amount)}.`).join(' ')} What all their banks hold together is not known.${missing}`
     : `${balance(a.inBank)}: ${a.banks.map((b) => `${bank(b.account)} ${held(b.amount)}, ${b.worked ? 'counted on from' : 'as told on'} ${day(b.at)}`).join('; ')}.`;
   if (a.uncertainCard) return joined([of !== 'card' && banks, 'The card bill is out of date or inconsistent. What is owed and what is free are unknown. Ask for the latest statement.']);
-  if (of === 'card' && a.settled) cards.push(...a.settled.map((k) => `${bank(k.account)} card: the bill is paid, nothing outstanding.`));
+  if (of === 'card' && a.settled) cards.push(...a.settled.map((k) => `${cardName(k.account)}: the bill is paid, nothing outstanding.`));
   if (of === 'card') return cards.length ? joined([...cards, a.inBank !== undefined && `In the bank now: ${held(a.inBank)}.`]) : 'No card balance is known from their messages.';
-  if (!f || (a.inBank === undefined && of === 'bank')) return joined([banks, 'What is free is not known. They can add a current balance in the app.', ...cards, of === 'free' && !withoutPay(ctx.heard) && usualText(ctx)]);
+  if (!f || (a.inBank === undefined && of === 'bank')) return joined([banks, f && f.free >= 0 ? `Of what is known, at least ${rupees(f.free)} is free.` : 'So what is free is not known either.', !a.quiet.length && 'They can add today\'s balance once, under "Your bank" on Home.', ...cards, of === 'free' && !withoutPay(ctx.heard) && usualText(ctx)]);
   const till = tillPayText(ctx);
   if (of === 'bank') return joined([banks, HOW_LONG.test(ctx.heard) && lastsText(ctx), till, ...cards]);
   const next = monthName(new Date(now.getFullYear(), now.getMonth() + 1, 1), EN);

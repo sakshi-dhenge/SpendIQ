@@ -64,6 +64,8 @@ export interface Coach {
   story?(request: Out<StoryAsk>, signal: AbortSignal): Promise<unknown>;
   /** One round of a question: the tools it wants the phone to run next, or the answer. `onLead` fires with the first sentence while streaming. */
   agent(request: Out<Request>, signal: AbortSignal, onLead?: (text: string) => void): Promise<AgentReply>;
+  /** What they asked in another language, in plain English. Only the phone reads it, and the answer is still made from their own words. */
+  plain?(heard: Out<string>, signal: AbortSignal): Promise<{ english?: string }>;
   /** Looks something public up. The question is all that goes, never who asks. */
   search(request: Out<SearchRequest>, signal: AbortSignal): Promise<{ found: Found[] }>;
   /** Opens the way to our server ahead of time, so the first words don't wait for it. */

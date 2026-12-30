@@ -3,7 +3,7 @@ import { nextMonth, repeatIs } from '../../brain/nextMonth.ts';
 import { bookOf, isSpent, monthOf } from '../../core/book.ts';
 import { goalState } from '../../core/goal.ts';
 import { rupees, shortDate } from '../../core/format.ts';
-import { categoryState, hasGoal } from '../../core/money.ts';
+import { categoryState, dayKey, hasGoal } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { monthlyCost, running } from '../../core/repeats.ts';
 import { bigThing, LOAN, safeEmi, toPayday } from './advice.ts';
@@ -13,6 +13,7 @@ import { normalText, signsOf } from './insight.ts';
 import { saved } from './likely.ts';
 import type { Fact } from './meaning.ts';
 import { monthKey } from './reader.ts';
+import { duesOf, lateLine } from './sheet.ts';
 import { emiFor } from './sums.ts';
 
 /**
@@ -315,15 +316,19 @@ export const MISSES = /(?=.*\b(?:skip|miss|don['’]?t pay|not pay|didn['’]?t 
 /** What follows is a rule the notes know. Theirs is the bill, and whether there is any need to miss it. */
 export function missesText(ctx: ToolCtx): Told {
   const { accounts: a } = moneyOf(ctx);
-  const bill = a.cards.flatMap((k) => (k.bill ? [k.bill] : []))[0];
-  const pay = nextPay(ctx);
-  const late = bill && pay ? Math.round((+pay.on - +new Date(`${bill.due}T00:00:00`)) / 86_400_000) : undefined;
+  const { all, pay } = duesOf(ctx);
+  const cards = all.filter((d) => d.is === 'card');
+  const [late] = cards.filter((d) => d.when === 'late');
+  const next = cards.find((d) => d.when !== 'late');
+  const least = next && a.cards.find((k) => k.bill?.due === dayKey(next.on) && Math.round(k.bill.left) === next.amount)?.bill?.least;
+  const after = next && pay ? Math.round((+pay.on - +next.on) / 86_400_000) : undefined;
   return {
     text: joined([
-      'They ask what happens when a card bill isn\'t paid. Say it plainly and first: a late fee, interest on everything bought from the first day, and after a while a mark on the credit score.',
-      bill && `Theirs: ${rupees(bill.left)}, due on ${shortDate(new Date(`${bill.due}T00:00:00`), EN)}.${a.inBank !== undefined ? (a.inBank >= bill.left ? ` The bank has ${rupees(a.inBank)}, so there is no need to miss it.` : ' The bank doesn\'t cover it now.') : ''}${bill.least ? ` If it can't be paid in full, at least the minimum of ${rupees(bill.least)} by that day keeps the late fee and the mark away. The interest still comes.` : ''}`,
-      !bill && 'No card bill is waiting in their messages, so say that nothing has to be paid now.',
-      late !== undefined && late > 0 && late <= 3 && a.inBank !== undefined && a.inBank < bill!.left && `Their pay comes on ${shortDate(pay!.on, EN)}, ${late} day${late === 1 ? '' : 's'} after that. A card counts as late only after more than three days, so the minimum now and the rest on that day keeps the fee and the mark away. That is the step to give.`,
+      'They ask what happens when a card bill isn\'t paid in time. Say it plainly and first: a late fee, interest on everything bought from the first day, and after a while a mark on the credit score.',
+      late && `Theirs: ${lateLine(ctx)} So this is about that one now.`,
+      next && `${late ? 'After it' : 'Theirs'}: the ${next.name} of ${rupees(next.amount)}, due on ${shortDate(next.on, EN)}.${a.inBank !== undefined ? (a.inBank >= next.amount ? ` The bank has ${rupees(a.inBank)}, so there is no need to miss it.` : ' The bank doesn\'t cover it now.') : ''}${least ? ` If it can't be paid in full, at least the minimum of ${rupees(least)} by that day keeps the late fee and the mark away. The interest still comes.` : ''}`,
+      !cards.length && (a.cards.some((k) => !k.billed) ? 'No bill of their card was seen in their messages, so its day isn\'t known. The card\'s own app shows it.' : 'No card bill is waiting in their messages, so say that nothing has to be paid now.'),
+      after !== undefined && after > 0 && after <= 3 && a.inBank !== undefined && a.inBank < next!.amount && `Their pay comes on ${shortDate(pay!.on, EN)}, ${after} day${after === 1 ? '' : 's'} after that. A card counts as late only after more than three days, so the minimum now and the rest on that day keeps the fee and the mark away. That is the step to give.`,
       'Nothing about the budgets.',
     ]),
     facts: [],

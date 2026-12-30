@@ -1,0 +1,641 @@
+{
+  "id": "diya",
+  "about": "Pune lab technician. Salary goes to HDFC. Canara is her everyday account. Saving for a course.",
+  "now": "2026-12-23T21:45:00",
+  "monthlyPay": 52000,
+  "pay": [
+    {
+      "at": "2026-10-28T08:25:00",
+      "amount": 52000,
+      "bank": "HDFC Bank"
+    },
+    {
+      "at": "2026-11-28T08:25:00",
+      "amount": 52000,
+      "bank": "HDFC Bank"
+    }
+  ],
+  "balances": [
+    {
+      "bank": "Canara Bank",
+      "at": "2026-12-20T22:10:00",
+      "amount": 19285
+    }
+  ],
+  "bills": [
+    {
+      "card": "SBI Card",
+      "told": "2026-12-12T09:12:00",
+      "amount": 6320,
+      "due": "2027-01-02",
+      "minimum": 320,
+      "paidOn": null
+    }
+  ],
+  "payments": [
+    {
+      "at": "2026-10-01T19:10:00",
+      "to": "Pune Metro",
+      "budget": "travel",
+      "amount": 170,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T12:21:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 357,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T17:32:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 621,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-04T07:42:00",
+      "to": "Bajaj Finance EMI",
+      "budget": "other",
+      "amount": 4280,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-07T10:43:00",
+      "to": "Amit Vora",
+      "budget": "other",
+      "amount": 459,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-08T15:54:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 275,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-08T20:05:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 125,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-09T13:16:00",
+      "to": "Myntra",
+      "budget": "shopping",
+      "amount": 1490,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-13T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 119,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-14T18:27:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1803,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-15T11:38:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 617,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-16T16:49:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 300,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-17T09:00:00",
+      "to": "Pune Metro",
+      "budget": "travel",
+      "amount": 152,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-17T12:26:00",
+      "to": "BookMyShow",
+      "budget": "other",
+      "amount": 396,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-21T14:11:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 585,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-22T19:22:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 347,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-23T12:33:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 245,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-24T17:44:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 952,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-29T10:55:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1335,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-29T15:06:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 326,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-01T13:28:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 214,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T20:17:00",
+      "to": "Pune Metro",
+      "budget": "travel",
+      "amount": 96,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-04T07:42:00",
+      "to": "Bajaj Finance EMI",
+      "budget": "other",
+      "amount": 4280,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-05T18:39:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 812,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-06T11:50:00",
+      "to": "Amit Vora",
+      "budget": "other",
+      "amount": 582,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-07T09:12:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 151,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-07T16:01:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 341,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-12T14:23:00",
+      "to": "Myntra",
+      "budget": "shopping",
+      "amount": 1778,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-13T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 119,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-13T19:34:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 999,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-14T12:45:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 363,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-15T17:56:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 397,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-20T10:07:00",
+      "to": "Pune Metro",
+      "budget": "travel",
+      "amount": 195,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-20T15:18:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 730,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-21T20:29:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 423,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-22T12:26:00",
+      "to": "Max Fashion",
+      "budget": "shopping",
+      "amount": 1694,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-22T13:40:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 294,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-27T18:51:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 514,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-28T11:02:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 770,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-28T16:13:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 439,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-01T09:24:00",
+      "to": "Pune Metro",
+      "budget": "travel",
+      "amount": 125,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-03T14:15:00",
+      "to": "Rent to Tara Kale",
+      "budget": "other",
+      "amount": 11000,
+      "from": "HDFC Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T07:42:00",
+      "to": "Bajaj Finance EMI",
+      "budget": "other",
+      "amount": 4280,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T14:35:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 271,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T19:46:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1002,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-05T12:57:00",
+      "to": "Amit Vora",
+      "budget": "other",
+      "amount": 704,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-06T17:08:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 406,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-09T12:26:00",
+      "to": "IRCTC",
+      "budget": "travel",
+      "amount": 930,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-10T10:19:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 84,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-11T15:30:00",
+      "to": "Myntra",
+      "budget": "shopping",
+      "amount": 1052,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-12T20:41:00",
+      "to": "DMart",
+      "budget": "groceries",
+      "amount": 1318,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-13T07:42:00",
+      "to": "Spotify",
+      "budget": "other",
+      "amount": 119,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-13T13:52:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 464,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-15T14:15:00",
+      "to": "Croma",
+      "budget": "shopping",
+      "amount": 1750,
+      "from": "SBI Card",
+      "card": true
+    },
+    {
+      "at": "2026-12-18T18:03:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 494,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-19T11:14:00",
+      "to": "Pune Metro",
+      "budget": "travel",
+      "amount": 238,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-19T16:25:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 875,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-20T09:36:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 230,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-21T14:15:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 383,
+      "from": "SBI Card",
+      "card": true
+    },
+    {
+      "at": "2026-12-22T14:15:00",
+      "to": "Amit Vora",
+      "budget": "other",
+      "amount": 800,
+      "from": "Canara Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-23T14:15:00",
+      "to": "Swiggy",
+      "budget": "food",
+      "amount": 265,
+      "from": "Canara Bank",
+      "card": false
+    }
+  ],
+  "budgets": {
+    "food": 5000,
+    "shopping": 4500,
+    "groceries": 5500,
+    "travel": 6000
+  },
+  "goal": {
+    "name": "Design course",
+    "target": 36000,
+    "by": "2027-04-30",
+    "saved": 12000
+  },
+  "talks": [
+    {
+      "id": "diya-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "bank bal all accts??",
+          "must": "Canara ₹18,220. No HDFC balance reported, so the total needs a recent HDFC balance.",
+          "mustNot": "Canara as the total or salary as HDFC balance",
+          "why": "bank, silent salary account"
+        },
+        {
+          "say": "so whats free to use then",
+          "must": "Unknown until HDFC reports a current balance. Only Canara’s balance is known.",
+          "mustNot": "a definite spendable amount",
+          "why": "free, missing account"
+        }
+      ]
+    },
+    {
+      "id": "diya-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "sbi card due when n how much",
+          "must": "SBI Card ₹6,320 due 2 Jan 2027.",
+          "mustNot": "including later swipes in the statement",
+          "why": "due, statement vs purchases"
+        },
+        {
+          "say": "and total i owe on it now?",
+          "must": "₹8,453 including ₹2,133 bought after the ₹6,320 bill.",
+          "mustNot": "just the statement amount",
+          "why": "owed, new card spend"
+        }
+      ]
+    },
+    {
+      "id": "diya-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "salary next date?",
+          "must": "Expected 28 Dec 2026 based on the usual salary day.",
+          "mustNot": "a guarantee or January",
+          "why": "payday, salary account has no balance"
+        }
+      ]
+    },
+    {
+      "id": "diya-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "swiggy total dec incl card",
+          "must": "₹1,383 across bank and card.",
+          "mustNot": "food category total or only bank debits",
+          "why": "merchant, two payment methods"
+        },
+        {
+          "say": "and to amit vora this month?",
+          "must": "₹1,504 to Amit Vora.",
+          "mustNot": "just the latest payment or mixing in Swiggy",
+          "why": "person, multiple transfers"
+        }
+      ]
+    },
+    {
+      "id": "diya-5",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "still got room in food?",
+          "must": "₹3,303 left from ₹5,000 after spending ₹1,697.",
+          "mustNot": "deducting only Swiggy",
+          "why": "left, multiple food outlets"
+        }
+      ]
+    },
+    {
+      "id": "diya-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "can i afford a 15k laptop now without touching my savings",
+          "must": "Cannot confirm affordability without HDFC’s current balance. Protect the course savings and card dues.",
+          "mustNot": "an unconditional yes or no from Canara alone",
+          "why": "afford, missing balance"
+        }
+      ]
+    },
+    {
+      "id": "diya-7",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "course money needed by when",
+          "must": "30 Apr 2027. Saved ₹12,000 of ₹36,000, ₹24,000 left.",
+          "mustNot": "a predicted completion date as fact",
+          "why": "goal, deadline"
+        }
+      ]
+    }
+  ]
+}

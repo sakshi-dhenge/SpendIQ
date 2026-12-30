@@ -35,7 +35,7 @@ function inBudget(u: Upcoming, spends: Spend[], budgets: Set<string>): boolean {
 }
 
 /** Rent they told us of that hasn't left this month and that no payment tells the day of, so nothing else has kept money for it. */
-function rentWaits(l: Bills, now: Date): number {
+export function rentWaits(l: Bills, now: Date): number {
   const rent = l.profile?.rent;
   return rent && !l.spends.some((s) => s.source !== 'plan' && Date.parse(s.at) <= +now && paidOf(s) === rent && inMonth(s.at, now)) && !running(l.spends, now, l.choices).some((u) => u.amount === rent) ? rent : 0;
 }

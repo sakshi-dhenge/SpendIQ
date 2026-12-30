@@ -24,6 +24,7 @@ const brief = z.strictObject({
   months: z.array(z.strictObject({ month: z.string().regex(/^\d{4}-(?:0[1-9]|1[0-2])$/), spent: amount })).max(MOST.months),
   goal: z.strictObject({ name: text(100).optional(), target: amount, saved: amount, by: z.iso.date().optional() }).optional(),
   knows: z.array(text(160)).max(MOST.knows),
+  money: z.array(text(900)).max(MOST.money).optional(),
 });
 
 function reject(field: string): never {

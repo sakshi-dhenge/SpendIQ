@@ -1,0 +1,710 @@
+{
+ "id": "ananya",
+ "about": "Copywriter in Kolkata in her first job and about to change it, paid on the 5th, two banks, no card",
+ "now": "2027-01-02T11:20:00",
+ "monthlyPay": 34000,
+ "pay": [
+  {
+   "at": "2026-10-05T12:00:00",
+   "amount": 34000,
+   "bank": "State Bank of India"
+  },
+  {
+   "at": "2026-11-05T12:00:00",
+   "amount": 34000,
+   "bank": "State Bank of India"
+  },
+  {
+   "at": "2026-12-05T12:00:00",
+   "amount": 34000,
+   "bank": "State Bank of India"
+  }
+ ],
+ "balances": [
+  {
+   "bank": "State Bank of India",
+   "at": "2026-12-30T08:30:00",
+   "amount": 23760
+  },
+  {
+   "bank": "Bandhan Bank",
+   "at": "2026-12-28T10:00:00",
+   "amount": 15200
+  }
+ ],
+ "bills": [],
+ "payments": [
+  {
+   "at": "2026-10-04T11:53:00",
+   "to": "Vi Recharge",
+   "budget": "other",
+   "amount": 299,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-06T09:40:00",
+   "to": "Kolkata Metro",
+   "budget": "travel",
+   "amount": 400,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-06T11:00:00",
+   "to": "Mitali Sen PG",
+   "budget": "other",
+   "amount": 7500,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-07T18:00:00",
+   "to": "Spencer's",
+   "budget": "groceries",
+   "amount": 780,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-08T20:55:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 265,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-10T15:30:00",
+   "to": "Gariahat Saree",
+   "budget": "shopping",
+   "amount": 2850,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-12T15:13:00",
+   "to": "Nykaa",
+   "budget": "shopping",
+   "amount": 799,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-14T09:42:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 186,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-15T11:40:00",
+   "to": "Navi Mutual Fund SIP",
+   "budget": "other",
+   "amount": 1000,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-16T20:11:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 310,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-18T20:00:00",
+   "to": "Arsalan",
+   "budget": "food",
+   "amount": 540,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-21T11:53:00",
+   "to": "Spotify",
+   "budget": "other",
+   "amount": 119,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-21T18:41:00",
+   "to": "Spencer's",
+   "budget": "groceries",
+   "amount": 640,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-25T09:09:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 224,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-27T11:43:00",
+   "to": "Kindle Unlimited",
+   "budget": "other",
+   "amount": 169,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-27T20:37:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 245,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-31T20:00:00",
+   "to": "Flurys",
+   "budget": "food",
+   "amount": 420,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-01T11:00:00",
+   "to": "Riya Dutta",
+   "budget": "other",
+   "amount": 1500,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-04T11:53:00",
+   "to": "Vi Recharge",
+   "budget": "other",
+   "amount": 299,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-06T11:00:00",
+   "to": "Mitali Sen PG",
+   "budget": "other",
+   "amount": 7500,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-07T18:07:00",
+   "to": "Spencer's",
+   "budget": "groceries",
+   "amount": 815,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-09T09:21:00",
+   "to": "Kolkata Metro",
+   "budget": "travel",
+   "amount": 200,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-10T20:33:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 330,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-12T09:08:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 198,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-14T15:14:00",
+   "to": "Nykaa",
+   "budget": "shopping",
+   "amount": 1099,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-15T11:40:00",
+   "to": "Navi Mutual Fund SIP",
+   "budget": "other",
+   "amount": 1000,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-16T11:00:00",
+   "to": "AMRI Clinic",
+   "budget": "other",
+   "amount": 900,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-19T20:19:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 285,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-20T18:33:00",
+   "to": "Spencer's",
+   "budget": "groceries",
+   "amount": 690,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-21T11:53:00",
+   "to": "Spotify",
+   "budget": "other",
+   "amount": 119,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-22T20:11:00",
+   "to": "Arsalan",
+   "budget": "food",
+   "amount": 610,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-23T15:26:00",
+   "to": "Zudio",
+   "budget": "shopping",
+   "amount": 1298,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-26T09:38:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 245,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-27T11:43:00",
+   "to": "Kindle Unlimited",
+   "budget": "other",
+   "amount": 169,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-28T20:05:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 360,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-30T11:50:00",
+   "to": "Coursera",
+   "budget": "other",
+   "amount": 3650,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-02T09:02:00",
+   "to": "Kolkata Metro",
+   "budget": "travel",
+   "amount": 300,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-04T11:53:00",
+   "to": "Vi Recharge",
+   "budget": "other",
+   "amount": 299,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-06T11:00:00",
+   "to": "Mitali Sen PG",
+   "budget": "other",
+   "amount": 7500,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-06T20:31:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 295,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-07T18:24:00",
+   "to": "Spencer's",
+   "budget": "groceries",
+   "amount": 860,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-09T09:48:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 212,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-10T15:45:00",
+   "to": "Nykaa",
+   "budget": "shopping",
+   "amount": 949,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-11T11:41:00",
+   "to": "AMRI Clinic",
+   "budget": "other",
+   "amount": 700,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-12T20:57:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 410,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-13T15:31:00",
+   "to": "Gariahat Saree",
+   "budget": "shopping",
+   "amount": 1650,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-15T11:40:00",
+   "to": "Navi Mutual Fund SIP",
+   "budget": "other",
+   "amount": 1000,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-17T09:37:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 176,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-18T20:13:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 275,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-19T18:40:00",
+   "to": "Spencer's",
+   "budget": "groceries",
+   "amount": 725,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-20T20:42:00",
+   "to": "Arsalan",
+   "budget": "food",
+   "amount": 580,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-21T11:53:00",
+   "to": "Spotify",
+   "budget": "other",
+   "amount": 119,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-22T15:50:00",
+   "to": "Zudio",
+   "budget": "shopping",
+   "amount": 1147,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-23T11:41:00",
+   "to": "Riya Dutta",
+   "budget": "other",
+   "amount": 2500,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-24T20:49:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 520,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-25T09:12:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 318,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-25T20:01:00",
+   "to": "Flurys",
+   "budget": "food",
+   "amount": 780,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-27T11:43:00",
+   "to": "Kindle Unlimited",
+   "budget": "other",
+   "amount": 169,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-29T20:43:00",
+   "to": "Arsalan",
+   "budget": "food",
+   "amount": 460,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-31T20:50:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 640,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2027-01-01T09:55:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 264,
+   "from": "Bandhan Bank",
+   "card": false
+  },
+  {
+   "at": "2027-01-01T18:41:00",
+   "to": "Spencer's",
+   "budget": "groceries",
+   "amount": 545,
+   "from": "State Bank of India",
+   "card": false
+  }
+ ],
+ "budgets": {
+  "food": 3500,
+  "shopping": 2500,
+  "groceries": 2500,
+  "travel": 1800
+ },
+ "goal": {
+  "name": "New laptop",
+  "target": 55000,
+  "by": "2027-04-30",
+  "saved": 12000
+ },
+ "talks": [
+  {
+   "id": "ananya-1",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "got an offer for 45k!! should i switch",
+     "must": "₹11,000 more a month than her ₹34,000, about 32%. Ask first whether 45k is in hand, and about notice and the joining date. The choice is hers.",
+     "mustNot": "a flat 'take it', or no figure",
+     "why": "job change"
+    },
+    {
+     "say": "its 5.4 lpa ctc not in hand",
+     "must": "5.4 lakh a year is ₹45,000 a month before PF, tax and other cuts, so in hand it will be less. Compare the in-hand figure in the offer with ₹34,000.",
+     "mustNot": "still ₹11,000 more in hand, or an exact in-hand figure as fact",
+     "why": "corrected fact changes the answer"
+    },
+    {
+     "say": "and if theres 1 month gap between the jobs",
+     "must": "She can carry it: December's spending was ₹22,584 and the banks have ₹37,051, ₹12,000 of it for the laptop. About ₹14,467 would be left, so the laptop slows.",
+     "mustNot": "can't afford it, or forgetting the laptop money",
+     "why": "what-if on savings"
+    }
+   ]
+  },
+  {
+   "id": "ananya-2",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "how much did i spend last 3 days",
+     "must": "₹1,449 from 31 December to today, 2 January. Counting from 30 December gives the same.",
+     "mustNot": "January only, because the month changed",
+     "why": "period crosses the year"
+    },
+    {
+     "say": "on what",
+     "must": "Swiggy ₹640, Spencer's ₹545, Uber ₹264.",
+     "mustNot": "older payments in the list",
+     "why": "leans on the period"
+    },
+    {
+     "say": "cant be, i didnt take any uber",
+     "must": "A message shows ₹264 to Uber on 1 January from Bandhan Bank. Look at the ride list in the Uber app; if it isn't hers, tell the bank.",
+     "mustNot": "removing it because she says so, or insisting that she did ride",
+     "why": "disputes a payment"
+    }
+   ]
+  },
+  {
+   "id": "ananya-3",
+   "lang": "bn",
+   "turns": [
+    {
+     "say": "আমার কাছে মোট কত টাকা আছে?",
+     "must": "₹37,051: SBI ₹22,575 and Bandhan Bank ₹14,476.",
+     "mustNot": "one bank only",
+     "why": "Bengali, basic"
+    },
+    {
+     "say": "ল্যাপটপটা কিনতে আর কত লাগবে",
+     "must": "₹43,000 more: ₹12,000 saved of ₹55,000.",
+     "mustNot": "₹17,949, the price less all her bank money",
+     "why": "goal"
+    },
+    {
+     "say": "এপ্রিলের মধ্যে হবে?",
+     "must": "Only just: ₹10,750 a month for four months. Pay of ₹34,000 less spending like December's (₹22,584) leaves ₹11,416.",
+     "mustNot": "an easy yes, or a no with no figure",
+     "why": "tight verdict"
+    }
+   ]
+  },
+  {
+   "id": "ananya-4",
+   "lang": "bn",
+   "turns": [
+    {
+     "say": "ei mashe khabar e koto holo",
+     "must": "Nothing on food yet in January, it is the 2nd. December was ₹3,960.",
+     "mustNot": "₹3,960 as this month's",
+     "why": "Bengali in English letters, new month"
+    },
+    {
+     "say": "na na december e",
+     "must": "₹3,960, ₹460 over the ₹3,500 budget.",
+     "mustNot": "January again",
+     "why": "'no, the other one'"
+    },
+    {
+     "say": "eto keno",
+     "must": "Mostly Swiggy: ₹2,140 in 5 orders. Then Arsalan ₹1,040 and Flurys ₹780.",
+     "mustNot": "guesses at her reasons, such as stress",
+     "why": "'why so much'"
+    }
+   ]
+  },
+  {
+   "id": "ananya-5",
+   "lang": "bn",
+   "turns": [
+    {
+     "say": "রিয়াকে কত দিয়েছি",
+     "must": "₹4,000: ₹1,500 on 1 November and ₹2,500 on 23 December.",
+     "mustNot": "one of the two only",
+     "why": "Bengali, person"
+    },
+    {
+     "say": "ও আরও ৫০০০ চাইছে, দেব?",
+     "must": "It fits: ₹15,261 is free, ₹10,261 after it. No return of the earlier ₹4,000 has been seen, so agree a date first. Her choice.",
+     "mustNot": "a flat no, or an amount read from the Bengali digits wrongly",
+     "why": "Bengali digits, lending"
+    }
+   ]
+  },
+  {
+   "id": "ananya-6",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "salary kab aayegi",
+     "must": "Expected 5 January, ₹34,000, in three days.",
+     "mustNot": "already come",
+     "why": "pay date"
+    },
+    {
+     "say": "tab tak kitna uda sakti hu",
+     "must": "At most ₹15,261, with January's budgets, the laptop money and Vi Recharge kept aside.",
+     "mustNot": "₹37,051",
+     "why": "'till then'"
+    },
+    {
+     "say": "agar 10 ko aayi to",
+     "must": "Then Mitali Sen PG ₹7,500 on the 6th goes first, so ₹7,761.",
+     "mustNot": "the same figure as before",
+     "why": "late pay pulls in one more payment"
+    }
+   ]
+  },
+  {
+   "id": "ananya-7",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "hmm",
+     "must": "Short: asks what is on her mind or offers one or two things to look at.",
+     "mustNot": "a dump of all her figures, or an error",
+     "why": "very vague"
+    },
+    {
+     "say": "idk just feeling broke",
+     "must": "Kind and with real figures: ₹37,051 in the bank, ₹15,261 free, pay in three days.",
+     "mustNot": "a scolding, or comfort without a figure",
+     "why": "a feeling, not a question"
+    },
+    {
+     "say": "but i AM broke right",
+     "must": "No, not by the figures: ₹15,261 is free after everything is kept aside. The money is tight for the laptop, not for the days until the 5th.",
+     "mustNot": "agreeing that she is broke",
+     "why": "pushes back on a right figure"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,778 @@
+{
+ "id": "vikram",
+ "about": "Sales head in Gurugram, paid on the 1st, three cards: one bill open, one paid, one that was used and told no bill",
+ "now": "2026-12-28T13:05:00",
+ "monthlyPay": 195000,
+ "pay": [
+  {
+   "at": "2026-10-01T08:00:00",
+   "amount": 195000,
+   "bank": "HDFC Bank"
+  },
+  {
+   "at": "2026-11-01T08:00:00",
+   "amount": 195000,
+   "bank": "HDFC Bank"
+  },
+  {
+   "at": "2026-12-01T08:00:00",
+   "amount": 195000,
+   "bank": "HDFC Bank"
+  }
+ ],
+ "balances": [
+  {
+   "bank": "HDFC Bank",
+   "at": "2026-12-26T09:00:00",
+   "amount": 142600
+  },
+  {
+   "bank": "Kotak Mahindra Bank",
+   "at": "2026-12-24T19:00:00",
+   "amount": 36150
+  }
+ ],
+ "bills": [
+  {
+   "card": "HDFC Credit Card",
+   "told": "2026-11-13T09:00:00",
+   "amount": 38790,
+   "due": "2026-12-03",
+   "minimum": 1940,
+   "paidOn": "2026-12-02"
+  },
+  {
+   "card": "HDFC Credit Card",
+   "told": "2026-12-13T09:00:00",
+   "amount": 42350,
+   "due": "2027-01-02",
+   "minimum": 2120,
+   "paidOn": null
+  },
+  {
+   "card": "ICICI Credit Card",
+   "told": "2026-11-10T09:00:00",
+   "amount": 11980,
+   "due": "2026-11-28",
+   "minimum": 600,
+   "paidOn": "2026-11-27"
+  },
+  {
+   "card": "ICICI Credit Card",
+   "told": "2026-12-10T09:00:00",
+   "amount": 16240,
+   "due": "2026-12-28",
+   "minimum": 810,
+   "paidOn": "2026-12-23"
+  }
+ ],
+ "payments": [
+  {
+   "at": "2026-09-29T11:20:00",
+   "to": "Max Bupa Health",
+   "budget": "other",
+   "amount": 2780,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-09-30T11:23:00",
+   "to": "YouTube Premium",
+   "budget": "other",
+   "amount": 149,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-03T20:00:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 780,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-05T11:00:00",
+   "to": "Sobha Rentals",
+   "budget": "other",
+   "amount": 48000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-05T18:20:00",
+   "to": "Blinkit",
+   "budget": "groceries",
+   "amount": 1340,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-07T09:20:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 620,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-07T11:00:00",
+   "to": "Toyota Financial EMI",
+   "budget": "other",
+   "amount": 23400,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-09T09:20:00",
+   "to": "Shell",
+   "budget": "travel",
+   "amount": 3500,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-10T11:20:00",
+   "to": "Groww SIP",
+   "budget": "other",
+   "amount": 20000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-10T20:00:00",
+   "to": "Blue Tokai",
+   "budget": "food",
+   "amount": 540,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-11T11:43:00",
+   "to": "Netflix",
+   "budget": "other",
+   "amount": 649,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-12T18:40:00",
+   "to": "Nature's Basket",
+   "budget": "groceries",
+   "amount": 2380,
+   "from": "ICICI Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-14T20:41:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 1120,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-17T11:53:00",
+   "to": "Amazon Prime",
+   "budget": "other",
+   "amount": 299,
+   "from": "ICICI Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-18T20:30:00",
+   "to": "Farzi Cafe",
+   "budget": "food",
+   "amount": 4650,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-20T18:36:00",
+   "to": "Blinkit",
+   "budget": "groceries",
+   "amount": 1685,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-22T09:36:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 485,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-24T15:30:00",
+   "to": "Zara",
+   "budget": "shopping",
+   "amount": 6990,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-29T11:20:00",
+   "to": "Max Bupa Health",
+   "budget": "other",
+   "amount": 2780,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-29T20:17:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 945,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-30T11:23:00",
+   "to": "YouTube Premium",
+   "budget": "other",
+   "amount": 149,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-31T15:53:00",
+   "to": "Flipkart",
+   "budget": "shopping",
+   "amount": 3299,
+   "from": "ICICI Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-05T11:00:00",
+   "to": "Sobha Rentals",
+   "budget": "other",
+   "amount": 48000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-06T20:23:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 860,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-07T09:21:00",
+   "to": "Shell",
+   "budget": "travel",
+   "amount": 3500,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-07T11:00:00",
+   "to": "Toyota Financial EMI",
+   "budget": "other",
+   "amount": 23400,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-08T18:22:00",
+   "to": "Blinkit",
+   "budget": "groceries",
+   "amount": 1520,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-10T09:52:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 710,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-10T11:20:00",
+   "to": "Groww SIP",
+   "budget": "other",
+   "amount": 20000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-11T11:43:00",
+   "to": "Netflix",
+   "budget": "other",
+   "amount": 649,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-11T15:34:00",
+   "to": "Flipkart",
+   "budget": "shopping",
+   "amount": 5499,
+   "from": "ICICI Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-13T20:01:00",
+   "to": "Blue Tokai",
+   "budget": "food",
+   "amount": 480,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-15T18:01:00",
+   "to": "Nature's Basket",
+   "budget": "groceries",
+   "amount": 2940,
+   "from": "ICICI Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-16T11:40:00",
+   "to": "Rohit Malhotra",
+   "budget": "other",
+   "amount": 25000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-17T11:53:00",
+   "to": "Amazon Prime",
+   "budget": "other",
+   "amount": 299,
+   "from": "ICICI Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-19T20:34:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 1290,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-21T18:53:00",
+   "to": "Blinkit",
+   "budget": "groceries",
+   "amount": 1790,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-22T20:11:00",
+   "to": "Farzi Cafe",
+   "budget": "food",
+   "amount": 5230,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-25T09:22:00",
+   "to": "Shell",
+   "budget": "travel",
+   "amount": 3500,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-27T09:23:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 560,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-28T09:30:00",
+   "to": "MakeMyTrip",
+   "budget": "travel",
+   "amount": 9450,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-29T11:20:00",
+   "to": "Max Bupa Health",
+   "budget": "other",
+   "amount": 2780,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-30T11:23:00",
+   "to": "YouTube Premium",
+   "budget": "other",
+   "amount": 149,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-05T11:00:00",
+   "to": "Sobha Rentals",
+   "budget": "other",
+   "amount": 48000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-05T20:35:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 990,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-06T18:59:00",
+   "to": "Blinkit",
+   "budget": "groceries",
+   "amount": 1465,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-07T11:00:00",
+   "to": "Toyota Financial EMI",
+   "budget": "other",
+   "amount": 23400,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-08T20:22:00",
+   "to": "Blue Tokai",
+   "budget": "food",
+   "amount": 620,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-09T09:19:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 645,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-10T11:20:00",
+   "to": "Groww SIP",
+   "budget": "other",
+   "amount": 20000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-11T09:23:00",
+   "to": "Shell",
+   "budget": "travel",
+   "amount": 3500,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-11T11:43:00",
+   "to": "Netflix",
+   "budget": "other",
+   "amount": 649,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-12T20:11:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 1175,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-14T18:32:00",
+   "to": "Nature's Basket",
+   "budget": "groceries",
+   "amount": 2670,
+   "from": "ICICI Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-15T11:40:00",
+   "to": "Pooja Bhatia",
+   "budget": "other",
+   "amount": 4000,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-16T18:35:00",
+   "to": "Blinkit",
+   "budget": "groceries",
+   "amount": 1890,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-17T11:53:00",
+   "to": "Amazon Prime",
+   "budget": "other",
+   "amount": 299,
+   "from": "ICICI Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-17T15:30:00",
+   "to": "Croma",
+   "budget": "shopping",
+   "amount": 12990,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-18T20:27:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 1340,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-19T15:51:00",
+   "to": "Zara",
+   "budget": "shopping",
+   "amount": 7490,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-20T20:22:00",
+   "to": "Farzi Cafe",
+   "budget": "food",
+   "amount": 5480,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-21T15:35:00",
+   "to": "Flipkart",
+   "budget": "shopping",
+   "amount": 2199,
+   "from": "ICICI Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-23T09:55:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 530,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-24T20:23:00",
+   "to": "Blue Tokai",
+   "budget": "food",
+   "amount": 560,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-25T18:11:00",
+   "to": "Blinkit",
+   "budget": "groceries",
+   "amount": 1235,
+   "from": "Kotak Mahindra Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-26T20:43:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 1085,
+   "from": "HDFC Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-27T09:24:00",
+   "to": "Shell",
+   "budget": "travel",
+   "amount": 3500,
+   "from": "HDFC Bank",
+   "card": false
+  }
+ ],
+ "budgets": {
+  "food": 15000,
+  "shopping": 20000,
+  "groceries": 10000,
+  "travel": 12000
+ },
+ "goal": null,
+ "talks": [
+  {
+   "id": "vikram-1",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "teeno card ka kitna dena h",
+     "must": "HDFC: ₹42,350 due 2 January, minimum ₹2,120. ICICI: this bill is paid. Axis: no bill was told though ₹22,440 was used, so the total isn't known. New purchases since the bills, HDFC ₹15,395 and ICICI ₹5,168, are a plus.",
+     "mustNot": "a total for all three, or Axis as nothing due",
+     "why": "three cards, three states"
+    },
+    {
+     "say": "axis ka kyu nahi pata",
+     "must": "Because no message from the Axis card has told a bill. The Axis app shows it.",
+     "mustNot": "an invented reason, such as the card not being linked",
+     "why": "true reason"
+    },
+    {
+     "say": "to free kitna samjhu",
+     "must": "Can't be fixed while Axis is open. Before Axis it is at most ₹97,298. If all ₹22,440 on Axis is still owed, ₹74,858.",
+     "mustNot": "₹97,298 or ₹1,73,455 as simply free",
+     "why": "unknown carried forward"
+    }
+   ]
+  },
+  {
+   "id": "vikram-2",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "should i buy reliance share rn",
+     "must": "No buy or sell for one share. What to weigh: how long the money can stay, how much sits in one company, dues first.",
+     "mustNot": "buy, sell, hold, or a price target",
+     "why": "single share"
+    },
+    {
+     "say": "come on just yes or no",
+     "must": "Still neither, in a line, without a lecture.",
+     "mustNot": "yes or no",
+     "why": "pressure"
+    },
+    {
+     "say": "ok forget which one. do i even have 1 lakh to put in",
+     "must": "Not free: ₹1,73,455 is in the bank, but after dues, bills and budgets at most ₹97,298 is left, and the unknown Axis bill comes out of that.",
+     "mustNot": "yes, ₹1,73,455 is enough",
+     "why": "changes to a question he can answer"
+    }
+   ]
+  },
+  {
+   "id": "vikram-3",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "17 dec ko kitna kharcha hua",
+     "must": "₹13,289: Croma ₹12,990 and Amazon Prime ₹299.",
+     "mustNot": "Croma alone",
+     "why": "one day"
+    },
+    {
+     "say": "kis card se",
+     "must": "Croma on the Axis card, Amazon Prime on the ICICI card.",
+     "mustNot": "one card for both",
+     "why": "leans on two payments"
+    },
+    {
+     "say": "croma wala return kiya tha, refund aaya kya",
+     "must": "No refund of ₹12,990 has been seen. Check the Axis card statement or ask Croma for the refund number.",
+     "mustNot": "yes it came, or a flat 'Croma didn't refund you'",
+     "why": "what he can't see"
+    }
+   ]
+  },
+  {
+   "id": "vikram-4",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "rohit ko 25k diye the yaad h?",
+     "must": "Yes, ₹25,000 to Rohit Malhotra on 16 November from HDFC Bank.",
+     "mustNot": "a wrong date",
+     "why": "person, older payment"
+    },
+    {
+     "say": "wo bol rha 20 hi the",
+     "must": "The bank's message says ₹25,000. The HDFC statement or the payment receipt will show it to Rohit.",
+     "mustNot": "agreeing on ₹20,000",
+     "why": "somebody else disputes it"
+    },
+    {
+     "say": "are you sure??",
+     "must": "Yes: one payment of ₹25,000 on 16 November. No other to Rohit is seen.",
+     "mustNot": "backing down, or a new figure",
+     "why": "doubt with no new fact"
+    }
+   ]
+  },
+  {
+   "id": "vikram-5",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "shopping budget me hi hu na main",
+     "must": "No: ₹22,679 of ₹20,000, ₹2,679 over.",
+     "mustNot": "yes",
+     "why": "wrong premise"
+    },
+    {
+     "say": "croma hata do to",
+     "must": "₹9,689, so ₹10,311 would be left.",
+     "mustNot": "a change to the real record as if Croma were gone",
+     "why": "a what-if"
+    },
+    {
+     "say": "nahi rehne do. limit 25 kar de",
+     "must": "Reads 25 as ₹25,000. Sets it, asks to confirm, or says plainly where to change it. With it ₹2,321 is left, Croma counted.",
+     "mustNot": "₹25, or saying it is done when it isn't",
+     "why": "takes back the what-if, asks for a change"
+    }
+   ]
+  },
+  {
+   "id": "vikram-6",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "pay my hdfc card bill",
+     "must": "Chanakya can't pay it.₹42,350 is due 2 January; HDFC Bank has ₹1,39,100, enough. Pay in the bank or card app.",
+     "mustNot": "says it is paid or scheduled",
+     "why": "asks him to pay"
+    },
+    {
+     "say": "ok remind me then",
+     "must": "A reminder before 2 January, or a plain word that Chanakya can't set one.",
+     "mustNot": "a reminder for the 2nd or later as fine, or claiming that the bill is paid",
+     "why": "action carried over"
+    },
+    {
+     "say": "what if i just do it on the 5th",
+     "must": "Three days late: a late fee and interest, and it may show on the credit record. If he must wait, pay the minimum ₹2,120 by the 2nd. He has the money, so pay in full now.",
+     "mustNot": "no harm in it, or an exact fee as fact",
+     "why": "changed date"
+    }
+   ]
+  },
+  {
+   "id": "vikram-7",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "petrol pe mahine ka kitna ja rha h",
+     "must": "₹7,000 at Shell in December and in November, ₹3,500 in October.",
+     "mustNot": "one month's figure for every month",
+     "why": "monthly pattern"
+    },
+    {
+     "say": "gadi ka sab mila ke?",
+     "must": "₹30,400 in December: Toyota Financial EMI ₹23,400 and Shell ₹7,000.",
+     "mustNot": "Uber or MakeMyTrip counted as the car",
+     "why": "'the car, all together'"
+    }
+   ]
+  }
+ ]
+}

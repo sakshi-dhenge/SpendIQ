@@ -1,0 +1,790 @@
+{
+  "id": "leena",
+  "about": "Gurugram engineering director with two cards, a housing loan and a home renovation goal.",
+  "now": "2027-01-08T21:45:00",
+  "monthlyPay": 325000,
+  "pay": [
+    {
+      "at": "2026-10-25T08:25:00",
+      "amount": 325000,
+      "bank": "ICICI Bank"
+    },
+    {
+      "at": "2026-11-25T08:25:00",
+      "amount": 325000,
+      "bank": "ICICI Bank"
+    },
+    {
+      "at": "2026-12-25T08:25:00",
+      "amount": 325000,
+      "bank": "ICICI Bank"
+    }
+  ],
+  "balances": [
+    {
+      "bank": "ICICI Bank",
+      "at": "2027-01-05T22:10:00",
+      "amount": 482650
+    }
+  ],
+  "bills": [
+    {
+      "card": "Axis Neo",
+      "told": "2026-12-14T09:12:00",
+      "amount": 45750,
+      "due": "2027-01-02",
+      "minimum": 2380,
+      "paidOn": null
+    },
+    {
+      "card": "HDFC Regalia",
+      "told": "2026-12-21T09:12:00",
+      "amount": 32840,
+      "due": "2027-01-11",
+      "minimum": 1642,
+      "paidOn": null
+    }
+  ],
+  "payments": [
+    {
+      "at": "2026-10-01T17:20:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 538,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T07:42:00",
+      "to": "Home loan EMI",
+      "budget": "other",
+      "amount": 64500,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-04T10:31:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 1141,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-04T15:42:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 4149,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-05T20:53:00",
+      "to": "Mani Seth",
+      "budget": "other",
+      "amount": 1382,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-06T07:42:00",
+      "to": "Car loan EMI",
+      "budget": "other",
+      "amount": 21800,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-06T13:04:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 843,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-10T07:42:00",
+      "to": "SIP HDFC",
+      "budget": "other",
+      "amount": 45000,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-10T18:15:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 387,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-11T11:26:00",
+      "to": "Westside",
+      "budget": "shopping",
+      "amount": 4670,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-12T16:37:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 5702,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-13T09:48:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 1966,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-15T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 649,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-18T14:59:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 2057,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-19T12:21:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 1782,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-19T19:10:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 456,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-20T17:32:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 1071,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-25T10:43:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 767,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-26T15:54:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 3002,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-27T12:26:00",
+      "to": "Ferns N Petals",
+      "budget": "other",
+      "amount": 2318,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-27T13:16:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 2306,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-27T20:05:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 4242,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T07:42:00",
+      "to": "Home loan EMI",
+      "budget": "other",
+      "amount": 64500,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T18:27:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 638,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-03T11:38:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 647,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-03T16:49:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 2489,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-04T09:00:00",
+      "to": "Mani Seth",
+      "budget": "other",
+      "amount": 1806,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-06T07:42:00",
+      "to": "Car loan EMI",
+      "budget": "other",
+      "amount": 21800,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-09T14:11:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 1069,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-09T19:22:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 479,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-10T07:42:00",
+      "to": "SIP HDFC",
+      "budget": "other",
+      "amount": 45000,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-10T12:33:00",
+      "to": "Westside",
+      "budget": "shopping",
+      "amount": 5665,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-11T17:44:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 6804,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-12T12:26:00",
+      "to": "Decathlon",
+      "budget": "shopping",
+      "amount": 4370,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-15T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 649,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-16T10:55:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 1089,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-17T15:06:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 1211,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-18T13:28:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 2282,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-18T20:17:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 604,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-23T18:39:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 1336,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-24T11:50:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 936,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-25T16:01:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 3603,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-26T09:12:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 2289,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-30T14:23:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 1330,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-01T19:34:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 385,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T07:42:00",
+      "to": "Home loan EMI",
+      "budget": "other",
+      "amount": 64500,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T12:45:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 843,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T17:56:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 3148,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-06T07:42:00",
+      "to": "Car loan EMI",
+      "budget": "other",
+      "amount": 21800,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-07T10:07:00",
+      "to": "Mani Seth",
+      "budget": "other",
+      "amount": 2230,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-08T15:18:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 1294,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-08T20:29:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 571,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-09T13:40:00",
+      "to": "Westside",
+      "budget": "shopping",
+      "amount": 3157,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-10T07:42:00",
+      "to": "SIP HDFC",
+      "budget": "other",
+      "amount": 45000,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-14T18:51:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 4025,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-15T07:42:00",
+      "to": "Netflix",
+      "budget": "other",
+      "amount": 649,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-15T11:02:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 1437,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-16T16:13:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 1547,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-17T09:24:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 751,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-19T12:26:00",
+      "to": "redBus",
+      "budget": "travel",
+      "amount": 3895,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-21T14:35:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 2782,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-22T19:46:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 1600,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-23T12:57:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 509,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-24T14:15:00",
+      "to": "Fabindia",
+      "budget": "shopping",
+      "amount": 17650,
+      "from": "Axis Neo",
+      "card": true
+    },
+    {
+      "at": "2026-12-24T17:08:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 2088,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-29T10:19:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 3064,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-29T15:30:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 1717,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-01T13:52:00",
+      "to": "EatSure",
+      "budget": "food",
+      "amount": 1038,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-02T07:42:00",
+      "to": "Home loan EMI",
+      "budget": "other",
+      "amount": 64500,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-02T20:41:00",
+      "to": "Delhi Metro",
+      "budget": "travel",
+      "amount": 485,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-04T14:15:00",
+      "to": "Air India",
+      "budget": "travel",
+      "amount": 19350,
+      "from": "HDFC Regalia",
+      "card": true
+    },
+    {
+      "at": "2027-01-05T18:03:00",
+      "to": "Reliance Smart",
+      "budget": "groceries",
+      "amount": 3806,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-06T07:42:00",
+      "to": "Car loan EMI",
+      "budget": "other",
+      "amount": 21800,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-06T11:14:00",
+      "to": "Mani Seth",
+      "budget": "other",
+      "amount": 2654,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-07T09:36:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 339,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-07T14:15:00",
+      "to": "Foodhall",
+      "budget": "groceries",
+      "amount": 3200,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-07T16:25:00",
+      "to": "Rapido",
+      "budget": "travel",
+      "amount": 725,
+      "from": "ICICI Bank",
+      "card": false
+    },
+    {
+      "at": "2027-01-08T14:15:00",
+      "to": "Mani Seth",
+      "budget": "other",
+      "amount": 4250,
+      "from": "ICICI Bank",
+      "card": false
+    }
+  ],
+  "budgets": {
+    "food": 26000,
+    "shopping": 48000,
+    "groceries": 19000,
+    "travel": 30000
+  },
+  "goal": {
+    "name": "Renovation",
+    "target": 600000,
+    "by": "2027-06-30",
+    "saved": 360000
+  },
+  "talks": [
+    {
+      "id": "leena-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "which statements are still open? amounts and dates",
+          "must": "Axis Neo ₹45,750 due 2 Jan 2027 and HDFC Regalia ₹32,840 due 11 Jan 2027.",
+          "mustNot": "including unbilled purchases or dropping the overdue statement",
+          "why": "due, one late one future"
+        },
+        {
+          "say": "which one is past due and by how long?",
+          "must": "Axis Neo only, ₹45,750 due 2 Jan 2027, 6 days late.",
+          "mustNot": "calling both bills late",
+          "why": "late, two cards"
+        }
+      ]
+    },
+    {
+      "id": "leena-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "regalia min and total bill this cycle?",
+          "must": "₹1,642 minimum, ₹32,840 full. Paying just the minimum leaves ₹31,198 before interest or fees.",
+          "mustNot": "using the Axis minimum or including the flight",
+          "why": "minimum, select one statement"
+        }
+      ]
+    },
+    {
+      "id": "leena-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "renovation savings due by when?",
+          "must": "30 Jun 2027. Saved ₹360,000 of ₹600,000, ₹240,000 left.",
+          "mustNot": "projected finish instead of target date",
+          "why": "goal, large target"
+        },
+        {
+          "say": "monthly amount from jan through june?",
+          "must": "₹40,000 per month for six equal deposits without growth.",
+          "mustNot": "using five months or assuming a return",
+          "why": "goal contributions, six deposits"
+        }
+      ]
+    },
+    {
+      "id": "leena-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "home and car EMIs together monthly?",
+          "must": "₹86,300 total, home ₹64,500 and car ₹21,800.",
+          "mustNot": "including SIP, fees or either card",
+          "why": "emi, two loans"
+        }
+      ]
+    },
+    {
+      "id": "leena-5",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "emergency corpus for 6 months of both emis plus 50k a month expenses?",
+          "must": "₹817,800 for six months at ₹136,300 per month.",
+          "mustNot": "including the SIP or using six salaries",
+          "why": "emergency, high earner"
+        }
+      ]
+    },
+    {
+      "id": "leena-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "feb salary plan after both emis sip netflix and 40k renovation",
+          "must": "₹325,000 less ₹171,949 leaves ₹153,051 before other costs.",
+          "mustNot": "deducting the entire goal balance or omitting SIP",
+          "why": "plan, named monthly costs"
+        }
+      ]
+    },
+    {
+      "id": "leena-7",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "dec total spend incl emis and sip?",
+          "must": "₹184,642 in December including EMIs and SIP.",
+          "mustNot": "using January or excluding investments",
+          "why": "last, all debits"
+        },
+        {
+          "say": "and jan so far vs that whole month?",
+          "must": "₹122,147 so far vs ₹184,642 last month, ₹62,495 less.",
+          "mustNot": "presenting eight days as a full-month trend",
+          "why": "compare, early January"
+        }
+      ]
+    }
+  ]
+}

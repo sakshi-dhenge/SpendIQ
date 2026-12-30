@@ -1,7 +1,7 @@
 import { fetch as streamed } from 'expo/fetch';
 import type { Found, Reply as AgentReply } from '../ai/agent/types.ts';
 import { newNames, unmask } from '../ai/names.ts';
-import { answerOut, clipOut, fileOut, jsonOut, mask, placesOut, purchaseOut, shopOut, termsOut, voiceOut } from '../ai/outbound.ts';
+import { answerOut, clipOut, fileOut, jsonOut, mask, placesOut, plainOut, purchaseOut, shopOut, termsOut, voiceOut } from '../ai/outbound.ts';
 import type { Out } from '../ai/wire.ts';
 import type { Answered } from '../core/aboutAnswer.ts';
 import type { Ledger } from '../core/ask.ts';
@@ -253,6 +253,7 @@ export function liveCoach(url: string, token?: string, ledger: () => Pick<Ledger
         return reply;
       }, signal, { Accept: 'application/x-ndjson' }, streamed as unknown as typeof fetch);
     },
+    plain: (heard, signal) => post('/v1/plain', plainOut(heard), WORDS_MS, (r) => r.json() as Promise<{ english?: string }>, signal),
     search: (request, signal) => post('/v1/search', jsonOut(request), HEAR_MS, (r) => r.json() as Promise<{ found: Found[] }>, signal),
     answer: async (words, lang, asked) => {
       const { text, back } = hiding(words);

@@ -13,6 +13,7 @@ import { EVERYDAY, familyOf, keyOf, lookFacts, monthFacts, placeKey, standing, t
 import { numbersOf, type Said } from './numbers.ts';
 import { namesOf, readFrom, type Change, type Proof } from './proof.ts';
 import { monthKey, type Is, type Names } from './reader.ts';
+import { sheetOf } from './sheet.ts';
 import type { Call, Card, Result } from './types.ts';
 
 /** Gathers what an answer may be proven with: the ledger as it is now, what the tools found in it, and what was told before. */
@@ -67,6 +68,7 @@ export function evidence({ l, now, talk, ran, month, given }: Asked): Proof & { 
   const stamp = stampOf(l, now);
   const { facts: firm, unknown } = standing(l, now);
   if (month) firm.push(...monthFacts(month, now));
+  firm.push(...sheetOf({ l, now, talk, heard: '', lang: 'en-IN' } as unknown as ToolCtx).facts);
   const tagged: Fact[] = [];
   const own = new Set(given);
   const supposed = new Set<number>();

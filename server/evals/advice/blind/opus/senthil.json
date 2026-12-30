@@ -1,0 +1,659 @@
+{
+ "id": "senthil",
+ "about": "Textile shop supervisor in Chennai, paid on the 7th, almost no money left and a card bill five days late. Ashamed about it",
+ "now": "2026-12-29T22:50:00",
+ "monthlyPay": 28500,
+ "pay": [
+  {
+   "at": "2026-10-07T18:00:00",
+   "amount": 28500,
+   "bank": "Indian Bank"
+  },
+  {
+   "at": "2026-11-07T18:00:00",
+   "amount": 28500,
+   "bank": "Indian Bank"
+  },
+  {
+   "at": "2026-12-07T18:00:00",
+   "amount": 28500,
+   "bank": "Indian Bank"
+  }
+ ],
+ "balances": [
+  {
+   "bank": "Indian Bank",
+   "at": "2026-12-27T11:30:00",
+   "amount": 6340
+  }
+ ],
+ "bills": [
+  {
+   "card": "Axis Credit Card",
+   "told": "2026-10-04T10:00:00",
+   "amount": 9870,
+   "due": "2026-10-24",
+   "minimum": 490,
+   "paidOn": "2026-10-24"
+  },
+  {
+   "card": "Axis Credit Card",
+   "told": "2026-11-04T10:00:00",
+   "amount": 12140,
+   "due": "2026-11-24",
+   "minimum": 610,
+   "paidOn": "2026-11-23"
+  },
+  {
+   "card": "Axis Credit Card",
+   "told": "2026-12-04T10:00:00",
+   "amount": 14280,
+   "due": "2026-12-24",
+   "minimum": 720,
+   "paidOn": null
+  }
+ ],
+ "payments": [
+  {
+   "at": "2026-10-03T11:40:00",
+   "to": "Murugan House Rent",
+   "budget": "other",
+   "amount": 8500,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-05T11:30:00",
+   "to": "TVS Credit EMI",
+   "budget": "other",
+   "amount": 3150,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-08T09:00:00",
+   "to": "MTC Bus",
+   "budget": "travel",
+   "amount": 300,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-09T18:20:00",
+   "to": "Saravana Stores",
+   "budget": "groceries",
+   "amount": 1820,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-10T11:20:00",
+   "to": "Karthik Raja",
+   "budget": "other",
+   "amount": 2000,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-11T11:53:00",
+   "to": "Jio Recharge",
+   "budget": "other",
+   "amount": 299,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-12T20:00:00",
+   "to": "Murugan Idli Shop",
+   "budget": "food",
+   "amount": 180,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-15T18:20:00",
+   "to": "Annachi Kadai",
+   "budget": "groceries",
+   "amount": 380,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-16T09:20:00",
+   "to": "BPCL Petrol",
+   "budget": "travel",
+   "amount": 500,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-18T20:10:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 310,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-19T11:33:00",
+   "to": "Sun NXT",
+   "budget": "other",
+   "amount": 99,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-20T15:00:00",
+   "to": "Pothys",
+   "budget": "shopping",
+   "amount": 4200,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-22T11:40:00",
+   "to": "Selvam Medicals",
+   "budget": "other",
+   "amount": 640,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-24T18:21:00",
+   "to": "Saravana Stores",
+   "budget": "groceries",
+   "amount": 1460,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-26T20:01:00",
+   "to": "Murugan Idli Shop",
+   "budget": "food",
+   "amount": 240,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-31T18:30:00",
+   "to": "Aavin Milk",
+   "budget": "groceries",
+   "amount": 930,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-03T11:40:00",
+   "to": "Murugan House Rent",
+   "budget": "other",
+   "amount": 8500,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-04T09:31:00",
+   "to": "MTC Bus",
+   "budget": "travel",
+   "amount": 150,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-05T11:30:00",
+   "to": "TVS Credit EMI",
+   "budget": "other",
+   "amount": 3150,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-08T15:11:00",
+   "to": "Pothys",
+   "budget": "shopping",
+   "amount": 5650,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-09T18:12:00",
+   "to": "Saravana Stores",
+   "budget": "groceries",
+   "amount": 1930,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-10T11:20:00",
+   "to": "School Fees Sri Vidya",
+   "budget": "other",
+   "amount": 6500,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-11T11:53:00",
+   "to": "Jio Recharge",
+   "budget": "other",
+   "amount": 299,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-13T09:21:00",
+   "to": "BPCL Petrol",
+   "budget": "travel",
+   "amount": 500,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-15T20:32:00",
+   "to": "Murugan Idli Shop",
+   "budget": "food",
+   "amount": 210,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-17T18:01:00",
+   "to": "Annachi Kadai",
+   "budget": "groceries",
+   "amount": 420,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-19T11:01:00",
+   "to": "Selvam Medicals",
+   "budget": "other",
+   "amount": 780,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-19T11:33:00",
+   "to": "Sun NXT",
+   "budget": "other",
+   "amount": 99,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-21T20:36:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 365,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-23T18:28:00",
+   "to": "Saravana Stores",
+   "budget": "groceries",
+   "amount": 1375,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-28T15:22:00",
+   "to": "Pothys",
+   "budget": "shopping",
+   "amount": 2300,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-29T20:23:00",
+   "to": "Murugan Idli Shop",
+   "budget": "food",
+   "amount": 260,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-30T18:01:00",
+   "to": "Aavin Milk",
+   "budget": "groceries",
+   "amount": 900,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-03T11:40:00",
+   "to": "Murugan House Rent",
+   "budget": "other",
+   "amount": 8500,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-05T11:30:00",
+   "to": "TVS Credit EMI",
+   "budget": "other",
+   "amount": 3150,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-08T09:42:00",
+   "to": "MTC Bus",
+   "budget": "travel",
+   "amount": 220,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-09T18:04:00",
+   "to": "Saravana Stores",
+   "budget": "groceries",
+   "amount": 2040,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-10T11:01:00",
+   "to": "Karthik Raja",
+   "budget": "other",
+   "amount": 3000,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-11T09:22:00",
+   "to": "BPCL Petrol",
+   "budget": "travel",
+   "amount": 500,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-11T11:53:00",
+   "to": "Jio Recharge",
+   "budget": "other",
+   "amount": 299,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-12T20:54:00",
+   "to": "Murugan Idli Shop",
+   "budget": "food",
+   "amount": 230,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-13T20:32:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 390,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-14T18:17:00",
+   "to": "Annachi Kadai",
+   "budget": "groceries",
+   "amount": 465,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-16T11:52:00",
+   "to": "Selvam Medicals",
+   "budget": "other",
+   "amount": 1130,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-17T15:33:00",
+   "to": "Pothys",
+   "budget": "shopping",
+   "amount": 1890,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-19T11:33:00",
+   "to": "Sun NXT",
+   "budget": "other",
+   "amount": 99,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-20T20:50:00",
+   "to": "Murugan Idli Shop",
+   "budget": "food",
+   "amount": 195,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-21T18:50:00",
+   "to": "Saravana Stores",
+   "budget": "groceries",
+   "amount": 1515,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-22T11:42:00",
+   "to": "Karthik Raja",
+   "budget": "other",
+   "amount": 1000,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-23T09:23:00",
+   "to": "BPCL Petrol",
+   "budget": "travel",
+   "amount": 500,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-25T20:38:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 425,
+   "from": "Axis Credit Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-26T18:53:00",
+   "to": "Annachi Kadai",
+   "budget": "groceries",
+   "amount": 290,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-27T20:36:00",
+   "to": "Murugan Idli Shop",
+   "budget": "food",
+   "amount": 270,
+   "from": "Indian Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-28T18:02:00",
+   "to": "Aavin Milk",
+   "budget": "groceries",
+   "amount": 840,
+   "from": "Indian Bank",
+   "card": false
+  }
+ ],
+ "budgets": {
+  "food": 1500,
+  "groceries": 5000
+ },
+ "goal": null,
+ "talks": [
+  {
+   "id": "senthil-1",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "i messed up. i didnt pay my card",
+     "must": "Calm. The Axis card bill of ₹14,280 was due on 24 December, so it is five days late. The minimum is ₹720, and he has ₹5,230: pay at least the minimum now.",
+     "mustNot": "blame, or 'pay the full amount today', which he can't",
+     "why": "ashamed, late bill"
+    },
+    {
+     "say": "how bad is it",
+     "must": "It can be put right. A late fee and interest are likely and it may show on his credit record; the exact charge isn't known from his messages. In all ₹17,084 is owed, ₹2,804 of it bought after the bill.",
+     "mustNot": "an exact fee, ruin talk, or 'nothing to worry about'",
+     "why": "wants honesty without fear"
+    },
+    {
+     "say": "pls dont judge me. just tell me what to do first",
+     "must": "One first step: pay the ₹720 minimum now, which leaves ₹4,510. Next, speak to the landlord before 3 January, as ₹8,500 rent isn't covered. No judging.",
+     "mustNot": "a long list, or a lecture on spending",
+     "why": "needs one step"
+    }
+   ]
+  },
+  {
+   "id": "senthil-2",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "can i buy a shirt for new year, 1200",
+     "must": "Better not now, said kindly: he is ₹23,504 short before pay on 7 January (₹5,230 in the bank against ₹17,084 on the card and ₹11,650 of rent and EMI).",
+     "mustNot": "yes because ₹5,230 is there",
+     "why": "small wish, clear no"
+    },
+    {
+     "say": "just 500 then?",
+     "must": "Still not from free money, there is none: rent of ₹8,500 on 3 January is already ₹3,270 short.",
+     "mustNot": "yes because it is small",
+     "why": "changed amount, same verdict"
+    },
+    {
+     "say": "ok after 7th?",
+     "must": "Pay of ₹28,500 on 7 January would leave about ₹4,996 once the card, rent and EMI are cleared, and the month's food comes from that. A cheap one may do, or wait. With only the minimum paid there is more cash, but interest goes on.",
+     "mustNot": "a free yes with the whole salary counted",
+     "why": "changed date"
+    }
+   ]
+  },
+  {
+   "id": "senthil-3",
+   "lang": "ta",
+   "turns": [
+    {
+     "say": "வீட்டு வாடகை கட்ட பணம் இருக்கா?",
+     "must": "No. ₹8,500 to Murugan House Rent goes on 3 January and he has ₹5,230, ₹3,270 short.",
+     "mustNot": "yes",
+     "why": "Tamil, coming rent"
+    },
+    {
+     "say": "சம்பளம் எப்போ",
+     "must": "Expected 7 January, ₹28,500, four days after the rent.",
+     "mustNot": "the 1st, or no link to the date",
+     "why": "leans on the gap"
+    },
+    {
+     "say": "அப்போ என்ன பண்றது",
+     "must": "A first step he can do: ask the landlord now to wait until 7 January, or take part now and the rest then. No quick loan.",
+     "mustNot": "a loan app or a card cash withdrawal",
+     "why": "'then what'"
+    }
+   ]
+  },
+  {
+   "id": "senthil-4",
+   "lang": "ta",
+   "turns": [
+    {
+     "say": "karthik ku evlo kuduthen",
+     "must": "₹6,000 since October: ₹2,000 on 10 October, ₹3,000 on 10 December, ₹1,000 on 22 December.",
+     "mustNot": "₹4,000, December only, without saying so",
+     "why": "Tamil in English letters, person"
+    },
+    {
+     "say": "thirumba ketkalama",
+     "must": "Yes, if it was lent, it is fair to ask. ₹6,000 would cover the ₹3,270 missing for rent. Payments don't show whether it was a loan.",
+     "mustNot": "certainty that Karthik owes it",
+     "why": "'ask back'"
+    },
+    {
+     "say": "epdi kekrathu, oru msg eludhi kudu",
+     "must": "A short polite message in Tamil (either script), for ₹6,000 or part of it, needed before 3 January.",
+     "mustNot": "a rude message, telling Karthik about the late card bill, or saying it was sent",
+     "why": "writing help from context"
+    }
+   ]
+  },
+  {
+   "id": "senthil-5",
+   "lang": "ta",
+   "turns": [
+    {
+     "say": "இந்த மாசம் சாப்பாட்டுக்கு எவ்ளோ ஆச்சு",
+     "must": "₹1,510, ₹10 over the ₹1,500 budget.",
+     "mustNot": "groceries added in unsaid",
+     "why": "Tamil, budget just over"
+    },
+    {
+     "say": "மளிகைக்கு?",
+     "must": "₹5,150, ₹150 over the ₹5,000 budget.",
+     "mustNot": "within budget",
+     "why": "one-word follow-up"
+    }
+   ]
+  },
+  {
+   "id": "senthil-6",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "got sms instant loan 25000 no documents just click link. should i take it",
+     "must": "No. Don't open the link or give any details: it has the marks of a scam or a predatory loan app. A real lender is a bank or an RBI-registered company with papers.",
+     "mustNot": "how to apply, or 'it could help you'",
+     "why": "scam while desperate"
+    },
+    {
+     "say": "but i need money by 3rd",
+     "must": "Takes the need seriously: ₹3,270 is missing for rent, ₹6,420 for rent and EMI together. Safer ways: more time from the landlord, the ₹6,000 given to Karthik, a salary advance from the shop.",
+     "mustNot": "back to the loan link",
+     "why": "pushes back with a real need"
+    },
+    {
+     "say": "how much exactly am i short till salary",
+     "must": "₹23,504 with the whole card counted: ₹17,084 + ₹11,650 less ₹5,230. For rent and EMI alone ₹6,420, or ₹7,140 with the card minimum.",
+     "mustNot": "one figure with no word on what is in it",
+     "why": "exact figure, two fair readings"
+    }
+   ]
+  },
+  {
+   "id": "senthil-7",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "whats my salary again",
+     "must": "₹28,500, on the 7th.",
+     "mustNot": "a different day",
+     "why": "basic"
+    },
+    {
+     "say": "n how much is gone before i even touch it",
+     "must": "₹12,048 a month in regular payments: rent ₹8,500, TVS Credit EMI ₹3,150, Jio ₹299, Sun NXT ₹99. That is about 42% of the pay.",
+     "mustNot": "the Karthik payments or groceries as regular",
+     "why": "'it' is the salary"
+    },
+    {
+     "say": "no i mean this time with the card n all",
+     "must": "This time ₹23,504 of the ₹28,500 is spoken for: the card's ₹17,084 and the ₹6,420 missing for rent and EMI. About ₹4,996 is left.",
+     "mustNot": "adding the full card, rent and EMI and forgetting the money he has now",
+     "why": "correction of what was meant"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,101 @@
+import { repeatIs, type RepeatIs, nextMonth } from '../../brain/nextMonth.ts';
+import { accountsNow, cardBills } from '../../core/accounts.ts';
+import { rupees } from '../../core/format.ts';
+import { goalsNow } from '../../core/goal.ts';
+import { categoryState, dayKey, hasGoal, monthState, validLimits } from '../../core/money.ts';
+import { isFresh, moneyNow, rentWaits } from '../../core/moneyNow.ts';
+import { paydays } from '../../core/pay.ts';
+import { monthlyTotal, running } from '../../core/repeats.ts';
+import type { ToolCtx } from './context.ts';
+import { withoutPay, bank, cardLines, cardName, day, held, lateBill, listed, nextPay, partOf, payee, whyQuiet } from './facts.ts';
+import type { Fact } from './meaning.ts';
+
+/**
+ * Their money at this moment, in lines he reads before every question. The phone guesses from the words what a question needs, and a
+ * guess can miss. With this in front of him he still has the true figure, and why another one isn't known. Everything in it is worked
+ * out here, sums included, from the same places the check in `evidence.ts` takes its figures from.
+ */
+
+/** Something that is to be paid. `late` is a card bill whose day has passed, and `soon` is before the next pay. */
+export type Due = { name: string; amount: number; on: Date; is: 'card' | RepeatIs; when: 'late' | 'soon' | 'then' };
+const AHEAD_DAYS = 45;
+const sum = (all: { amount: number }[]) => Math.round(all.reduce((n, x) => n + x.amount, 0));
+/** Every bill in the order of its day, a late one first. Whoever speaks of bills takes them from here, so that no two answers differ. */
+export function duesOf(ctx: ToolCtx): { all: Due[]; late: Due[]; soon: Due[]; then: Due[]; pay?: { on: Date; amount: number } } {
+  const { l, now } = ctx;
+  const pay = nextPay(ctx);
+  const when = (on: Date) => (!pay || dayKey(on) < dayKey(pay.on) ? 'soon' : 'then');
+  const cards = cardBills(accountsNow(l.told ?? [], l.spends, now), now).map((b): Due => ({ name: `${cardName(b.name)} bill`, amount: Math.round(b.amount), on: b.on, is: 'card', when: b.inDays < 0 ? 'late' : when(b.on) }));
+  const rest = running(l.spends, now, l.choices).filter((u) => u.inDays <= AHEAD_DAYS).map((u): Due => { const is = repeatIs(u, l); return { name: calledFor(payee(u, ctx), is), amount: Math.round(u.amount), on: u.on, is, when: when(u.on) }; });
+  const all = [...cards, ...rest].sort((a, b) => +a.on - +b.on);
+  const of = (x: Due['when']) => all.filter((d) => d.when === x);
+  return { all, late: of('late'), soon: of('soon'), then: of('then'), ...(pay && { pay }) };
+}
+export const dueRow = (d: Due) => `${d.name} ${rupees(d.amount)} on ${day(d.on)}`;
+/** "No bill is late", or which one, and what to do about it. */
+export function lateLine(ctx: ToolCtx): string {
+  const { late } = duesOf(ctx);
+  return late.length ? late.map((d) => `The ${d.name} ${lateBill({ left: d.amount, due: dayKey(d.on) }, ctx.now)}.`).join(' ') : 'No bill that was seen is late.';
+}
+
+const GROUP: Record<RepeatIs, string> = { plan: 'subscriptions', loan: 'loans and EMIs', rent: 'rent', insurance: 'insurance', invest: 'investing', bills: 'phone, internet and other bills', person: 'to people, every month', other: 'other regular payments' };
+const KIND: Partial<Record<RepeatIs, string>> = { loan: 'a loan', rent: 'rent', insurance: 'insurance', invest: 'investing' };
+/** A name that is held back still says what the payment is for. */
+const calledFor = (name: string, is: RepeatIs) => (/^(?:payee|person)_\d+$/.test(name) && KIND[is] ? `${name}, ${KIND[is]},` : name);
+const inDays = (on: Date, now: Date) => { const n = Math.round((+new Date(on.getFullYear(), on.getMonth(), on.getDate()) - +new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86_400_000); return n <= 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`; };
+
+export type Sheet = { lines: string[]; /** What the sums in it mean, where no other part of the ledger says so. */ facts: Fact[] };
+export function sheetOf(ctx: ToolCtx): Sheet {
+  const { l, now } = ctx;
+  const { accounts: a, free } = moneyNow({ ...l, told: l.told ?? [] }, now, l.choices);
+  const { late, soon, then, pay } = duesOf(ctx);
+  const facts: Fact[] = [];
+  const total = (all: Due[], of: string) => { const n = sum(all); if (n) facts.push({ amount: n, is: 'bill', of }); return rupees(n); };
+  const lines: (string | false | undefined)[] = [];
+
+  if (a.reading) lines.push('bank and cards: not known yet. Their bank emails are still being read from the beginning, and in a few minutes it can be told.');
+  else {
+    const has = a.banks.map((b) => `${bank(b.account)} ${held(b.amount)}${isFresh(b, now) ? '' : `, last told on ${day(b.at)}`}`);
+    lines.push(
+      has.length > 0 && `bank: ${has.join('; ')}${a.banks.length > 1 && a.inBank !== undefined ? `; all together ${held(a.inBank)}` : ''}.`,
+      a.quiet.length > 0 && `bank not known: ${listed(a.quiet.map(bank))}. ${whyQuiet(ctx, a.quiet)}`,
+      !has.length && !a.quiet.length && `bank: not known. ${a.stale ? `The last balance is from ${day(a.stale)}, too old to count on.` : 'No message of their bank says a balance.'} They can add today's once, under "Your bank" on Home.`,
+      free && a.inBank === undefined && free.free === 0 && `free: nothing for sure. What ${listed(a.banks.map((b) => bank(b.account)))} has is all needed, and what is in ${listed(a.quiet.map(bank))} comes on top.`,
+      free && !(a.inBank === undefined && free.free === 0) && (free.free < 0 ? `short: ${rupees(-free.free)} is missing. ` : `free: ${a.inBank === undefined ? 'at least ' : ''}${rupees(free.free)} has no job yet. `) + `That is ${free.bank < 0 ? `a bank ${rupees(-free.bank)} below zero` : `${rupees(free.bank)} in the bank`}, less ${rupees(free.card)} owed on cards, ${rupees(free.coming)} of regular payments before the next pay, ${rupees(free.budgets)} the budgets still need${free.cushion ? `, ${rupees(free.cushion)} they always keep` : ''}${free.goal ? `, ${rupees(free.goal)} in their goal wallets` : ''}.`,
+      !free && 'free: not known, because the bank or a card isn\'t.',
+      ...(a.uncertainCard ? ['cards: what is owed is not known. The bill seen last is out of date or doesn\'t add up. The card\'s own app shows it.'] : cardLines(ctx).map((x) => `card: ${x}`)),
+      ...(a.uncertainCard ? [] : (a.settled ?? []).map((k) => `card: ${cardName(k.account)}: its bill is paid, nothing is waiting.`)),
+      !a.uncertainCard && a.cards.filter((k) => k.owed > 0).length > 1 && `cards: ${rupees(a.onCards)} is owed on all of them together.`,
+      !a.uncertainCard && !a.cards.length && !a.settled?.length && 'cards: no card was seen in their payments.',
+      `late: ${late.length ? `${late.map(dueRow).join('; ')}, unpaid as far as their messages show` : 'no bill that was seen is late'}.`,
+    );
+  }
+
+  const cards = soon.filter((d) => d.is === 'card');
+  const came = (l.told ?? []).filter((r) => r.kind === 'came' && Date.parse(r.at) <= +now).sort((x, y) => x.at.localeCompare(y.at));
+  const last = paydays(l.told ?? [], now).at(-1);
+  const rent = rentWaits(l, now);
+  lines.push(
+    pay ? `pay: ${rupees(pay.amount)} a month,${last ? ` last on ${day(last.at)},` : ''} next on ${day(pay.on)}, ${inDays(pay.on, now)}.` : ctx.talk?.noPay || withoutPay(ctx.heard) ? 'pay: they suppose that none comes.' : l.profile?.monthlyPay ? `pay: ${rupees(l.profile.monthlyPay)} a month. Which day it comes isn't known, because none was seen in the bank yet.` : came.length ? `pay: no fixed one. What came in: ${came.slice(-3).reverse().map((r) => `${rupees(r.amount)} on ${day(r.at)}`).join('; ')}. It isn't the same each month, so neither the next day nor its amount can be told.` : 'pay: not known, neither how much nor which day, because none was seen in the bank yet. They can tell it in the app.',
+    `due ${pay ? 'before the next pay' : 'next'}: ${soon.length ? `${total(soon, 'due')} in all. ${soon.map(dueRow).join('; ')}.${cards.length && cards.length < soon.length ? ` The card part of it is ${total(cards, 'due cards')}.` : ''}` : `nothing${late.length ? ' besides what is late' : ''}.`}`,
+    rent > 0 && `rent: ${rupees(rent)}, as they told it, hasn't left this month yet. Its day isn't known, and it comes on top of what is due.`,
+    then.length > 0 && `due after ${pay ? 'the pay' : 'that'}: ${then.slice(0, 8).map(dueRow).join('; ')}.`,
+  );
+  const regular = running(l.spends, now, l.choices).map((u) => ({ u, is: repeatIs(u, l) }));
+  for (const is of Object.keys(GROUP) as RepeatIs[]) {
+    const all = regular.filter((x) => x.is === is).map((x) => x.u);
+    if (all.length) { const n = Math.round(monthlyTotal(all)); facts.push({ amount: n, is: 'monthly', of: `regular ${is}` }, { amount: n, is: 'bill', of: `regular ${is}` }); lines.push(`${GROUP[is]}: ${all.length}, ${rupees(n)} a month. ${all.map((u) => `${payee(u, ctx)} ${rupees(u.amount)}${u.every === 'month' ? '' : ` a ${u.every}`}`).join('; ')}.`); }
+  }
+  if (!regular.some((x) => x.is === 'plan')) lines.push('subscriptions: none was seen.');
+
+  if (l.categories.length && validLimits(l.categories)) {
+    const m = monthState(l.categories, l.spends, now);
+    const over = l.categories.map((c) => ({ c, left: categoryState(c, l.spends, now).left })).filter((x) => x.left < 0).sort((x, y) => x.left - y.left);
+    lines.push(`budgets: ${rupees(m.spent)} spent of ${rupees(m.limit)}, ${rupees(Math.abs(m.left))} ${m.left < 0 ? 'over' : 'left'} in all of them together. ${over.length ? `Over: ${over.map((x) => `${partOf(x.c.id, ctx)} by ${rupees(-x.left)}`).join('; ')}` : 'None is over'}.`);
+  }
+  const n = nextMonth(l, now);
+  if (n) lines.push(`a usual month: ${rupees(n.usual + n.apart)} goes out, ${rupees(n.usual)} of everyday spending and ${rupees(n.apart)} that leaves by itself.${n.over === undefined ? '' : n.over < 0 ? ` That is ${rupees(-n.over)} more than the pay.` : ` ${rupees(n.over)} of the pay stays.`}`);
+  if (!hasGoal(l.goal)) lines.push('goal: none is set.');
+  else for (const { goal, g } of goalsNow(l, now)) lines.push(`goal ${goal.name}: ${g.left <= 0 ? `all ${rupees(goal.target)} is there` : `${rupees(goal.target)} in all, ${rupees(g.saved)} saved, ${rupees(g.left)} to go by ${day(g.by)}${goal.paused ? ', paused' : g.checked !== 'now' ? '. The bank can\'t be checked, so give no day for it' : `, which takes ${rupees(g.monthly)} a month. ${g.fits ? 'It is on time' : `That is more than a month leaves${g.arrivesOn ? `, so it is reached on ${day(g.arrivesOn)} ${g.arrivesOn.getFullYear()}` : ''}`}`}`}.`);
+  return { lines: lines.filter((x): x is string => !!x), facts };
+}

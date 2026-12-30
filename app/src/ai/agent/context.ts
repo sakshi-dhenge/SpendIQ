@@ -30,6 +30,8 @@ export type Talk = {
   rows: Map<string, string[]>;
   /** Pages a search or a shop gave. Nothing else is opened. */
   sources: Source[];
+  /** What was asked in another language, in plain English, by the turn. Only the phone reads it. */
+  plain?: Map<string, string>;
   /** The ledger each turn was answered from, so that a figure is worked out again once anything in it changed. */
   stamps: Map<string, Stamp>;
   last?: Screen;

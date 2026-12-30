@@ -73,16 +73,20 @@ function dayOfPay(told: Told[], said: number | 'last' | undefined, now: Date): n
   return said === 'last' ? 31 : said ?? 1;
 }
 
+/** A pay can come this many days before its usual one, for a weekend or a holiday. Then that day brings nothing more. */
+const AHEAD = 5;
 /** The paydays after today and up to `by`. */
 export function paydaysTo(by: Date, l: { told?: Told[]; payday?: number | 'last' }, now: Date): Date[] {
   const day = l.payday === 'last' ? 31 : dayOfPay(l.told ?? [], l.payday, now);
   const today = midnight(now);
+  const last = paydays(l.told ?? [], now).at(-1);
+  const here = last && midnight(new Date(last.at));
   const out: Date[] = [];
   for (let k = 0; out.length < 600; k++) {
     const d = on(now.getFullYear(), now.getMonth() + k, day);
     if (l.payday === 'last') while (d.getDay() % 6 === 0) d.setDate(d.getDate() - 1);
     if (+d > +by) return out;
-    if (+d > +today) out.push(d);
+    if (+d > +today && !(here && +d > +here && +d - +here <= AHEAD * DAY)) out.push(d);
   }
   return out;
 }

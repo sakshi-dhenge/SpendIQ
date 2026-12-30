@@ -45,6 +45,8 @@ const OWN = 0.3;
 /** "Does that include rent?" */
 const COUNTS_RENT = /\b(?:includ\w*|count\w*|cover\w*)\b.*\brent\b|(?:किराया|भाडं).*(?:शामिल|धरून)/i;
 const PAYDAY = /\bpay ?day\b|\b(?:salary|pay|pagar|tankhwah|tankh[aw]+|get paid)\b|सैलरी|वेतन|तनख़?्वाह|पगार|पे ?डे/i;
+/** "When do I have to pay it?" is about what they owe, and never about what they earn. */
+const THEY_PAY = /\b(?:to|i|we|can|should|must|will|could|may|please) pay\b|\bpay(?:ing)? (?:it|that|this|them|those|these|both|all|back|off|for|the|my (?!day\b|salary\b)|rent|bills?|emis?|cards?|loans?|tax\w*)\b/i;
 const ASKS_DATE = /\b(?:when|date|kab|kadhi)\b|\bwhat(?:'s| is) (?:my |our |the )?(?:next )?pay ?day\b|कब|कधी|तारीख/i;
 const OTHER_DATE = /\b(?:did|was|last|till|until|before|after|by|if|would|spent|came|arrived|credited|bills?|enough|due)\b|पिछल|मागच|पहले|आधी|आया|आयी|आई|आला|आली|तक|पर्यंत/i;
 /** "Has my salary come?" */
@@ -109,7 +111,7 @@ export function factIn(heard: string, now: Date): Fact | undefined {
   if (PLANS.test(heard) && CHARGED.test(heard)) return 'charged';
   if (kindIn(heard)) return 'next_one';
   if (LASTS.test(heard)) return 'lasts';
-  if (PAYDAY.test(heard) && ASKS_DATE.test(heard) && !OTHER_DATE.test(heard)) return 'payday';
+  if (PAYDAY.test(heard) && ASKS_DATE.test(heard) && !OTHER_DATE.test(heard) && !THEY_PAY.test(heard)) return 'payday';
   if (ARRIVED.test(heard)) return 'arrived';
   if (CROSSED.test(heard) || HOW_FAR_OVER.test(heard)) return 'over';
   if (ON_CARD.test(heard) && WENT.test(heard) && !NOT_SPENT.test(heard)) return 'on_card';

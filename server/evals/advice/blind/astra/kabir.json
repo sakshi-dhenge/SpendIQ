@@ -1,0 +1,667 @@
+{
+  "id": "kabir",
+  "about": "Hyderabad analyst. Cleared the statement yesterday, then used the card again.",
+  "now": "2026-12-30T21:45:00",
+  "monthlyPay": 74000,
+  "pay": [
+    {
+      "at": "2026-10-27T08:25:00",
+      "amount": 74000,
+      "bank": "Kotak Mahindra Bank"
+    },
+    {
+      "at": "2026-11-27T08:25:00",
+      "amount": 74000,
+      "bank": "Kotak Mahindra Bank"
+    },
+    {
+      "at": "2026-12-27T08:25:00",
+      "amount": 74000,
+      "bank": "Kotak Mahindra Bank"
+    }
+  ],
+  "balances": [
+    {
+      "bank": "Kotak Mahindra Bank",
+      "at": "2026-12-28T22:10:00",
+      "amount": 68230
+    }
+  ],
+  "bills": [
+    {
+      "card": "Axis Neo",
+      "told": "2026-12-10T09:12:00",
+      "amount": 7650,
+      "due": "2026-12-31",
+      "minimum": 400,
+      "paidOn": "2026-12-29"
+    }
+  ],
+  "payments": [
+    {
+      "at": "2026-10-01T15:24:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 257,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-02T10:13:00",
+      "to": "Hyderabad Metro",
+      "budget": "travel",
+      "amount": 115,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-05T07:42:00",
+      "to": "Home rent",
+      "budget": "other",
+      "amount": 14700,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-05T20:35:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 976,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-06T13:46:00",
+      "to": "Farah Sethi",
+      "budget": "other",
+      "amount": 701,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-07T11:08:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 183,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-07T18:57:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 411,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-12T07:42:00",
+      "to": "Prime Video",
+      "budget": "other",
+      "amount": 299,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-12T16:19:00",
+      "to": "Nykaa",
+      "budget": "shopping",
+      "amount": 2151,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-13T09:30:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 1192,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-14T14:41:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 435,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-15T19:52:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 477,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-20T12:03:00",
+      "to": "Hyderabad Metro",
+      "budget": "travel",
+      "amount": 235,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-20T12:26:00",
+      "to": "Urban Company",
+      "budget": "other",
+      "amount": 587,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-20T17:14:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 880,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-21T10:25:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 511,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-22T15:36:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 356,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-27T20:47:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 612,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-28T13:58:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 921,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-10-28T18:09:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 526,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-01T11:20:00",
+      "to": "Hyderabad Metro",
+      "budget": "travel",
+      "amount": 151,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-04T09:42:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 1210,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-04T16:31:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 327,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-05T07:42:00",
+      "to": "Home rent",
+      "budget": "other",
+      "amount": 14700,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-05T14:53:00",
+      "to": "Farah Sethi",
+      "budget": "other",
+      "amount": 851,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-06T19:04:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 491,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-10T12:15:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 101,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-11T17:26:00",
+      "to": "Nykaa",
+      "budget": "shopping",
+      "amount": 1260,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-12T07:42:00",
+      "to": "Prime Video",
+      "budget": "other",
+      "amount": 299,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-12T10:37:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 1583,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-13T15:48:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 559,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-18T20:59:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 596,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-19T12:26:00",
+      "to": "Bata",
+      "budget": "shopping",
+      "amount": 1921,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-19T13:10:00",
+      "to": "Hyderabad Metro",
+      "budget": "travel",
+      "amount": 287,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-19T18:21:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 1058,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-20T11:32:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 274,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-25T16:43:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 204,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-26T09:54:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 825,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-27T14:05:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 1196,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-11-27T19:16:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 664,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T12:27:00",
+      "to": "Hyderabad Metro",
+      "budget": "travel",
+      "amount": 186,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-03T10:49:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 1444,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-03T17:38:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 396,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T15:00:00",
+      "to": "Farah Sethi",
+      "budget": "other",
+      "amount": 471,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-05T07:42:00",
+      "to": "Home rent",
+      "budget": "other",
+      "amount": 14700,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-09T13:22:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 133,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-09T14:15:00",
+      "to": "Farah Sethi",
+      "budget": "other",
+      "amount": 1520,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-09T20:11:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 289,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-10T18:33:00",
+      "to": "Nykaa",
+      "budget": "shopping",
+      "amount": 1613,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-11T11:44:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 1975,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-12T07:42:00",
+      "to": "Prime Video",
+      "budget": "other",
+      "amount": 299,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-12T12:26:00",
+      "to": "Indian Railways",
+      "budget": "travel",
+      "amount": 1214,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-14T14:15:00",
+      "to": "Croma",
+      "budget": "shopping",
+      "amount": 9250,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-16T16:55:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 682,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-17T09:06:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 715,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-18T14:17:00",
+      "to": "Hyderabad Metro",
+      "budget": "travel",
+      "amount": 155,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-18T19:28:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 610,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-23T12:39:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 368,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-24T17:50:00",
+      "to": "Uber",
+      "budget": "travel",
+      "amount": 265,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-25T10:01:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 1039,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-26T15:12:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 1471,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-29T10:21:00",
+      "to": "Axis Neo bill payment",
+      "budget": "other",
+      "amount": 7650,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-29T14:15:00",
+      "to": "Farah Sethi",
+      "budget": "other",
+      "amount": 610,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    },
+    {
+      "at": "2026-12-30T14:15:00",
+      "to": "Blinkit",
+      "budget": "groceries",
+      "amount": 650,
+      "from": "Axis Neo",
+      "card": true
+    },
+    {
+      "at": "2026-12-30T20:23:00",
+      "to": "Dominos",
+      "budget": "food",
+      "amount": 801,
+      "from": "Kotak Mahindra Bank",
+      "card": false
+    }
+  ],
+  "budgets": {
+    "food": 6000,
+    "shopping": 7500,
+    "groceries": 7000,
+    "travel": 5200
+  },
+  "goal": null,
+  "talks": [
+    {
+      "id": "kabir-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "axis bill due tomorrow still?",
+          "must": "No. The ₹7,650 statement due 31 Dec 2026 was paid on 29 Dec 2026. The later ₹650 purchase is separate.",
+          "mustNot": "calling the old bill open or the new purchase due tomorrow",
+          "why": "due, paid yesterday"
+        },
+        {
+          "say": "any overdue then?",
+          "must": "No overdue bill seen. The only statement was paid before its due date.",
+          "mustNot": "claiming the later purchase is late",
+          "why": "late, cleared statement"
+        }
+      ]
+    },
+    {
+      "id": "kabir-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "yday outflow incl card repayment?",
+          "must": "₹8,260 including the ₹7,650 settlement.",
+          "mustNot": "settlement only or excluding the settlement",
+          "why": "yesterday, explicit cash outflow"
+        }
+      ]
+    },
+    {
+      "id": "kabir-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "dec spending excluding the card repayment but count card buys",
+          "must": "₹40,856 excluding settlement.",
+          "mustNot": "double counting the bill or skipping the new purchase",
+          "why": "month, settlement excluded"
+        }
+      ]
+    },
+    {
+      "id": "kabir-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "how much did i send farah sethi this month",
+          "must": "₹2,601 in December.",
+          "mustNot": "only the latest transfer",
+          "why": "person, repeat transfers"
+        }
+      ]
+    },
+    {
+      "id": "kabir-5",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "biggest single debit in dec? skip card payoff",
+          "must": "Home rent, ₹14,700 on 5 Dec 2026.",
+          "mustNot": "a category total or the settlement",
+          "why": "largest, one transaction"
+        }
+      ]
+    },
+    {
+      "id": "kabir-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "grocery budget left?",
+          "must": "₹850 left from ₹7,000 after spending ₹6,150.",
+          "mustNot": "ignoring the new Blinkit card charge",
+          "why": "left, card purchases"
+        }
+      ]
+    },
+    {
+      "id": "kabir-7",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "dec vs nov spending? skip paying off cards in both",
+          "must": "₹40,856 through 30 Dec vs ₹28,557 in November, ₹12,299 more.",
+          "mustNot": "including the settlement or treating December as finished",
+          "why": "compare, exclude transfer"
+        },
+        {
+          "say": "if i cut december shopping by half how much would i save",
+          "must": "Half of ₹11,902 is about ₹5,951 to the nearest rupee.",
+          "mustNot": "halving all spending",
+          "why": "save, shopping scenario"
+        }
+      ]
+    }
+  ]
+}

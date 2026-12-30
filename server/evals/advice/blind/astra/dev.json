@@ -1,0 +1,634 @@
+{
+  "id": "dev",
+  "about": "Jaipur cook using a new SBI card. Purchases have come through but no statement yet.",
+  "now": "2026-12-27T21:45:00",
+  "monthlyPay": 34500,
+  "pay": [
+    {
+      "at": "2026-10-02T08:25:00",
+      "amount": 34500,
+      "bank": "Bank of Baroda"
+    },
+    {
+      "at": "2026-11-02T08:25:00",
+      "amount": 34500,
+      "bank": "Bank of Baroda"
+    },
+    {
+      "at": "2026-12-02T08:25:00",
+      "amount": 34500,
+      "bank": "Bank of Baroda"
+    }
+  ],
+  "balances": [
+    {
+      "bank": "Bank of Baroda",
+      "at": "2026-12-23T22:10:00",
+      "amount": 13760
+    }
+  ],
+  "bills": [],
+  "payments": [
+    {
+      "at": "2026-10-02T12:15:00",
+      "to": "Jaipur Metro",
+      "budget": "travel",
+      "amount": 81,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-03T10:37:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 663,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-03T17:26:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 177,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-04T07:42:00",
+      "to": "Room rent",
+      "budget": "other",
+      "amount": 6600,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-04T15:48:00",
+      "to": "Rohan Bahl",
+      "budget": "other",
+      "amount": 469,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-09T13:10:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 120,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-09T20:59:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 272,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-10T18:21:00",
+      "to": "Ajio",
+      "budget": "shopping",
+      "amount": 665,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-11T11:32:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 847,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-16T07:42:00",
+      "to": "SonyLIV",
+      "budget": "other",
+      "amount": 299,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-16T16:43:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 302,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-17T09:54:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 326,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-18T14:05:00",
+      "to": "Jaipur Metro",
+      "budget": "travel",
+      "amount": 158,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-18T19:16:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 586,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-22T12:26:00",
+      "to": "MedPlus",
+      "budget": "other",
+      "amount": 388,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-23T12:27:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 337,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-24T17:38:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 107,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-25T10:49:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 440,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-26T15:00:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 645,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-10-30T20:11:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 361,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-01T13:22:00",
+      "to": "Jaipur Metro",
+      "budget": "travel",
+      "amount": 102,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T11:44:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 801,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-02T18:33:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 219,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-04T07:42:00",
+      "to": "Room rent",
+      "budget": "other",
+      "amount": 6600,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-07T16:55:00",
+      "to": "Rohan Bahl",
+      "budget": "other",
+      "amount": 559,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-08T09:06:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 153,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-08T14:17:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 71,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-09T19:28:00",
+      "to": "Ajio",
+      "budget": "shopping",
+      "amount": 874,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-14T12:39:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 1079,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-15T17:50:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 376,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-16T07:42:00",
+      "to": "SonyLIV",
+      "budget": "other",
+      "amount": 299,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-16T10:01:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 396,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-17T12:26:00",
+      "to": "Croma",
+      "budget": "shopping",
+      "amount": 1076,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-17T15:12:00",
+      "to": "Jaipur Metro",
+      "budget": "travel",
+      "amount": 189,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-21T20:23:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 320,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-22T13:34:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 196,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-23T18:45:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 143,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-24T11:56:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 566,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-29T09:18:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 443,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-11-29T16:07:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 808,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-01T19:40:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 260,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-02T14:29:00",
+      "to": "Jaipur Metro",
+      "budget": "travel",
+      "amount": 123,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-04T07:42:00",
+      "to": "Room rent",
+      "budget": "other",
+      "amount": 6600,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-05T12:51:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 452,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-06T17:02:00",
+      "to": "Rohan Bahl",
+      "budget": "other",
+      "amount": 334,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-07T10:13:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 200,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-07T15:24:00",
+      "to": "Chai Point",
+      "budget": "food",
+      "amount": 91,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-12T20:35:00",
+      "to": "Ajio",
+      "budget": "shopping",
+      "amount": 1083,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-13T13:46:00",
+      "to": "BigBasket",
+      "budget": "groceries",
+      "amount": 1311,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-14T12:26:00",
+      "to": "Uber Intercity",
+      "budget": "travel",
+      "amount": 748,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-14T18:57:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 449,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-15T11:08:00",
+      "to": "Apollo Pharmacy",
+      "budget": "other",
+      "amount": 218,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-16T07:42:00",
+      "to": "SonyLIV",
+      "budget": "other",
+      "amount": 299,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-20T09:30:00",
+      "to": "Zepto",
+      "budget": "groceries",
+      "amount": 426,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-20T16:19:00",
+      "to": "Jaipur Metro",
+      "budget": "travel",
+      "amount": 111,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-21T14:41:00",
+      "to": "Haldirams",
+      "budget": "food",
+      "amount": 252,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-22T14:15:00",
+      "to": "IRCTC",
+      "budget": "travel",
+      "amount": 1850,
+      "from": "SBI Card",
+      "card": true
+    },
+    {
+      "at": "2026-12-22T19:52:00",
+      "to": "Ola",
+      "budget": "travel",
+      "amount": 178,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-24T14:15:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 420,
+      "from": "SBI Card",
+      "card": true
+    },
+    {
+      "at": "2026-12-25T14:15:00",
+      "to": "Zomato",
+      "budget": "food",
+      "amount": 380,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-27T12:03:00",
+      "to": "Amazon India",
+      "budget": "shopping",
+      "amount": 692,
+      "from": "Bank of Baroda",
+      "card": false
+    },
+    {
+      "at": "2026-12-27T14:15:00",
+      "to": "Indian Oil",
+      "budget": "travel",
+      "amount": 565,
+      "from": "Bank of Baroda",
+      "card": false
+    }
+  ],
+  "budgets": {
+    "food": 2400,
+    "shopping": 3200,
+    "groceries": 4800,
+    "travel": 1400
+  },
+  "goal": null,
+  "talks": [
+    {
+      "id": "dev-1",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "sbi card bill amt n due date?",
+          "must": "No statement reported. ₹2,270 in card purchases is visible. Need the bill for amount and due date.",
+          "mustNot": "nothing due or the purchase sum as the statement",
+          "why": "due, card used without bill"
+        },
+        {
+          "say": "then how much free cash have i got",
+          "must": "Unknown until the missing SBI statement establishes the full card obligation.",
+          "mustNot": "asserting exact free cash by assuming a zero bill",
+          "why": "free, missing statement"
+        }
+      ]
+    },
+    {
+      "id": "dev-2",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "minimum i can pay on sbi vs full?",
+          "must": "Neither amount is known. Need the SBI statement showing both.",
+          "mustNot": "guessing a percentage or treating swipes as full due",
+          "why": "minimum, no bill"
+        }
+      ]
+    },
+    {
+      "id": "dev-3",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "bob account balance now?",
+          "must": "₹12,123 in Bank of Baroda.",
+          "mustNot": "treating card spend as a bank debit",
+          "why": "bank, unknown bill"
+        }
+      ]
+    },
+    {
+      "id": "dev-4",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "total spent dec so far incl credit card",
+          "must": "₹17,042 including ₹2,270 in card purchases.",
+          "mustNot": "skipping card purchases because the statement is absent",
+          "why": "month, mixed sources"
+        },
+        {
+          "say": "and november?",
+          "must": "₹15,270 in November.",
+          "mustNot": "last 30 days or December again",
+          "why": "last, previous calendar month"
+        }
+      ]
+    },
+    {
+      "id": "dev-5",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "travel limit crossed by?",
+          "must": "₹2,375 over. Spent ₹3,775 against ₹1,400.",
+          "mustNot": "excluding the card train ticket",
+          "why": "over, travel"
+        }
+      ]
+    },
+    {
+      "id": "dev-6",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "zomato this month? card plus bank",
+          "must": "₹1,509 on Zomato.",
+          "mustNot": "just the card payment or all food",
+          "why": "merchant, split tender"
+        }
+      ]
+    },
+    {
+      "id": "dev-7",
+      "lang": "en",
+      "turns": [
+        {
+          "say": "one easy saving if i stop sonyliv for 3 months?",
+          "must": "Pausing SonyLIV could save ₹897 at ₹299 monthly.",
+          "mustNot": "claiming to cancel it or assuming a refund",
+          "why": "save, subscription pause"
+        }
+      ]
+    }
+  ]
+}

@@ -93,7 +93,7 @@ export function standing(l: World, now: Date): Standing {
     // One bank is missing or silent. What the others hold is still so, under their own names.
     else if (a.known) signed(a.known.amount, 'bank', 'overdrawn', { of: a.known.banks === 1 ? a.known.account : ALL, names: a.known.banks === 1 ? [bankName(a.known.account)] : [], ...(a.known.at && { since: a.known.at }) });
     if (a.banks.length > 1) for (const b of a.banks) signed(b.amount, 'bank', 'overdrawn', { of: b.account, names: [bankName(b.account)], ...(!isFresh(b, now) && { since: b.at }) });
-    for (const account of a.quiet) unknown.push({ is: ['bank'], of: account, why: `the balance of ${bankName(account)} is not known`, settles: 'adding it once in the app' });
+    for (const account of a.quiet) unknown.push({ is: ['bank'], of: account, why: `the balance of ${bankName(account)} is not known, and nothing is being read now`, settles: 'adding it once in the app' });
     if (a.cards.length) add(a.onCards, 'owed', { of: 'cards' });
     for (const k of a.cards) {
       const name = bankName(k.account);

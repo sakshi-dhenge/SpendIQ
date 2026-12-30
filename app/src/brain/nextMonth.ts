@@ -10,10 +10,13 @@ import { chargesOf } from './insights/look.ts';
 /** What a regular payment is for, so that a loan or an investment is never called a subscription. */
 export type RepeatIs = 'plan' | 'loan' | 'invest' | 'insurance' | 'bills' | 'rent' | 'person' | 'other';
 type Repeats = { spends: Spend[]; choices?: Choices; profile?: Partial<Profile> };
+/** "House rent", "Sobha Rentals". Hiring a car or a chair for a day is another thing. */
+const RENT = /\b(?:rent|rentals?|kiraya|bhada)\b(?! an? )/i;
 export function repeatIs(u: Upcoming, l: Repeats): RepeatIs {
   const last = chargesOf(u, l.spends).at(-1);
   const apart = last && keptApart(last);
   const kind: Kind | undefined = apart === 'goal' ? undefined : apart ?? (last && placeFor(last)?.kind);
+  if (RENT.test(u.merchant)) return 'rent';
   if (kind === 'loan' || kind === 'invest' || kind === 'insurance' || kind === 'bills') return kind;
   if (l.profile?.rent && u.amount === l.profile.rent) return 'rent';
   if (kind === 'person') return 'person';

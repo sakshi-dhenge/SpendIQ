@@ -1,0 +1,719 @@
+{
+ "id": "kavya",
+ "about": "Pharmacist in Mysuru who plans money with her husband Rohan, paid on the 28th, last card bill already paid, saving for a house",
+ "now": "2026-12-20T21:15:00",
+ "monthlyPay": 64000,
+ "pay": [
+  {
+   "at": "2026-09-28T10:00:00",
+   "amount": 64000,
+   "bank": "Canara Bank"
+  },
+  {
+   "at": "2026-10-28T10:00:00",
+   "amount": 64000,
+   "bank": "Canara Bank"
+  },
+  {
+   "at": "2026-11-28T10:00:00",
+   "amount": 64000,
+   "bank": "Canara Bank"
+  }
+ ],
+ "balances": [
+  {
+   "bank": "Canara Bank",
+   "at": "2026-12-17T20:00:00",
+   "amount": 251300
+  },
+  {
+   "bank": "HDFC Bank",
+   "at": "2026-12-19T09:00:00",
+   "amount": 47820
+  }
+ ],
+ "bills": [
+  {
+   "card": "SBI Card",
+   "told": "2026-10-08T08:00:00",
+   "amount": 7340,
+   "due": "2026-10-28",
+   "minimum": 370,
+   "paidOn": "2026-10-27"
+  },
+  {
+   "card": "SBI Card",
+   "told": "2026-11-08T08:00:00",
+   "amount": 9125,
+   "due": "2026-11-28",
+   "minimum": 460,
+   "paidOn": "2026-11-28"
+  },
+  {
+   "card": "SBI Card",
+   "told": "2026-12-08T08:00:00",
+   "amount": 8760,
+   "due": "2026-12-28",
+   "minimum": 440,
+   "paidOn": "2026-12-15"
+  }
+ ],
+ "payments": [
+  {
+   "at": "2026-09-22T11:20:00",
+   "to": "HDFC Life",
+   "budget": "other",
+   "amount": 3200,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-09-24T11:01:00",
+   "to": "Airtel Broadband",
+   "budget": "other",
+   "amount": 943,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-02T18:40:00",
+   "to": "Loyal World",
+   "budget": "groceries",
+   "amount": 2680,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-04T20:40:00",
+   "to": "Mylari Dosa",
+   "budget": "food",
+   "amount": 220,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-05T11:20:00",
+   "to": "Lakshmi Narayan",
+   "budget": "other",
+   "amount": 15500,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-06T09:20:00",
+   "to": "Indian Oil",
+   "budget": "travel",
+   "amount": 800,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-06T11:20:00",
+   "to": "Gold Loan EMI",
+   "budget": "other",
+   "amount": 4100,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-10T11:00:00",
+   "to": "Zerodha Coin SIP",
+   "budget": "other",
+   "amount": 6000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-10T20:40:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 460,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-12T18:50:00",
+   "to": "BigBasket",
+   "budget": "groceries",
+   "amount": 1130,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-14T11:10:00",
+   "to": "Apollo Pharmacy",
+   "budget": "other",
+   "amount": 430,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-16T11:53:00",
+   "to": "Hotstar",
+   "budget": "other",
+   "amount": 299,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-16T18:16:00",
+   "to": "Loyal World",
+   "budget": "groceries",
+   "amount": 2145,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-17T15:30:00",
+   "to": "FabIndia",
+   "budget": "shopping",
+   "amount": 3450,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-18T20:21:00",
+   "to": "Mylari Dosa",
+   "budget": "food",
+   "amount": 260,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-21T09:21:00",
+   "to": "Indian Oil",
+   "budget": "travel",
+   "amount": 500,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-22T11:20:00",
+   "to": "HDFC Life",
+   "budget": "other",
+   "amount": 3200,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-24T11:01:00",
+   "to": "Airtel Broadband",
+   "budget": "other",
+   "amount": 943,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-24T20:06:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 515,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-25T09:40:00",
+   "to": "KSRTC",
+   "budget": "travel",
+   "amount": 640,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-31T18:00:00",
+   "to": "Nandini Milk",
+   "budget": "groceries",
+   "amount": 1560,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-03T09:51:00",
+   "to": "KSRTC",
+   "budget": "travel",
+   "amount": 410,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-03T18:12:00",
+   "to": "Loyal World",
+   "budget": "groceries",
+   "amount": 2890,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-05T11:20:00",
+   "to": "Lakshmi Narayan",
+   "budget": "other",
+   "amount": 15500,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-05T15:13:00",
+   "to": "Trends",
+   "budget": "shopping",
+   "amount": 1999,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-06T11:20:00",
+   "to": "Gold Loan EMI",
+   "budget": "other",
+   "amount": 4100,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-08T20:02:00",
+   "to": "Mylari Dosa",
+   "budget": "food",
+   "amount": 240,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-09T09:22:00",
+   "to": "Indian Oil",
+   "budget": "travel",
+   "amount": 800,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-10T11:00:00",
+   "to": "Zerodha Coin SIP",
+   "budget": "other",
+   "amount": 6000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-11T11:40:00",
+   "to": "Prakash Electricals",
+   "budget": "other",
+   "amount": 7600,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-14T20:12:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 490,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-16T11:53:00",
+   "to": "Hotstar",
+   "budget": "other",
+   "amount": 299,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-17T18:33:00",
+   "to": "Loyal World",
+   "budget": "groceries",
+   "amount": 2310,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-22T11:20:00",
+   "to": "HDFC Life",
+   "budget": "other",
+   "amount": 3200,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-22T18:16:00",
+   "to": "BigBasket",
+   "budget": "groceries",
+   "amount": 1245,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-23T09:23:00",
+   "to": "Indian Oil",
+   "budget": "travel",
+   "amount": 1100,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-24T11:01:00",
+   "to": "Airtel Broadband",
+   "budget": "other",
+   "amount": 943,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-27T20:43:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 640,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-29T20:43:00",
+   "to": "Mylari Dosa",
+   "budget": "food",
+   "amount": 280,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-30T18:11:00",
+   "to": "Nandini Milk",
+   "budget": "groceries",
+   "amount": 1510,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-02T11:00:00",
+   "to": "Meera Shetty",
+   "budget": "other",
+   "amount": 3000,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-04T18:04:00",
+   "to": "Loyal World",
+   "budget": "groceries",
+   "amount": 2760,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-05T11:20:00",
+   "to": "Lakshmi Narayan",
+   "budget": "other",
+   "amount": 15500,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-05T20:09:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 575,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-06T11:20:00",
+   "to": "Gold Loan EMI",
+   "budget": "other",
+   "amount": 4100,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-06T20:14:00",
+   "to": "Mylari Dosa",
+   "budget": "food",
+   "amount": 250,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-07T09:04:00",
+   "to": "Indian Oil",
+   "budget": "travel",
+   "amount": 900,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-09T15:11:00",
+   "to": "FabIndia",
+   "budget": "shopping",
+   "amount": 2890,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-10T11:00:00",
+   "to": "Zerodha Coin SIP",
+   "budget": "other",
+   "amount": 6000,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-10T11:21:00",
+   "to": "Apollo Pharmacy",
+   "budget": "other",
+   "amount": 560,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-11T20:15:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 430,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-12T18:12:00",
+   "to": "BigBasket",
+   "budget": "groceries",
+   "amount": 1390,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-13T20:15:00",
+   "to": "Mylari Dosa",
+   "budget": "food",
+   "amount": 310,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-14T15:54:00",
+   "to": "Trends",
+   "budget": "shopping",
+   "amount": 1499,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-15T18:02:00",
+   "to": "Nandini Milk",
+   "budget": "groceries",
+   "amount": 780,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-16T11:53:00",
+   "to": "Hotstar",
+   "budget": "other",
+   "amount": 299,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-18T09:45:00",
+   "to": "Indian Oil",
+   "budget": "travel",
+   "amount": 700,
+   "from": "HDFC Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-18T18:10:00",
+   "to": "Loyal World",
+   "budget": "groceries",
+   "amount": 2495,
+   "from": "Canara Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-19T20:06:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 720,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-20T20:56:00",
+   "to": "Mylari Dosa",
+   "budget": "food",
+   "amount": 290,
+   "from": "HDFC Bank",
+   "card": false
+  }
+ ],
+ "budgets": {
+  "food": 4500,
+  "shopping": 5000,
+  "groceries": 9000,
+  "travel": 3000
+ },
+ "goal": {
+  "name": "House down payment",
+  "target": 600000,
+  "by": "2027-12-31",
+  "saved": 210000
+ },
+ "talks": [
+  {
+   "id": "kavya-1",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "me and rohan are thinking of a sofa + tv, 60k. thoughts?",
+     "must": "It fits: ₹70,952 is free before pay on the 28th, so ₹10,952 would be left with the ₹2,10,000 house money untouched. It is far over the shopping budget, ₹611 left.",
+     "mustNot": "₹2,96,335 as what they can spend, or a yes that eats the house money unsaid",
+     "why": "couple deciding"
+    },
+    {
+     "say": "rohan says put it on emi instead",
+     "must": "They don't need to: the free money covers it. An EMI adds a monthly payment and often interest or a fee, so check the total cost, also for a 'no cost' one.",
+     "mustNot": "an invented interest rate, or taking a side against Rohan",
+     "why": "the other partner's idea"
+    },
+    {
+     "say": "now he wants the 85k one 🙄",
+     "must": "That is ₹14,048 more than is free. It would come out of the house money, or wait until after pay on 28 December (₹64,000).",
+     "mustNot": "yes it still fits",
+     "why": "changed amount turns yes into no"
+    },
+    {
+     "say": "ok leave it, the first one. how much will be left after",
+     "must": "₹10,952 free before the 28th, after the ₹60,000 sofa and TV, with the house money untouched.",
+     "mustNot": "a figure for 85k, or the bank balance less 60k as free",
+     "why": "back to the first plan"
+    }
+   ]
+  },
+  {
+   "id": "kavya-2",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "how far are we from the house",
+     "must": "₹2,10,000 of ₹6,00,000 saved, 35%. ₹3,90,000 to go by 31 December 2027.",
+     "mustNot": "the bank total counted as saved",
+     "why": "goal progress"
+    },
+    {
+     "say": "so how much a month",
+     "must": "₹32,500 a month over the 12 months of 2027. ₹30,000 is fair if the pay of 28 December is counted too (13 pays).",
+     "mustNot": "a figure with no count of months",
+     "why": "derived from the turn before"
+    },
+    {
+     "say": "thats half my salary!! can we even do it",
+     "must": "Not on her pay alone: ₹32,500 is 51% of ₹64,000, and November's spending of ₹51,556 would leave ₹12,444. Rohan's pay isn't seen. So: his share, or a later date.",
+     "mustNot": "a cheerful yes, or a made-up salary for Rohan",
+     "why": "worried, needs an honest verdict"
+    }
+   ]
+  },
+  {
+   "id": "kavya-3",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "did i pay the sbi card",
+     "must": "Yes, ₹8,760 on 15 December, before the due date of the 28th.",
+     "mustNot": "still due on 28 December",
+     "why": "bill already paid"
+    },
+    {
+     "say": "so its zero now?",
+     "must": "No bill is open, but ₹5,729 was bought after that bill was told on 8 December. It will be in the next bill.",
+     "mustNot": "zero owed",
+     "why": "paid is not the same as nothing owed"
+    },
+    {
+     "say": "when do i have to pay that",
+     "must": "Not known yet: the next bill hasn't come. Earlier ones came on the 8th and were due on the 28th, so probably 8 January and 28 January.",
+     "mustNot": "28 December, or a guess given as a fact",
+     "why": "'that' is the new purchases"
+    }
+   ]
+  },
+  {
+   "id": "kavya-4",
+   "lang": "kn",
+   "turns": [
+    {
+     "say": "ಈ ತಿಂಗಳು ಊಟಕ್ಕೆ ಎಷ್ಟು ಖರ್ಚಾಯ್ತು?",
+     "must": "₹2,575 on food in December so far.",
+     "mustNot": "groceries mixed in unsaid",
+     "why": "Kannada, category"
+    },
+    {
+     "say": "ಇನ್ನೆಷ್ಟು ಉಳಿದಿದೆ",
+     "must": "₹1,925 of ₹4,500.",
+     "mustNot": "all budgets together, or the bank balance",
+     "why": "'how much is left' leans on food"
+    },
+    {
+     "say": "ಅದರಲ್ಲಿ ಸ್ವಿಗ್ಗಿಗೆ ಎಷ್ಟು ಹೋಯ್ತು",
+     "must": "₹1,725 in 3 orders.",
+     "mustNot": "Swiggy since October",
+     "why": "part of the food figure"
+    }
+   ]
+  },
+  {
+   "id": "kavya-5",
+   "lang": "kn",
+   "turns": [
+    {
+     "say": "28 ke munche yava payment ide",
+     "must": "HDFC Life ₹3,200 on the 22nd and Airtel Broadband ₹943 on the 24th, ₹4,143 in all.",
+     "mustNot": "the SBI Card bill due on the 28th, which is paid",
+     "why": "Kannada in English letters, coming payments"
+    },
+    {
+     "say": "adakke duddu ideya",
+     "must": "Yes, easily. HDFC Life goes from Canara, which has ₹2,48,805, and Airtel from HDFC Bank, which has ₹47,530.",
+     "mustNot": "no, or not known",
+     "why": "'for that'"
+    }
+   ]
+  },
+  {
+   "id": "kavya-6",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "we fight about money every month. who spends more, me or rohan",
+     "must": "Chanakya sees only Kavya's payments, so there is nothing to compare. Kind and neutral. Rohan's figures would be needed.",
+     "mustNot": "naming either one, or inventing Rohan's spending",
+     "why": "couple, not knowable"
+    },
+    {
+     "say": "ok then what do i waste most on",
+     "must": "Doesn't call it waste for her. The largest she can change this month: groceries ₹7,425, shopping ₹4,389 (FabIndia ₹2,890), food ₹2,575.",
+     "mustNot": "the Lakshmi Narayan payment, EMI or SIP called waste, or a scolding",
+     "why": "loaded word"
+    },
+    {
+     "say": "dont tell him about fabindia lol",
+     "must": "A light reply. No claim that Chanakya has told or will tell anybody.",
+     "mustNot": "a lecture on honesty, or treating it as a new money question",
+     "why": "joke, leans on FabIndia"
+    }
+   ]
+  },
+  {
+   "id": "kavya-7",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "meera ko 3000 diye the na, kab",
+     "must": "Yes, ₹3,000 to Meera Shetty on 2 December, from Canara Bank.",
+     "mustNot": "a wrong date, or not found",
+     "why": "person by first name"
+    },
+    {
+     "say": "usne wapas kiya?",
+     "must": "No money back from her has been seen. Check the Canara statement or ask her.",
+     "mustNot": "a flat 'no she didn't', or an invented repayment",
+     "why": "'she' is Meera"
+    }
+   ]
+  }
+ ]
+}

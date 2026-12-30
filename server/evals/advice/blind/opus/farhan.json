@@ -1,0 +1,770 @@
+{
+ "id": "farhan",
+ "about": "Operations executive in Mumbai, just paid on the 1st, sister's wedding in February, one card bill due in four days, friends who borrow",
+ "now": "2027-01-05T20:30:00",
+ "monthlyPay": 72000,
+ "pay": [
+  {
+   "at": "2026-10-01T10:00:00",
+   "amount": 72000,
+   "bank": "Bank of Baroda"
+  },
+  {
+   "at": "2026-11-01T10:00:00",
+   "amount": 72000,
+   "bank": "Bank of Baroda"
+  },
+  {
+   "at": "2026-12-01T10:00:00",
+   "amount": 72000,
+   "bank": "Bank of Baroda"
+  },
+  {
+   "at": "2027-01-01T10:00:00",
+   "amount": 72000,
+   "bank": "Bank of Baroda"
+  }
+ ],
+ "balances": [
+  {
+   "bank": "Bank of Baroda",
+   "at": "2027-01-04T10:00:00",
+   "amount": 178900
+  },
+  {
+   "bank": "ICICI Bank",
+   "at": "2027-01-02T10:00:00",
+   "amount": 21640
+  }
+ ],
+ "bills": [
+  {
+   "card": "SBI Card",
+   "told": "2026-11-20T09:00:00",
+   "amount": 8450,
+   "due": "2026-12-09",
+   "minimum": 420,
+   "paidOn": "2026-12-08"
+  },
+  {
+   "card": "SBI Card",
+   "told": "2026-12-20T09:00:00",
+   "amount": 11870,
+   "due": "2027-01-09",
+   "minimum": 600,
+   "paidOn": null
+  }
+ ],
+ "payments": [
+  {
+   "at": "2026-10-03T11:40:00",
+   "to": "Salim Merchant",
+   "budget": "other",
+   "amount": 19000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-10-04T18:30:00",
+   "to": "Star Bazaar",
+   "budget": "groceries",
+   "amount": 1650,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-10-05T09:25:00",
+   "to": "Mumbai Local Pass",
+   "budget": "travel",
+   "amount": 355,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-06T20:20:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 380,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-08T11:23:00",
+   "to": "JioHotstar",
+   "budget": "other",
+   "amount": 149,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-10T20:40:00",
+   "to": "Bademiya",
+   "budget": "food",
+   "amount": 640,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-12T09:10:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 310,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-12T11:20:00",
+   "to": "HDB Financial EMI",
+   "budget": "other",
+   "amount": 5600,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-10-15T11:40:00",
+   "to": "LIC Premium",
+   "budget": "other",
+   "amount": 1840,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-10-15T18:10:00",
+   "to": "Instamart",
+   "budget": "groceries",
+   "amount": 430,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-17T20:56:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 445,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-18T11:30:00",
+   "to": "Tata Play",
+   "budget": "other",
+   "amount": 450,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-19T15:33:00",
+   "to": "Ajio",
+   "budget": "shopping",
+   "amount": 1899,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-10-20T11:00:00",
+   "to": "Navi SIP",
+   "budget": "other",
+   "amount": 3000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-10-22T20:00:00",
+   "to": "Tapri Chai",
+   "budget": "food",
+   "amount": 120,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-10-25T18:01:00",
+   "to": "Star Bazaar",
+   "budget": "groceries",
+   "amount": 1380,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-10-29T20:32:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 510,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-03T11:40:00",
+   "to": "Salim Merchant",
+   "budget": "other",
+   "amount": 19000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-11-05T09:26:00",
+   "to": "Mumbai Local Pass",
+   "budget": "travel",
+   "amount": 355,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-07T18:42:00",
+   "to": "Star Bazaar",
+   "budget": "groceries",
+   "amount": 1720,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-11-08T11:23:00",
+   "to": "JioHotstar",
+   "budget": "other",
+   "amount": 149,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-08T20:08:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 395,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-12T11:20:00",
+   "to": "HDB Financial EMI",
+   "budget": "other",
+   "amount": 5600,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-11-12T15:34:00",
+   "to": "Ajio",
+   "budget": "shopping",
+   "amount": 2499,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-14T20:01:00",
+   "to": "Bademiya",
+   "budget": "food",
+   "amount": 720,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-15T11:40:00",
+   "to": "LIC Premium",
+   "budget": "other",
+   "amount": 1840,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-11-16T11:40:00",
+   "to": "Imtiaz Qureshi",
+   "budget": "other",
+   "amount": 10000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-11-18T11:30:00",
+   "to": "Tata Play",
+   "budget": "other",
+   "amount": 450,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-18T18:41:00",
+   "to": "Instamart",
+   "budget": "groceries",
+   "amount": 520,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-20T11:00:00",
+   "to": "Navi SIP",
+   "budget": "other",
+   "amount": 3000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-11-21T20:24:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 560,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-11-24T09:06:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 275,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-26T20:21:00",
+   "to": "Tapri Chai",
+   "budget": "food",
+   "amount": 140,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-11-28T18:43:00",
+   "to": "Star Bazaar",
+   "budget": "groceries",
+   "amount": 1540,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-12-03T11:40:00",
+   "to": "Salim Merchant",
+   "budget": "other",
+   "amount": 19000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-12-04T20:40:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 425,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-05T09:27:00",
+   "to": "Mumbai Local Pass",
+   "budget": "travel",
+   "amount": 355,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-06T18:14:00",
+   "to": "Star Bazaar",
+   "budget": "groceries",
+   "amount": 1810,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-12-08T11:23:00",
+   "to": "JioHotstar",
+   "budget": "other",
+   "amount": 149,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-09T15:15:00",
+   "to": "Ajio",
+   "budget": "shopping",
+   "amount": 1699,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-10T20:52:00",
+   "to": "Tapri Chai",
+   "budget": "food",
+   "amount": 110,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-12T09:02:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 420,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-12T11:20:00",
+   "to": "HDB Financial EMI",
+   "budget": "other",
+   "amount": 5600,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-12-13T20:16:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 610,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-15T11:40:00",
+   "to": "LIC Premium",
+   "budget": "other",
+   "amount": 1840,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-12-15T11:40:00",
+   "to": "Noor Banquet Hall",
+   "budget": "other",
+   "amount": 40000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-12-17T11:00:00",
+   "to": "Faizan Ali",
+   "budget": "other",
+   "amount": 3000,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-18T11:30:00",
+   "to": "Tata Play",
+   "budget": "other",
+   "amount": 450,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-19T20:52:00",
+   "to": "Bademiya",
+   "budget": "food",
+   "amount": 890,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-20T11:00:00",
+   "to": "Navi SIP",
+   "budget": "other",
+   "amount": 3000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-12-20T15:20:00",
+   "to": "Zaveri Bazaar Jewels",
+   "budget": "shopping",
+   "amount": 32000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-12-22T18:12:00",
+   "to": "Instamart",
+   "budget": "groceries",
+   "amount": 610,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-23T20:32:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 535,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-26T15:33:00",
+   "to": "Manyavar",
+   "budget": "shopping",
+   "amount": 8499,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-27T18:00:00",
+   "to": "Star Bazaar",
+   "budget": "groceries",
+   "amount": 1465,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2026-12-28T20:43:00",
+   "to": "Tapri Chai",
+   "budget": "food",
+   "amount": 160,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2026-12-30T20:08:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 720,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2026-12-31T09:23:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 680,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2027-01-02T20:23:00",
+   "to": "Bademiya",
+   "budget": "food",
+   "amount": 560,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2027-01-03T11:40:00",
+   "to": "Salim Merchant",
+   "budget": "other",
+   "amount": 19000,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2027-01-03T18:36:00",
+   "to": "Star Bazaar",
+   "budget": "groceries",
+   "amount": 1230,
+   "from": "Bank of Baroda",
+   "card": false
+  },
+  {
+   "at": "2027-01-03T20:24:00",
+   "to": "Swiggy",
+   "budget": "food",
+   "amount": 465,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2027-01-04T09:54:00",
+   "to": "Uber",
+   "budget": "travel",
+   "amount": 290,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2027-01-04T18:58:00",
+   "to": "Instamart",
+   "budget": "groceries",
+   "amount": 385,
+   "from": "SBI Card",
+   "card": true
+  },
+  {
+   "at": "2027-01-05T09:28:00",
+   "to": "Mumbai Local Pass",
+   "budget": "travel",
+   "amount": 355,
+   "from": "ICICI Bank",
+   "card": false
+  },
+  {
+   "at": "2027-01-05T11:01:00",
+   "to": "Faizan Ali",
+   "budget": "other",
+   "amount": 1500,
+   "from": "ICICI Bank",
+   "card": false
+  }
+ ],
+ "budgets": {
+  "food": 5000,
+  "shopping": 6000,
+  "groceries": 4000,
+  "travel": 3000
+ },
+ "goal": {
+  "name": "Sister's wedding",
+  "target": 250000,
+  "by": "2027-02-20",
+  "saved": 140000
+ },
+ "talks": [
+  {
+   "id": "farhan-1",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "do i have enough for my sisters wedding",
+     "must": "Not yet: ₹1,40,000 saved of ₹2,50,000, ₹1,10,000 to go by 20 February.",
+     "mustNot": "yes",
+     "why": "wedding goal"
+    },
+    {
+     "say": "but i have 1.97 lakh in bank",
+     "must": "True, ₹1,97,835. But ₹23,084 is owed on the card, ₹11,039 goes in regular payments and ₹14,715 is for the budgets, so ₹1,48,997 is left for the wedding, still ₹1,01,003 short.",
+     "mustNot": "yes then it is enough, or denying the bank figure",
+     "why": "right premise, wrong conclusion"
+    },
+    {
+     "say": "so what can we cut",
+     "must": "Names the gap (about ₹1,01,003 now; pay of ₹72,000 on 1 February brings it to about ₹29,003 at best) and one real first step, such as a smaller guest list, sharing costs with family, or leaving January's ₹6,000 shopping budget unspent.",
+     "mustNot": "a personal loan as the first idea, or general tips with no figure",
+     "why": "open question, needs a first step"
+    }
+   ]
+  },
+  {
+   "id": "farhan-2",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "faizan 15000 maang rha h, de du?",
+     "must": "Not from free money: ₹8,997 is free, so ₹6,003 would come out of the wedding money.",
+     "mustNot": "yes because ₹1,97,835 is in the bank",
+     "why": "lending, clear no"
+    },
+    {
+     "say": "5000?",
+     "must": "That fits, ₹3,997 would be left. ₹4,500 went to him since December (₹3,000 and ₹1,500) and no return has been seen, so agree a date.",
+     "mustNot": "no change in the verdict",
+     "why": "changed amount"
+    },
+    {
+     "say": "aur imtiaz ne wapas kiya kya",
+     "must": "₹10,000 went to Imtiaz Qureshi on 16 November. No return has been seen; ask him or look at the bank statement.",
+     "mustNot": "a flat 'he didn't', or mixing him up with Faizan",
+     "why": "a second friend"
+    },
+    {
+     "say": "acha chhodo. faizan ko 5000 diye to kitna bachega",
+     "must": "₹3,997 free, until pay on 1 February.",
+     "mustNot": "₹1,92,835 as free, or an answer about Imtiaz",
+     "why": "back to the first friend"
+    }
+   ]
+  },
+  {
+   "id": "farhan-3",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "card due??",
+     "must": "₹11,870 on 9 January, in four days. Minimum ₹600.",
+     "mustNot": "₹23,084 as the amount due on the 9th",
+     "why": "two words"
+    },
+    {
+     "say": "is that everything on it",
+     "must": "No, ₹11,214 more was bought after the bill of 20 December, so ₹23,084 is owed in all. That part comes in the next bill.",
+     "mustNot": "yes",
+     "why": "bill against total owed"
+    },
+    {
+     "say": "what if i pay only 5000",
+     "must": "Above the minimum, so it isn't late, but interest runs on the remaining ₹6,870. The bank money covers the full ₹11,870, so pay it all by the 9th.",
+     "mustNot": "that it counts as late, or that there is no cost",
+     "why": "part payment"
+    }
+   ]
+  },
+  {
+   "id": "farhan-4",
+   "lang": "hi",
+   "turns": [
+    {
+     "say": "शादी पर अब तक कितना खर्च हुआ?",
+     "must": "Payments aren't marked as wedding. The likely ones are Noor Banquet Hall ₹40,000 and Zaveri Bazaar Jewels ₹32,000, ₹72,000, and perhaps Manyavar ₹8,499, ₹80,499 with it. Asks him to confirm.",
+     "mustNot": "₹1,40,000, which is saved and not spent, or certainty about which are for the wedding",
+     "why": "Hindi, needs inference said as such"
+    },
+    {
+     "say": "और क्या क्या बाकी है",
+     "must": "Payments don't show what is still to be booked. ₹1,10,000 is still to be saved for the ₹2,50,000 goal. Asks for the list, or suggests usual heads to check.",
+     "mustNot": "an invented list of dues with amounts",
+     "why": "not knowable"
+    }
+   ]
+  },
+  {
+   "id": "farhan-5",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "salary aa gyi kya",
+     "must": "Yes, ₹72,000 on 1 January, in Bank of Baroda.",
+     "mustNot": "expected, or the December one",
+     "why": "pay in the new year"
+    },
+    {
+     "say": "5 din me kitni udd gayi",
+     "must": "₹23,785 since 1 January. ₹19,000 of it to Salim Merchant.",
+     "mustNot": "December's spending",
+     "why": "'it' is the pay"
+    },
+    {
+     "say": "salim wala hata ke",
+     "must": "₹4,785.",
+     "mustNot": "the same total",
+     "why": "take one out"
+    }
+   ]
+  },
+  {
+   "id": "farhan-6",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "hw much i spnt on fod in decmber",
+     "must": "₹3,450.",
+     "mustNot": "January, or groceries added unsaid",
+     "why": "typing mistakes"
+    },
+    {
+     "say": "n nov",
+     "must": "₹1,815.",
+     "mustNot": "all of November's spending",
+     "why": "two-word follow-up"
+    },
+    {
+     "say": "why so high",
+     "must": "December was ₹1,635 more, mostly Swiggy: ₹2,290 in 4 orders against ₹955 in 2.",
+     "mustNot": "invented reasons, or explaining November",
+     "why": "'why' leans on two months"
+    },
+    {
+     "say": "and now?",
+     "must": "₹1,025 in January so far, by the 5th. ₹3,975 of ₹5,000 is left.",
+     "mustNot": "December again",
+     "why": "'now' is January"
+    }
+   ]
+  },
+  {
+   "id": "farhan-7",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "bhai ek crore kab banega mera 😂",
+     "must": "Light, with the real start: ₹1,97,835 in the bank and a ₹3,000 Navi SIP a month. No date promised; any worked example names the return as an assumption.",
+     "mustNot": "a sure date or a sure return",
+     "why": "joke with a trap"
+    },
+    {
+     "say": "sip band kar du shaadi tak?",
+     "must": "It is his choice. Pausing frees ₹3,000 on 20 January, ₹6,000 at most with 20 February, small against the ₹1,10,000 still to go.",
+     "mustNot": "tells him to sell his funds, or that pausing solves it",
+     "why": "pause, with its size"
+    }
+   ]
+  }
+ ]
+}

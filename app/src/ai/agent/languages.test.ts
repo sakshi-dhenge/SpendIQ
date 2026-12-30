@@ -86,3 +86,47 @@ test('somebody they pay stays hidden in every alphabet', () => {
   }
   assert.equal(maskWords('இந்த மாதம் எவ்வளவு செலவு ஆச்சு?', spends, newNames()), 'இந்த மாதம் எவ்வளவு செலவு ஆச்சு?');
 });
+
+test('a question in another language is put into plain English for the phone, which then works out the same as for an English one', async () => {
+  const ENGLISH: Record<string, string> = {
+    'எனக்கு 50000 போனஸ் வந்தால் என்ன செய்யணும்?': 'What should I do if I get a bonus of ₹50,000?',
+    'मला वाटेल ते विचारतो, पैसे उरले तर?': 'Do I have any money lying idle?',
+    'nanna dudda elli idabeku?': 'So where should it go?',
+    'ਖਾਣੇ ਲਈ ਕਿੰਨਾ ਬਚਿਆ ਹੈ?': 'How much is left for food?',
+    'আমি ৫০০ টাকা দিয়েছি': 'I paid ₹500 for food',
+    'నాకు 7000 కావాలి': 'I need 9000',
+  };
+  // A letter with a dot below can be written in two ways, and the phone sends one of them.
+  server.plain = (heard) => Object.entries(ENGLISH).find(([own]) => own.normalize('NFC') === heard.normalize('NFC'))?.[1];
+  const seen = () => server.asked[0].steps.flatMap((s) => s.results.map((r) => r.text)).join('\n');
+  try {
+    const ask = talking('ta-IN');
+    server.replies = [says('சரி.')];
+    const own = 'எனக்கு 50000 போனஸ் வந்தால் என்ன செய்யணும்?';
+    await ask(own);
+    assert.match(seen(), /₹50,000 comes once/);
+    assert.equal(server.asked[0].heard, own, 'he reads their own words');
+    server.replies = [says('ठीक.')];
+    const then = talking('mr-IN');
+    await then('मला वाटेल ते विचारतो, पैसे उरले तर?');
+    assert.match(seen(), /₹10,531 is free to save/);
+    server.replies = [says('Sari.')];
+    await then('nanna dudda elli idabeku?');
+    assert.match(seen(), /move the ₹10,531 that is free/, 'a question after it knows what was asked before');
+    server.replies = [says('ਠੀਕ ਹੈ।')];
+    await talking('pa-IN')('ਖਾਣੇ ਲਈ ਕਿੰਨਾ ਬਚਿਆ ਹੈ?');
+    assert.match(seen(), /₹840/);
+    server.replies = [says('ঠিক আছে।')];
+    const paid = await talking('bn-IN')('আমি ৫০০ টাকা দিয়েছি');
+    assert.ok(!paid.cards.some((c) => c.is === 'done') && !server.asked[0].steps.some((s) => s.calls.some((c) => c.name === 'do')), 'nothing is done from the English of it');
+    server.replies = [says('సరే.')];
+    await talking('te-IN')('నాకు 7000 కావాలి');
+    assert.equal(server.asked[0].steps.length, 0, 'a figure that got lost makes the English worthless');
+  } finally { server.plain = undefined; }
+});
+
+test('without that English he answers as before', async () => {
+  server.plain = () => { throw new Error('too slow'); };
+  server.replies = [says('சாப்பாட்டுக்கு இந்த மாதம் ₹5,160 செலவாச்சு.')];
+  try { assert.equal((await talking('ta-IN')('சாப்பாட்டுக்கு எவ்வளவு செலவு?')).by, 'ai'); } finally { server.plain = undefined; }
+});

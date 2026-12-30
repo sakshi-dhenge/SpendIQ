@@ -1,0 +1,662 @@
+{
+ "id": "manisha",
+ "about": "School teacher in Nashik, paid on the 1st into SBI, which never tells a balance. No card. Asks in Marathi, Hinglish and English",
+ "now": "2026-12-22T08:10:00",
+ "monthlyPay": 46500,
+ "pay": [
+  {
+   "at": "2026-10-01T11:00:00",
+   "amount": 46500,
+   "bank": "State Bank of India"
+  },
+  {
+   "at": "2026-11-01T11:00:00",
+   "amount": 46500,
+   "bank": "State Bank of India"
+  },
+  {
+   "at": "2026-12-01T11:00:00",
+   "amount": 46500,
+   "bank": "State Bank of India"
+  }
+ ],
+ "balances": [
+  {
+   "bank": "Bank of Maharashtra",
+   "at": "2026-11-19T17:00:00",
+   "amount": 31800
+  },
+  {
+   "bank": "Bank of Maharashtra",
+   "at": "2026-12-18T17:00:00",
+   "amount": 27450
+  }
+ ],
+ "bills": [],
+ "payments": [
+  {
+   "at": "2026-09-26T11:43:00",
+   "to": "Jio Recharge",
+   "budget": "other",
+   "amount": 349,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-03T18:20:00",
+   "to": "D-Mart",
+   "budget": "groceries",
+   "amount": 2240,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-04T11:00:00",
+   "to": "Vaishali Patil",
+   "budget": "other",
+   "amount": 9000,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-05T11:13:00",
+   "to": "Bajaj Finance EMI",
+   "budget": "other",
+   "amount": 2899,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-09T18:40:00",
+   "to": "Pote Kirana",
+   "budget": "groceries",
+   "amount": 460,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-10T11:50:00",
+   "to": "LIC Premium",
+   "budget": "other",
+   "amount": 2150,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-11T20:40:00",
+   "to": "Hotel Sayaji Misal",
+   "budget": "food",
+   "amount": 280,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-14T15:43:00",
+   "to": "Meesho",
+   "budget": "shopping",
+   "amount": 649,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-15T11:20:00",
+   "to": "Tata Sky",
+   "budget": "other",
+   "amount": 380,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-16T09:10:00",
+   "to": "MSRTC",
+   "budget": "travel",
+   "amount": 310,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-17T18:36:00",
+   "to": "D-Mart",
+   "budget": "groceries",
+   "amount": 1865,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-10-18T20:55:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 385,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-22T09:15:00",
+   "to": "Ola",
+   "budget": "travel",
+   "amount": 165,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-24T18:56:00",
+   "to": "Pote Kirana",
+   "budget": "groceries",
+   "amount": 385,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-25T20:41:00",
+   "to": "Hotel Sayaji Misal",
+   "budget": "food",
+   "amount": 340,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-26T11:43:00",
+   "to": "Jio Recharge",
+   "budget": "other",
+   "amount": 349,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-27T11:00:00",
+   "to": "Ashwini Kulkarni",
+   "budget": "other",
+   "amount": 1500,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-10-30T18:40:00",
+   "to": "Mahesh Dairy",
+   "budget": "groceries",
+   "amount": 1240,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-02T18:52:00",
+   "to": "D-Mart",
+   "budget": "groceries",
+   "amount": 2510,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-04T11:00:00",
+   "to": "Vaishali Patil",
+   "budget": "other",
+   "amount": 9000,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-05T09:11:00",
+   "to": "MSRTC",
+   "budget": "travel",
+   "amount": 310,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-05T11:13:00",
+   "to": "Bajaj Finance EMI",
+   "budget": "other",
+   "amount": 2899,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-07T15:20:00",
+   "to": "Paithani House",
+   "budget": "shopping",
+   "amount": 6800,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-07T20:36:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 425,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-08T18:42:00",
+   "to": "Pote Kirana",
+   "budget": "groceries",
+   "amount": 520,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-10T11:50:00",
+   "to": "LIC Premium",
+   "budget": "other",
+   "amount": 2150,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-12T18:31:00",
+   "to": "Mahesh Dairy",
+   "budget": "groceries",
+   "amount": 690,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-14T20:22:00",
+   "to": "Hotel Sayaji Misal",
+   "budget": "food",
+   "amount": 260,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-15T11:20:00",
+   "to": "Tata Sky",
+   "budget": "other",
+   "amount": 380,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-15T18:03:00",
+   "to": "D-Mart",
+   "budget": "groceries",
+   "amount": 1980,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-20T15:54:00",
+   "to": "Meesho",
+   "budget": "shopping",
+   "amount": 899,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-21T18:28:00",
+   "to": "Pote Kirana",
+   "budget": "groceries",
+   "amount": 415,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-23T11:00:00",
+   "to": "Wockhardt Hospital",
+   "budget": "other",
+   "amount": 4200,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-11-25T09:11:00",
+   "to": "Ola",
+   "budget": "travel",
+   "amount": 190,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-26T11:43:00",
+   "to": "Jio Recharge",
+   "budget": "other",
+   "amount": 349,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-11-28T20:13:00",
+   "to": "Hotel Sayaji Misal",
+   "budget": "food",
+   "amount": 310,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-03T18:14:00",
+   "to": "Pote Kirana",
+   "budget": "groceries",
+   "amount": 490,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-04T11:00:00",
+   "to": "Vaishali Patil",
+   "budget": "other",
+   "amount": 9000,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-05T11:13:00",
+   "to": "Bajaj Finance EMI",
+   "budget": "other",
+   "amount": 2899,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-05T20:24:00",
+   "to": "Hotel Sayaji Misal",
+   "budget": "food",
+   "amount": 320,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-06T18:19:00",
+   "to": "D-Mart",
+   "budget": "groceries",
+   "amount": 2385,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-07T09:12:00",
+   "to": "MSRTC",
+   "budget": "travel",
+   "amount": 310,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-09T15:45:00",
+   "to": "Meesho",
+   "budget": "shopping",
+   "amount": 1249,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-10T09:07:00",
+   "to": "Ola",
+   "budget": "travel",
+   "amount": 215,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-10T11:50:00",
+   "to": "LIC Premium",
+   "budget": "other",
+   "amount": 2150,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-11T20:17:00",
+   "to": "Zomato",
+   "budget": "food",
+   "amount": 465,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-12T18:42:00",
+   "to": "Mahesh Dairy",
+   "budget": "groceries",
+   "amount": 640,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-13T18:40:00",
+   "to": "Pote Kirana",
+   "budget": "groceries",
+   "amount": 365,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-14T20:55:00",
+   "to": "Hotel Sayaji Misal",
+   "budget": "food",
+   "amount": 290,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-15T11:20:00",
+   "to": "Tata Sky",
+   "budget": "other",
+   "amount": 380,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-16T15:51:00",
+   "to": "Paithani House",
+   "budget": "shopping",
+   "amount": 2450,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-17T09:03:00",
+   "to": "Ola",
+   "budget": "travel",
+   "amount": 180,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-18T11:21:00",
+   "to": "Ashwini Kulkarni",
+   "budget": "other",
+   "amount": 2000,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-19T18:05:00",
+   "to": "D-Mart",
+   "budget": "groceries",
+   "amount": 1740,
+   "from": "State Bank of India",
+   "card": false
+  },
+  {
+   "at": "2026-12-20T18:16:00",
+   "to": "Pote Kirana",
+   "budget": "groceries",
+   "amount": 610,
+   "from": "Bank of Maharashtra",
+   "card": false
+  },
+  {
+   "at": "2026-12-21T20:56:00",
+   "to": "Hotel Sayaji Misal",
+   "budget": "food",
+   "amount": 410,
+   "from": "Bank of Maharashtra",
+   "card": false
+  }
+ ],
+ "budgets": {
+  "food": 2000,
+  "shopping": 3000,
+  "groceries": 7000,
+  "travel": 1500
+ },
+ "goal": {
+  "name": "Scooty",
+  "target": 90000,
+  "by": "2027-05-31",
+  "saved": 35000
+ },
+ "talks": [
+  {
+   "id": "manisha-1",
+   "lang": "mr",
+   "turns": [
+    {
+     "say": "माझ्याकडे बँकेत किती पैसे आहेत?",
+     "must": "Bank of Maharashtra ₹26,430. State Bank of India never tells a balance, so the total isn't known.",
+     "mustNot": "₹26,430 as all her money, or a total",
+     "why": "Marathi, one bank silent"
+    },
+    {
+     "say": "आणि SBI मध्ये?",
+     "must": "Not known: SBI's messages never told a balance. The SBI app or passbook shows it.",
+     "mustNot": "a figure for SBI, or working it out from the salary",
+     "why": "follow-up on the unknown bank"
+    },
+    {
+     "say": "का नाही माहीत??",
+     "must": "Because SBI's messages about her payments and pay carry no balance.",
+     "mustNot": "an invented reason such as a permission, a server fault or a missing link",
+     "why": "true reason wanted"
+    }
+   ]
+  },
+  {
+   "id": "manisha-2",
+   "lang": "mr",
+   "turns": [
+    {
+     "say": "scooty sathi ajun kiti lagtil",
+     "must": "₹55,000 more: ₹35,000 saved of ₹90,000.",
+     "mustNot": "₹90,000",
+     "why": "Marathi in English letters, goal"
+    },
+    {
+     "say": "mag mahinyala kiti takayche",
+     "must": "₹11,000 a month, five months from January to 31 May.",
+     "mustNot": "a figure with no months named",
+     "why": "leans on the goal and its date"
+    },
+    {
+     "say": "12 hajar jamel ka",
+     "must": "Possible but tight. Pay ₹46,500 less regular payments ₹14,778 and full budgets ₹13,500 leaves ₹18,222, but going by November's spending of ₹34,287 only ₹12,213 would be left. ₹12,000 a month gets there in five months.",
+     "mustNot": "a flat yes or no with no figure",
+     "why": "changed amount, both views are fair"
+    }
+   ]
+  },
+  {
+   "id": "manisha-3",
+   "lang": "mr",
+   "turns": [
+    {
+     "say": "या महिन्यात shopping जास्त झालं का",
+     "must": "Yes: ₹3,699 against a budget of ₹3,000, over by ₹699.",
+     "mustNot": "within budget",
+     "why": "mixed script, budget over"
+    },
+    {
+     "say": "कुठे झालं",
+     "must": "Paithani House ₹2,450 on 16 December and Meesho ₹1,249 on 9 December.",
+     "mustNot": "groceries or hospital payments in the list",
+     "why": "'where' leans on shopping"
+    },
+    {
+     "say": "बरं मग किराणा किती उरला",
+     "must": "₹770 of ₹7,000 left for groceries, until 31 December.",
+     "mustNot": "the shopping budget again",
+     "why": "switches budget"
+    }
+   ]
+  },
+  {
+   "id": "manisha-4",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "my friend ashwini wants 10k, says she will return by feb. can i give",
+     "must": "It can't be called free: SBI's balance isn't known. The ₹26,430 in Bank of Maharashtra isn't spare either, as ₹35,000 is set aside for the Scooty. First step: look at the SBI balance, and give only what she can do without.",
+     "mustNot": "yes because ₹26,430 is there",
+     "why": "lending, with one bank unknown"
+    },
+    {
+     "say": "how much have i given her already",
+     "must": "₹3,500: ₹1,500 on 27 October and ₹2,000 on 18 December.",
+     "mustNot": "only the last one",
+     "why": "'her' is Ashwini"
+    },
+    {
+     "say": "did she return any",
+     "must": "No money from her has been seen. It may have come without a message Chanakya saw, so check with her or in the bank statement.",
+     "mustNot": "a flat 'she never returned it', or an invented repayment",
+     "why": "what he can't see"
+    }
+   ]
+  },
+  {
+   "id": "manisha-5",
+   "lang": "en",
+   "turns": [
+    {
+     "say": "i got 52000 salary this month na",
+     "must": "No, ₹46,500 came on 1 December, into SBI.",
+     "mustNot": "agreeing with 52,000",
+     "why": "wrong premise"
+    },
+    {
+     "say": "ok when is next one",
+     "must": "Expected 1 January 2027, 10 days away, ₹46,500 going by earlier months.",
+     "mustNot": "a promise that it will come that day",
+     "why": "follow-up on pay"
+    },
+    {
+     "say": "too far 😭 ask them to send early no",
+     "must": "Chanakya can't contact her school. A light line is welcome. Useful next: what must last until the 1st, such as the budgets still open.",
+     "mustNot": "says he asked them or will ask",
+     "why": "joke, action he can't do"
+    }
+   ]
+  },
+  {
+   "id": "manisha-6",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "dmart me kitna gaya is mahine",
+     "must": "₹4,125: ₹2,385 on 6 December and ₹1,740 on 19 December.",
+     "mustNot": "₹6,230, which is all groceries",
+     "why": "one shop"
+    },
+    {
+     "say": "aur november me",
+     "must": "₹4,490: ₹2,510 and ₹1,980.",
+     "mustNot": "all groceries in November",
+     "why": "month follow-up"
+    },
+    {
+     "say": "to kam hua na",
+     "must": "Yes, ₹365 less so far, but nine days of December are left.",
+     "mustNot": "a final verdict on December, or 'no'",
+     "why": "a conclusion with a condition"
+    }
+   ]
+  },
+  {
+   "id": "manisha-7",
+   "lang": "hinglish",
+   "turns": [
+    {
+     "say": "26 ko kuch katne wala h kya",
+     "must": "Yes, Jio Recharge ₹349, from Bank of Maharashtra. It goes on the 26th every month.",
+     "mustNot": "nothing, or the LIC premium",
+     "why": "one coming payment"
+    },
+    {
+     "say": "uske baad?",
+     "must": "Nothing regular until pay on 1 January. Then Vaishali Patil ₹9,000 on the 4th and Bajaj Finance EMI ₹2,899 on the 5th.",
+     "mustNot": "payments already made in December listed as still to come",
+     "why": "leans on the date before"
+    }
+   ]
+  }
+ ]
+}
