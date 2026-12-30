@@ -88,6 +88,7 @@ import { canPay } from './tools/status.ts';
 import type { Before, Call, Card, Final, How, Reply, Request, Result, Step, ToolName, Turn, Working } from './types.ts';
 import { canTakeBack, takeBack } from './undo.ts';
 import { askedSheet } from './asked.ts';
+import { historySheet } from './history.ts';
 import { moneyOut, sheetOf } from './sheet.ts';
 import { shownAgain, wishIn, type Wish } from './wishes.ts';
 import { aloudOf, plainOf, tidy, tidied } from './words.ts';
@@ -144,6 +145,7 @@ function supposesSpending(heard: string): number | undefined {
   const [one, more] = saidPrices(heard).filter((n) => n >= 100);
   return one && !more && SUPPOSES.test(heard) && !OF_A_MONTH.test(heard) ? one : undefined;
 }
+const WHOLE = (globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env.WHOLE === '1';
 const AT_ONCE = new Set<AskRoute['kind']>(['log', 'plan', 'move', 'quiet', 'shop', 'price', 'did', 'about']);
 /** Drawable again from its own words: a sum of earlier results and picked payments are not. */
 const classic = (l: Look) => l.as !== 'sum' && l.as !== 'picked' && l.as !== 'repeats' && l.as !== 'odd' && l.as !== 'months' && l.as !== 'forecast';
@@ -323,6 +325,11 @@ function moneyOf(r: Round): string[] {
   const before = r.talk.turns.at(-1);
   const named = askedSheet(ctx, before && { heard: before.heard, say: plainOf(before.say) });
   r.named = named.facts;
+  if (WHOLE) {
+    const history = historySheet(ctx);
+    r.named = [...named.facts, ...history.facts];
+    return moneyOut([...sheetOf(ctx).lines, ...history.lines], r.l.spends, r.talk.names);
+  }
   return moneyOut([...named.lines, ...sheetOf(ctx).lines], r.l.spends, r.talk.names);
 }
 function askModel(r: Round, last: boolean, steps = r.steps, /** Asked before, so its voice isn't made ready while it writes, and other words are wanted. */ again = false): Promise<Reply | undefined> {
@@ -961,7 +968,7 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const letters = replyLang(said, 'en-IN');
   const same = sameAsked(said, isLater(letters) ? letters : ctx.lang);
   // "In Tamil, please" is about the language, and the phone can say yes to it.
-  if (isLater(letters) && !same && !askedLang(said)) return readElsewhere(r);
+  if (isLater(letters) && !same && !askedLang(said) && !WHOLE) return readElsewhere(r);
   const heard = same ?? said;
   suppose(talk, heard);
   rememberComing(talk, heard, pricedThing(heard), at);
@@ -982,6 +989,12 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     return finish(r, turnOf(r, { say: '', cards: r.ran.flatMap((x) => x.made.card ?? []), by: 'phone' }));
   }
   if (saysUndo(heard) || back) return finish(r, takenBack(r));
+  if (WHOLE && ctx.ai && coach.mode === 'live') {
+    const facts = notHis(heard) ? undefined : knownFirst(plainWords(heard), { l, now: at }, { short: (moneyNow({ ...l, told: l.told ?? [] }, at, l.choices).free?.free ?? 0) < 0 });
+    if (facts) r.steps.push(await r.phone([{ name: 'known', args: facts.args, run: async () => facts.made }]));
+    const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });
+    return signal.aborted ? stopped(r) : finish(r, turn ?? turnOf(r, { say: agentCopy[lang].noReply[r.why ?? 'late'], next: [heard], cards: [], by: 'phone' }, true));
+  }
   const fact = factIn(heard, at);
   const personal = (fact === 'payday' && !asksPayday(heard, false) && !saysPayCame(heard, talk.turns.at(-1))) || (fact === 'rent' && !RENT_HIGH.test(heard)) ? factRead(heard, l, at, lang) : undefined;
   // "And this weekend?", after what they may still spend today, is the same question about the weekend.

@@ -175,7 +175,7 @@ function truthFor(c: Claim, p: Proof): Fact[] {
   // With one goal, what is saved is saved for that.
   const subjects = subjectsOf(c).length ? subjectsOf(c) : goals.size === 1 && c.is.every((is) => GOAL.has(is)) ? [...goals] : [];
   const whose = (f: Fact) => (subjects.length ? !!f.of && subjects.some((s) => inside(f.of!, s)) : c.is.includes('usual') ? f.of === 'usual month' : c.is.every((is) => ONE.has(is)));
-  return p.facts.filter((f) => f.of !== WORKED && !f.part && !f.of?.endsWith(':paid') && same(c, f) && whose(f) && (!f.month || f.month === (c.month ?? monthKey(p.now))));
+  return p.facts.filter((f) => f.of !== WORKED && !f.part && !f.of?.endsWith(':paid') && !f.of?.endsWith(':told') && same(c, f) && whose(f) && (!f.month || f.month === (c.month ?? monthKey(p.now))));
 }
 const unknownFor = (c: Claim, p: Proof) => p.unknown.find((u) => c.is.length > 0 && c.is.every((is) => u.is.includes(is) || u.is.includes(familyOf(is))) && (!u.of || c.of.includes(u.of)));
 const dont = (u: Unknown) => `What they have there isn't known, because ${u.why}. Say so without an amount, and that ${u.settles} settles it.`;
@@ -193,7 +193,9 @@ const BUDGETS = /(?<![\p{L}\p{M}])(?:budgets|बजट|बजेट\S*)(?![\p{L}
 /** The last bill of a card, once it is paid, is told as one. */
 const WAS_PAID = /\b(?:paid|cleared|settled|last|previous|earlier|bhar\w*|chuk\w*|pichhl\w*)\b|भर|चुक|पिछल|मागच/iu;
 /** The words that say which part of a month's spending an amount is. */
-const PART = { budgets: BUDGETS, everything: /\b(?:emis?|loans?|sips?|invest\w*|insurance|subscri\w*|regular|everything|altogether|in all|includ\w*|incl|outflow|went out|milakar|kul)\b|ईएमआई|लोन|निवेश|मिलाकर|कुल|एकूण|धरून/iu, cash: /\b(?:atm|cash|withdr\w*|nakad)\b|एटीएम|कैश|नकद|रोख/iu, account: /./u } as const;
+const PART = { budgets: BUDGETS, everything: /\b(?:emis?|loans?|sips?|invest\w*|insurance|subscri\w*|regular|everything|altogether|in all|includ\w*|incl|outflow|went out|milakar|kul)\b|ईएमआई|लोन|निवेश|मिलाकर|कुल|एकूण|धरून/iu, cash: /\b(?:atm|cash|withdr\w*|nakad)\b|एटीएम|कैश|नकद|रोख/iu, account: /./u, one: /\b(?:one|last|latest|first|biggest|largest|smallest|each|single|payments?|order|yesterday|today|then|on|again|aakhri|sabse|kal|aaj|came back|refund\w*|returned)\b|\b\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)|आखिरी|सबसे|कल|आज|शेवट|सर्वात/iu } as const;
+/** What a bank's message said on its day. */
+const WAS_TOLD = /\b(?:said|told|says|message|sms|was|had|then|showed)\b|बताया|मैसेज|मेसेज|संदेश|था|सांगित|होत/iu;
 /** What can still be spent is what the budgets have left. */
 const CAN_SPEND = /\bcan (?:still |safely |comfortably )*spend\b|\bsafe to spend\b|\bkharch\w* kar sak\w*|खर्च कर सक|खर्च करू शक/i;
 const CAN_SPEND_LATER = new RegExp(CAN_LATER.source, 'u');
@@ -295,6 +297,9 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     const mine = all.filter((f) => !countsPay(c, f, p));
     // A debt with no word for it is heard as money, whatever else the sentence says.
     const right = mine.filter((f) => (fits(c, f) || (!!c.pair && partOf(c, f, p))) && !(f.is === 'overdrawn' && !c.is.length && !LATER.test(c.sentence)));
+    // "December came to ₹1,84,642 with everything": a figure that says what is counted in it is that figure, whatever else its sentence names.
+    const whole_ = p.facts.find((f) => f.part === 'everything' && f.of === ALL && f.amount === c.said.value && PART.everything.test(c.sentence) && (!c.month || c.month === f.month) && !c.denied && !c.supposed && !c.monthly);
+    if (whole_ && (c.month || speaksOf(whole, whole_.month!, p.now) || whole_.month === monthKey(p.now))) { facts.push(whole_); continue; }
     const made = (more: Fact[][] = [], may: (f: Fact) => boolean = () => true) => worked({ is: c.is.includes('saved') && PUT_ASIDE.test(c.sentence) ? [...c.is, 'bill'] : c.is, asked: [...p.given].filter((x) => x >= 100 && !p.sums?.has(x)), sentence: c.sentence, later: c.supposed || AFTER.test(c.sentence), hits: (x) => near(c.said, { amount: x }), rows: [...rows, ...more].filter((r) => !near(c.said, r[0])), facts: p.facts.filter((f) => may(f) && (isOf(subjectsOf(c), f) || /^(?:kind |cards)/.test(f.of ?? ''))), whole: bare(whole) });
     if (!mine.length && all.length) { wrong(`${n} counts their pay, and they suppose that none comes.`); continue; }
     if (mine.length > 0 && mine.every((f) => f.year) && (c.monthly || (!YEAR.test(c.sentence) && (!YEAR.test(whole) || A_MONTH.test(c.sentence))))) { wrong(`${told(mine[0])}. Say the year with it.`); continue; }
@@ -333,8 +338,9 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     if (bill && !right.length && p.facts.some((f) => f.is === 'bank' && f.amount >= bill.amount)) { facts.push(bill); continue; }
     if (right.length) {
       if (right.every((f) => f.of?.endsWith(':paid') || f.part === 'account') && c.is.includes('bill') && !WAS_PAID.test(c.sentence)) { wrong(`${n} is a card bill that is paid already. Say that it was paid.`); continue; }
+      if (right.every((f) => f.of?.endsWith(':told')) && !WAS_TOLD.test(c.sentence)) { const so = truthFor(c, p); wrong(`${n} is what the bank said then, and not what is there now.${so.length ? ` ${so.slice(0, 2).map(told).join('; ')}.` : ''}`); continue; }
       // What the budgets took is not all that was spent, when more went outside them.
-      if (!c.pair && right.every((f) => f.part && !PART[f.part].test(whole))) { const all_ = p.facts.find((f) => f.is === 'spent' && f.of === ALL && !f.part && f.month === right[0].month); wrong(`${n} is ${{ budgets: 'only what the budgets took', everything: 'with loans, investing and other regular payments in it', cash: 'without cash from an ATM', account: 'what one account paid' }[right[0].part!]}${all_ ? `. In all ${rupees(all_.amount)} was spent` : ''}.`); if (all_) bad.at(-1)!.truth = all_; continue; }
+      if (!c.pair && right.every((f) => f.part && !PART[f.part].test(whole))) { const all_ = p.facts.find((f) => f.is === 'spent' && f.of === (right[0].part === 'one' ? right[0].of : ALL) && !f.part && f.month === right[0].month); wrong(`${n} is ${{ budgets: 'only what the budgets took', everything: 'with loans, investing and other regular payments in it', cash: 'without cash from an ATM', account: 'what one account paid', one: 'one payment and not all of it' }[right[0].part!]}${all_ ? `. In all ${rupees(all_.amount)} was spent` : ''}.`); if (all_) bad.at(-1)!.truth = all_; continue; }
       if (CARD_BILL.test(c.clause) && c.is.includes('bill') && !c.is.includes('spent') && right.every((f) => f.is === 'spent' && (f.part === 'account' || !f.of?.startsWith('cards')))) { wrong(`${told(right[0])}, and no card bill.`); continue; }
       // What a usual month leaves is not what is free now, and nobody knows that while the bank is still being read.
       if (c.is.includes('free') && SPARE_NOW.test(c.clause) && !OF_A_MONTH.test(whole.split(/(?<=[.!?।])\s/).find((x) => bare(x).includes(c.clause.trim())) ?? c.sentence) && right.every((f) => f.is === 'stays' && f.of === 'usual month')) { wrong(`${told(right[0])}, and not what is free now.`); continue; }

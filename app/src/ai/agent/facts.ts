@@ -154,7 +154,7 @@ export function moneyText(of: 'bank' | 'card' | 'free', ctx: ToolCtx): string {
   const balance = (n: number) => n < 0 ? `The bank is below zero: ${held(n)}. Say "overdrawn" or "below zero" with that amount` : `${rupees(n)} in the bank now`;
   const banks = a.inBank === undefined
     ? `${old}${a.banks.map((b) => `${bank(b.account)}: ${balance(b.amount)}.`).join(' ')} What all their banks hold together is not known.${missing}`
-    : `${balance(a.inBank)}: ${a.banks.map((b) => `${bank(b.account)} ${held(b.amount)}, ${b.worked ? 'counted on from' : 'as told on'} ${day(b.at)}`).join('; ')}.`;
+    : `${balance(a.inBank)}: ${a.banks.map((b) => `${bank(b.account)} ${held(b.amount)}${b.worked ? ` now, from its message of ${day(b.at)} and what came and went since` : `, as told on ${day(b.at)}`}`).join('; ')}.`;
   if (a.uncertainCard) return joined([of !== 'card' && banks, 'The card bill is out of date or inconsistent. What is owed and what is free are unknown. Ask for the latest statement.']);
   if (of === 'card' && a.settled) cards.push(...a.settled.map((k) => `${cardName(k.account)}: the bill is paid, nothing outstanding.`));
   if (of === 'card') return cards.length ? joined([...cards, a.inBank !== undefined && `In the bank now: ${held(a.inBank)}.`]) : 'No card balance is known from their messages.';

@@ -23,6 +23,8 @@ export const monthShort = (d: Date, lang: Lang) => dateWords[lang].monthsShort[d
 export const shortDate = (d: Date, lang: Lang) => `${d.getDate()} ${dateWords[lang].monthsShort[d.getMonth()]}`;
 /** A day to come. One most of a year away needs its year, or it reads as this week. */
 export const dueDate = (d: Date, now: Date, lang: Lang) => shortDate(d, lang) + (d.getTime() - now.getTime() > 300 * 86_400_000 ? ` ${d.getFullYear()}` : '');
+/** `dueDate` with the whole name of the month. */
+export const farDate = (d: Date, now: Date, lang: Lang) => longDate(d, lang) + (d.getTime() - now.getTime() > 300 * 86_400_000 ? ` ${d.getFullYear()}` : '');
 export const longDate = (d: Date, lang: Lang) => `${d.getDate()} ${dateWords[lang].months[d.getMonth()]}`;
 export const dayName = (d: Date, lang: Lang) => dateWords[lang].days[d.getDay()];
 /** 0 is Sunday. */

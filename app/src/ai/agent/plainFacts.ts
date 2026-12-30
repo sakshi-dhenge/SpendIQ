@@ -174,10 +174,10 @@ export function factAnswer(fact: Fact, l: World, now: Date, lang: Lang, heard = 
     const over = nextMonth(l, now)?.over;
     return { ...PLAIN, headline: rupees(pay), after: copy.after, text: over === undefined ? '' : over < 0 ? copy.short(-over) : copy.leaves(over) };
   }
-  if (fact === 'payday') {
+  const paydayKnown = l.payday !== undefined || paydays(l.told ?? [], now).length > 0;
+  if (fact === 'payday' || (fact === 'arrived' && paydayKnown)) {
     // Without a pay history or a date they gave us, the planning default isn't evidence of a payday.
-    const known = l.payday !== undefined || paydays(l.told ?? [], now).length > 0;
-    return { ...PLAIN, headline: known ? confirmedCopy[lang].payday(longDate(nthPayday(1, l, now), lang)) : monthlyCopy[lang].unsure };
+    return { ...PLAIN, headline: paydayKnown ? confirmedCopy[lang].payday(longDate(nthPayday(1, l, now), lang)) : monthlyCopy[lang].unsure };
   }
   if (fact === 'arrived') { const pay = knownPay(l.profile?.monthlyPay); const copy = plainFactCopy[lang].arrived; return { ...PLAIN, headline: copy.title, text: pay ? copy.text(pay) : '' }; }
   if (fact === 'over') {

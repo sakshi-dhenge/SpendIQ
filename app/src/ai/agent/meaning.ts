@@ -35,8 +35,8 @@ export type Fact = {
   month?: string;
   /** 0 for what belongs to this week, and 1 for the week before it. */
   week?: 0 | 1;
-  /** Only what the budgets took, everything with loans and investing, all but cash, or what one bank or card paid. The sentence has to say which. */
-  part?: 'budgets' | 'everything' | 'cash' | 'account';
+  /** Only what the budgets took, everything with loans and investing, all but cash, what one bank or card paid, or one payment out of several. The sentence has to say which. */
+  part?: 'budgets' | 'everything' | 'cash' | 'account' | 'one';
   /** It is for twelve months, and never for one. */
   year?: true;
   /** The day a bank said it, when that is too long ago to be today's. */

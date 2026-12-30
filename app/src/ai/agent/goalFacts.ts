@@ -1,5 +1,5 @@
 import type { AskAnswer } from '../../core/ask.ts';
-import { longDate, rupees } from '../../core/format.ts';
+import { farDate, longDate, rupees } from '../../core/format.ts';
 import { goalState } from '../../core/goal.ts';
 import { hasGoal } from '../../core/money.ts';
 import type { Screen } from '../../core/screen.ts';
@@ -40,12 +40,12 @@ export function goalPart(heard: string, about: boolean): Part | undefined {
 function goalAnswer(part: Exclude<Part, 'to_go'>, l: World, now: Date, lang: Lang): AskAnswer {
   const copy = askedCopy[lang].goal;
   const g = goalState(l, now);
-  const [name, each, on] = [l.goal.name, g.each, longDate(g.arrivesOn ?? g.by, lang)];
+  const [name, each, on] = [l.goal.name, g.each, farDate(g.arrivesOn ?? g.by, now, lang)];
   const shown = {
     target: { headline: rupees(l.goal.target), after: copy.target(name), text: `${copy.has(g.saved)} ${copy.toGo(g.left)}` },
     saved: { headline: rupees(g.saved), after: copy.saved(name), text: `${copy.toGo(g.left)} ${copy.by(each, on)}` },
     when: { headline: on, after: copy.when(name), text: `${copy.days(g.daysLeft, each)} ${copy.toGo(g.left)}` },
-    pace: { headline: rupees(each), after: copy.pace(name, on), text: copy.toGo(g.left) },
+    pace: { headline: rupees(each), after: copy.pace(name, on), text: `${copy.toGo(g.left)}${!g.fits && +g.by > +now && g.monthly > g.each ? ` ${copy.by(Math.round(g.monthly), farDate(g.by, now, lang))}` : ''}` },
   }[part];
   return { ...shown, fraction: g.fraction, tone: 'saved', bar: [{ text: planCopy[lang].bar.saved(g.saved), size: g.saved, is: 'saved' }, { text: planCopy[lang].bar.toGo(g.left), size: g.left, is: 'left' }] };
 }
@@ -55,8 +55,8 @@ function paceAnswer(each: number, l: World, now: Date, lang: Lang): AskAnswer {
   const copy = askedCopy[lang].goal;
   const g = goalState(l, now);
   const days = Math.ceil((g.left / each) * (365 / 12));
-  const on = longDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days), lang);
-  return { headline: on, after: copy.when(l.goal.name), text: `${copy.days(days, each)} ${g.arrivesOn ? copy.by(g.each, longDate(g.arrivesOn, lang)) : ''}`, fraction: g.fraction, tone: 'saved' };
+  const on = farDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days), now, lang);
+  return { headline: on, after: copy.when(l.goal.name), text: `${copy.days(days, each)} ${g.arrivesOn ? copy.by(g.each, farDate(g.arrivesOn, now, lang)) : ''}`, fraction: g.fraction, tone: 'saved' };
 }
 /** `named` says whether their words name the goal. */
 export function goalRead(heard: string, named: boolean, last: Screen | undefined, l: World, now: Date, lang: Lang): Read | undefined {

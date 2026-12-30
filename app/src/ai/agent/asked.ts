@@ -44,7 +44,7 @@ export function askedSheet(ctx: ToolCtx, last?: { heard: string; say: string }):
     const mine = of ? { of, names: [...new Set([label, all[0].name])] } : { names: [label] };
     const months = [...new Set(all.map((e) => e.day.slice(0, 7)))];
     const inMonth = (m: string) => all.filter((e) => e.day.startsWith(m));
-    facts.push({ amount: sum(all), is: 'spent', ...mine }, ...all.slice(0, 40).map((e): Fact => ({ amount: Math.round(e.s.amount), is: 'spent', of: placeKey(e.name), names: [...new Set([payeeOf(ctx, e.s.id), e.name])], month: e.day.slice(0, 7) })), ...months.map((m): Fact => ({ amount: sum(inMonth(m)), is: 'spent', ...mine, month: m })));
+    facts.push({ amount: sum(all), is: 'spent', ...mine }, ...all.slice(0, 40).map((e): Fact => ({ amount: Math.round(e.s.amount), is: 'spent', of: placeKey(e.name), names: [...new Set([payeeOf(ctx, e.s.id), e.name])], month: e.day.slice(0, 7), part: 'one' })), ...months.map((m): Fact => ({ amount: sum(inMonth(m)), is: 'spent', ...mine, month: m })));
     const came = all.filter((e) => e.s.refunded);
     for (const e of came) facts.push({ amount: Math.round(paidOf(e.s)), is: 'spent', of: placeKey(e.name), names: [label], month: e.day.slice(0, 7) }, { amount: Math.round(e.s.refunded!.amount), is: 'diff', of: placeKey(e.name), names: [label] });
     const row = (e: Entry) => `${rupees(e.s.amount)}${of ? '' : ` to ${payeeOf(ctx, e.s.id)}`} on ${day(e.day)}${from(e)}${e.s.refunded ? ` (${rupees(paidOf(e.s))} paid, ${rupees(e.s.refunded.amount)} came back)` : ''}`;

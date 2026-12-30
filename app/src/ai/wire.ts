@@ -11,7 +11,7 @@ declare const checked: unique symbol;
 /** Safe to send. Only `outbound.ts` makes one, and the client takes nothing else. */
 export type Out<T> = T & { readonly [checked]: true };
 
-export const MOST = { heard: 500, budgets: 12, places: 24, months: 13, knows: 8, money: 40 } as const;
+export const MOST = { heard: 500, budgets: 12, places: 24, months: 13, knows: 8, money: 80 } as const;
 
 /** The month at a glance, so the model can choose its first tools without asking. `ref` names a line. */
 export type Brief = {
