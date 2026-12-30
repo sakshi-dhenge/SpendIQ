@@ -185,7 +185,7 @@ function beside(d: Extract<Drawn, { as: 'total' | 'split' }>, ctx: ToolCtx): str
   if (v?.as !== 'versus') return undefined;
   const [a, b] = v.slices;
   const m = monthName(new Date(now.getFullYear(), now.getMonth() - back! - 1, 1), EN);
-  const [grew] = a.amount > b.amount ? v.movers.filter((x) => x.key !== REST && x.now > x.before).sort((x, y) => y.now - y.before - (x.now - x.before)) : [];
+  const [grew] = a.amount > b.amount && v.movers.length > 1 ? v.movers.filter((x) => x.key !== REST && x.now > x.before).sort((x, y) => y.now - y.before - (x.now - x.before)) : [];
   return v.whole ? `${m}${v.till < 31 ? ' by the same day' : ''}: ${rupees(b.amount)}, ${pays(b.count)}. That is ${a.amount === b.amount ? 'the same' : `${moreBy(a.amount - b.amount)} now`}.${grew ? ` What grew the most: ${grew.name && grew.ids[0] ? who(ctx, grew.ids[0], grew.name) : partName(grew, 'reason', l, namesIn(ctx))}, by ${rupees(Math.round(grew.now - grew.before))}.` : ''}` : `It can't be compared with ${m}, because ${v.gap ? why(v.gap, now) : 'not all of it was seen'}.`;
 }
 const insideIds = (d: Extract<Drawn, { as: 'total' }>, { l, now }: ToolCtx) => { const all = draw({ as: 'list', of: d.of, order: 'latest' }, l, now); return all?.as === 'list' ? all.ids.map((id) => bookOf(l.spends).byId.get(id)!) : []; };

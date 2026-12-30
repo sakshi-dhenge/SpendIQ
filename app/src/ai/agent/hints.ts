@@ -37,7 +37,7 @@ import { nextMonth } from '../../brain/nextMonth.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBERSHIP, membershipText, PUSH, pushText, STRESSED, stressedText, tooMuchOnText, WASTES, wasteText } from './open.ts';
 import { againstLastWeek, AM_I_GOOD, asksEasiest, asksPayWent, asksProof, asksRefusal, asksSaved, asksTreat, asksWorth, easiestText, isPriceOk, needsPlan, needsPlanText, payWentText, priceOkText, proofText, reachesThen, refusalText, risesBy, risesText, savedText, treatText, useCardText, usesCard, vehicleWhenText, wantsTips, whenVehicle, worthItText } from './onward.ts';
-import { asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
+import { asksBankAgain, asksInsteadOfShares, insteadOfSharesText, unevenPay, unevenText, asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
 import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
 import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
 import { answersCost, anotherWayText, asksEnough, asksFun, asksItsCost, asksMeal, asksWhatThen, wontCook, asksTrust, asksWhyNot, brokeText, saysBroke, wantsOneStep, whyNotText, costFitsText, endsSip, endsSipText, enoughText, fromWhere, fromWhereText, funText, getsRich, getsRichText, itsCostText, mealText, saysNoToWay, skipsWeek, thenWhen, trustText, weekText, byWhenText, whoTheyPay } from './visit.ts';
@@ -396,10 +396,14 @@ const SMARTER = /\bspend (?:\w+ )?(?:smarter|wiser|better|wisely|smartly)\b|\b(?
 const SKIPPED = /\bwhat (?:did|have) i (?:skip|avoid|resist)\w*|\bhow much (?:did|have) i (?:skip|avoid)\w*|\b(?:my|the) skip(?:s|ped)\b/i;
 const WHICH_PLAN = /\bwhat (?:can|should|could) i (?:\w+ (?:or|and) )?(?:cancel|unsubscribe)\b|(?=.*(?:\bwhich\b|\bwhat\b|\bkaun ?s[ai]\w*|\bkons[aei]\b|कौन|कोणत))(?=.*(?:\bcancel\w*|\bstop\b|\bcut\b|\bband\b|\bdrop\b|बंद|रद्द))(?=.*(?:\bsubscri\w*|\bplans?\b|\bmemberships?\b|सब्सक्रि|सबस्क्रि|मेंबरशिप))/i;
 /** What follows on an answer, or is asked in a few words of its own. */
-function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard: string; say: string }): Read[] | undefined {
+function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard: string; say: string }, talk?: Talk): Read[] | undefined {
   if (asksProof(heard, last)) return [spoken(readStatus('left'), proofText)];
   const before = last ? saidPrices(last.heard).filter((n) => n >= 100) : [];
   if (asksComingBills(heard)) return [worked(readStatus('bills'), comingBillsText)];
+  if (asksBankAgain(heard, last)) return [readStatus('bank')];
+  if (talk && asksInsteadOfShares(heard, talk.turns)) return [spoken(readStatus('free'), insteadOfSharesText)];
+  const uneven = unevenPay(heard);
+  if (uneven) return [worked(readStatus('next_month'), (ctx) => unevenText(ctx, uneven))];
   if (asksCovers(heard, last)) return [worked(readStatus('free'), coversText)];
   const by = putsBy(heard);
   if (by) return [worked(readStatus('next_month'), (ctx) => putsByText(by, ctx))];
@@ -443,7 +447,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
   if (named && asksTooMuchOn(heard)) return [worked(readBudget(named), (ctx) => tooMuchOnText(ctx, named))];
   if (named && asksHowMuchOn(heard)) return [worked(readBudget(named), (ctx) => howMuchOnText(ctx, named))];
   if (WASTES.test(heard) && !named && !brandIn(heard) && !saidPrices(heard).length) return [worked(readStatus('ways'), wasteText)];
-  const onward = onwardIn(heard, l, now, lang, last);
+  const onward = onwardIn(heard, l, now, lang, last, talk);
   if (onward) return onward;
   if (DEARER.test(heard)) return [spoken(readStatus('next_month'), dearerText)];
   if (STRESSED.test(heard) && !FEELS.test(heard) && !saidPrices(heard).length) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), (ctx) => stressedText(whenText(ctx)))];
@@ -629,7 +633,15 @@ export function withBrief(heard: string, hints: Read[]): Read[] {
   if (!wantsAdvice(heard) || (PUBLIC.test(t) && !OWN.test(t)) || hints.some((x) => x.name === 'work_out' || x.name === 'do' || ('of' in x.args && ANSWERS.includes(String(x.args.of))))) return hints;
   return [noted(readStatus('free'), (ctx) => briefText(ctx)?.text ?? 'Little is known of their month yet.', true, (ctx) => briefText(ctx)?.facts ?? []), ...hints.filter((x) => !('of' in x.args && x.args.of === 'free'))];
 }
+/** A place read by its sound isn't in their words, so the model is told which one they mean. */
+const meant = (read: Read, heard: string): Read => {
+  const [name, ...more] = (read.name === 'look' && 'names' in read.args && Array.isArray(read.args.names) ? read.args.names : []) as string[];
+  return !name || more.length || !brandIn(name) || !heard.toLowerCase().includes(name.toLowerCase()) ? read : noted(read, (ctx) => (/^[\x00-\x7f₹]*$/.test(ctx.heard) && !ctx.heard.toLowerCase().includes(name.toLowerCase()) ? `They mean ${name}, so name it first, and speak of no other place.` : ''));
+};
 export function hintsFor(heard: string, screen: Screen, sure: boolean, l: World, now: Date, lang: Lang, before = ''): Read[] {
+  return hintsIn(heard, screen, sure, l, now, lang, before).map((x) => meant(x, heard));
+}
+function hintsIn(heard: string, screen: Screen, sure: boolean, l: World, now: Date, lang: Lang, before = ''): Read[] {
   const t = `${heard} ${spelled(heard)}`;
   const change = whatIfRead(heard, l, lang);
   if (change) return change;

@@ -11,6 +11,9 @@ console.warn = () => {};
 
 /** Each row is a talk: what they say and what he answers. The last answer has to reach them as it is, from what was worked out for it. */
 const TALKS: [string, RegExp, ...[string, string][]][] = [
+  ['a name heard wrong', /They mean Swiggy, so name it first/, ['no I mean how much on sweetie this month', 'On Swiggy you spent **₹1,831** in 6 orders so far this month.']],
+  ['pay that changes', /everything above ₹21,602/, ['My income changes every month. How do I budget?', 'Plan on your leanest month, never on the best one. A usual month costs you **₹21,602**, so pay yourself that much every month, and let good months fill the thin ones.'], ['How much should I keep aside in a good month?', 'Everything above **₹21,602**, until about ₹64,800 is there, which is three usual months.']],
+  ['instead of one share', /They ask what to look at instead of one share/, ['Should I buy Tata Motors shares now?', 'No.'], ['Fine. What should I look at then?', 'First a reserve of about **₹64,800**, three usual months. Then a broad index fund by a small SIP, for money you won\'t need for five years. It can fall too. Before a large amount, ask an adviser registered with SEBI.']],
   ['a price the bank has and the budget lacks', /the bank has it, and Shopping doesn't.*₹1,350 over.*fits in the new month's ₹4,000/, ['is it ok to buy shoes for 3000 today?', 'Your bank has it, with **₹13,731** free, but Shopping has only ₹1,650 left, so it would go ₹1,350 over. If it can wait until 1 January, it fits in the new month\'s ₹4,000.']],
   ['enough for the bills', /yes\. Only ₹299 of them is due before the pay/, ['what are my upcoming bills?', '₹14,318 in all.'], ['do I have enough for them?', 'Yes. Only ₹299 is due before your pay on 1 January, and **₹13,731** stays free after the card bills and the budgets.']],
   ['the bills to come', /next is Video streaming ₹299 tomorrow, and the largest is the SBI Card bill ₹6,320/, ['what are my upcoming bills?', 'Next is Video streaming, **₹299** tomorrow. The largest is your SBI card bill:\n- SBI card bill: ₹6,320 on 5 January\n- HDFC Mutual Fund: ₹3,000 on 5 January\n- Bajaj Finance: ₹2,400 on 7 January\n- Gym membership: ₹1,200 on 12 January\n- HDFC Life: ₹850 on 15 January\nIn all ₹14,318 until 18 January, and your bank and your pay cover it.']],
@@ -165,6 +168,8 @@ test('two weeks side by side, and everywhere else, are said in plain words', asy
     ['is this week more than last week?', 'This week took ₹3,490, and last week took ₹2,520.'],
     ['how much did I spend this week?', 'You spent ₹2,520 this week. Blinkit took ₹560 and everywhere else ₹900.'],
     ['what was my biggest expense this month?', 'Your biggest single expense this month is ₹14,260 in all spending.'],
+    ['how much is free now?', 'You have ₹18,398 free in your bank right now.'],
+    ['I keep ordering food at night, help me stop', 'You order food at night about six to eight times a month.'],
   ]) {
     Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says(say), says('X')], found: [], shop: undefined });
     await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s));

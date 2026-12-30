@@ -153,6 +153,8 @@ function isSum(c: Claim): boolean {
   const all = saidIn(c.sentence).filter((x) => x.money);
   return all.some((a, i) => { const b = all[i + 1]; return !!b && TAKEN.test(c.sentence.slice(a.end, b.at)) && all.some((x) => x.value === a.value - b.value) && [a.value, b.value, a.value - b.value].includes(c.said.value); });
 }
+const SPARE_NOW = /(?<![\p{L}\p{M}])(?:free|extra|spare|फ्री|एक्स्ट्रा|अतिरिक्त|मोकळ\S*)(?![\p{L}\p{M}])/iu;
+const OF_A_MONTH = /(?<![\p{L}])(?:usual|normal|typical|every|each|a|next|january|month\w*|payday|after the pay|aam|har|agl\w*|mah?in\w*)(?![\p{L}])[^.]*|महीन|महिन|जनवरी|जानेवारी/iu;
 const THAN_SPENT_IN = /(?<![\p{L}\p{M}])(?:more|less|zyada|kam|ज्यादा|कम|जास्त|कमी)(?![\p{L}\p{M}])/iu;
 /** Without a word for it, an amount is still understood in a row under a line that says it, as a part of its whole, or right beside whose it is. */
 function plainly(c: Claim, f: Fact, p: Proof, whole: string): boolean {
@@ -303,6 +305,10 @@ export function judge(say: string, p: Proof, whole = say): Judged {
     if (bill && !right.length && p.facts.some((f) => f.is === 'bank' && f.amount >= bill.amount)) { facts.push(bill); continue; }
     if (right.length) {
       if (CARD_BILL.test(c.clause) && c.is.includes('bill') && !c.is.includes('spent') && right.every((f) => f.is === 'spent' && !f.of?.startsWith('cards'))) { wrong(`${told(right[0])}, and no card bill.`); continue; }
+      // What a usual month leaves is not what is free now, and nobody knows that while the bank is still being read.
+      if (c.is.includes('free') && SPARE_NOW.test(c.clause) && !OF_A_MONTH.test(whole.split(/(?<=[.!?।])\s/).find((x) => bare(x).includes(c.clause.trim())) ?? c.sentence) && right.every((f) => f.is === 'stays' && f.of === 'usual month')) { wrong(`${told(right[0])}, and not what is free now.`); continue; }
+      // With money missing, what the budgets still allow is no extra money.
+      if (SPARE_NOW.test(c.clause) && right.every((f) => f.is === 'left') && p.facts.some((f) => f.is === 'short' && !f.of)) { wrong(`${told(right[0])}, and no extra money.`); continue; }
       const half = halfOf(c, right);
       if (half) { wrong(half); continue; }
       // What the wallet holds is only the part of a goal that wasn't paid yet.

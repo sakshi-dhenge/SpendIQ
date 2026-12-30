@@ -69,6 +69,49 @@ export function coversText(ctx: ToolCtx): Told | undefined {
   };
 }
 
+const UNEVEN = /(?=.*\b(?:income|salary|pay|earn\w*|money coming in|kamai|kamaai|pagaa?r)\b)(?=.*\b(?:chang\w*|var(?:y|ies)|irregular|uneven|not (?:fixed|regular|the same)|unstable|up and down|fluctuat\w*|badal\w*|alag|fix(?:ed)? na?hi\w*)\b)|\bfreelanc\w*|(?:कमाई|सैलरी|आमदनी|पगार).*(?:बदल|अलग|तय नहीं|फिक्स नहीं|कमी जास्त|वेगळ)/i;
+const PLANS_IT = /\b(?:budget\w*|plan\w*|manage\w*|save|handle)\b|\bhow (?:do|should|can) i\b|\bkaise\b|बजट|बजेट|कैसे|कसं|कसे/i;
+const GOOD_MONTH = /(?=.*(?:\b(?:good|great|better|big) month\b|\b(?:acch?[ae]|achh?[ae]) mah?in\w*\b|अच्छे महीन|चांगल्या महिन))(?=.*(?:\bhow much\b|\baside\b|\bsav\w*|\bkeep\b|\bkitn\w*|\bbacha\w*|कितन|बचा|किती|वाचव))/i;
+/** "My income changes every month", and how much of a good month to keep. */
+export const unevenPay = (heard: string): 'plan' | 'keep' | undefined => (saidPrices(heard).length || words(heard) > 16 ? undefined : GOOD_MONTH.test(heard) ? 'keep' : UNEVEN.test(heard) && PLANS_IT.test(heard) ? 'plan' : undefined);
+export function unevenText(ctx: ToolCtx, how: 'plan' | 'keep'): Told | undefined {
+  const n = nextMonth(ctx.l, ctx.now);
+  if (!n) return undefined;
+  const all = Math.round(n.usual + n.apart);
+  const three = Math.round((all * 3) / 100) * 100;
+  const free = freeOf(ctx);
+  return {
+    text: joined([
+      how === 'plan' ? `Their pay isn't the same every month. Say this first: plan on the leanest month, and never on the best one. A usual month here costs ${rupees(all)}: ${rupees(Math.round(n.usual))} of everyday spending and ${rupees(Math.round(n.apart))} that leaves by itself.`
+        : `They ask how much of a good month to keep. Say this first: everything above ${rupees(all)}, because that is what a usual month costs here.`,
+      how === 'plan' ? `So pay themselves that same ${rupees(all)} every month. What a good month brings on top goes aside, and it fills the thin ones.` : `Until about ${rupees(three)} is there, which is three such months. After that, half of what comes on top is theirs to enjoy.`,
+      free !== undefined && free < 0 && `Now ${rupees(-free)} is missing for what is due, so that comes before anything is put aside.`,
+      'What their leanest month brought isn\'t known here. Two or three sentences, and nothing about how many days the bank lasts.',
+    ]),
+    facts: [{ amount: all, is: 'usual', of: 'usual month' }, { amount: three, is: 'suggested', of: 'fund' }, { amount: all, is: 'suggested', of: 'month' }, { amount: all, is: 'monthly', of: 'month' }],
+  };
+}
+/** "Say it again", which wants the bank and not all of the month. */
+export const asksBankAgain = (heard: string, last: Last) => !!last && /\b(?:again|once more|phir se|fir se|dobara|repeat)\b|फिर से|दोबारा|पुन्हा|परत/i.test(heard) && words(heard) <= 12 && !saidPrices(heard).length && /\b(?:bank|balance|account|khat[ae])\b|बैंक|बैलेंस|खात|बँक/i.test(last.heard);
+const SHARES = /\b(?:shares?|stocks?|crypto\w*|bitcoin|ipo|option\w* trading|trading|youtube|double)\b|शेयर|शेअर|क्रिप्टो/i;
+const THEN_WHAT = /\bwhat (?:should|do|can|must) i (?:look at|buy|do|pick|choose|start with|go for|put it in)\b|\bwhere (?:should|do) i (?:put|invest|start)\b|\b(?:toh|to|phir|fir) kya\b|फिर क्या|तो क्या|मग काय/i;
+/** "Fine. What should I look at then?", when shares are off the table. */
+export const asksInsteadOfShares = (heard: string, turns: { heard: string }[]) => THEN_WHAT.test(heard) && words(heard) <= 10 && !saidPrices(heard).length && !/\b(?:cut|spend\w*|food|budget)\b/i.test(heard) && turns.slice(-2).some((x) => SHARES.test(x.heard));
+export function insteadOfSharesText(ctx: ToolCtx): Told | undefined {
+  const n = nextMonth(ctx.l, ctx.now);
+  const free = freeOf(ctx);
+  if (!n) return undefined;
+  const three = Math.round(((n.usual + n.apart) * 3) / 100) * 100;
+  return {
+    text: joined([
+      `They ask what to look at instead of one share. Two things, in this order. First a reserve of about ${rupees(three)}, three usual months, in the bank or an FD.${free && free > 0 ? ` ${rupees(free)} is free for it today.` : ''}`,
+      'Then a broad index fund by a small SIP, for money that isn\'t needed for at least five years: it holds many companies, so one bad one can\'t take it down. It can fall too, and nobody can promise what it gives.',
+      'Before a large amount, an adviser registered with SEBI. Three sentences, no name of a fund, and nothing about food or their budgets.',
+    ]),
+    facts: [{ amount: three, is: 'suggested', of: 'fund' }],
+  };
+}
+
 const PUTS_BY = /\b(?:sav(?:e|ing)|put (?:away|aside)|set aside|bacha\w*|save kar\w*|jod\w*)\b|बचा|जोड़|वाचव|साठव/i;
 const EACH_MONTH = /\b(?:every|each|per|a) month\b|\bmonthly\b|\b(?:har|dar|prati) (?:mah?in\w*|month)\b|\bmah?in\w* (?:ke|ka|mein|me)\b|हर (?:महीन|माह)|महीने (?:के|में|का)|दर ?महिन|महिन्याला/i;
 /** "I want to save 5,000 every month." */

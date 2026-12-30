@@ -24,7 +24,8 @@ export function tidy(raw: string): string {
     if ((x.match(/\*\*/g)?.length ?? 0) % 2) x = x.replace(/\*\*/g, '');
     return item && x ? `- ${x}` : x;
   });
-  return lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/(^|\n)(- [^\n]*)\n\n(?=- )/g, '$1$2\n').trim();
+  // What was left out of a row of sentences can leave its stops behind.
+  return lines.join('\n').replace(/([।.!?])(?:[ \t]+[।.])+/g, '$1').replace(/।{2,}/g, '।').replace(/\n{3,}/g, '\n\n').replace(/(^|\n)(- [^\n]*)\n\n(?=- )/g, '$1$2\n').trim();
 }
 
 const same = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{M}\d]+/gu, ' ').trim();
