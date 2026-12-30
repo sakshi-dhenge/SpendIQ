@@ -260,7 +260,7 @@ export function tally(form: Form, ctx: ToolCtx): Made | undefined {
   const [, bought, over] = /^\s*(\w+)\s*-\s*(\w+)\s*$/.exec(form.sum ?? '') ?? [], [p, q] = [bought, over].map((id) => got.find((g) => g.p.id === id));
   if (p?.p.get === 'spent' && q?.p.get === 'budget_left' && (q.value ?? 0) < 0) form = { ...form, sum: `${over} + ${bought}` };
   const goal = form.suppose?.save && !form.sum && form.parts.some((p) => p.get.startsWith('goal_')) ? atThatRate(form, ctx) : undefined, free = !form.sum && form.kind === 'afford' && !form.suppose && !looksOf(form, ctx).some((x) => x.name === 'ahead') ? got.find((x) => x.p.get === 'free') : undefined;
-  if (goal) { goal.amounts.forEach(fact); lines.push(goal.line); }
+  if (goal) { goal.amounts.forEach((n) => fact(n)); lines.push(goal.line); }
   // Whether it is enough is what is free. With a bill named, it is also what the bank has for that bill.
   else if (free?.value !== undefined && got.every((x) => ['free', 'pay', 'days', 'bank', 'card_bill', 'card_minimum', 'due', 'regular'].includes(x.p.get))) {
     const bill = got.find((x) => x.p.get === 'card_bill'), has = moneyNow({ ...ctx.l, told: ctx.l.told ?? [] }, ctx.now, ctx.l.choices).accounts.inBank, pay = duesOf(ctx).pay?.on, till = pay ? `the pay around ${day(pay)}` : 'the end of the month';
