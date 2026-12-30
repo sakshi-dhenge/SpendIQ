@@ -147,11 +147,13 @@ export function ruleText(ctx: ToolCtx): Told | undefined {
     text: joined([
       EXPLAINS.test(ctx.heard) ? 'They ask what the rule is, so explain it first, in one sentence: half of the pay for what is needed, 30% for what is wanted, and 20% for saving and paying back. Then theirs beside it, in one or two sentences.' : '',
       `Say ${EXPLAINS.test(ctx.heard) ? 'then' : 'first'} whether it works for them: ${kept >= want[2] ? 'yes, and they already keep more than it asks' : 'not yet, because less than 20% stays'}.`,
-      `${[line('Needs, 50%', needs, want[0]), line('Wants, 30%', wants, want[1]), line('Savings, 20%', kept, want[2])].join('. ')}.`,
+      // To learn the rule, shares are enough: six amounts beside three shares are hard to follow.
+      EXPLAINS.test(ctx.heard) || !RULE.test(ctx.heard) ? `Of their pay, a usual month puts ${percent(needs, n.pay)}% into needs, ${percent(wants, n.pay)}% into wants and ${percent(Math.max(0, kept), n.pay)}% stays. Say it in these shares, without amounts.`
+        : `${[line('Needs, 50%', needs, want[0]), line('Wants, 30%', wants, want[1]), line('Savings, 20%', kept, want[2])].join('. ')}.`,
       `Needs here are EMIs, insurance, bills, rent, groceries and travel. Savings are what stays, with ${rupees(invest)} of investing in it. It is a rough guide and not a law.`,
       kept >= want[2] ? 'The step: move that part out on payday, because money that only stays over gets spent.' : 'The step: begin with 10% on payday and go up with the next raise.',
     ]),
-    facts: [...want.map((amount, i): Fact => ({ amount, is: 'suggested', of: ['needs', 'wants', 'rule'][i] })), { amount: needs, is: 'usual', of: 'needs', names: ['needs'] }, { amount: wants, is: 'usual', of: 'wants', names: ['wants'] }, { amount: Math.max(0, kept), is: 'keeps', of: 'rule' }, { amount: invest, is: 'bill', of: 'invest' }],
+    facts: [...want.flatMap((amount, i): Fact[] => [{ amount, is: 'suggested', of: ['needs', 'wants', 'rule'][i] }, { amount, is: 'suggested' }]), { amount: Math.max(0, kept), is: 'keeps' }, { amount: needs, is: 'usual', of: 'needs', names: ['needs'] }, { amount: wants, is: 'usual', of: 'wants', names: ['wants'] }, ...(['keeps', 'usual', 'saved', 'stays'] as const).map((is): Fact => ({ amount: Math.max(0, kept), is, of: 'rule', names: ['savings', 'saving', 'saving and paying back'] })), { amount: invest, is: 'bill', of: 'invest' }],
   };
 }
 

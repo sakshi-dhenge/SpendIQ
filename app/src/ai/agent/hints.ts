@@ -425,12 +425,17 @@ function furtherIn(heard: string, l: World, now: Date, lang: Lang, last?: { hear
   if (earns) return [spoken(readStatus('left'), (ctx) => earnsText(ctx, earns))];
   if (asksFixWeekend(heard, last)) return [spoken(readStatus('left'), fixWeekendText)];
   const cushion = last && asksCushionTime(heard, last) ? factRead(last.heard, l, now, lang) : undefined;
-  if (cushion) return [noted(cushion, () => 'They ask only how long it takes, so say the months first, and then what goes in each month.')];
+  if (cushion) return [{ ...cushion, run: async (ctx: ToolCtx) => {
+    const made = await cushion.run(ctx);
+    const first = Number(/The first ₹([\d,]+) is there/.exec(made.text)?.[1].replace(/,/g, ''));
+    const each = Number(/so ₹([\d,]+) is left for this/.exec(made.text)?.[1].replace(/,/g, ''));
+    return { ...made, text: `${made.text}\nThey ask only how long it takes, so say the months first, and then what goes in each month. Two sentences.`, facts: [...(made.facts ?? []), ...(first ? (['suggested', 'target', 'to_go', 'need', 'saved'] as const).map((is): Fact => ({ amount: first, is, of: 'fund', names: ['reserve', 'emergency fund'] })) : []), ...(each ? [{ amount: each, is: 'stays', of: 'every month' } as Fact, { amount: each, is: 'monthly' } as Fact, { amount: each, is: 'suggested' } as Fact] : [])] };
+  } }];
   const agreed = last && agrees(heard) ? whatIfRead(last.heard, l, lang) : undefined;
   if (agreed) return agreed.map((x) => ({ ...x, run: async (ctx: ToolCtx) => {
     const made = await x.run(ctx);
-    const [, name, to, next] = /a button that sets (.+?) to (₹[\d,]+) for (\p{L}+)/u.exec(made.text) ?? [];
-    return { ...made, text: `${made.text}\nThey agree to do it. Say this first: good step. ${name ? `One tap on the button below sets ${name} to ${to} for ${next}.` : 'It is theirs to do, and they can ask any time how it goes.'} Nothing is done yet, so don't say that it is, and ask nothing back. One or two sentences.` };
+    const [, name, next] = /a button that sets (.+?) to ₹[\d,]+ for (\p{L}+)/u.exec(made.text) ?? [];
+    return { ...made, text: `${made.text}\nThey agree to do it. Say this first: good step. ${name ? `One tap on the button below sets the ${name} budget for it in ${next}. The button has the amount, so don't name it.` : 'It is theirs to do, and they can ask any time how it goes.'} Nothing is done yet, so don't say that it is, and ask nothing back. One or two sentences.` };
   } }));
   return undefined;
 }

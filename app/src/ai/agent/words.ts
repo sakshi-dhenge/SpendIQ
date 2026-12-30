@@ -10,6 +10,10 @@ export type Block = { is: 'text' | 'item'; spans: Span[] };
 
 const ITEM = /^(?:[-•*]|\d{1,2}[.)])\s+/;
 
+const HINGLISH = /\b(?:hai|hain|ho|ka|ke|ki|ko|mein|me|se|par|kar\w*|rah\w*|nahi|yeh?|woh|toh|aur|kharch\w*|sakt\w*)\b/i;
+/** "Yes, aap already keep more" is an English sentence with one word that isn't. */
+const inOneTongue = (say: string) => say.replace(/[^.!?\n]*\baap\b[^.!?\n]*/g, (x) => (HINGLISH.test(x.replace(/\b(?:Aap|aap)\b/g, '')) || /[^\x00-\x7F₹’“”‘]/.test(x) ? x : x.replace(/\baap\b/g, 'you')));
+
 /** Puts a model's own habits of writing into ours: no headings, tables or code, "- " for every kind of list, no minus before an amount. */
 export function tidy(raw: string): string {
   // The model sometimes writes a new line as the letter n: "n n- **Card**".
@@ -25,7 +29,7 @@ export function tidy(raw: string): string {
     return item && x ? `- ${x}` : x;
   });
   // What was left out of a row of sentences can leave its stops behind.
-  return lines.join('\n').replace(/([।.!?])(?:[ \t]+[।.])+/g, '$1').replace(/।{2,}/g, '।').replace(/\n{3,}/g, '\n\n').replace(/(^|\n)(- [^\n]*)\n\n(?=- )/g, '$1$2\n').trim();
+  return inOneTongue(lines.join('\n')).replace(/([।.!?])(?:[ \t]+[।.])+/g, '$1').replace(/।{2,}/g, '।').replace(/\n{3,}/g, '\n\n').replace(/(^|\n)(- [^\n]*)\n\n(?=- )/g, '$1$2\n').trim();
 }
 
 const same = (x: string) => x.toLowerCase().replace(/[^\p{L}\p{M}\d]+/gu, ' ').trim();

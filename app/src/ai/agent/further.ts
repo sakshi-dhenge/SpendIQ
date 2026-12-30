@@ -230,11 +230,11 @@ export function tripText({ month, amount, to }: Trip, ctx: ToolCtx): Told | unde
   const by = `the ${paydays} payday${paydays === 1 ? '' : 's'} up to 1 ${name}`;
   return {
     text: amount ? joined([
-      `Say this first: ${rupees(amount)} ${there >= amount ? 'can be there' : 'won\'t quite be there'} by ${name}. That is ${rupees(each!)} on each of ${by}. A usual month leaves ${rupees(over)}${g ? `, and ${ctx.l.goal.name} takes a part of it until it is done. After that, about ${rupees(there)} can come together in all` : `, so about ${rupees(there)} can come together in all`}.`,
+      `Say this first: ${rupees(amount)} ${there >= amount ? 'can be there' : 'won\'t quite be there'} by ${name}. That is ${rupees(each!)} on each of ${by}.${there >= amount ? ` Up to about ${rupees(there)} could be there${g ? `, after what ${ctx.l.goal.name} still needs` : ''}, so there is room.` : ` About ${rupees(there)} could be there by then.`}`,
       'Whether it is enough depends on the days, the flights and the hotel, and you don\'t know those prices. The flight is usually the largest part and cheaper when booked early, so it is the first price to check.',
       `End with: say "new goal ${to ?? 'trip'}, ${rupees(amount)} by ${name}" and I'll set it up. Three or four sentences.`,
     ]) : joined([
-      `Say this first: the price depends on the days, the flights and the hotel, so you don't guess one. What they can have for it by ${name} is about ${rupees(there)}${g ? `, with ${ctx.l.goal.name} already finished out of the rest` : ''}: a usual month leaves ${rupees(over)}, over ${by}.`,
+      `Say this first: the price depends on the days, the flights and the hotel, so you don't guess one. What they can have for it by ${name} is about ${rupees(there)}: ${g ? `after the ${rupees(g.left)} ${ctx.l.goal.name} still needs, ` : ''}from ${by}.`,
       'End with one question: how many days, or which amount do they have in mind?',
       'Three sentences, and no other amount.',
     ]),

@@ -200,6 +200,15 @@ test('three tips without a single amount are written again', async () => {
   assert.ok(server.asked.length >= 2); assert.match(turn.say, /₹1,040[^]*₹900[^]*₹680/);
 });
 
+test('one tongue in one sentence, and nothing beside a right answer that answers nothing', async () => {
+  const ask = async (heard: string, ...replies: string[]) => { Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: replies.map((x) => says(x)), found: [], shop: undefined }); return (await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })(heard, on, s))).turn!; };
+  assert.match((await ask('does the 50 30 20 rule work for me?', 'Yes, aap already keep more than it asks.')).say, /^Yes, you already keep more/);
+  assert.match((await ask('kya main theek hoon?', 'Haan, aap theek chal rahe hain.')).say, /aap theek/);
+  const { say } = await ask('how much will I save if I stop ordering food for a month?', 'You keep **₹2,595** a month. The minimum due is ₹999.', 'You keep **₹2,595** a month. The minimum due is ₹888.');
+  assert.match(say, /₹2,595/);
+  assert.doesNotMatch(say, /minimum/);
+});
+
 test('a deposit that can be broken for nothing goes back', async () => {
   Object.assign(server, { mode: 'live', standIn: false, asked: [], searched: [], replies: [says('The FD. You can take it out early without a penalty.'), says('The FD. Breaking it early costs a small penalty.')], found: [], shop: undefined });
   const { turn } = await watch((on, s) => agentFor({ talk: newTalk(), lang: 'en-IN', ai: true, ledger: () => l, now: () => new Date(DEMO_NOW) })('I have 13000 extra, FD or SIP?', on, s));
