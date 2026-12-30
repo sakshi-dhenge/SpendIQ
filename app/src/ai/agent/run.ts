@@ -611,7 +611,11 @@ function withRest(r: Round, final: Final, own: Turn): Turn {
   // What was looked up isn't always what was asked, so it has to share a figure or a name with the question and his answer.
   const about = !his.size || asksBoth(r.heard, r.l) || amountsOf(own.say).some((x) => his.has(x.value)) || [...ours].some((x) => named.has(x));
   const answered = !!own.say && r.ran.some((x) => x.made.say && !r.guessed.has(x.call.id)) && about;
-  const left = withoutFaults(r, without(final.say, proof, whole, answered ? () => undefined : mendedIn(r)));
+  // A right first sentence with its amount answers by itself. "The target is ₹22,500", put for another one that was wrong, only reads as stuck on.
+  const lean = without(final.say, proof, whole, () => undefined);
+  const [first] = sentencesOf(final.say);
+  const enough = !asksBoth(r.heard, r.l) && !!first && amountsOf(first).length > 0 && lean.startsWith(first.trim());
+  const left = withoutFaults(r, answered || enough ? lean : without(final.say, proof, whole, mendedIn(r)));
   const rest = answered ? sentencesOf(left).filter((x, i, all) => !amountsOf(x).length && !/[:：]\s*$/.test(x) && !(follows(x) && i > 0 && amountsOf(all[i - 1]).length)).join(' ') : left;
   // What was looked up for this question and shares a figure or a name with what he said of it.
   const read = lookedUp(r, his);

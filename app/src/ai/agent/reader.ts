@@ -48,6 +48,8 @@ const CUES: { is: Is[]; at: RegExp; noun?: true; near?: number; /** Only counts 
   { is: ['free'], at: word('can (?:safely |easily |comfortably |still )?(?:spend|use)(?: safely)?', '(?:kharch|use) kar sak\\w*', '(?:kharch|use) karne ke liye', 'खर्च करने के लिए', 'खर्च करायला', 'खर्च कर सक\\S*', 'खर्च करू शक\\S*') },
   // "Can spend" in the later languages, before their word for spending is read alone.
   { is: ['free'], at: CAN_LATER },
+  // "With this extra ₹323 a month it is reached sooner": what a change keeps, and not what is free.
+  { is: ['keeps', 'suggested'], at: /(?<![\p{L}\p{M}])with (?:(?:this |that |the |an )(?:extra |additional )?(?=₹[\d,]+ (?:more |extra |saved )?(?:a|every|each|per) month)|(?=₹[\d,]+ (?:more|extra|saved) (?:a|every|each|per) month))/giu, near: 0 },
   { is: ['limit'], at: word('budget (?:stays|remains)(?: at)?'), noun: true },
   { is: ['left'], at: word('budgets? (?:still |only |now )+(?:has|have)(?! (?:the )?room)(?: got)?(?: only| about)?'), noun: true },
   { is: ['limit', 'keeps', 'stays'], at: word('you keep'), noun: true },

@@ -195,6 +195,26 @@ function otherDay(sentence: string, before: string, results: string): string | u
   const [, sum, day] = ONCE_IN.exec(results) ?? [];
   return sum && bare(sentence).includes(day.toLowerCase()) && !`${before} ${sentence}`.includes(sum) ? `${day} is the day with ₹${sum} put in once, and with nothing else. Leave that day out.` : undefined;
 }
+const MORE_THEN = /With ₹([\d,]+) more a month it is reached on (\d{1,2} \p{L}+)/gu;
+const WITH_MORE = /\bwith (?:this |that |the |an |about |your )*(?:extra |additional )?₹([\d,]+) (?:more |extra |saved )?(?:a|every|each|per) month/iu;
+/** "With ₹645 more a month it is reached on 24 February", which is the day for another sum. */
+function otherMore(sentence: string, results: string): string | undefined {
+  const [, sum] = WITH_MORE.exec(sentence) ?? [];
+  const told = sum ? [...results.matchAll(MORE_THEN)].filter((x) => bare(sentence).includes(x[2].toLowerCase())) : [];
+  return told.length && !told.some((x) => x[1] === sum) ? `${told[0][2]} is the day with ₹${told[0][1]} more a month, and not with ₹${sum}.` : undefined;
+}
+const IN_MONTHS = /\bin (?:about )?(\d+) months?\b/g;
+const SAYS_MONTHS = /(?<![\d₹,.])(\d{1,2})(?:\s*(?:to|-|–|se)\s*(\d{1,2}))?\s*(?:months?|mahin\w*|paydays?)(?![\p{L}\p{M}])|(?<![\d₹,.])(\d{1,2})(?:\s*(?:से|ते|-)\s*(\d{1,2}))?\s*(?:महीन|महिन)/iu;
+const GETS_THERE = /\b(?:reach\w*|there|pace|save up|buy it|get it|afford|works?|ready|possible|time|lagenge|lagega|pahunch\w*|ho jaa?y\w*)\b|लगेंगे|पहुँच|लागतील/i;
+/** "In roughly 4 to 5 months", when the sum they were given says 6. */
+function otherMonths(sentence: string, results: string): string | undefined {
+  const known = new Set([...results.matchAll(IN_MONTHS)].map((x) => Number(x[1])));
+  const m = known.size && GETS_THERE.test(sentence) ? SAYS_MONTHS.exec(sentence) : null;
+  if (!m) return undefined;
+  const from = Number(m[1] ?? m[3]);
+  const to = Number(m[2] ?? m[4] ?? from);
+  return [...known].some((n) => n >= from && n <= to) || new RegExp(`(?<!\\d)${from} (?:months?|paydays?)`).test(results) ? undefined : `That takes about ${[...known][0]} month${[...known][0] === 1 ? '' : 's'}, and not ${m[0].trim()}. Say it so, or leave it out.`;
+}
 const MOST = /\b(?:most|the bulk|a majority|the majority|more than half) of (?:your |the |all |this month['’]s )*(?:money|spending|expenses?)\b|\b(?:sabse zyada|zyadatar|zyada) (?:paisa|kharch)\b|(?:सबसे ज़्यादा|सबसे ज्यादा|ज़्यादातर|ज्यादातर) (?:पैसा|खर्च)/i;
 const SMALLS = /\b(?:small|tiny|little|chhot[aei]) (?:payments?|things|spends?|amounts?|kharch\w*)\b|\b(?:under|below) ₹|छोट[ेीा] /i;
 /** "Most of your money went to small payments", when they took 16% of it. */
@@ -203,4 +223,4 @@ function smallIsMost(sentence: string, results: string): string | undefined {
   const share = Number(/payments this month were under ₹[^%\n]*? (\d+)% of all spending/.exec(results)?.[1]);
   return share < 50 ? `The small payments took ${share}% of the spending, which is not most of it. Say how many there were and what they took together.` : undefined;
 }
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [otherDay(sentence, before, results), hasEmi(sentence, p), beforeGoals(sentence, p), intoBudget(sentence, p), smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [otherDay(sentence, before, results), otherMore(sentence, results), otherMonths(sentence, results), hasEmi(sentence, p), beforeGoals(sentence, p), intoBudget(sentence, p), smallIsMost(sentence, results), freeToBreak(sentence, before), lockedIn(sentence, before), policyRate(sentence, results), monthNeeds(sentence, p), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];

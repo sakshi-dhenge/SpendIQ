@@ -325,6 +325,8 @@ test('what is usual is never told as what was spent this month', async () => {
   };
   assert.doesNotMatch(await ask('₹645 was spent on cabs this month.'), /645/);
   assert.match(await ask('You usually spend ₹645 a month on cabs.'), /645/);
+  assert.match(await ask('Half as many keeps ₹323 a month. With this extra ₹323 a month, Goa is reached on 24 February.'), /24 February/);
+  assert.doesNotMatch(await ask('Half as many keeps ₹323 a month. With ₹645 more a month, Goa is reached on 24 February.'), /645/);
 });
 
 test('money a friend wants back, for whoever is short, and money a friend wants to borrow', async () => {
@@ -354,4 +356,14 @@ test('he speaks to them, and not of them', () => {
   const said = (say: string, heard: string) => check({ say, show: [] }, { known: new Set([150_000]), sources: [], names: undefined as never, heard }).say;
   assert.match(said('Haan, yeh unke kaam ka ho sakta hai. Pehle unhe regime dekhna hai.', 'mere kaam ka hai?'), /aapke kaam.*aapko regime/);
   assert.match(said('Haan, unke paas abhi paise kam hain.', 'mera dost paise maang raha hai, du kya?'), /unke/);
+});
+
+test('so many months to get there are the ones that were worked out', () => {
+  const results = 'When it works: in about 6 months, on 1 June, from what a usual month leaves.';
+  const said = (x: string) => stated(x, '', [], results, () => [], { facts: [], names: [], now: new Date(DEMO_NOW) } as never).filter(Boolean).join(' ');
+  assert.match(said('That is the pace to reach it, in roughly 4 to 5 months.'), /about 6 months, and not 4 to 5 months/);
+  assert.equal(said('You get there in about 6 months.'), '');
+  assert.equal(said('It takes 5 to 6 months to reach it.'), '');
+  assert.equal(said('Keep three months of spending aside.'), '');
+  assert.match(said('4 mahine mein ho jayega.'), /about 6 months/);
 });
