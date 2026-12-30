@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parsePurchase, readAmount } from './parse.ts';
+import { parsePurchase, readAmount, saidPrices } from './parse.ts';
 import { routeQuestion, routesOffline } from './route.ts';
 
 const cats = [{ id: 'food', name: 'Food' }, { id: 'shopping', name: 'Shopping' }, { id: 'groceries', name: 'Groceries' }, { id: 'travel', name: 'Travel' }];
@@ -80,4 +80,9 @@ test('questions are routed, not answered', () => {
   assert.deepEqual(routeQuestion('Can I order dinner?', cats), { kind: 'category_left', categoryId: 'food' });
   assert.deepEqual(routeQuestion('What leaves my account next?', cats), { kind: 'next_debit' });
   assert.deepEqual(routeQuestion('Who won the match', cats), { kind: 'unknown' });
+});
+
+test('thousands and lakhs are read in every language, also typed in English letters', () => {
+  for (const [said, n] of [['25 ಸಾವಿರ', 25_000], ['25 savira phone', 25_000], ['40 ஆயிரம் ரூபாய்', 40_000], ['30 వేల ఫోన్', 30_000], ['২৫ হাজার টাকা', 25_000], ['૧૨ હજાર', 12_000], ['5 ਹਜ਼ਾਰ', 5000], ['2 ലക്ഷം', 200_000], ['3 ହଜାର', 3000]] as const) assert.deepEqual(saidPrices(said), [n], said);
+  assert.deepEqual(saidPrices('Velu ko 500 diye'), [500], 'a name before the amount is no thousand');
 });

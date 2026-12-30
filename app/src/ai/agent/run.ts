@@ -39,7 +39,7 @@ import { briefFor, mask, monthFor, requestFor, resultOut, type Month } from '../
 import { checkTold } from '../told.ts';
 import { MOST, type Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
-import { andWeekend, asksWhySo, asksFromGoal, asksGoalMonth, asksNextRisk, asksWait, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
+import { andWeekend, asksWhySo, asksFromGoal, asksGoalMonth, asksNextRisk, asksWait, dearText, asksTodayRoom, asksUnseen, newGoalIn, saysPayCame, thenChange } from './further.ts';
 import { decidingOn, keep, namesIn, nextId, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
@@ -137,6 +137,13 @@ const newId = () => `t${Date.now().toString(36)}${Math.random().toString(36).sli
 const logs = (x: Read) => x.name === 'do' && (x.args as { what?: string }).what === 'log';
 /** "Diye the", "did I give", "remember I paid". */
 const RECALLS = /\b(?:diy[aei]|di|kiy[aei]|kar[ae]?|bhej[aei]\w*|liy[aei]|le|chuka\w*)\s+th[aei]\b.*(?:[?？]|\byaa?d\b)|\bremember\b.*\b(?:gave|paid|sent|lent)\b|(?:दि[यए]\S*|कि[यए]\S*|भेज\S*|लि[यए]\S*)\s+थ\S*.*(?:[?？]|याद)|(?:दिले|भरले|पाठवले)\s+होते.*(?:[?？]|आठव)/i;
+/** "If I give him 5,000 how much is left", "3000 ka jacket liya to kitna bachega": the one amount they suppose is gone. */
+const SUPPOSES = /(?:\bif\b|\bagar\b|\bafter (?:i |giving|paying|buying|spending)|\b(?:diy[aei]|de du|liy[aei]|le lu|kiy[aei]|kharid\w*|khareed\w*|bhej\w*) to+h?\b|अगर|जर(?![\p{L}\p{M}])|(?:दि|लि|कि)[यए]\S* तो).*(?:\bleft\b|\bremain\w*|\bbach\w*|\bura?(?:el|til)\w*|बच|उर(?:ेल|तील|तात))/iu;
+const OF_A_MONTH = /\b(?:salary|pay|income|budget|limit|month|mahin\w*|emi|sip|bill)\b|सैलरी|पगार|बजट|बजेट|महीन|महिन/i;
+function supposesSpending(heard: string): number | undefined {
+  const [one, more] = saidPrices(heard).filter((n) => n >= 100);
+  return one && !more && SUPPOSES.test(heard) && !OF_A_MONTH.test(heard) ? one : undefined;
+}
 const AT_ONCE = new Set<AskRoute['kind']>(['log', 'plan', 'move', 'quiet', 'shop', 'price', 'did', 'about']);
 /** Drawable again from its own words: a sum of earlier results and picked payments are not. */
 const classic = (l: Look) => l.as !== 'sum' && l.as !== 'picked' && l.as !== 'repeats' && l.as !== 'odd' && l.as !== 'months' && l.as !== 'forecast';
@@ -1172,7 +1179,13 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   // A limit they chose replaces the default for “small payments”. An unknown shop has no usable total.
   // What stops first and what stays paid are worked out for themselves.
   const nothingIn = !saysLaidOff(heard) && (supposesNoPay(heard) || (goesOnFrom(talk, heard) && !withoutPayRead(heard)));
-  const hints = weighs ?? (nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words) && !TEACHES_ME.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))))).filter((x) => !(x.guess && reasonOnly) && (byItself || !logs(x)));
+  // "If I give him 5,000, what is left?" is about what is free with that much gone, and about the budget too when it is a thing to buy.
+  const spent = r.goals || partial ? undefined : supposesSpending(words);
+  const after: Read[] | undefined = spent === undefined ? undefined : [
+    { name: 'status', args: { of: 'free' }, run: async (ctx) => dearText(spent, ctx, undefined, true) ?? TOOL.status.run({ of: 'free' } as never, ctx) },
+    ...(guessCategory(words, l.categories) ? phoneReads(only({ kind: 'plan', amount: spent, categoryId: guessCategory(words, l.categories), ...(itemIn(words, l.categories) && { item: itemIn(words, l.categories) }) }), words) : []),
+  ];
+  const hints = after ?? weighs ?? (nothingIn ? [{ ...readStatus('next_month'), ...(!supposesNoPay(heard) && { guess: true as const }) }] : partial || notHis(heard) || isScam(heard) || (!explicit && TEACHES.test(words) && !TEACHES_ME.test(words)) ? [] : surely ?? (!known && !plain?.some((x) => x.name === 'work_out') ? [] : filtered ? reads : withBrief(words, hintsFor(words, screen, sure, l, at, lang, askedBefore(words, talk.turns))))).filter((x) => !(x.guess && reasonOnly) && (byItself || !logs(x)));
   // Our own lists didn't know this one, and in English they know far more.
   const elsewhere = asks && !surely && !sure && !partial && !tap && !r.goals && (r.lang !== 'en-IN' || needsAsking(heard, []));
   const inEnglish = elsewhere && await readPlain(r) && r.steps.length > 0;
@@ -1193,6 +1206,8 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
   const turn = await rounds(r).catch((e: unknown) => { console.warn('The agent failed', e); return undefined; });
   if (signal.aborted) return stopped(r);
   if (turn) return finish(r, turn);
+  // He never replied. What the phone read answers a short question by itself. Of a longer one it is only a part, and a part reads like a wrong answer.
+  if (r.why && many > 8 && !sure && !needs && !after && !reads.some((x) => x.name === 'work_out')) return finish(r, turnOf(r, { say: agentCopy[lang].noReply[r.why], ...(r.why !== 'limit' && { next: [heard] }), cards: [], by: 'phone' }, true));
   // Nothing of its own was run, so what the phone read is the best there is.
   const own = r.ran.filter((x) => !r.guessed.has(x.call.id));
   if (!own.length && !sure && !partial && (reads.some(x => x.name === 'do') || !known)) return finish(r, ownTurn(r, true));

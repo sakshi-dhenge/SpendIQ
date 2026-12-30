@@ -148,6 +148,8 @@ export function mended(name: string, args: unknown): unknown {
   }
   if (name === 'answer') { const draw = readSpec(a.draw); if (draw) a.draw = draw; else delete a.draw; }
   if (name === 'answer' && typeof a.say === 'string') a.say = unlooped(a.say);
+  // "540000/12" is a year's pay by the month. With its commas it can't be taken for an account number, which is never let through.
+  if (name === 'work_out' && typeof a.sum === 'string') a.sum = a.sum.replace(/(?<![\d,.])\d{6,8}(?!\d)/g, (n) => Number(n).toLocaleString('en-IN'));
   if (name === 'work_out' && a.what !== 'what_if') for (const k of ['names', 'budget', 'keep', 'fewer']) delete a[k];
   if (typeof a.title === 'string') a.title = a.title.replace(/[\p{N}₹{}]+/gu, '').trim().split(/\s+/).slice(0, 5).join(' ') || 'Result';
   return a;

@@ -14,7 +14,7 @@ const PART = /\{[a-z.]+\d*\}|\d+(?:\.\d+)?|[-+*/()]/g;
 const LONGEST = 120;
 
 /** The parts of a sum, or nothing when something else stands in it. */
-const partsOf = (sum: string) => { const parts = sum.match(PART) ?? []; return sum.length <= LONGEST && parts.join('') === sum.replace(/\s/g, '') ? parts : []; };
+const partsOf = (said: string) => { const sum = said.replace(/(?<=\d),(?=\d)/g, ''); const parts = sum.match(PART) ?? []; return sum.length <= LONGEST && parts.join('') === sum.replace(/\s/g, '') ? parts : []; };
 export const slotsIn = (sum: string) => partsOf(sum).filter((p) => p[0] === '{').map((p) => p.slice(1, -1));
 export const numbersIn = (sum: string) => partsOf(sum).filter((p) => /^\d/.test(p)).map(Number);
 
