@@ -88,5 +88,10 @@ test('some orders fewer keep that many times what one costs', () => {
 });
 
 test('the days that cost the most are days, and not one large payment', () => {
-  assert.deepEqual(check({ parts: [{ id: 'p', get: 'spent', when: 'this_month', give: 'largest' }] }, 'Which days did I spend the most?').form.parts, [{ id: 'p', get: 'spent', when: 'this_month', by: 'day' }]);
+  assert.deepEqual(check({ parts: [{ id: 'p', get: 'spent', when: 'ever', give: 'largest' }] }, 'Which days did I spend the most?').form.parts, [{ id: 'p', get: 'spent', when: 'this_month', by: 'day' }]);
+});
+
+test('a month they imagine is answered by that month, and not by what is free today', () => {
+  const { form } = check({ kind: 'afford', parts: [{ id: 'free', get: 'free' }], suppose: { save: 10000, everyday: 12000 } }, 'can i save 10000 a month and still spend 12000');
+  assert.deepEqual([form.parts.map((p) => p.get), form.suppose], [['usual_month'], { save: 10000, everyday: 12000 }]);
 });

@@ -141,7 +141,7 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
     const span = p.get === 'spent' && (p.give === 'largest' || !p.by) ? /\b(?:which|what)\s+(day of the week|weekday|days?|dates?|months?)\b.*\b(?:most|highest|largest|biggest)\b/i.exec(meant)?.[1]?.toLowerCase() : undefined;
     if (span) { delete p.give; p.by = /week/.test(span) ? 'weekday' : span.startsWith('month') ? 'month' : 'day'; }
     // Without a time of theirs, days are the days of this month, as on the calendar.
-    if (p.get === 'spent' && p.by === 'day' && p.when === 'ever' && !p.of && !/\b(?:ever|since|past|all|months?|year)\b/i.test(meant)) p.when = 'this_month';
+    if (p.get === 'spent' && p.by === 'day' && !p.of && !goes_on && !/\d|\b(?:ever|since|past|last|all|weeks?|months?|years?|in [a-z]+)\b/i.test(latin ? heard : meant)) p.when = 'this_month';
     // Somebody who is paid every month by name is a regular payment, whoever it is.
     if (p.get === 'spent' && p.only === 'by_itself' && p.of?.length && p.of.every((n) => names.regular.includes(n)) && !(p.when && /\d/.test(p.when))) { p.get = 'regular'; delete p.only; delete p.when; delete p.by; if (p.give !== 'each') delete p.give; }
     if (p.only && p.of?.some((n) => names.paid.includes(n))) delete p.only;
@@ -230,6 +230,7 @@ export function checkForm(raw: Partial<Form>, { heard, list, before = [], today 
   if (gone && gone !== 'all' && past.length && !suppose.skip && parts.every((p) => p.get === 'spent' && !p.without && !p.only && !p.of?.includes(gone))) for (const p of past) p.without = [gone];
   if (/\b(?:without|excluding|leaving out|leave out|except|apart from|besides)\b/i.test(meant) && past.length && !suppose.skip && parts.every((p) => p.get === 'spent' && !p.without && !p.only)) { wrong.push('meant leaves something out, and no part of spent has it in without.'); left.push('What they want left out is still counted.'); }
   // A month they imagine has its own answer, and what is free today is no part of it.
+  if (!sum && (suppose.pay || suppose.everyday) && !suppose.spend && ['plan', 'afford', 'goal'].includes(raw.kind ?? '') && parts.every((p) => ['usual_month', 'free', 'budget_left', 'pay', 'regular'].includes(p.get)) && !parts.some((p) => p.get === 'usual_month')) parts.unshift({ id: 'the_month', get: 'usual_month' });
   if (!sum && (suppose.pay || suppose.everyday) && !suppose.spend && parts.some((p) => p.get === 'usual_month')) for (let i = parts.length - 1; i >= 0; i--) if (parts[i].get === 'free' || (parts[i].get === 'budget_left' && !suppose.budget)) parts.splice(i, 1);
   const until = typeof raw.until === 'string' && (raw.until === 'pay' || (/^\d{4}-\d\d-\d\d$/.test(raw.until) && raw.until > today && raw.until !== suppose.on && !list.some((x) => x.startsWith('pay:') && x.includes(raw.until!)))) ? raw.until : undefined;
   if (raw.kind === 'other' && !parts.length && /\b(?:goals?|saving (?:up )?for)\b/i.test(meant)) parts.push({ id: 'goal', get: 'goal_left' });
