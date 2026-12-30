@@ -481,7 +481,10 @@ function withAnswer(r: Round, written: Final): Checked_ {
   const chosen = wished ? [wished] : named;
   const mine = r.ran.flatMap((x) => x.made.card ?? []);
   const drawn = picturesFor(final.say, chosen, r.ran.flatMap((x) => (x.made.card && !x.made.failed ? [{ card: x.made.card, text: x.said.text }] : [])), picked, !!wished || (!!final.draw && final.draw.as !== 'none' && (MEANING.test(r.heard) ? /₹/.test(final.say) : numbersSaid(final.say))));
-  const cards = unique([...mine.filter((c) => stays(c, r.heard)), ...(isScam(r.heard) || notHis(r.heard) || halfHis(r.heard) || pricedThing(r.heard) ? [] : drawn)]);
+  const own = mine.filter((c) => stays(c, r.heard));
+  // Under the ways to save or a plan, the bar of a budget is an answer to another question.
+  const about = own.some((c) => c.is === 'answer') ? drawn.filter((c) => c.is !== 'answer') : drawn;
+  const cards = unique([...own, ...(isScam(r.heard) || notHis(r.heard) || halfHis(r.heard) || pricedThing(r.heard) ? [] : about)]);
   const { known } = r.known();
   const tags = [final.say, ...(final.next ?? [])].join(' ').match(/(?:person|health|payee)_\d+/g) ?? [];
   // Whom they asked about, whom a result names and who is in the lines he read may all be named.

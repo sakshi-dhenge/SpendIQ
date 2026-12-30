@@ -42,8 +42,8 @@ const BAR = 48;
 const SETTLES = 900;
 /** From the bottom of the bar on Home to the middle of its microphone, which the page opens out of. */
 const MIDDLE = 27;
-/** From one question to the next. */
-const BETWEEN = 24;
+/** From one question to the next, twice as far as between the parts of one answer. */
+const BETWEEN = 32;
 /** How far up they have to be before a button offers the way back down. */
 const FAR = 240;
 
