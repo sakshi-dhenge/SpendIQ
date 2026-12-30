@@ -15,7 +15,8 @@ const en = {
   onOpening: 'I can’t keep a message for when an app opens. What you’ve spent shows there by itself, and I can remind you at a time you choose.',
   oncePaid: 'Okay. Nothing is counted yet. Once you’ve paid, say “bought it”, and it goes under the right budget.',
   bought: 'Bought it',
-  newGoal: 'I keep one goal at a time. On the Goals page you can change its name, amount and date, and I work out what to put by each month.',
+  newGoal: 'Say its name, amount and month, such as “new goal Bike, 90,000 by August”. You can also add it on the Goals page, and I work out what to put by each month.',
+  can: 'Tell me before you buy something, and I show what stays in your month.\n\nI can also:\n- find where to cut, and what each change keeps\n- plan a goal and say when you reach it\n- set a budget or a reminder for a bill\n- work out an EMI or a “what if”\n- say whether a message is a scam\n\nTry it with: what if I stop ordering food?',
   languages: 'Eleven: English, Hindi, Marathi, Bengali, Tamil, Telugu, Kannada, Malayalam, Gujarati, Punjabi and Odia. You can also type yours in English letters, and switch in the middle of a talk.',
   why: 'Other apps show what you spent. I answer before you spend: say what you want to buy and its price, and I show what it leaves for this month and what it does to your goal. In your own words, in eleven languages, and your payments stay on your phone.',
   whyNotAi: 'Those know about money in general. I know your month: your payments, your bills and your goal. Every sum is worked out on your phone, and I speak up before you spend, not after.',
@@ -41,7 +42,7 @@ const en = {
   safe: 'I never see a password, a PIN or an OTP. Your payments are kept on this phone. AI is off until you turn it on. After that, your question goes to Sarvam’s AI with the shops, amounts and dates it needs, and without phone numbers, account numbers, emails or the names of people you pay, unless you say one aloud. “What AI sees” in More shows every word that would go.',
 };
 /** The later languages say `why` for it. */
-type Copy = Omit<typeof en, 'whyNotAi'> & { whyNotAi?: string };
+type Copy = Omit<typeof en, 'whyNotAi' | 'can'> & { whyNotAi?: string; can?: string };
 const hi: Copy = {
   whyNotAi: 'वे पैसों के बारे में आम बातें जानते हैं। मैं आपका महीना जानता हूँ: आपके पेमेंट, बिल और लक्ष्य। हर हिसाब आपके फोन पर होता है, और मैं खर्च होने से पहले बताता हूँ, बाद में नहीं।',
   pays: 'मैं न पैसे भेजता हूँ, न ऑर्डर करता हूँ, इसलिए कुछ नहीं कटा। वह आपके UPI ऐप से होता है। मैं दिखा सकता हूँ कि उसके बाद महीने में कितना बचेगा।',

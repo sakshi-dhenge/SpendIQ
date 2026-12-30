@@ -138,4 +138,8 @@ function asOnePayment(sentence: string, p: Proof): string | undefined {
   const one = Math.max(...p.facts.filter((f) => f.is === 'spent' && !!f.of && f.of !== ALL).map((f) => f.amount));
   return Math.abs(all - x.value) < 1 && one > 0 && one < all ? `${rupees(all)} is everything together, and no single payment.` : undefined;
 }
-export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];
+const DEPOSIT = /\b(?:fd|fixed deposits?|deposits?)\b|एफ ?डी/i;
+const NO_COST = /\b(?:without (?:a |any )?(?:penalty|charge|cost|fee|loss)|no (?:penalty|charge)|penalty[- ]free)\b|\b(?:bina|koi) penalty\b|बिना (?:किसी )?(?:पेनल्टी|शुल्क)/i;
+/** Most fixed deposits cost something when they are broken early. */
+const freeToBreak = (sentence: string, before: string) => (DEPOSIT.test(`${before} ${sentence}`) && NO_COST.test(sentence) && !/\b(?:sweep|savings account|loan|card|emi)\b/i.test(sentence) ? 'Breaking a fixed deposit early costs a small penalty at most banks. Say that, or leave the penalty out.' : undefined);
+export const stated = (sentence: string, before: string, last: Fact[], results: string, factsOf: (x: string) => Fact[], p: Proof): (string | undefined)[] => [freeToBreak(sentence, before), partly(sentence, before, results, p), reaching(sentence, before, results, p), dueThen(sentence, last, factsOf, p), spared(sentence), elsewhere(sentence, results), asOnePayment(sentence, p), guessesCount(sentence, results)];

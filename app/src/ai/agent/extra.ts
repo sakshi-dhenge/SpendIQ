@@ -315,6 +315,16 @@ export function rentText(ctx: ToolCtx): Told | undefined {
   return { text: `Say first: a rent up to about ${rupees(most)} a month is comfortable on their pay of ${rupees(pay)}, which is 30% of it, a common guide. Above that the rest of the month gets tight. No rent was seen in their payments yet, so ask what they pay or were asked for.`, facts: [{ amount: most, is: 'suggested', of: 'rent' }, { amount: Math.round(pay), is: 'pay' }] };
 }
 
+/** "How much rent can I afford?" */
+export function rentMostText(ctx: ToolCtx): Told | undefined {
+  const made = rentText(ctx);
+  const n = nextMonth(ctx.l, ctx.now);
+  const most = made?.facts[0].amount;
+  if (!made || !most || !n?.pay) return undefined;
+  const tight = n.over !== undefined && n.over < most;
+  return { ...made, text: `Say this first: up to about ${rupees(most)} a month. That is 30% of their pay of ${rupees(n.pay)}, a common guide.${n.over !== undefined ? ` A usual month leaves ${rupees(Math.max(0, Math.round(n.over)))} today${tight ? ', so a rent of that size only fits if something else goes' : ', so it fits'}.` : ''} A deposit of some months' rent is asked for at the start, and it belongs in the plan too.\nThree sentences, and ask nothing.` };
+}
+
 export const SCORE = /\b(?:credit|cibil|civil) ?(?:score|rating|history)\b|\bcibil\b|सिबिल|क्रेडिट स्कोर/i;
 /** What decides it, and which part of that is theirs to do now. The score itself isn't seen here. */
 export function scoreText(ctx: ToolCtx): Told {

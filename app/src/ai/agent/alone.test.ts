@@ -12,7 +12,8 @@ const { useStore } = await import('../../state/store.ts');
  * answer has to say. They came from people who had never seen the app.
  */
 const NOW = new Date(DEMO_NOW);
-const start = () => useStore.setState({ categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, goal: seedGoal, profile: seedProfile, told: seedTold, choices: {}, demo: true, demoClock: DEMO_NOW, ready: true } as never);
+const otherGoals = useStore.getState().otherGoals;
+const start = () => useStore.setState({ otherGoals, categories: seedCategories, spends: [...earlierSpends, ...seedSpends], skips: seedSkips, goal: seedGoal, profile: seedProfile, told: seedTold, choices: {}, demo: true, demoClock: DEMO_NOW, ready: true } as never);
 async function last(questions: string[]) {
   start();
   server.mode = 'mock';
@@ -145,7 +146,7 @@ const ROWS: [string[], RegExp][] = [
   // They ask first and give the price after it, as people do.
   [['can I order pizza tonight'], /up to \*\*₹840/], [['can I order pizza tonight', '300'], /PLAN/], [['should I buy shoes'], /How much for the shoes/], [['should I buy shoes', '2500'], /₹850 short.*PLAN/s], [['find headphones under 2000', '1800'], /PLAN/], [['movie tonight 600?'], /PLAN/], [['gift for mom 1500?', 'what if 400'], /PLAN/],
   [['can I go to a concert for 3000'], /₹1,350 short/], [['aaj pizza mangwa lu', '250'], /PLAN/], [['are you sure 500?'], /^(?!.*Added)/s], [['payments above 1000?'], /₹/], [['how much for a phone can I afford'], /₹1,650/], [['can I save 2000 this month'], /₹2,000 can come from/],
-  [['netflix kab renew hoga', 'band kar du kya'], /₹299/], [['what bills are coming', 'should I cancel it'], /Stopping Video streaming would keep ₹299/], [['set a goal of 50000 for a bike by march'], /one goal at a time/], [['how long till I reach goa if I save 10000 a month'], /5 February/], [['I got paid today'], /₹13,731/], [['salary aa gayi'], /bacha sakte hain/],
+  [['netflix kab renew hoga', 'band kar du kya'], /₹299/], [['what bills are coming', 'should I cancel it'], /Stopping Video streaming would keep ₹299/], [['set a goal of 50000 for a bike by march'], /Your goal is Bike, ₹50,000/], [['new goal Thailand, 60000 by june', 'how much is free to save?'], /₹13,731/], [['new goal Thailand, 60000 by june', 'how is my goa trip going?'], /₹9,250/], [['I want a new goal'], /Say its name, amount and month/], [['how long till I reach goa if I save 10000 a month'], /5 February/], [['I got paid today'], /₹13,731/], [['salary aa gayi'], /bacha sakte hain/],
   // A second question about a bill, a purchase or something high, and stretches longer than a month.
   [['what bills are coming', 'remind me about the gym one'], /Gym membership, due on 12 January/], [['what bills are coming', 'which is the biggest', 'remind me a day before'], /Pay the card bill by 5 January/], [['how much is my insurance', 'remind me a day before'], /HDFC Life, due on 15 January/],
   [['bills kab hai', 'sabse bada kaunsa hai'], /card ka bill|Card ka bill|₹6,320/], [['which bill is the biggest'], /₹6,320/], [['what did i spend the most on', 'which is the biggest'], /₹951/], [['remind me'], /needs my AI/], [['when is my card bill', 'how much is it'], /₹6,320/],

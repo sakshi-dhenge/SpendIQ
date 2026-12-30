@@ -53,6 +53,8 @@ const SAME: [RegExp, string][] = [
   [/^(?:(?:so|ok(?:ay)?|and|but)[\s,]+)*(?:what(?:['’]?s| is)|who(?:['’]?s| is)) (?:eating|draining|killing|taking|burning)(?: up| away)? (?:(?:all|most|so much) )?(?:of )?my (?:money|salary|pay|wallet|savings)\s*[?.]*$/i, 'where does my money go'],
   // "How do I fix that?" after something was high.
   [/^(?:(?:so|and|but|ok(?:ay)?)[\s,]+)*(?:how (?:do|can|should|to) (?:i |we )?|help me )(?:fix|control|improve|solve) (?:it|that|this)\s*[?.]?$/i, 'how can i save more'], [/^(?:(?:to|toh|aur|ok)\s+)*(?:isko|usko|ise|use|isse|ye|yeh|isey|usey) (?:kaise )?(?:kam|theek|thik|control|fix) (?:kaise )?kar\w*(?: (?:hai|hu|hoon|sakte hain))?\s*[?.]?$/i, 'aur kaise bachau'], [/^(?:(?:तो|और)\s+)*(?:इसको|उसको|इसे|उसे|यह) (?:कैसे )?(?:कम|ठीक) (?:कैसे )?कर\S*(?: (?:है|हूँ))?\s*[?？।]?$/, 'और कैसे बचाऊँ'],
+  // "Kal kitna kharch hua?" and then "aaj kitna kar sakta hoon?"
+  [/^(?:(?:aur|to|toh|ok)\s+)*(?:aaj|abhi) kitna (?:kar|karu|karoon) ?(sak\w*)?(?: (?:hu|hoon|hun|hai|hain|h))?\s*\??$/i, 'aaj kitna kharch kar sakta hoon'],
   // "Tonight" says when, and not that they ask about what today cost.
   [/^((?:can|could|should|may|shall) (?:i|we) (?:order|buy|get|have|eat|take|book)\b(?:(?!\d).)*?)\s+(?:tonight|today|now|right now)\s*\??$/i, '$1?'], [/^(?:aaj|abhi|aaj raat) ((?:(?!\d).)*?\b(?:mangwa|manga|order kar|kharid|le) ?(?:lu|loon|lun|sakt[aei] hu|sakt[aei] hoon)(?: kya)?)\s*\??$/i, '$1?'],
   [/^how (?:much|expensive|costly|big)(?: of)?(?: for)? (an?|the) (.{2,30}?) (?:can|could|should) i (?:afford|buy|get)\s*\??$/i, 'how much can i spend on $1 $2'],

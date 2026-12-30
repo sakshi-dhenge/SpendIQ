@@ -26,7 +26,7 @@ import type { World } from './context.ts';
 import { brandIn } from '../../core/where.ts';
 import { whatIfCopy } from '../../i18n/whatIf.ts';
 import { OWN, PUBLIC, SHOWS_SUM } from './better.ts';
-import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, keepsThatToo, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, owedOf, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentText, RETIRES, retiresText, SAVINGS_RATE, savingsRateText, SCORE, scoreText, SMART_NOW, TEACHES_ME, teachText, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
+import { agesIn, PLANS_YEAR, plansYearText, KEEPS_PLAN, keepsPlanText, keepsThatToo, CHALLENGE, challengeText, comesOnce, HARDER, LASTS, lastsText, MISSES, missesText, NEW_CARD, newCardText, ON_LOAN, onceForGoal, onceText, owedOf, OTHERS, othersText, PASS, passText, plansWeekend, RENT_HIGH, rentMostText, rentText, RETIRES, retiresText, SAVINGS_RATE, savingsRateText, SCORE, scoreText, SMART_NOW, TEACHES_ME, teachText, spentTooMuch, TAX, taxText, tipsText, todayText, tooMuchText, twoShops, twoShopsText, vehicleIn, vehicleText, weekendPlan, WORTH, worthText } from './extra.ts';
 import { asksRaise, HEALTH, healthText, NORMAL, normalText, raiseText, ROAST, roastText, RULE, ruleText, WEEKENDS, weekendText, WORRY } from './insight.ts';
 import { asksAsset, asksHabit, asksSafeEmi, asksTillPay, assetText, beginsInvesting, bigThing, breaksHabit, everyMonth, everyMonthText, goneEveryMonth, habitText, investingText, safeEmi, safeEmiText, tillPayPlan } from './advice.ts';
 import { ABOVE_ZERO, aboveZeroText, asksPayday, buysWithIt, endsFirstText, endsLoanFirst, getsLess, onceForThing, paydayText, laidOffText, saysLaidOff, withoutPayRead, withoutPayText } from './owes.ts';
@@ -37,7 +37,7 @@ import { nextMonth } from '../../brain/nextMonth.ts';
 import { cantCopy } from '../../i18n/cant.ts';
 import { asksHowMuchOn, asksTooMuchOn, DEARER, dearerText, howMuchOnText, MEMBERSHIP, membershipText, PUSH, pushText, STRESSED, stressedText, tooMuchOnText, WASTES, wasteText } from './open.ts';
 import { againstLastWeek, AM_I_GOOD, asksEasiest, asksPayWent, asksProof, asksRefusal, asksSaved, asksTreat, asksWorth, easiestText, isPriceOk, needsPlan, needsPlanText, payWentText, priceOkText, proofText, reachesThen, refusalText, risesBy, risesText, savedText, treatText, useCardText, usesCard, vehicleWhenText, wantsTips, whenVehicle, worthItText } from './onward.ts';
-import { againstText, agrees, asksAgainst, asksFdOrSip, asksGrow, asksHealthy, asksOwnFund, asksTopDay, asksTrip, asksUseIt, fdOrSipText, growText, healthyText, NOW_WHAT, ownFundText, spentBill, topDayText, tripText, useItText } from './further.ts';
+import { asksCushionTime, asksEarns, asksFixWeekend, asksGoalEach, asksIfFollows, asksWhichBetter, earnsText, fixWeekendText, goalEachText, whichBetterText, againstText, agrees, asksAgainst, asksFdOrSip, asksGrow, asksHealthy, asksOwnFund, asksTopDay, asksTrip, asksUseIt, fdOrSipText, growText, healthyText, NOW_WHAT, ownFundText, spentBill, topDayText, tripText, useItText } from './further.ts';
 import { asksBankAgain, asksInsteadOfShares, insteadOfSharesText, unevenPay, unevenText, asksComingBills, asksCovers, coversText, asksIfWaits, asksLargest, asksWhyHigh, comingBillsText, largestText, putsBy, putsByText, waitsText, whyHighText } from './dues.ts';
 import { affordsOnEmi, aLotText, andThenText, anotherText, asksAndThen, asksAnother, asksIfALot, asksInstead, asksWhyThese, budgetText, earlyText, emiVerdictText, GOOD_WAY, goodWayText, insteadText, loanOrGoal, loanOrGoalText, paysEarly, spendsMore, spendsMoreText, wantsBudget, WHERE_CUT, whereCutText } from './likely.ts';
 import { asksIfReal, asksStricter, asksToBegin, FASTER, fasterText, FIRST_CHANGE, firstChangeText, stricterText, targetNext, whichPlanText } from './next.ts';
@@ -415,8 +415,23 @@ function furtherIn(heard: string, l: World, now: Date, lang: Lang, last?: { hear
   if (trip) return [spoken(readStatus('next_month'), (ctx) => tripText(trip, ctx))];
   const billed = spentBill(heard, l);
   if (billed) return phoneReads({ looks: [{ as: 'total', of: { period: pastIn(heard, now).period ?? 'this_month', names: [billed] } }] }, heard);
+  const each = asksGoalEach(heard, last, now);
+  // Once it is one of their goals, its own plan is the answer.
+  if (each && l.goal.name === each.item) return [noted(readStatus('goal'), () => `They ask what ${each.item} needs each month. Say that amount first, by when, and whether it fits what a usual month leaves.`)];
+  if (each) return [spoken(readStatus('next_month'), (ctx) => goalEachText(each, ctx))];
+  if (asksIfFollows(heard, last)) return [spoken(readStatus('next_month'), ruleText)];
+  if (asksWhichBetter(heard, last, now)) return [worked(seen({ as: 'versus', period: 'this_month', than_period: 'last_month' }), whichBetterText)];
+  const earns = asksEarns(heard, last);
+  if (earns) return [spoken(readStatus('left'), (ctx) => earnsText(ctx, earns))];
+  if (asksFixWeekend(heard, last)) return [spoken(readStatus('left'), fixWeekendText)];
+  const cushion = last && asksCushionTime(heard, last) ? factRead(last.heard, l, now, lang) : undefined;
+  if (cushion) return [noted(cushion, () => 'They ask only how long it takes, so say the months first, and then what goes in each month.')];
   const agreed = last && agrees(heard) ? whatIfRead(last.heard, l, lang) : undefined;
-  if (agreed) return agreed.map((x) => noted(x, () => 'They agree to do it. Say that it is a good step. If a button is drawn under your words, one tap on it sets the budget. Without one, they do it themselves. Nothing is done yet, so don\'t say that it is, and ask nothing back. One or two sentences.'));
+  if (agreed) return agreed.map((x) => ({ ...x, run: async (ctx: ToolCtx) => {
+    const made = await x.run(ctx);
+    const [, name, to, next] = /a button that sets (.+?) to (₹[\d,]+) for (\p{L}+)/u.exec(made.text) ?? [];
+    return { ...made, text: `${made.text}\nThey agree to do it. Say this first: good step. ${name ? `One tap on the button below sets ${name} to ${to} for ${next}.` : 'It is theirs to do, and they can ask any time how it goes.'} Nothing is done yet, so don't say that it is, and ask nothing back. One or two sentences.` };
+  } }));
   return undefined;
 }
 function onwardIn(heard: string, l: World, now: Date, lang: Lang, last?: { heard: string; say: string }, talk?: Talk): Read[] | undefined {
@@ -603,6 +618,7 @@ export function needsIn(heard: string, l: World, now: Date, lang: Lang, talk?: T
     if (OWES.test(heard)) return [worked(readStatus('card'), owesText)];
     if (RESOLVES.test(heard)) return [worked(readStatus('ways'), resolvesText)];
     if (WORTH.test(heard)) return [worked(readStatus('bank'), worthText)];
+    if (RENT_HIGH.test(heard) && /\bhow much\b|\bafford\b|\bkitna\b|कितना|किती/i.test(heard)) return [spoken(readStatus('next_month'), (ctx) => rentMostText(ctx))];
     if (RENT_HIGH.test(heard)) return [noted(readStatus('next_month'), (ctx) => rentText(ctx)?.text ?? 'Their pay isn\'t known, so say that up to about 30% of the pay is comfortable, and ask for both.', unsure, (ctx) => rentText(ctx)?.facts ?? [])];
     if (TIPS.test(heard) && SAVE.test(t.replace(TIPS, ' ').replace(TIPS, ' '))) return [worked(readStatus('ways'), tipsText)];
     if (PERSONALITY.test(heard)) return [worked(seen({ as: 'split', period: 'this_month', by: 'weekday' }), personText)];

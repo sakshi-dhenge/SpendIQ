@@ -3,7 +3,7 @@ import { readAnything } from '../../core/aboutTell.ts';
 import { stepLine, type AskRoute } from '../../core/ask.ts';
 import { bookOf } from '../../core/book.ts';
 import { rupees } from '../../core/format.ts';
-import { categoryState, dayKey } from '../../core/money.ts';
+import { categoryState, dayKey, goalsOf, MOST_GOALS } from '../../core/money.ts';
 import { moneyNow } from '../../core/moneyNow.ts';
 import { usualPay } from '../../core/pay.ts';
 import { askedLang, goesOn, replyLang, typedIn } from '../../core/replyLang.ts';
@@ -39,6 +39,7 @@ import { briefFor, mask, monthFor, requestFor, resultOut, type Month } from '../
 import { checkTold } from '../told.ts';
 import type { Brief } from '../wire.ts';
 import { check, claims, leaves, UNDONE, UNFINISHED } from './check.ts';
+import { newGoalIn } from './further.ts';
 import { decidingOn, keep, namesIn, nextId, refresh, type Made, type Talk, type ToolCtx, type World } from './context.ts';
 import { boughtIt, droppedIt, letsGo, newPrice, nextMonthInstead, onEmi, samePlan, goesAhead } from './deciding.ts';
 import { aboutIt, againstThat, amendIn, askedBefore, bigOnes, budgetOfIt, earlierIn, keptInYear, onward, removeIn, splitAgain, backIn, underIn, withTheirName } from './followUps.ts';
@@ -940,12 +941,19 @@ async function answerTo(said: string, ctx: AgentCtx, on: On, signal: AbortSignal
     await r.phone([acts(tell ? { what: 'tell_me', ...tell } : { what: 'limit', ...limit })]);
     return finish(r, ownTurn(r, false));
   }
+  const fresh = lang === 'en-IN' && goalsOf(l).length < MOST_GOALS ? newGoalIn(heard, at) : undefined;
+  if (fresh) {
+    await r.phone([acts({ what: 'goal', ...fresh })]);
+    return finish(r, ownTurn(r, false));
+  }
   const remind = remindIn(words, at);
   const bill = remind ? undefined : remindBill(words, talk, talk.turns.at(-1), l, at, lang);
   if (remind || bill) {
     await r.phone([bill ?? acts({ what: 'remind', ...remind })]);
     return finish(r, ownTurn(r, false));
   }
+  const can = lang === 'en-IN' && words === 'what can you do?' ? cantCopy[lang].can : undefined;
+  if (can) return finish(r, turnOf(r, { say: can, cards: [], by: 'phone' }));
   if (sendsMoney(heard)) return finish(r, turnOf(r, { say: cantCopy[lang].pays, cards: [], by: 'phone' }));
   if (goesAhead(words, talk.last)) return finish(r, turnOf(r, { say: cantCopy[lang].oncePaid, next: [cantCopy[lang].bought], cards: [], by: 'phone' }));
   const previous = talk.turns.at(-1);

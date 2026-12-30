@@ -109,7 +109,10 @@ export const workOutTool: Tool = {
     if (rate !== undefined && !given.has(rate)) return failed(`They never said ${rate}% and no page did. Look the rate up with web, or ask them. Never guess one.`);
     const r = rate ?? 0;
     const args = { ...a, unit: a.what === 'months_to_goal' ? 'number' as const : 'rupees' as const };
-    const make = (value: number, words: string, inEnglish: string, ...more: string[]) => card(args, value, words, [inEnglish, ...more], ctx);
+    // "₹1,28,405 for the Goa trip" is what comes of a sum that only stands beside their goal.
+    const named = hasGoal(l.goal) && `${ctx.heard} ${ctx.earlier}`.toLowerCase().includes(l.goal.name.split(' ')[0].toLowerCase());
+    const own = a.what !== 'months_to_goal' && hasGoal(l.goal) && !named && !/\bgoals?\b|लक्ष्य|ध्येय/i.test(ctx.heard) ? [`This sum has nothing to do with ${l.goal.name}, so don't name it.`] : [];
+    const make = (value: number, words: string, inEnglish: string, ...more: string[]) => card(args, value, words, [inEnglish, ...more, ...own], ctx);
     if (a.what === 'emi') {
       const emi = emiFor(amount, r, months);
       const rounded = Number.isInteger(emi) ? '' : ' The EMI shown is rounded. The total uses the unrounded instalment.';
