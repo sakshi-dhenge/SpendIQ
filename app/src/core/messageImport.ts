@@ -85,7 +85,8 @@ function giveBack(rows: Payment[], r: Refund): Payment[] {
   const paid = ref || (prior && fits.includes(prior) ? prior : newest(ordered) ?? newest(settled) ?? newest(pool));
   if (!paid || (paid !== prior && left(paid) < r.amount)) return rows;
   // Disconnecting mail must not undo a refund that a text confirmed too.
-  const id = previous && (!previous.endsWith(MAILED) || r.mail) ? previous : `${r.at}-${r.amount}${r.ref ? '-' + r.ref : ''}${r.mail ? MAILED : r.shop ? '-shop' : ''}`;
+  const bankConfirmed = !r.shop && !r.mail && previous?.endsWith('-shop');
+  const id = previous && !bankConfirmed && (!previous.endsWith(MAILED) || r.mail) ? previous : `${r.at}-${r.amount}${r.ref ? '-' + r.ref : ''}${r.mail ? MAILED : r.shop ? '-shop' : ''}`;
   if (paid === prior && id === previous) return rows;
   return rows.map((s) => {
     if (s !== paid && s !== prior) return s;

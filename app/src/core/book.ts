@@ -1,7 +1,7 @@
 import { keptApart, NO_BUDGET, placeFor, type Apart, type Kind } from './merchants.ts';
 import { dayKey } from './money.ts';
 import { plain } from './subscriptions.ts';
-import type { Category, Spend } from './types.ts';
+import type { Category, Spend, Told } from './types.ts';
 
 /** `no_time` is for a payment that came with a day only. */
 export const DAY_PARTS = ['morning', 'afternoon', 'evening', 'night', 'no_time'] as const;
@@ -45,7 +45,7 @@ export function outside(s: Spend): string {
 }
 
 /** A statement gives only the day, and that is kept as noon exactly. */
-function dayPart(d: Date): DayPart {
+export function dayPart(d: Date): DayPart {
   const h = d.getHours();
   if (h === 12 && !d.getMinutes() && !d.getSeconds()) return 'no_time';
   return h < 5 || h >= 21 ? 'night' : h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening';
@@ -78,3 +78,32 @@ export function bookOf(spends: Spend[]): Book {
 export const isSpent = (e: Entry) => e.paid && !e.apart;
 /** A budget the person chose always wins over what the name says. */
 export const groupOf = (e: Entry, categories: Category[]): string => (categories.some((c) => c.id === e.s.categoryId) ? e.s.categoryId : e.outside);
+
+/** The importer keeps a timestamp and an amount per credit, even when several reduced one purchase. */
+export function refundsOf(s: Spend): { amount: number; ts?: number }[] {
+  if (!s.refunded) return [];
+  const credits = s.refunded.ids.map((id) => {
+    const [ts, amount] = id.split('-').map(Number);
+    return { amount, ts: ts > 0 && Number.isFinite(+new Date(ts)) && !id.endsWith('-shop') ? ts : undefined };
+  });
+  return credits.every((x) => x.amount > 0) && credits.reduce((n, x) => n + x.amount, 0) === s.refunded.amount ? credits : [{ amount: s.refunded.amount }];
+}
+
+/** A bank alert can supply both a balance movement and a separate record for payday detection. */
+export function creditsOf(seen: Told[]) {
+  const credits = seen.filter((r) => r.kind === 'came');
+  const key = (r: Told) => JSON.stringify([r.account, Date.parse(r.at), r.amount]);
+  const unmatched = new Map<string, number>();
+  for (const c of credits) unmatched.set(key(c), (unmatched.get(key(c)) ?? 0) + 1);
+  for (const r of seen) if (r.kind === 'in') {
+    const count = unmatched.get(key(r)) ?? 0;
+    if (count) unmatched.set(key(r), count - 1); else credits.push(r);
+  }
+  const transfers = new Set<Told>();
+  for (const o of seen) if (o.kind === 'own' || o.kind === 'out') {
+    const gap = (r: Told) => Math.abs(Date.parse(o.at) - Date.parse(r.at));
+    const match = credits.filter((r) => !r.pay && !transfers.has(r) && r.account !== o.account && r.amount === o.amount && gap(r) <= 2 * 86_400_000).sort((a, b) => gap(a) - gap(b))[0];
+    if (match) transfers.add(match);
+  }
+  return credits.map((r) => ({ ...r, transfer: transfers.has(r) }));
+}

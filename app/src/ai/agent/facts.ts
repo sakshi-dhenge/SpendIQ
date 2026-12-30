@@ -384,12 +384,12 @@ export function smallText(ctx: ToolCtx): string {
   const { l, now } = ctx;
   const rows = (bookOf(l.spends).months.get(monthOf(now)) ?? []).filter((e) => isSpent(e) && e.ts <= +now);
   const small = rows.filter((e) => e.s.amount < SMALL);
-  if (!small.length) return `No payment under ${rupees(SMALL)} this month.`;
+  if (!small.length) return `No everyday payment under ${rupees(SMALL)} this month.`;
   const by = new Map<string, { id: string; n: number; count: number }>();
   for (const e of small) { const p = by.get(e.key) ?? { id: e.s.id, n: 0, count: 0 }; p.n += e.s.amount; p.count++; by.set(e.key, p); }
   const top = [...by.values()].sort((a, b) => b.n - a.n).slice(0, 4);
   return joined([
-    `${rupees(sum(small.map((e) => e.s.amount)))}: what ${small.length} small payments, each under ${rupees(SMALL)}, add up to from 1 to ${day(now)}. All ${rows.length} payments together are ${rupees(sum(rows.map((e) => e.s.amount)))}.`,
+    `${rupees(sum(small.map((e) => e.s.amount)))}: what ${small.length} small everyday payments, each under ${rupees(SMALL)}, add up to from 1 to ${day(now)}. All ${rows.length} everyday payments together are ${rupees(sum(rows.map((e) => e.s.amount)))}.`,
     `Most of the small ones: ${top.map((p) => `${payeeOf(ctx, p.id)} ${rupees(p.n)} in ${p.count}`).join('; ')}.`,
   ]);
 }
