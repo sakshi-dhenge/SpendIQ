@@ -373,7 +373,7 @@ test('a good answer that ends in a loop is kept without it', () => {
   const loop = 'सबसे पहले बजाज फाइनेंस की EMI ₹2,400 दीजिए। बीमा भी समय पर रखें।' + '  ।'.repeat(300);
   assert.equal(unlooped(loop), 'सबसे पहले बजाज फाइनेंस की EMI ₹2,400 दीजिए। बीमा भी समय पर रखें।');
   assert.equal((mended('answer', { say: loop, show: [] }) as { say: string }).say.length < 80, true);
-  for (const x of ['A crore is ₹10000000, and that is a lot.', 'Yes, it fits. ₹840 is left.', '- One\n- Two\n- Three']) assert.equal(unlooped(x), x);
+  for (const x of ['A crore is ₹10000000, and that is a lot.', 'Yes, it fits. ₹840 is left.', '- One\n- Two\n- Three', 'word '.repeat(140).trim()]) assert.equal(unlooped(x), x);
 });
 
 test('a bank below zero is never called above it', () => {
