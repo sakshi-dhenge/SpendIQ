@@ -78,21 +78,32 @@ function dayOfPay(told: Told[], said: number | 'last' | undefined, now: Date): n
 
 /** A pay can come this many days before its usual one, for a weekend or a holiday. Then that day brings nothing more. */
 const AHEAD = 5;
-/** The paydays after today and up to `by`. */
-export function paydaysTo(by: Date, l: { told?: Told[]; payday?: number | 'last' }, now: Date): Date[] {
+type PayLedger = { told?: Told[]; payday?: number | 'last' };
+/**
+ * The usual paydays after today and up to `by`. A pay is for the month `monthFor` says, so the day it stands for brings nothing more.
+ * With `maybe` it came so much earlier that it can also be another income, and nobody knows which.
+ */
+function schedule(by: Date, l: PayLedger, now: Date): { on: Date; paid?: 'early' | 'maybe' }[] {
   const day = l.payday === 'last' ? 31 : dayOfPay(l.told ?? [], l.payday, now);
   const today = midnight(now);
   const last = paydays(l.told ?? [], now).at(-1);
   const here = last && midnight(new Date(last.at));
-  const out: Date[] = [];
+  const out: { on: Date; paid?: 'early' | 'maybe' }[] = [];
   for (let k = 0; out.length < 600; k++) {
     const d = on(now.getFullYear(), now.getMonth() + k, day);
     if (l.payday === 'last') while (d.getDay() % 6 === 0) d.setDate(d.getDate() - 1);
     if (+d > +by) return out;
-    if (+d > +today && !(here && +d > +here && +d - +here <= AHEAD * DAY)) out.push(d);
+    if (+d <= +today) continue;
+    const early = here && +d > +here ? +d - +here : Infinity;
+    const nearest = here && +monthFor(here) === +monthFor(d) && early < +here - +on(now.getFullYear(), now.getMonth() + k - 1, day);
+    out.push({ on: d, ...(early <= AHEAD * DAY ? { paid: 'early' } : nearest && { paid: 'maybe' }) });
   }
   return out;
 }
+/** The paydays after today and up to `by`. */
+export const paydaysTo = (by: Date, l: PayLedger, now: Date): Date[] => schedule(by, l, now).flatMap((x) => (x.paid ? [] : [x.on]));
+/** The next usual payday, when a pay that is here already may have been for it. */
+export const maybePaid = (l: PayLedger, now: Date): Date | undefined => schedule(new Date(now.getFullYear(), now.getMonth() + 2, 1), l, now).find((x) => x.paid === 'maybe')?.on;
 /** The `n`th payday from now. */
 export function nthPayday(n: number, l: { told?: Told[]; payday?: number | 'last' }, now: Date): Date {
   return paydaysTo(new Date(now.getFullYear(), now.getMonth() + n + 1, 1), l, now)[Math.max(0, n - 1)];

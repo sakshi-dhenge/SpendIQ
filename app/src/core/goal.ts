@@ -56,6 +56,8 @@ export type GoalState = {
   monthly: number;
   /** What a month can really put in: `monthly` while it fits, else what a usual month leaves. */
   each: number;
+  /** With a pay that is here and not answered yet: what of it can go in today. The rest is for the pays to come. */
+  now?: number;
   /** What a usual month leaves of their pay for this goal, after the ones that are needed sooner. Not known before a whole month and a pay were seen. */
   leaves?: number;
   /** What those others ask of a month. */
@@ -125,8 +127,8 @@ function waitingPay(l: GoalLedger, now: Date): Omit<PayOffer, 'amount'> | undefi
   return done ? undefined : { id, pay: last.amount, at: last.at };
 }
 
-/** The payday on which `left` is there, when so much is put aside on each. The pay that is here and not answered yet counts. */
-export const reachedWith = (l: GoalLedger, left: number, each: number, now: Date): Date => nthPayday(Math.max(1, Math.ceil(left / each) - (waitingPay(l, now) ? 1 : 0)), l, now);
+/** The payday on which `left` is there, when `has` goes in today and so much is put aside on each. */
+export const reachedWith = (l: GoalLedger, left: number, each: number, now: Date, has = 0): Date => nthPayday(Math.max(1, Math.ceil((left - has) / each)), l, now);
 
 const TRIP = /trip|travel|tour|holiday|vacation|honeymoon|goa|manali|bali|flight|yatra|यात्रा|ट्रिप|सफर|सहल|छुट्ट|सुट्ट/i;
 /** Days after a payment in which they still know what it was for. */
@@ -178,11 +180,11 @@ function states(l: GoalLedger, now: Date): Cached {
   if (hit) return hit;
   const all = new Map<string, GoalState>();
   // Together the goals never ask more than a month leaves: the one that is needed first takes its share, and the next gets the rest.
-  let taken = 0;
+  let [taken, given] = [0, 0];
   for (const goal of byDay(goalsOf(l))) {
-    const g = work({ ...l, goal }, now, taken, moneyNow({ ...l, told: l.told ?? NOBODY_TOLD }, now, l.choices));
+    const g = work({ ...l, goal }, now, { taken, given }, moneyNow({ ...l, told: l.told ?? NOBODY_TOLD }, now, l.choices));
     all.set(goalId(goal), g);
-    if (!goal.paused) taken += Math.min(g.each, g.left);
+    if (!goal.paused) { taken += Math.min(g.each, g.left); given += g.now ?? 0; }
   }
   const made = { at: +now, l, all, state: (hasGoal(l.goal) && all.get(goalId(l.goal))) || NOTHING(now) };
   cache.set(l.spends, [...list.slice(-5), made]);
@@ -195,8 +197,8 @@ export const goalsNow = (l: GoalLedger, now: Date): { id: string; goal: Goal; g:
 
 const NOTHING = (now: Date): GoalState => ({ saved: 0, paid: 0, wallet: 0, promised: 0, short: 0, left: 0, fraction: 0, checked: 'none', from: NONE, beside: 0, lots: [], payments: [], by: midnight(now), monthly: 0, each: 0, fits: true, daysLeft: 0, arrivesOn: midnight(now), perDay: 0 });
 
-/** `taken` is what the goals that are needed sooner ask of a month. */
-function work(l: GoalLedger, now: Date, taken: number, { free, wallets }: ReturnType<typeof moneyNow>): GoalState {
+/** `taken` is what the goals that are needed sooner ask of a month, and `given` what they take of today's money. */
+function work(l: GoalLedger, now: Date, { taken, given }: { taken: number; given: number }, { free, wallets }: ReturnType<typeof moneyNow>): GoalState {
   const { goal } = l;
   const today = midnight(now);
   const told = l.told ?? NOBODY_TOLD;
@@ -218,20 +220,24 @@ function work(l: GoalLedger, now: Date, taken: number, { free, wallets }: Return
   };
   if (left <= 0) return { ...base, left: 0, monthly: 0, each: 0, fits: true, arrivesOn: today, daysLeft: 0, perDay: 0 };
 
-  // One share each time their pay comes. The one that is here and not answered yet counts too.
-  const times = paydaysTo(by, l, now).length + (waitingPay(l, now) ? 1 : 0);
+  // One share each time their pay comes. The one that is here and not answered yet gives what is still free of it, or its share while the bank can't say, and the others the rest.
+  const times = paydaysTo(by, l, now).length;
+  const waits = !waitingPay(l, now) ? 0 : checked === 'now' ? Math.max(0, canAdd(l, now) - given) : left;
   const over = +by > +today;
   const fed = monthlyTotal(running(l.spends, now, l.choices).filter((u) => l.spends.findLast((s) => s.merchant === u.merchant && s.amount === u.amount)?.goal === goalId(goal)));
-  const monthly = Math.max(0, (over ? Math.min(left, Math.ceil(left / Math.max(1, times) / 10) * 10) : Math.min(left, monthlyPlan(goal))) - fed);
+  const share = (n: number, pays: number) => Math.min(n, Math.ceil(n / Math.max(1, pays) / 10) * 10);
+  const even = share(left, times + 1);
+  const monthly = Math.max(0, (!over ? Math.min(left, monthlyPlan(goal)) : waits >= even ? even : share(left - waits, times)) - fed);
   const all = monthLeaves(l, now);
   const leaves = all === undefined ? undefined : all - taken;
   const fits = over && (leaves === undefined || monthly <= Math.max(0, leaves));
   const each = leaves === undefined ? monthly : down(leaves, 100);
-  const arrivesOn = fits ? by : each + fed > 0 ? reachedWith(l, left, each + fed, now) : undefined;
+  const first = Math.min(waits, monthly);
+  const arrivesOn = fits ? by : each + fed > 0 ? reachedWith(l, left, each + fed, now, first) : undefined;
   const daysLeft = arrivesOn ? Math.max(1, Math.round((+arrivesOn - +today) / DAY)) : 0;
-  const smaller = !fits && over && each > 0 ? down(saved + (each + fed) * Math.max(1, times), 500) : 0;
+  const smaller = !fits && over && each > 0 ? down(saved + first + (each + fed) * (first ? times : Math.max(1, times)), 500) : 0;
   return {
-    ...base, monthly, each: fits ? monthly : each, ...(leaves !== undefined && { leaves }), ...(taken && { sooner: taken }), ...(fed && { fed }), fits, ...(arrivesOn && { arrivesOn }), daysLeft, perDay: daysLeft ? left / daysLeft : 0,
+    ...base, monthly, each: fits ? monthly : each, ...(first && checked === 'now' && { now: first }), ...(leaves !== undefined && { leaves }), ...(taken && { sooner: taken }), ...(fed && { fed }), fits, ...(arrivesOn && { arrivesOn }), daysLeft, perDay: daysLeft ? left / daysLeft : 0,
     ...(smaller > saved && smaller < goal.target && { smaller }),
   };
 }

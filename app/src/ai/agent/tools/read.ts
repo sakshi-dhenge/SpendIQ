@@ -37,9 +37,10 @@ export function goalLines(ctx: ToolCtx, facts: Fact[]): string[] {
     if (goal.paused) return `${saved}, ${rupees(g.left)} to go. It is paused.`;
     if (g.checked !== 'now') return `${saved}, ${rupees(g.left)} to go by ${on(g.by)}. The bank can't be checked now, so give no day for it.`;
     const fed = g.fed ?? 0;
-    const months = Math.max(1, Math.ceil(g.left / Math.max(1, g.monthly + fed)));
-    facts.push({ amount: g.monthly, is: 'monthly', of: 'goal' }, ...(fed ? [{ amount: fed, is: 'monthly', of: 'goal' } as Fact] : []));
-    return `${saved}, ${rupees(g.left)} to go by ${on(g.by)}. That takes ${rupees(g.monthly)} a month${fed ? ` on top of the ${rupees(fed)} a regular payment of theirs brings it` : ''}, ${months} more ${months === 1 ? 'month' : 'months'}.${g.leaves === undefined ? '' : ` A usual month leaves ${rupees(Math.max(0, g.leaves))}, so ${g.fits ? 'it is on time' : `that is ${rupees(g.monthly - Math.max(0, g.leaves))} a month too little${g.arrivesOn ? `, and with what a month leaves it is reached around ${on(g.arrivesOn)}` : ''}`}.`}`;
+    const first = g.now && g.now < g.monthly ? g.now : 0;
+    const months = Math.max(1, Math.ceil((g.left - first) / Math.max(1, g.monthly + fed)));
+    facts.push({ amount: g.monthly, is: 'monthly', of: 'goal' }, ...(fed ? [{ amount: fed, is: 'monthly', of: 'goal' } as Fact] : []), ...(first ? [{ amount: first, is: 'free', of: 'goal' } as Fact] : []));
+    return `${saved}, ${rupees(g.left)} to go by ${on(g.by)}. That takes ${first ? `${rupees(first)} today, which is all that is free, and then ` : ''}${rupees(g.monthly)} a month${fed ? ` on top of the ${rupees(fed)} a regular payment of theirs brings it` : ''}, ${months} more ${months === 1 ? 'month' : 'months'}.${g.leaves === undefined ? '' : ` A usual month leaves ${rupees(Math.max(0, g.leaves))}, so ${g.fits ? 'it is on time' : `that is ${rupees(g.monthly - Math.max(0, g.leaves))} a month too little${g.arrivesOn ? `, and with what a month leaves it is reached around ${on(g.arrivesOn)}` : ''}`}.`}`;
   }), /^goal /, (x) => (/(?<=^goal )[^:]+/.exec(x)?.[0] ?? '').toLowerCase().split(/\W+/).some((w) => w.length > 3 && ctx.heard.toLowerCase().includes(w)));
 }
 
@@ -90,13 +91,10 @@ function theCard(ctx: ToolCtx, lines: string[], facts: Fact[]): string[] {
   if (short.length) facts.push({ amount: all, is: 'bill', of: 'cards' }, { amount: least, is: 'minimum', of: 'cards' }, { amount: Math.max(0, least - has!), is: 'short', of: 'cards' });
   return [...named(lines, /^card:/, (x) => { const [bank] = /(?<=^card: )\S+/.exec(x) ?? ['']; return own ? own.test(bank) : new RegExp(`\\b${bank.replace(/\W/g, '')}\\b`, 'i').test(ctx.heard); }), ...short];
 }
-/** A named paid product can be identified even without a cancellation link or a mandate. */
-export const subscriptionProduct = (name: string) => /^(?:Kindle Unlimited|Adobe Creative Cloud|Aha Gold|Sun NXT)$/i.test(name.trim());
-
 export function alsoSubscribed(ctx: ToolCtx, facts: Fact[], includeOthers = false): string {
   const repeats = running(ctx.l.spends, ctx.now, ctx.l.choices);
-  const plans = repeats.filter((u) => repeatIs(u, ctx.l) === 'plan' || subscriptionProduct(u.merchant));
-  const others = repeats.filter((u) => repeatIs(u, ctx.l) === 'other' && !subscriptionProduct(u.merchant));
+  const plans = repeats.filter((u) => repeatIs(u, ctx.l) === 'plan');
+  const others = repeats.filter((u) => repeatIs(u, ctx.l) === 'other');
   const list = (all: typeof plans, of: string) => {
     const n = Math.round(monthlyCost(all));
     facts.push({ amount: n, is: 'monthly', of });
@@ -107,7 +105,7 @@ export function alsoSubscribed(ctx: ToolCtx, facts: Fact[], includeOthers = fals
     return `${rupees(n)} a month in all: ${rows.join('; ')}.`;
   };
   const known = plans.length ? `RESULT: ${plans.length === 1 ? '1 subscription' : `${plans.length} subscriptions`}, ${list(plans, 'plan')}` : includeOthers ? 'No current subscription was identified.' : '';
-  return [known, includeOthers && others.length && `Other regular payments, purpose unknown: ${list(others, 'other')}`].filter(Boolean).join('\n');
+  return [known, includeOthers && others.length && `Not counted as subscriptions, because what they are for isn't known: ${list(others, 'other')}`].filter(Boolean).join('\n');
 }
 
 /** What could shrink, beside what everything took, so that "where do I spend most" and "what can I cut" are two answers. */
@@ -144,8 +142,7 @@ export const read: Tool = {
     const of = topic === 'bank' ? 'bank' : topic === 'cards' ? 'card' : topic === 'bills' || topic === 'regular' ? 'bills' : topic === 'budgets' ? 'left' : topic === 'goals' ? 'goal' : undefined;
     // Bills and investing under "how many subscriptions" are another picture.
     const drawn = topic === 'regular' && /\bsubscri|\bauto-?(?:pay|debit)|\brenew/i.test(ctx.heard) ? drawnFor({ as: 'repeats', only: 'plans' }, ctx) : undefined;
-    const extraPlans = topic === 'regular' && running(ctx.l.spends, ctx.now, ctx.l.choices).some((u) => subscriptionProduct(u.merchant));
-    const own = extraPlans ? undefined : drawn ? lookCard({ as: 'repeats', only: 'plans' }, drawn, ctx) as Partial<Made> : of && await status.run({ of } as never, ctx);
+    const own = drawn ? lookCard({ as: 'repeats', only: 'plans' }, drawn, ctx) as Partial<Made> : of && await status.run({ of } as never, ctx);
     const facts = topic === 'regular' ? sheet.facts.filter((f) => f.of !== 'plan' && f.of !== 'other') : sheet.facts;
     const more = topic === 'budgets' ? budgetsText(ctx) : topic === 'regular' ? alsoSubscribed(ctx, facts, true) : topic === 'cards' ? called(ctx) : '';
     return { text: (topic === 'regular' && more ? [more, ...lines.filter((x) => !/^(?:subscriptions|other regular)/.test(x))] : [...lines, more]).filter(Boolean).join('\n') || 'Nothing is known of it yet.', facts: [...facts, ...(own?.facts ?? [])], ...(own?.card && { card: own.card, say: own.say }) };

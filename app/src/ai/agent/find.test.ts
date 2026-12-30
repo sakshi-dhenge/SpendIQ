@@ -141,6 +141,6 @@ test('a historical subscription total never borrows the current rate or an unide
   assert.equal(find(l, { of: ['subscriptions'], when: 'last_month' }).value, 288);
   assert.equal(find(l, { of: ['subscriptions'], when: '2026-12-05' }).value, 0);
   const result = await read.run({ topic: 'regular' } as never, ctx(l));
-  assert.match(result.text, /^RESULT: 2 subscriptions, ₹288[^]*Other regular payments.*₹7,500/);
+  assert.match(result.text, /^RESULT: 2 subscriptions, ₹288[^]*Not counted as subscriptions.*₹7,500/);
   assert.doesNotMatch(result.text, /can be stopped/);
 });
